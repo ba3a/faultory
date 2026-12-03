@@ -18,13 +18,6 @@ idle_north_000
   orig: 40, 60
   offset: 0, 0
   index: -1
-walk_north_000
-  rotate: false
-  xy: 2, 2
-  size: 40, 60
-  orig: 40, 60
-  offset: 0, 0
-  index: -1
 idle_south_000
   rotate: false
   xy: 44, 64
@@ -32,198 +25,534 @@ idle_south_000
   orig: 40, 60
   offset: 0, 0
   index: -1
-walk_south_000
+idle_south_005
   rotate: false
   xy: 44, 64
   size: 40, 60
   orig: 40, 60
   offset: 0, 0
   index: -1
-idle_west_000
+idle_south_006
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_007
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_008
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_009
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_010
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_011
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_012
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_013
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_014
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_015
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_016
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_017
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_018
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_019
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_020
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_021
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_022
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_023
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_024
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_025
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_026
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_034
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_041
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_042
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_043
+  rotate: false
+  xy: 44, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_001
   rotate: false
   xy: 44, 2
   size: 40, 60
   orig: 40, 60
   offset: 0, 0
   index: -1
-walk_east_000
+idle_south_002
   rotate: false
-  xy: 254, 64
-  size: 34, 60
-  orig: 34, 60
+  xy: 44, 2
+  size: 40, 60
+  orig: 40, 60
   offset: 0, 0
   index: -1
-walk_east_001
+idle_south_003
   rotate: false
-  xy: 254, 2
-  size: 34, 60
-  orig: 34, 60
+  xy: 44, 2
+  size: 40, 60
+  orig: 40, 60
   offset: 0, 0
   index: -1
-walk_east_002
+idle_south_028
   rotate: false
-  xy: 290, 64
-  size: 34, 60
-  orig: 34, 60
+  xy: 44, 2
+  size: 40, 60
+  orig: 40, 60
   offset: 0, 0
   index: -1
-walk_east_003
+idle_south_029
   rotate: false
-  xy: 290, 2
-  size: 34, 60
-  orig: 34, 60
+  xy: 44, 2
+  size: 40, 60
+  orig: 40, 60
   offset: 0, 0
   index: -1
-walk_east_004
-  rotate: false
-  xy: 326, 64
-  size: 34, 60
-  orig: 34, 60
-  offset: 0, 0
-  index: -1
-walk_east_005
-  rotate: false
-  xy: 326, 2
-  size: 34, 60
-  orig: 34, 60
-  offset: 0, 0
-  index: -1
-walk_east_006
-  rotate: false
-  xy: 362, 64
-  size: 34, 60
-  orig: 34, 60
-  offset: 0, 0
-  index: -1
-walk_east_007
-  rotate: false
-  xy: 362, 2
-  size: 34, 60
-  orig: 34, 60
-  offset: 0, 0
-  index: -1
-walk_east_008
-  rotate: false
-  xy: 398, 64
-  size: 34, 60
-  orig: 34, 60
-  offset: 0, 0
-  index: -1
-walk_north_001
+idle_south_004
   rotate: false
   xy: 86, 64
   size: 40, 60
   orig: 40, 60
   offset: 0, 0
   index: -1
-walk_north_002
+idle_south_027
+  rotate: false
+  xy: 86, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_044
+  rotate: false
+  xy: 86, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_030
   rotate: false
   xy: 86, 2
   size: 40, 60
   orig: 40, 60
   offset: 0, 0
   index: -1
-walk_north_003
+idle_south_031
   rotate: false
   xy: 128, 64
   size: 40, 60
   orig: 40, 60
   offset: 0, 0
   index: -1
-walk_north_004
+idle_south_032
   rotate: false
   xy: 128, 2
   size: 40, 60
   orig: 40, 60
   offset: 0, 0
   index: -1
-walk_south_001
+idle_south_039
+  rotate: false
+  xy: 128, 2
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_033
   rotate: false
   xy: 170, 64
   size: 40, 60
   orig: 40, 60
   offset: 0, 0
   index: -1
-walk_south_002
+idle_south_038
+  rotate: false
+  xy: 170, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_south_035
   rotate: false
   xy: 170, 2
   size: 40, 60
   orig: 40, 60
   offset: 0, 0
   index: -1
-walk_south_003
+idle_south_036
   rotate: false
   xy: 212, 64
   size: 40, 60
   orig: 40, 60
   offset: 0, 0
   index: -1
-walk_south_004
+idle_south_037
   rotate: false
   xy: 212, 2
   size: 40, 60
   orig: 40, 60
   offset: 0, 0
   index: -1
+idle_south_040
+  rotate: false
+  xy: 254, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+idle_west_000
+  rotate: false
+  xy: 254, 2
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_east_000
+  rotate: false
+  xy: 548, 2
+  size: 34, 60
+  orig: 34, 60
+  offset: 0, 0
+  index: -1
+walk_east_001
+  rotate: false
+  xy: 590, 64
+  size: 34, 60
+  orig: 34, 60
+  offset: 0, 0
+  index: -1
+walk_east_002
+  rotate: false
+  xy: 584, 2
+  size: 34, 60
+  orig: 34, 60
+  offset: 0, 0
+  index: -1
+walk_east_003
+  rotate: false
+  xy: 626, 64
+  size: 34, 60
+  orig: 34, 60
+  offset: 0, 0
+  index: -1
+walk_east_004
+  rotate: false
+  xy: 662, 64
+  size: 34, 60
+  orig: 34, 60
+  offset: 0, 0
+  index: -1
+walk_east_005
+  rotate: false
+  xy: 698, 64
+  size: 34, 60
+  orig: 34, 60
+  offset: 0, 0
+  index: -1
+walk_east_006
+  rotate: false
+  xy: 734, 64
+  size: 34, 60
+  orig: 34, 60
+  offset: 0, 0
+  index: -1
+walk_east_007
+  rotate: false
+  xy: 770, 64
+  size: 34, 60
+  orig: 34, 60
+  offset: 0, 0
+  index: -1
+walk_east_008
+  rotate: false
+  xy: 806, 64
+  size: 34, 60
+  orig: 34, 60
+  offset: 0, 0
+  index: -1
+walk_north_000
+  rotate: false
+  xy: 296, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_north_001
+  rotate: false
+  xy: 296, 2
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_north_002
+  rotate: false
+  xy: 338, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_north_003
+  rotate: false
+  xy: 338, 2
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_north_004
+  rotate: false
+  xy: 380, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_north_005
+  rotate: false
+  xy: 380, 2
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_south_000
+  rotate: false
+  xy: 422, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_south_001
+  rotate: false
+  xy: 422, 2
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_south_002
+  rotate: false
+  xy: 464, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_south_003
+  rotate: false
+  xy: 464, 2
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_south_004
+  rotate: false
+  xy: 506, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_south_005
+  rotate: false
+  xy: 506, 2
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
+walk_south_006
+  rotate: false
+  xy: 548, 64
+  size: 40, 60
+  orig: 40, 60
+  offset: 0, 0
+  index: -1
 walk_west_000
   rotate: false
-  xy: 398, 2
+  xy: 842, 64
   size: 34, 60
   orig: 34, 60
   offset: 0, 0
   index: -1
 walk_west_001
   rotate: false
-  xy: 434, 64
+  xy: 878, 64
   size: 34, 60
   orig: 34, 60
   offset: 0, 0
   index: -1
 walk_west_002
   rotate: false
-  xy: 434, 2
+  xy: 914, 64
   size: 34, 60
   orig: 34, 60
   offset: 0, 0
   index: -1
 walk_west_003
   rotate: false
-  xy: 470, 64
+  xy: 950, 64
   size: 34, 60
   orig: 34, 60
   offset: 0, 0
   index: -1
 walk_west_004
   rotate: false
-  xy: 470, 2
+  xy: 986, 64
   size: 34, 60
   orig: 34, 60
   offset: 0, 0
   index: -1
 walk_west_005
   rotate: false
-  xy: 506, 64
+  xy: 626, 2
   size: 34, 60
   orig: 34, 60
   offset: 0, 0
   index: -1
 walk_west_006
   rotate: false
-  xy: 506, 2
+  xy: 662, 2
   size: 34, 60
   orig: 34, 60
   offset: 0, 0
   index: -1
 walk_west_007
   rotate: false
-  xy: 542, 64
+  xy: 698, 2
   size: 34, 60
   orig: 34, 60
   offset: 0, 0
   index: -1
 walk_west_008
   rotate: false
-  xy: 542, 2
+  xy: 734, 2
   size: 34, 60
   orig: 34, 60
   offset: 0, 0

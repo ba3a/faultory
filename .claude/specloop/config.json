@@ -1,0 +1,11 @@
+{
+  "commandPrefix": "sl-",
+  "phases": {
+    "implement": {
+      "check": {
+        "type": "command",
+        "command": "./gradlew.bat test --console plain"
+      }
+    }
+  }
+}

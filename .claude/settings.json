@@ -4,14 +4,12 @@
     "allow": [
       "Bash(./gradlew.bat:*)",
       "PowerShell(.\\gradlew.bat:*)",
-
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git show:*)",
       "Bash(git branch:*)",
       "Bash(git stash list:*)",
-
       "Bash(ls:*)",
       "Bash(cat:*)",
       "Bash(head:*)",
@@ -24,7 +22,6 @@
       "Bash(du:*)",
       "Bash(unzip -l:*)",
       "Bash(javap:*)",
-
       "mcp__codegraph__*",
       "Bash(codegraph status:*)",
       "Bash(codegraph sync:*)",
@@ -41,5 +38,49 @@
   },
   "enabledMcpjsonServers": [
     "codegraph"
-  ]
+  ],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/specloop/run.sh\" context SessionStart"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/specloop/run.sh\" context UserPromptSubmit"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/specloop/run.sh\" pretool"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/specloop/run.sh\" stop",
+            "timeout": 960
+          }
+        ]
+      }
+    ]
+  }
 }

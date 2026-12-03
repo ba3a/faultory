@@ -7,7 +7,51 @@
           "idle_north_000"
         ],
         "SOUTH": [
-          "idle_south_000"
+          "idle_south_000",
+          "idle_south_001",
+          "idle_south_002",
+          "idle_south_003",
+          "idle_south_004",
+          "idle_south_005",
+          "idle_south_006",
+          "idle_south_007",
+          "idle_south_008",
+          "idle_south_009",
+          "idle_south_010",
+          "idle_south_011",
+          "idle_south_012",
+          "idle_south_013",
+          "idle_south_014",
+          "idle_south_015",
+          "idle_south_016",
+          "idle_south_017",
+          "idle_south_018",
+          "idle_south_019",
+          "idle_south_020",
+          "idle_south_021",
+          "idle_south_022",
+          "idle_south_023",
+          "idle_south_024",
+          "idle_south_025",
+          "idle_south_026",
+          "idle_south_027",
+          "idle_south_028",
+          "idle_south_029",
+          "idle_south_030",
+          "idle_south_031",
+          "idle_south_032",
+          "idle_south_033",
+          "idle_south_034",
+          "idle_south_035",
+          "idle_south_036",
+          "idle_south_037",
+          "idle_south_038",
+          "idle_south_039",
+          "idle_south_040",
+          "idle_south_041",
+          "idle_south_042",
+          "idle_south_043",
+          "idle_south_044"
         ],
         "WEST": [
           "idle_west_000"
@@ -16,7 +60,10 @@
           "idle_east_000"
         ]
       },
-      "loop": true
+      "loop": true,
+      "frameDurationSeconds": null,
+      "sockets": {},
+      "parts": {}
     },
     "walk": {
       "frames": {
@@ -25,7 +72,8 @@
           "walk_north_001",
           "walk_north_002",
           "walk_north_003",
-          "walk_north_004"
+          "walk_north_004",
+          "walk_north_005"
         ],
         "EAST": [
           "walk_east_000",
@@ -54,10 +102,16 @@
           "walk_south_001",
           "walk_south_002",
           "walk_south_003",
-          "walk_south_004"
+          "walk_south_004",
+          "walk_south_005",
+          "walk_south_006"
         ]
       },
-      "loop": true
+      "loop": true,
+      "frameDurationSeconds": null,
+      "sockets": {},
+      "parts": {}
     }
-  }
+  },
+  "sockets": {}
 }

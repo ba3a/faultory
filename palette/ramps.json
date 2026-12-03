@@ -1,58 +1,69 @@
 {
-  "order": "darkToLight",
-  "outline": "ink_1",
-  "ramps": {
-    "skin": [
-      "skin_1",
-      "skin_2",
-      "skin_3",
-      "skin_4"
-    ],
-    "hair": [
-      "hair_1",
-      "hair_2",
-      "hair_3",
-      "hair_4"
-    ],
-    "ochre": [
-      "ochre_1",
-      "ochre_2",
-      "ochre_3",
-      "ochre_4"
-    ],
-    "uniform": [
-      "uniform_1",
-      "uniform_2",
-      "uniform_3",
-      "uniform_4"
-    ],
-    "neutral": [
-      "neutral_1",
-      "neutral_2",
-      "neutral_3",
-      "neutral_4"
-    ],
-    "red": [
-      "red_1",
-      "red_2"
-    ],
-    "steel": [
-      "steel_1"
-    ],
-    "magenta": [
-      "magenta_1"
-    ],
-    "ink": [
-      "ink_1",
-      "ink_2",
-      "ink_3",
-      "ink_4",
-      "ink_5",
-      "ink_6",
-      "ink_7",
-      "ink_8",
-      "ink_9",
-      "ink_10"
-    ]
-  }
+  "outline": "#000000",
+  "ramps": [
+    {
+      "name": "skin",
+      "colors": [
+        "#6b402d",
+        "#7e5342",
+        "#a88572",
+        "#b3907e"
+      ]
+    },
+    {
+      "name": "hair",
+      "colors": [
+        "#401a0f",
+        "#481d0d",
+        "#592a1a",
+        "#70472b"
+      ]
+    },
+    {
+      "name": "ochre",
+      "colors": [
+        "#846227",
+        "#9e7a3d",
+        "#b98a3a",
+        "#d3a659"
+      ]
+    },
+    {
+      "name": "uniform",
+      "colors": [
+        "#13136b",
+        "#211a61",
+        "#291e86",
+        "#2d2d98"
+      ]
+    },
+    {
+      "name": "neutral",
+      "colors": [
+        "#615a4e",
+        "#b9b1a5",
+        "#cac8c3",
+        "#ffffff"
+      ]
+    },
+    {
+      "name": "red",
+      "colors": [
+        "#5b1212",
+        "#bc2121"
+      ]
+    },
+    {
+      "name": "steel",
+      "colors": [
+        "#46617e"
+      ]
+    },
+    {
+      "name": "magenta",
+      "colors": [
+        "#ca479a"
+      ]
+    }
+  ]
 }
