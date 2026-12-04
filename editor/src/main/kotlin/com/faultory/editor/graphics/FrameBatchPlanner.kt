@@ -22,7 +22,7 @@ data class FrameGroup(
 }
 
 /**
- * Turns a bulk drop of PNGs into per-cell groups.
+ * Turns a bulk drop of PNGs and Aseprite files into per-cell groups.
  *
  * Frames arrive as `<stem><number>.png` - `w1.png`, `w2.png`, ... - so the stem is what separates
  * one animation from another and the trailing number is the frame order. Ordering has to happen
@@ -35,8 +35,12 @@ data class FrameGroup(
  */
 object FrameBatchPlanner {
 
-    fun plan(sources: List<Path>, knownActions: List<String>): List<FrameGroup> {
-        return expand(sources)
+    fun plan(
+        sources: List<Path>,
+        knownActions: List<String>,
+        aseStage: AseFrameStage = AseFrameStage.default,
+    ): List<FrameGroup> {
+        return expand(sources, aseStage)
             .map { file -> file to parse(file) }
             .groupBy { (_, parsed) -> parsed.stem.lowercase() }
             .map { (_, entries) ->
@@ -53,35 +57,43 @@ object FrameBatchPlanner {
             .sortedBy { it.stem.lowercase() }
     }
 
-    /** Every PNG under [sources], in the order the frames should be imported. */
-    fun orderFrames(sources: List<Path>): List<Path> {
-        return expand(sources)
+    /** Every frame under [sources], in the order the frames should be imported. */
+    fun orderFrames(sources: List<Path>, aseStage: AseFrameStage = AseFrameStage.default): List<Path> {
+        return expand(sources, aseStage)
             .map { file -> file to parse(file) }
             .sortedWith(compareBy<Pair<Path, ParsedName>> { it.second.stem.lowercase() }.then(FRAME_ORDER))
             .map { it.first }
     }
 
-    /** Flattens directories to the PNGs inside them, so dropping a folder imports its contents. */
-    fun expand(sources: List<Path>): List<Path> {
-        val collected = linkedSetOf<Path>()
-        for (source in sources) {
-            when {
-                Files.isDirectory(source) -> Files.walk(source).use { stream ->
-                    stream
-                        .filter { Files.isRegularFile(it) && isPng(it) }
-                        .sorted()
-                        .collect(Collectors.toList())
-                        .forEach { collected.add(it.toAbsolutePath().normalize()) }
-                }
-
-                Files.isRegularFile(source) && isPng(source) ->
-                    collected.add(source.toAbsolutePath().normalize())
-            }
-        }
-        return collected.toList()
+    /**
+     * Flattens [sources] to PNG frames: a directory to the frames inside it, so dropping a folder
+     * imports its contents, and an Aseprite file to the PNGs [aseStage] renders from it.
+     *
+     * @throws com.faultory.editor.graphics.ase.AseFormatException when an Aseprite file cannot be read
+     */
+    fun expand(sources: List<Path>, aseStage: AseFrameStage = AseFrameStage.default): List<Path> {
+        val files = linkedSetOf<Path>()
+        sources.forEach { files.addAll(frameSourcesUnder(it)) }
+        return files.flatMap { if (AseFrameStage.isAseprite(it)) aseStage.stage(it) else listOf(it) }
     }
 
-    private fun isPng(file: Path): Boolean = file.extension.equals("png", ignoreCase = true)
+    private fun frameSourcesUnder(source: Path): List<Path> {
+        val found = when {
+            Files.isDirectory(source) -> Files.walk(source).use { stream ->
+                stream
+                    .filter { Files.isRegularFile(it) && isFrameSource(it) }
+                    .sorted()
+                    .collect(Collectors.toList())
+            }
+
+            Files.isRegularFile(source) && isFrameSource(source) -> listOf(source)
+            else -> emptyList()
+        }
+        return found.map { it.toAbsolutePath().normalize() }
+    }
+
+    private fun isFrameSource(file: Path): Boolean =
+        file.extension.equals("png", ignoreCase = true) || AseFrameStage.isAseprite(file)
 
     private data class ParsedName(val stem: String, val index: Int)
 

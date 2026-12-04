@@ -161,7 +161,7 @@ class ImportBatchDialog private constructor(
         private const val FILE_PREVIEW_LIMIT = 3
         private const val NAMING_HINT =
             "Tip: name frames <action>_<facing><n>.png - walk_north1.png, walk_north2.png - " +
-                "and they arrive already assigned."
+                "or tag Aseprite frames walk_north, and they arrive already assigned."
 
         fun open(
             stage: Stage,

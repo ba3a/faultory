@@ -17,6 +17,7 @@ import com.faultory.editor.graphics.FrameGroup
 import com.faultory.editor.graphics.FrameImportService
 import com.faultory.editor.graphics.FrameMirrorService
 import com.faultory.editor.graphics.SkinStateService
+import com.faultory.editor.graphics.ase.AseFormatException
 import com.faultory.editor.ui.dialogs.ConfirmDialog
 import com.faultory.editor.ui.dialogs.ImportBatchDialog
 import com.faultory.editor.util.LastUploadDirectory
@@ -276,13 +277,34 @@ class AnimationsPanel(
         stage.addActor(chooser.fadeIn())
     }
 
+    /**
+     * Hands [onChosen] the picked frames in frame order. The chooser reports files in the order it
+     * lists them - as text, so `w10` before `w2` - and [FrameImportService.importFrames] numbers
+     * frames in the order it is handed them; Aseprite files are expanded to their frames here too.
+     */
     private fun chooseFrames(onChosen: (List<Path>) -> Unit) =
-        chooseFiles(FileChooser.SelectionMode.FILES, pngFilter(), onChosen)
+        chooseFiles(FileChooser.SelectionMode.FILES, frameFilter()) { sources ->
+            val frames = expandOrReport(sources) { FrameBatchPlanner.orderFrames(it) } ?: return@chooseFiles
+            if (frames.isEmpty()) {
+                statusLabel.setText("The chosen files contain no frames.")
+            } else {
+                onChosen(frames)
+            }
+        }
+
+    /** Runs [expand], or reports an unreadable Aseprite file in the status line and returns null. */
+    private fun <T> expandOrReport(sources: List<Path>, expand: (List<Path>) -> T): T? =
+        try {
+            expand(sources)
+        } catch (e: AseFormatException) {
+            statusLabel.setText("Cannot read Aseprite file: ${e.message}")
+            null
+        }
 
     /**
      * The batch counterpart of [chooseFrames]. Directories select too because a bulk drop is
      * normally a folder, and no type filter is applied because the planner ignores anything that is
-     * not a PNG anyway — filtering here would only hide files from the artist browsing for them.
+     * not a frame source anyway — filtering here would only hide files from the artist browsing for them.
      */
     private fun chooseBatch() =
         chooseFiles(FileChooser.SelectionMode.FILES_AND_DIRECTORIES, null, ::openBatchDialog)
@@ -298,9 +320,9 @@ class AnimationsPanel(
             return
         }
 
-        val frames = FrameBatchPlanner.orderFrames(paths)
+        val frames = expandOrReport(paths) { FrameBatchPlanner.orderFrames(it) } ?: return
         if (frames.isEmpty()) {
-            statusLabel.setText("Dropped files contain no PNG frames.")
+            statusLabel.setText("Dropped files contain no frames.")
             return
         }
         importCell(target.action, target.orientation, frames)
@@ -314,9 +336,9 @@ class AnimationsPanel(
 
     private fun openBatchDialog(sources: List<Path>) {
         val stage = stageProvider() ?: return
-        val groups = FrameBatchPlanner.plan(sources, actions)
+        val groups = expandOrReport(sources) { FrameBatchPlanner.plan(it, actions) } ?: return
         if (groups.isEmpty()) {
-            statusLabel.setText("No PNG frames found in the dropped files.")
+            statusLabel.setText("No frames found in the dropped files.")
             return
         }
         ImportBatchDialog.open(
@@ -708,10 +730,11 @@ class AnimationsPanel(
         private const val FIELD_WIDTH = 110f
         private const val DEPTH_FIELD_WIDTH = 55f
         private const val DROP_HINT =
-            "Drop PNGs on a cell to fill it, or drop a folder anywhere on this panel to import in bulk."
+            "Drop PNGs or Aseprite files on a cell to fill it, or drop a folder anywhere on this panel to " +
+                "import in bulk. Aseprite tags name the cells, like walk_north."
 
-        private fun pngFilter(): FileTypeFilter = FileTypeFilter(false).apply {
-            addRule("PNG images (*.png)", "png")
+        private fun frameFilter(): FileTypeFilter = FileTypeFilter(false).apply {
+            addRule("Frames (*.png, *.ase, *.aseprite)", "png", "ase", "aseprite")
         }
 
         fun defaultRawArtRoot(assetsRoot: Path): Path =
