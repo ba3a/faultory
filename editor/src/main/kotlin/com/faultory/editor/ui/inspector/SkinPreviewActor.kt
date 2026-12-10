@@ -3,7 +3,6 @@ package com.faultory.editor.ui.inspector
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.g2d.TextureAtlas
-import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.faultory.core.graphics.ActionClip
 import com.faultory.core.graphics.AnimationPlayer
@@ -26,7 +25,7 @@ class SkinPreviewActor(
     private val clip: ActionClip? = skin.actions[action]
     private val player = AnimationPlayer()
     private var currentState: AnimationState? = null
-    private var lastFit: Fit? = null
+    private var lastFit: SpritePreviewFit? = null
 
     /** Drawn as a crosshair so a socket can be positioned against the pose it belongs to. */
     var socketMarker: SocketPoint? = null
@@ -43,7 +42,8 @@ class SkinPreviewActor(
         val frameIndex = player.frameIndexFor(clip, orientation, state.elapsed) ?: return
         val region = clip.frames[orientation]?.getOrNull(frameIndex)?.let(atlas::findRegion) ?: return
 
-        val fit = fitFor(region) ?: return
+        val fit = SpritePreviewFit(region.regionWidth, region.regionHeight, width, height)
+        if (fit.isEmpty) return
         lastFit = fit
 
         // Composited in depth order, exactly as the shop floor draws it, so an author can see
@@ -52,21 +52,25 @@ class SkinPreviewActor(
             ?.let { SkinPartResolver.resolve(it, frameIndex) }
             .orEmpty()
 
-        parts.filter { it.depth < SocketPoint.BASE_DEPTH }.forEach { drawPart(batch, it.regionName, fit) }
-        batch.draw(region, fit.drawX, fit.drawY, fit.drawWidth, fit.drawHeight)
-        parts.filter { it.depth >= SocketPoint.BASE_DEPTH }.forEach { drawPart(batch, it.regionName, fit) }
+        // x/y are read here, inside draw(), where they are in batch space; the fit stays local.
+        val drawX = x + fit.offsetX
+        val drawY = y + fit.offsetY
+        val (behind, inFront) = parts.partition { it.depth < SocketPoint.BASE_DEPTH }
+        behind.forEach { drawPart(batch, it.regionName, fit, drawX, drawY) }
+        batch.draw(region, drawX, drawY, fit.drawWidth, fit.drawHeight)
+        inFront.forEach { drawPart(batch, it.regionName, fit, drawX, drawY) }
 
         socketMarker?.let { drawSocketMarker(batch, it, fit) }
     }
 
-    private fun drawPart(batch: Batch, regionName: String, fit: Fit) {
+    private fun drawPart(batch: Batch, regionName: String, fit: SpritePreviewFit, drawX: Float, drawY: Float) {
         val region = atlas.findRegion(regionName) ?: return
-        batch.draw(region, fit.drawX, fit.drawY, fit.drawWidth, fit.drawHeight)
+        batch.draw(region, drawX, drawY, fit.drawWidth, fit.drawHeight)
     }
 
-    private fun drawSocketMarker(batch: Batch, point: SocketPoint, fit: Fit) {
-        val centerX = fit.drawX + point.x * fit.scale
-        val centerY = fit.drawY + point.y * fit.scale
+    private fun drawSocketMarker(batch: Batch, point: SocketPoint, fit: SpritePreviewFit) {
+        val centerX = x + fit.localX(point.x)
+        val centerY = y + fit.localY(point.y)
         val previous = batch.packedColor
         batch.color = MARKER_COLOR
         batch.draw(WhitePixel.region, centerX - MARKER_ARM, centerY - 0.5f, MARKER_ARM * 2f, 1f)
@@ -76,49 +80,15 @@ class SkinPreviewActor(
 
     /**
      * Converts a click in this actor's own coordinates to sprite-local pixels, so a socket is
-     * authored in the same space the runtime resolves it in regardless of preview zoom.
+     * authored in the same space the runtime resolves it in regardless of preview zoom or where
+     * the preview sits on screen.
      *
      * Null before the first draw, or when nothing could be resolved to click on.
      */
     fun spriteLocalPointAt(localX: Float, localY: Float): Pair<Float, Float>? {
         val fit = lastFit ?: return null
-        if (fit.scale <= 0f) return null
-        return (x + localX - fit.drawX) / fit.scale to (y + localY - fit.drawY) / fit.scale
+        return fit.spriteX(localX) to fit.spriteY(localY)
     }
-
-    private fun fitFor(region: TextureRegion): Fit? {
-        val cellWidth = width
-        val cellHeight = height
-        if (cellWidth <= 0f || cellHeight <= 0f) return null
-        if (region.regionWidth <= 0 || region.regionHeight <= 0) return null
-
-        val aspect = region.regionWidth.toFloat() / region.regionHeight.toFloat()
-        val cellAspect = cellWidth / cellHeight
-        val drawWidth: Float
-        val drawHeight: Float
-        if (aspect >= cellAspect) {
-            drawWidth = cellWidth
-            drawHeight = cellWidth / aspect
-        } else {
-            drawHeight = cellHeight
-            drawWidth = cellHeight * aspect
-        }
-        return Fit(
-            drawX = x + (cellWidth - drawWidth) / 2f,
-            drawY = y + (cellHeight - drawHeight) / 2f,
-            drawWidth = drawWidth,
-            drawHeight = drawHeight,
-            scale = drawWidth / region.regionWidth.toFloat(),
-        )
-    }
-
-    private data class Fit(
-        val drawX: Float,
-        val drawY: Float,
-        val drawWidth: Float,
-        val drawHeight: Float,
-        val scale: Float,
-    )
 
     private companion object {
         val MARKER_COLOR: Color = Color(1f, 0.35f, 0.25f, 1f)
