@@ -228,6 +228,70 @@
       "frameDurationSeconds": null,
       "sockets": {},
       "parts": {}
+    },
+    "carry": {
+      "frames": {
+        "NORTH": [
+          "carry_north_000",
+          "carry_north_001",
+          "carry_north_002",
+          "carry_north_003",
+          "carry_north_004",
+          "carry_north_005"
+        ],
+        "SOUTH": [
+          "carry_south_000",
+          "carry_south_001",
+          "carry_south_002",
+          "carry_south_003",
+          "carry_south_004",
+          "carry_south_005",
+          "carry_south_006"
+        ]
+      },
+      "loop": true,
+      "frameDurationSeconds": null,
+      "sockets": {
+        "hands": {
+          "byOrientation": {
+            "NORTH": {
+              "x": -666.6666,
+              "y": -54.166664,
+              "depth": 0.5
+            },
+            "SOUTH": {
+              "x": -828.3333,
+              "y": -246.66666,
+              "depth": 0.5
+            }
+          },
+          "byFrame": {}
+        }
+      },
+      "parts": {
+        "near_arm": {
+          "depth": 2.0,
+          "frames": {
+            "NORTH": [
+              "carry-near_arm_north_000",
+              "carry-near_arm_north_001",
+              "carry-near_arm_north_002",
+              "carry-near_arm_north_003",
+              "carry-near_arm_north_004",
+              "carry-near_arm_north_005"
+            ],
+            "SOUTH": [
+              "carry-near_arm_south_000",
+              "carry-near_arm_south_001",
+              "carry-near_arm_south_002",
+              "carry-near_arm_south_003",
+              "carry-near_arm_south_004",
+              "carry-near_arm_south_005",
+              "carry-near_arm_south_006"
+            ]
+          }
+        }
+      }
     }
   },
   "sockets": {}

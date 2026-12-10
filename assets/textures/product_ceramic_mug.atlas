@@ -1,0 +1,27 @@
+
+product_ceramic_mug.png
+size: 16, 16
+format: RGBA8888
+filter: Nearest, Nearest
+repeat: none
+idle_east_000
+  rotate: false
+  xy: 2, 2
+  size: 12, 8
+  orig: 12, 8
+  offset: 0, 0
+  index: -1
+idle_north_000
+  rotate: false
+  xy: 2, 2
+  size: 12, 8
+  orig: 12, 8
+  offset: 0, 0
+  index: -1
+idle_south_000
+  rotate: false
+  xy: 2, 2
+  size: 12, 8
+  orig: 12, 8
+  offset: 0, 0
+  index: -1

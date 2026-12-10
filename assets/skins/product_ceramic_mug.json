@@ -1,0 +1,23 @@
+{
+  "atlas": "textures/product_ceramic_mug.atlas",
+  "actions": {
+    "idle": {
+      "frames": {
+        "NORTH": [
+          "idle_north_000"
+        ],
+        "EAST": [
+          "idle_east_000"
+        ],
+        "SOUTH": [
+          "idle_south_000"
+        ]
+      },
+      "loop": true,
+      "frameDurationSeconds": null,
+      "sockets": {},
+      "parts": {}
+    }
+  },
+  "sockets": {}
+}
