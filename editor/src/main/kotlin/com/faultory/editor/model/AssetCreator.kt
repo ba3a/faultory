@@ -10,27 +10,26 @@ sealed class CreateResult {
 }
 
 /**
- * Starts a new scenery entry from scratch - the one way to add the first terrain, tile, wall piece
- * or style to an empty catalog, which Duplicate cannot do. The entry starts from
- * [SceneryCollection.blank]; a tile or wall piece gets a skin named after it, so the artist's next
- * step is simply to upload art into its grid.
+ * Starts a new catalog entry from scratch - the one way to add the first product, worker, machine,
+ * terrain, tile, wall piece or style to an empty catalog, which Duplicate cannot do. The entry starts
+ * from [CatalogCollection.blank].
  */
 class AssetCreator(
     private val repository: AssetRepository,
     private val onMutated: () -> Unit = {},
 ) {
-    fun create(kind: SceneryKind, id: String): CreateResult {
+    fun create(collection: CatalogCollection<*>, id: String): CreateResult {
         if (id.isBlank()) return CreateResult.InvalidId("New id must not be blank")
-        val collection = kind.collection
         if (collection.contains(repository, id)) {
-            return CreateResult.Collision("${kind.label.replaceFirstChar(Char::uppercase)} id '$id' already exists")
+            val label = collection.label.replaceFirstChar(Char::uppercase)
+            return CreateResult.Collision("$label id '$id' already exists")
         }
         add(collection, id)
         onMutated()
-        return CreateResult.Success(AssetSelection.Scenery(kind, id))
+        return CreateResult.Success(collection.selectionOf(id))
     }
 
-    private fun <T : Any> add(collection: SceneryCollection<T>, id: String) {
+    private fun <T : Any> add(collection: CatalogCollection<T>, id: String) {
         collection.add(repository, collection.blank(repository, id))
     }
 }

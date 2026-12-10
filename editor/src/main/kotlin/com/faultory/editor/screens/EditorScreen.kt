@@ -16,7 +16,7 @@ import com.faultory.editor.model.DeleteResult
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.ReferenceIndex
 import com.faultory.editor.model.RenameResult
-import com.faultory.editor.model.SceneryKind
+import com.faultory.editor.model.CatalogCollection
 import com.faultory.editor.ui.dialogs.BakeAtlasDialog
 import com.faultory.editor.ui.dialogs.ConfirmDialog
 import com.faultory.editor.ui.dialogs.DuplicateDialog
@@ -101,8 +101,8 @@ class EditorScreen(
         menuBar.addMenu(fileMenu)
 
         val editMenu = Menu("Edit")
-        SceneryKind.entries.forEach { kind ->
-            editMenu.addItem(menuItem("New ${kind.label}…") { openCreateDialog(kind) })
+        CatalogCollection.creatable.forEach { collection ->
+            editMenu.addItem(menuItem("New ${collection.label}…") { openCreateDialog(collection) })
         }
         editMenu.addSeparator()
         editMenu.addItem(menuItem("Duplicate…") { openDuplicateDialog() })
@@ -274,16 +274,16 @@ class EditorScreen(
         FindReferencesDialog.open(stage, selection, ReferenceIndex(session.repository))
     }
 
-    private fun openCreateDialog(kind: SceneryKind) {
+    private fun openCreateDialog(collection: CatalogCollection<*>) {
         val session = session ?: run {
-            ConfirmDialog.info(stage, "New ${kind.label}", "No assets loaded.")
+            ConfirmDialog.info(stage, "New ${collection.label}", "No assets loaded.")
             return
         }
         NewIdDialog(
-            title = "New ${kind.label.replaceFirstChar(Char::uppercase)}",
-            prompt = "New ${kind.label} id:",
+            title = "New ${collection.label.replaceFirstChar(Char::uppercase)}",
+            prompt = "New ${collection.label} id:",
             onConfirm = { newId ->
-                when (val result = session.create(kind, newId)) {
+                when (val result = session.create(collection, newId)) {
                     is CreateResult.Success -> SelectionBus.select(result.newSelection)
                     is CreateResult.Collision -> ConfirmDialog.info(stage, "Create failed", result.message)
                     is CreateResult.InvalidId -> ConfirmDialog.info(stage, "Create failed", result.message)
@@ -346,6 +346,7 @@ class EditorScreen(
             SelectionBus.select(selection)
             showTreeContextMenu(selection)
         }
+        tree.onCreate = ::openCreateDialog
         val scroll = VisScrollPane(tree).apply {
             setFadeScrollBars(false)
             setScrollingDisabled(true, false)

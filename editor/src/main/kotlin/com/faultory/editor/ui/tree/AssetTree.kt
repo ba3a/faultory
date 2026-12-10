@@ -5,6 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
+import com.faultory.editor.model.CatalogCollection
 import com.faultory.editor.repository.AssetRepository
 import com.kotcrab.vis.ui.widget.VisTree
 
@@ -15,10 +16,13 @@ class AssetTree(
 
     var onContextMenu: ((AssetSelection) -> Unit)? = null
 
+    /** Called when a "+ New …" row is clicked, with the catalog to add an entry to. */
+    var onCreate: ((CatalogCollection<*>) -> Unit)? = null
+
     private val primaryIndex: Map<AssetSelection, AssetTreeNode>
 
     init {
-        val itemsNode = TreeNodeFactories.buildItemsNode(repository.shopCatalog)
+        val itemsNode = TreeNodeFactories.buildItemsNode(repository)
         val scenesNode = TreeNodeFactories.buildScenesNode(repository.levelCatalog)
         val sceneryNode = TreeNodeFactories.buildSceneryNode(repository)
         add(itemsNode)
@@ -46,6 +50,13 @@ class AssetTree(
                     return
                 }
                 selectionBus.select(node.selection)
+            }
+        })
+
+        addListener(object : ClickListener(Input.Buttons.LEFT) {
+            override fun clicked(event: InputEvent, x: Float, y: Float) {
+                val collection = getNodeAt(y)?.createIn ?: return
+                onCreate?.invoke(collection)
             }
         })
 

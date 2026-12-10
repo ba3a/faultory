@@ -20,21 +20,21 @@ class Duplicator(
             return DuplicateResult.InvalidId("New id must not be blank")
         }
         return when (selection) {
-            is AssetSelection.Product -> duplicateProduct(selection.id, newId)
-            is AssetSelection.Worker -> duplicateWorker(selection.id, newId)
-            is AssetSelection.Machine -> duplicateMachine(selection.id, newId)
+            is AssetSelection.Product -> duplicateEntry(ProductCollection, selection.id, newId)
+            is AssetSelection.Worker -> duplicateEntry(WorkerCollection, selection.id, newId)
+            is AssetSelection.Machine -> duplicateEntry(MachineCollection, selection.id, newId)
             is AssetSelection.Level -> duplicateLevel(selection.id, newId)
             is AssetSelection.Blueprint -> duplicateBlueprint(selection.shopAssetPath, newId)
-            is AssetSelection.Scenery -> duplicateScenery(selection.kind.collection, selection.id, newId)
+            is AssetSelection.Scenery -> duplicateEntry(selection.kind.collection, selection.id, newId)
         }
     }
 
-    private fun <T : Any> duplicateScenery(
-        collection: SceneryCollection<T>,
+    private fun <T : Any> duplicateEntry(
+        collection: CatalogCollection<T>,
         originalId: String,
         newId: String,
     ): DuplicateResult {
-        val label = collection.kind.label.replaceFirstChar(Char::uppercase)
+        val label = collection.label.replaceFirstChar(Char::uppercase)
         val original = collection.find(repository, originalId)
             ?: return DuplicateResult.NotFound("$label '$originalId' not found")
         if (collection.contains(repository, newId)) {
@@ -42,46 +42,7 @@ class Duplicator(
         }
         collection.add(repository, collection.withId(original, newId))
         onMutated()
-        return DuplicateResult.Success(AssetSelection.Scenery(collection.kind, newId))
-    }
-
-    private fun duplicateProduct(originalId: String, newId: String): DuplicateResult {
-        val catalog = repository.shopCatalog
-        val original = catalog.products.firstOrNull { it.id == originalId }
-            ?: return DuplicateResult.NotFound("Product '$originalId' not found")
-        if (catalog.products.any { it.id == newId }) {
-            return DuplicateResult.Collision("Product id '$newId' already exists")
-        }
-        val duplicate = original.copy(id = newId)
-        repository.shopCatalog = catalog.copy(products = catalog.products + duplicate)
-        onMutated()
-        return DuplicateResult.Success(AssetSelection.Product(newId))
-    }
-
-    private fun duplicateWorker(originalId: String, newId: String): DuplicateResult {
-        val catalog = repository.shopCatalog
-        val original = catalog.workers.firstOrNull { it.id == originalId }
-            ?: return DuplicateResult.NotFound("Worker '$originalId' not found")
-        if (catalog.workers.any { it.id == newId }) {
-            return DuplicateResult.Collision("Worker id '$newId' already exists")
-        }
-        val duplicate = original.copy(id = newId)
-        repository.shopCatalog = catalog.copy(workers = catalog.workers + duplicate)
-        onMutated()
-        return DuplicateResult.Success(AssetSelection.Worker(newId))
-    }
-
-    private fun duplicateMachine(originalId: String, newId: String): DuplicateResult {
-        val catalog = repository.shopCatalog
-        val original = catalog.machines.firstOrNull { it.id == originalId }
-            ?: return DuplicateResult.NotFound("Machine '$originalId' not found")
-        if (catalog.machines.any { it.id == newId }) {
-            return DuplicateResult.Collision("Machine id '$newId' already exists")
-        }
-        val duplicate = original.copy(id = newId)
-        repository.shopCatalog = catalog.copy(machines = catalog.machines + duplicate)
-        onMutated()
-        return DuplicateResult.Success(AssetSelection.Machine(newId))
+        return DuplicateResult.Success(collection.selectionOf(newId))
     }
 
     private fun duplicateLevel(originalId: String, newId: String): DuplicateResult {

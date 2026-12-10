@@ -7,6 +7,7 @@ import com.faultory.core.content.TileDefinition
 import com.faultory.core.content.WallDefinition
 import com.faultory.core.content.WallSegment
 import com.faultory.editor.repository.AssetRepository
+import com.faultory.editor.ui.tree.AssetSelection
 import kotlinx.serialization.KSerializer
 
 /** The four scenery catalogs, each a flat list of entries identified by id. */
@@ -26,51 +27,14 @@ enum class SceneryKind(val label: String, val pluralLabel: String) {
 }
 
 /**
- * One scenery catalog seen as what the editor's per-asset machinery needs - list, find, replace,
- * add, remove, re-id, and a blank entry to create - so the tree, the inspector, duplication and
- * creation handle all four catalogs through one code path instead of four copies of it.
+ * One scenery catalog. Beyond [CatalogCollection], it carries its [kind] and a [serializer], which the
+ * inspector uses to edit an entry through the reflection form.
  */
 abstract class SceneryCollection<T : Any>(
     val kind: SceneryKind,
     val serializer: KSerializer<T>
-) {
-    abstract fun entries(repository: AssetRepository): List<T>
-
-    protected abstract fun store(repository: AssetRepository, entries: List<T>)
-
-    abstract fun idOf(entry: T): String
-
-    abstract fun withId(entry: T, id: String): T
-
-    /** A fresh entry named [id], filled with defaults that need the least fixing to be valid. */
-    abstract fun blank(repository: AssetRepository, id: String): T
-
-    fun ids(repository: AssetRepository): List<String> = entries(repository).map(::idOf)
-
-    fun find(repository: AssetRepository, id: String): T? = entries(repository).firstOrNull { idOf(it) == id }
-
-    fun contains(repository: AssetRepository, id: String): Boolean = find(repository, id) != null
-
-    /** Replaces the entry currently named [id]; false when there is none. */
-    fun replace(repository: AssetRepository, id: String, updated: T): Boolean {
-        val entries = entries(repository)
-        val index = entries.indexOfFirst { idOf(it) == id }
-        if (index < 0) return false
-        store(repository, entries.toMutableList().also { it[index] = updated })
-        return true
-    }
-
-    fun add(repository: AssetRepository, entry: T) {
-        store(repository, entries(repository) + entry)
-    }
-
-    fun remove(repository: AssetRepository, id: String): Boolean {
-        val entries = entries(repository)
-        val kept = entries.filterNot { idOf(it) == id }
-        if (kept.size == entries.size) return false
-        store(repository, kept)
-        return true
-    }
+) : CatalogCollection<T>(kind.label, kind.pluralLabel) {
+    override fun selectionOf(id: String): AssetSelection = AssetSelection.Scenery(kind, id)
 }
 
 object TerrainCollection : SceneryCollection<TerrainDefinition>(SceneryKind.TERRAIN, TerrainDefinition.serializer()) {

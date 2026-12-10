@@ -89,7 +89,7 @@ class SceneryEditingTest {
         var structureChanges = 0
         session.addStructureListener { structureChanges++ }
 
-        val result = session.create(SceneryKind.TILE, "floor_cracked")
+        val result = session.create(SceneryKind.TILE.collection, "floor_cracked")
 
         assertIs<CreateResult.Success>(result)
         assertEquals(AssetSelection.Scenery(SceneryKind.TILE, "floor_cracked"), result.newSelection)
@@ -102,8 +102,8 @@ class SceneryEditingTest {
 
     @Test
     fun `creating rejects a blank or taken id`() {
-        assertIs<CreateResult.InvalidId>(session.create(SceneryKind.WALL, " "))
-        assertIs<CreateResult.Collision>(session.create(SceneryKind.TERRAIN, "yard"))
+        assertIs<CreateResult.InvalidId>(session.create(SceneryKind.WALL.collection, " "))
+        assertIs<CreateResult.Collision>(session.create(SceneryKind.TERRAIN.collection, "yard"))
         assertEquals(2, TerrainCollection.ids(repository).size)
     }
 
@@ -111,7 +111,7 @@ class SceneryEditingTest {
     fun `every kind can be created, even into an empty catalog`() {
         repository.wallCatalog = WallCatalog()
         SceneryKind.entries.forEach { kind ->
-            assertIs<CreateResult.Success>(session.create(kind, "new_${kind.label}"), kind.label)
+            assertIs<CreateResult.Success>(session.create(kind.collection, "new_${kind.label}"), kind.label)
         }
         assertEquals(WallSegment.FAR, WallCollection.find(repository, "new_wall")!!.segment)
     }
@@ -211,7 +211,7 @@ class SceneryEditingTest {
         val backup = BackupService(repository).exportToDefaultDirectory()
         val original = repository.sceneryContent()
         session.delete(AssetSelection.Scenery(SceneryKind.TERRAIN, "yard"))
-        session.create(SceneryKind.STYLE, "extra")
+        session.create(SceneryKind.STYLE.collection, "extra")
 
         BackupService(repository).restore(backup)
 

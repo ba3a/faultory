@@ -103,9 +103,9 @@ class EditorSession(
         return result
     }
 
-    /** Adds a blank scenery entry named [id] and tells the tree, which has to show it. */
-    fun create(kind: SceneryKind, id: String): CreateResult {
-        val result = AssetCreator(repository) { markDirty() }.create(kind, id)
+    /** Adds a blank entry named [id] to [collection] and tells the tree, which has to show it. */
+    fun create(collection: CatalogCollection<*>, id: String): CreateResult {
+        val result = AssetCreator(repository) { markDirty() }.create(collection, id)
         if (result is CreateResult.Success) fireStructureChanged()
         return result
     }

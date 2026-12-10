@@ -2,16 +2,27 @@ package com.faultory.editor.ui.tree
 
 import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.LevelCatalog
-import com.faultory.core.content.ShopCatalog
+import com.faultory.editor.model.CatalogCollection
+import com.faultory.editor.model.MachineCollection
+import com.faultory.editor.model.ProductCollection
 import com.faultory.editor.model.SceneryKind
+import com.faultory.editor.model.WorkerCollection
 import com.faultory.editor.repository.AssetRepository
 
 object TreeNodeFactories {
-    fun buildItemsNode(catalog: ShopCatalog): AssetTreeNode {
+    fun buildItemsNode(repository: AssetRepository): AssetTreeNode {
         val itemsNode = AssetTreeNode(label = "Items", selection = null)
-        itemsNode.add(buildProductsNode(catalog))
-        itemsNode.add(buildWorkersNode(catalog))
-        itemsNode.add(buildMachinesNode(catalog))
+        itemsNode.add(buildCatalogNode(repository, ProductCollection))
+        itemsNode.add(
+            buildCatalogNode(repository, WorkerCollection) { id ->
+                repository.shopCatalog.workers.firstOrNull { it.id == id }?.upgradeTree
+            }
+        )
+        itemsNode.add(
+            buildCatalogNode(repository, MachineCollection) { id ->
+                repository.shopCatalog.machines.firstOrNull { it.id == id }?.upgradeTree
+            }
+        )
         return itemsNode
     }
 
@@ -35,65 +46,42 @@ object TreeNodeFactories {
         return scenesNode
     }
 
-    /** One group per scenery catalog, each listing its entries by id. */
+    /** One group per scenery catalog. */
     fun buildSceneryNode(repository: AssetRepository): AssetTreeNode {
         val sceneryNode = AssetTreeNode(label = "Scenery", selection = null)
-        SceneryKind.entries.forEach { kind ->
-            val kindNode = AssetTreeNode(label = kind.pluralLabel, selection = null)
-            kind.collection.ids(repository).sorted().forEach { id ->
-                kindNode.add(AssetTreeNode(label = id, selection = AssetSelection.Scenery(kind, id)))
-            }
-            sceneryNode.add(kindNode)
-        }
+        SceneryKind.entries.forEach { kind -> sceneryNode.add(buildCatalogNode(repository, kind.collection)) }
         return sceneryNode
     }
 
-    private fun buildProductsNode(catalog: ShopCatalog): AssetTreeNode {
-        val node = AssetTreeNode(label = "Products", selection = null)
-        catalog.products
-            .sortedBy { it.id }
-            .forEach { product ->
-                node.add(
-                    AssetTreeNode(
-                        label = product.id,
-                        selection = AssetSelection.Product(product.id),
+    /**
+     * The rows of one catalog group: its entries by id, then a row that creates a new one. The create
+     * row is always there, so an empty catalog still offers a way to add its first entry.
+     */
+    fun catalogRows(repository: AssetRepository, collection: CatalogCollection<*>): List<CatalogRow> =
+        collection.ids(repository).sorted().map { CatalogRow.Entry(it, collection.selectionOf(it)) } +
+            CatalogRow.Create(collection)
+
+    /** A group listing [collection]'s rows; [upgradeTreeOf] adds upgrade links under an entry that has them. */
+    private fun buildCatalogNode(
+        repository: AssetRepository,
+        collection: CatalogCollection<*>,
+        upgradeTreeOf: (String) -> BinaryUpgradeTree? = { null },
+    ): AssetTreeNode {
+        val node = AssetTreeNode(label = collection.pluralLabel, selection = null)
+        catalogRows(repository, collection).forEach { row ->
+            node.add(
+                when (row) {
+                    is CatalogRow.Entry -> AssetTreeNode(label = row.id, selection = row.selection).also {
+                        addUpgradeLinks(it, upgradeTreeOf(row.id), collection::selectionOf)
+                    }
+                    is CatalogRow.Create -> AssetTreeNode(
+                        label = "+ New ${row.collection.label}…",
+                        selection = null,
+                        createIn = row.collection,
                     )
-                )
-            }
-        return node
-    }
-
-    private fun buildWorkersNode(catalog: ShopCatalog): AssetTreeNode {
-        val node = AssetTreeNode(label = "Workers", selection = null)
-        catalog.workers
-            .sortedBy { it.id }
-            .forEach { worker ->
-                val workerNode = AssetTreeNode(
-                    label = worker.id,
-                    selection = AssetSelection.Worker(worker.id),
-                )
-                addUpgradeLinks(workerNode, worker.upgradeTree) { upgradeId ->
-                    AssetSelection.Worker(upgradeId)
                 }
-                node.add(workerNode)
-            }
-        return node
-    }
-
-    private fun buildMachinesNode(catalog: ShopCatalog): AssetTreeNode {
-        val node = AssetTreeNode(label = "Machines", selection = null)
-        catalog.machines
-            .sortedBy { it.id }
-            .forEach { machine ->
-                val machineNode = AssetTreeNode(
-                    label = machine.id,
-                    selection = AssetSelection.Machine(machine.id),
-                )
-                addUpgradeLinks(machineNode, machine.upgradeTree) { upgradeId ->
-                    AssetSelection.Machine(upgradeId)
-                }
-                node.add(machineNode)
-            }
+            )
+        }
         return node
     }
 
