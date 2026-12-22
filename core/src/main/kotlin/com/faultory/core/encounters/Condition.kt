@@ -28,13 +28,13 @@ sealed interface Condition {
     @Serializable @SerialName("level.completed")
     data class LevelCompleted(val levelId: String, val minStars: Int = 1) : Condition {
         override fun evaluate(ctx: EvaluationContext): Boolean =
-            (ctx.levelSave(levelId)?.lastCompletedRun?.starsEarned ?: 0) >= minStars
+            (ctx.levelSave(levelId)?.bestStars ?: 0) >= minStars
     }
 
     @Serializable @SerialName("level.notCompleted")
     data class LevelNotCompleted(val levelId: String) : Condition {
         override fun evaluate(ctx: EvaluationContext): Boolean =
-            (ctx.levelSave(levelId)?.lastCompletedRun?.starsEarned ?: 0) < 1
+            (ctx.levelSave(levelId)?.bestStars ?: 0) < 1
     }
 
     @Serializable @SerialName("shipped")

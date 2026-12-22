@@ -42,6 +42,7 @@ object Aggregator {
             val total = r.goodProductsDelivered + r.faultyProductsDelivered
             if (total > 0) r.faultyProductsDelivered.toDouble() / total else 0.0
         }
+        val quality = reports.mapNotNull { it.qualityPercent?.toDouble() }
         val allFailures = results.flatMap { it.playerFailures }
         val allCounterKeys = (reports.flatMap { it.counters.keys } + requestedCounters).toSet()
 
@@ -82,6 +83,15 @@ object Aggregator {
             }
             putJsonObject("faultyShare") {
                 put("mean", faultyShare.mean())
+            }
+            if (quality.isEmpty()) {
+                put("quality", JsonNull)
+            } else {
+                putJsonObject("quality") {
+                    put("mean", quality.mean())
+                    put("p10", quality.percentile(10))
+                    put("p90", quality.percentile(90))
+                }
             }
             putJsonObject("playerFailures") {
                 put("total", allFailures.size)
@@ -163,6 +173,7 @@ object Aggregator {
             put("faultyShare", pairedMetric(faultyShareDiffs,
                 meanOf(reportsA, ::faultyShareOf),
                 meanOf(reportsB, ::faultyShareOf)))
+            put("quality", qualityMetric(reportsA, reportsB, n))
             if (allCounterKeys.isNotEmpty()) {
                 putJsonObject("counters") {
                     for (k in allCounterKeys.sorted()) {
@@ -219,6 +230,25 @@ object Aggregator {
     private fun faultyShareOf(r: HeadlessRunReport): Double {
         val total = r.goodProductsDelivered + r.faultyProductsDelivered
         return if (total > 0) r.faultyProductsDelivered.toDouble() / total else 0.0
+    }
+
+    /** A run that delivered nothing has no quality, so its pair is left out; null when none is left. */
+    private fun qualityMetric(
+        reportsA: List<HeadlessRunReport>,
+        reportsB: List<HeadlessRunReport>,
+        n: Int
+    ): JsonElement {
+        val pairs = (0 until n).mapNotNull { i ->
+            val a = reportsA[i].qualityPercent?.toDouble()
+            val b = reportsB[i].qualityPercent?.toDouble()
+            if (a != null && b != null) a to b else null
+        }
+        if (pairs.isEmpty()) return JsonNull
+        return pairedMetric(
+            pairs.map { it.first - it.second },
+            pairs.map { it.first }.mean(),
+            pairs.map { it.second }.mean()
+        )
     }
 
     private fun counterMetric(

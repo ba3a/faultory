@@ -17,6 +17,10 @@ object UiMetrics {
     const val hudButtonGap = 8f
     const val hudBackButtonWidth = 216f
     const val hudLanguageButtonWidth = 80f
+    const val hudQualityMeterX = 560f
+    const val hudQualityMeterTopInset = 28f
+    const val hudQualityMeterWidth = 240f
+    const val hudQualityMeterHeight = 12f
     const val completionModalWidth = 1000f
     const val completionModalHeight = 480f
     const val completionModalPadding = 32f

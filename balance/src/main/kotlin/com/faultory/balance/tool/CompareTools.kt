@@ -165,6 +165,7 @@ class CompareTools(
                         put("cash", row.sr.report.finalCash)
                         put("goodDelivered", row.sr.report.goodProductsDelivered)
                         put("faultyDelivered", row.sr.report.faultyProductsDelivered)
+                        put("qualityPercent", row.sr.report.qualityPercent)
                         put("elapsedSeconds", row.sr.report.elapsedSeconds)
                         if (row.sr.report.counters.isNotEmpty()) {
                             putJsonObject("counters") {
@@ -186,7 +187,7 @@ class CompareTools(
     fun handleDescribeMetrics(): JsonElement {
         val fixed = listOf(
             "passRate", "stars", "cash",
-            "delivered.good", "delivered.faulty", "faultyShare"
+            "delivered.good", "delivered.faulty", "faultyShare", "quality"
         )
         val counters = runStore.seenCounterKeys().sorted()
         return buildJsonObject {

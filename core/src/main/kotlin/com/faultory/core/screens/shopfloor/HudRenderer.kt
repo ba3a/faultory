@@ -1,6 +1,7 @@
 package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
@@ -38,6 +39,8 @@ class HudRenderer(
             GameConfig.hudHeight
         )
 
+        drawQualityMeter(renderer)
+
         val backButtonBounds = backButtonBounds()
         val languageButtonBounds = languageButtonBounds()
         renderer.color = if (hoverState.isBackButtonHovered) BUTTON_FILL_HOVERED else BUTTON_FILL_DEFAULT
@@ -45,6 +48,22 @@ class HudRenderer(
 
         renderer.color = if (hoverState.isLanguageButtonHovered) BUTTON_FILL_HOVERED else BUTTON_FILL_DEFAULT
         renderer.rect(languageButtonBounds.x, languageButtonBounds.y, languageButtonBounds.width, languageButtonBounds.height)
+    }
+
+    private fun drawQualityMeter(renderer: ShapeRenderer) {
+        val director = shiftLifecycle.dayDirector
+        val bar = QualityMeter.bounds()
+        renderer.color = METER_TRACK
+        renderer.rect(bar.x, bar.y, bar.width, bar.height)
+        renderer.color = if (director.meetsQuality) METER_PASSING else METER_FAILING
+        renderer.rect(bar.x, bar.y, QualityMeter.fillWidth(director.qualityPercent), bar.height)
+        renderer.color = METER_THRESHOLD
+        renderer.rect(
+            QualityMeter.thresholdX(director.qualityThresholdPercent) - METER_MARK_WIDTH / 2f,
+            bar.y - METER_MARK_OVERHANG,
+            METER_MARK_WIDTH,
+            bar.height + METER_MARK_OVERHANG * 2f
+        )
     }
 
     override fun drawLine(ctx: ShopFloorRenderContext) {
@@ -95,6 +114,10 @@ class HudRenderer(
             )
         )
         font.draw(batch, hintLayout, 32f, GameConfig.virtualHeight - 76f)
+
+        val meter = QualityMeter.bounds()
+        hintLayout.setText(font, QualityMeter.label(shiftLifecycle.dayDirector.qualityPercent))
+        font.draw(batch, hintLayout, meter.x + meter.width + METER_LABEL_GAP, meter.y + meter.height)
 
         font.color = if (hoverState.isBackButtonHovered) ShopFloorPalette.TEXT_HIGHLIGHT_GOLD else BUTTON_TEXT_DEFAULT
         titleLayout.setText(font, Messages.text(UiMessageKey.HUD_BACK_TO_LEVELS))
@@ -188,6 +211,13 @@ class HudRenderer(
             )
         }
 
+        private const val METER_LABEL_GAP = 12f
+        private const val METER_MARK_WIDTH = 3f
+        private const val METER_MARK_OVERHANG = 3f
+        private val METER_TRACK = Color(0.22f, 0.26f, 0.30f, 1f)
+        private val METER_PASSING = Color(0.27f, 0.62f, 0.41f, 1f)
+        private val METER_FAILING = Color(0.72f, 0.29f, 0.27f, 1f)
+        private val METER_THRESHOLD = Color(0.98f, 0.88f, 0.61f, 1f)
         private val HUD_BAND = Color(0.11f, 0.13f, 0.16f, 1f)
         private val BUTTON_FILL_HOVERED = Color(0.24f, 0.31f, 0.37f, 1f)
         private val BUTTON_FILL_DEFAULT = Color(0.16f, 0.20f, 0.24f, 1f)

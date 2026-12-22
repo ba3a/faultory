@@ -55,5 +55,10 @@ class HeadlessSessionTest {
             "a full 180s shift with an assigned producer should deliver at least one product"
         )
         assertEquals(report.starsEarned > 0, report.passed)
+        assertEquals(session.stars, report.starsEarned)
+        assertEquals(
+            report.goodProductsDelivered * 100f / (report.goodProductsDelivered + report.faultyProductsDelivered),
+            report.qualityPercent
+        )
     }
 }

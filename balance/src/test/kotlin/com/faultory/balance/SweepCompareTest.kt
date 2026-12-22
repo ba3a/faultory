@@ -480,6 +480,7 @@ class SweepCompareTest {
         passed = passed,
         goodProductsDelivered = good,
         faultyProductsDelivered = faulty,
+        qualityPercent = if (good + faulty > 0) good * 100f / (good + faulty) else null,
         productDeliveryStats = emptyList(),
         finalCash = cash,
         counters = emptyMap()

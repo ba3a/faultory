@@ -13,7 +13,6 @@ import com.faultory.core.content.WorkerRoleProfile
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EvaluationContext
-import com.faultory.core.save.CompletedRunStats
 import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.SaveRepository
@@ -148,14 +147,7 @@ private class BankPanelStubSaveRepository(private val starsFor: Map<String, Int>
     override fun load(slotId: String): GameSave? {
         val stars = starsFor[slotId]?.takeIf { it > 0 } ?: return null
         return GameSave.forLevel(slotId = slotId, shopId = slotId, unlockedWorkerIds = emptyList(), unlockedMachineIds = emptyList())
-            .copy(lastCompletedRun = CompletedRunStats(
-                completedAtEpochMillis = 0L,
-                goodProductsDelivered = stars,
-                faultyProductsDelivered = 0,
-                starsEarned = stars,
-                passed = true,
-                productDeliveryStats = emptyList()
-            ))
+            .copy(bestStars = stars)
     }
     override fun save(save: GameSave) {}
 }

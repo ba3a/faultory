@@ -23,6 +23,7 @@ class AggregatorTest {
             passed = passed,
             goodProductsDelivered = good,
             faultyProductsDelivered = faulty,
+            qualityPercent = if (good + faulty > 0) good * 100f / (good + faulty) else null,
             productDeliveryStats = emptyList(),
             finalCash = cash,
             counters = emptyMap()
@@ -42,6 +43,17 @@ class AggregatorTest {
         val agg = Aggregator.aggregate(key, results, null, emptyList())
         val passRate = agg["passRate"]!!.jsonObject["value"]!!.jsonPrimitive.double
         assertEquals(0.5, passRate, 0.001)
+    }
+
+    @Test
+    fun `quality averages only the seeds that delivered something`() {
+        val results = listOf(
+            seedResult(report(passed = true, stars = 1, cash = 0, good = 3, faulty = 1)),
+            seedResult(report(passed = false, stars = 0, cash = 0, good = 1, faulty = 3)),
+            seedResult(report(passed = false, stars = 0, cash = 0, good = 0, faulty = 0))
+        )
+        val agg = Aggregator.aggregate(CellKey("baseline", "l", "p"), results, null, emptyList())
+        assertEquals(50.0, agg["quality"]!!.jsonObject["mean"]!!.jsonPrimitive.double, 0.001)
     }
 
     @Test

@@ -23,6 +23,7 @@ class ShiftLifecycleController(
     val dayDirector = ProductionDayDirector(
         shiftLengthSeconds = shopFloor.blueprint.shiftLengthSeconds,
         starThresholds = level.starThresholds,
+        qualityThresholdPercent = shopFloor.blueprint.qualityThresholdPercent,
         initial = initialSave.activeShift.day
     )
 
@@ -110,7 +111,10 @@ class ShiftLifecycleController(
         events.publish {
             LevelCompletedEvent(levelId = it, starsEarned = stats.starsEarned, passed = stats.passed)
         }
-        currentSave = currentSave.copy(lastCompletedRun = stats)
+        currentSave = currentSave.copy(
+            lastCompletedRun = stats,
+            bestStars = maxOf(currentSave.bestStars, stats.starsEarned)
+        )
         persist()
         return true
     }

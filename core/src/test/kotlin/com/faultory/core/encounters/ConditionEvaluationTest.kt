@@ -1,6 +1,5 @@
 package com.faultory.core.encounters
 
-import com.faultory.core.save.CompletedRunStats
 import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.SaveRepository
@@ -154,7 +153,7 @@ private class StubSaveRepo(private val starsFor: Map<String, Int>) : SaveReposit
     override fun load(slotId: String): GameSave? {
         val stars = starsFor[slotId]?.takeIf { it > 0 } ?: return null
         return GameSave.forLevel(slotId = slotId, shopId = slotId, unlockedWorkerIds = emptyList(), unlockedMachineIds = emptyList())
-            .copy(lastCompletedRun = CompletedRunStats(0L, stars, 0, stars, true, emptyList()))
+            .copy(bestStars = stars)
     }
     override fun save(save: GameSave) {}
 }

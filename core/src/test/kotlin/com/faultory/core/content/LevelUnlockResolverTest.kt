@@ -89,14 +89,7 @@ private class StubSaveRepository(private val starsFor: Map<String, Int>) : SaveR
             shopId = slotId,
             unlockedWorkerIds = emptyList(),
             unlockedMachineIds = emptyList()
-        ).copy(lastCompletedRun = com.faultory.core.save.CompletedRunStats(
-            completedAtEpochMillis = 0L,
-            goodProductsDelivered = stars,
-            faultyProductsDelivered = 0,
-            starsEarned = stars,
-            passed = stars >= 1,
-            productDeliveryStats = emptyList()
-        ))
+        ).copy(bestStars = stars)
     }
     override fun save(save: GameSave) {}
 }

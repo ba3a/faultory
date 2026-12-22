@@ -3,10 +3,12 @@ package com.faultory.core.systems
 import com.faultory.core.content.LevelStarThresholds
 import com.faultory.core.save.DayProgress
 import com.faultory.core.save.ProductDeliveryStats
+import com.faultory.core.save.ShiftFailureCause
 import com.faultory.core.shop.ProductFaultReason
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ProductionDayDirectorTest {
@@ -14,7 +16,8 @@ class ProductionDayDirectorTest {
     fun `director tracks good deliveries stars and product distribution`() {
         val director = ProductionDayDirector(
             shiftLengthSeconds = 60f,
-            starThresholds = LevelStarThresholds(oneStar = 2, twoStar = 4, threeStar = 6)
+            starThresholds = LevelStarThresholds(oneStar = 2, twoStar = 4, threeStar = 6),
+            qualityThresholdPercent = 50f
         )
 
         director.recordShipment("wheel", null)
@@ -36,6 +39,7 @@ class ProductionDayDirectorTest {
         val director = ProductionDayDirector(
             shiftLengthSeconds = 45f,
             starThresholds = LevelStarThresholds(oneStar = 3, twoStar = 5, threeStar = 7),
+            qualityThresholdPercent = 75f,
             initial = DayProgress(
                 elapsedSeconds = 44f,
                 deliveredGoodProducts = 2,
@@ -61,5 +65,59 @@ class ProductionDayDirectorTest {
         assertEquals(1, completedRun.starsEarned)
         assertTrue(completedRun.passed)
         assertFalse(completedRun.productDeliveryStats.isEmpty())
+    }
+
+    @Test
+    fun `quality is unknown before the first delivery`() {
+        val director = director(oneStar = 1)
+
+        assertNull(director.qualityPercent)
+        assertTrue(director.meetsQuality)
+        assertEquals(listOf(ShiftFailureCause.TOO_FEW_PRODUCTS), director.failureCauses)
+    }
+
+    @Test
+    fun `quality below the threshold gives no stars despite enough good products`() {
+        val director = director(oneStar = 2).deliver(good = 2, faulty = 1)
+
+        assertEquals(0, director.earnedStars)
+        assertFalse(director.hasPassed)
+        assertEquals(listOf(ShiftFailureCause.QUALITY_TOO_LOW), director.failureCauses)
+
+        val run = director.completedRunStats()
+        assertEquals(0, run.starsEarned)
+        assertFalse(run.passed)
+        assertEquals(director.qualityPercent, run.qualityPercent)
+        assertEquals(director.failureCauses, run.failureCauses)
+    }
+
+    @Test
+    fun `quality exactly at the threshold passes`() {
+        val director = director(oneStar = 1, threshold = 92.3f).deliver(good = 923, faulty = 77)
+
+        assertTrue(director.meetsQuality)
+        assertTrue(director.hasPassed)
+        assertTrue(director.failureCauses.isEmpty())
+    }
+
+    @Test
+    fun `too few and too faulty are both named`() {
+        val director = director(oneStar = 5).deliver(good = 1, faulty = 2)
+
+        assertEquals(
+            listOf(ShiftFailureCause.TOO_FEW_PRODUCTS, ShiftFailureCause.QUALITY_TOO_LOW),
+            director.failureCauses
+        )
+    }
+
+    private fun director(oneStar: Int, threshold: Float = 75f) = ProductionDayDirector(
+        shiftLengthSeconds = 60f,
+        starThresholds = LevelStarThresholds(oneStar, oneStar + 1, oneStar + 2),
+        qualityThresholdPercent = threshold
+    )
+
+    private fun ProductionDayDirector.deliver(good: Int, faulty: Int) = apply {
+        repeat(good) { recordShipment("wheel", null) }
+        repeat(faulty) { recordShipment("wheel", ProductFaultReason.PRODUCTION_DEFECT) }
     }
 }

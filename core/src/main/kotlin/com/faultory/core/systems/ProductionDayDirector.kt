@@ -4,11 +4,13 @@ import com.faultory.core.content.LevelStarThresholds
 import com.faultory.core.save.CompletedRunStats
 import com.faultory.core.save.DayProgress
 import com.faultory.core.save.ProductDeliveryStats
+import com.faultory.core.save.ShiftFailureCause
 import com.faultory.core.shop.ProductFaultReason
 
 class ProductionDayDirector(
     private val shiftLengthSeconds: Float,
     private val starThresholds: LevelStarThresholds,
+    val qualityThresholdPercent: Float,
     initial: DayProgress = DayProgress()
 ) {
     private val deliveryStatsByProductId = linkedMapOf<String, ProductDeliveryStats>().apply {
@@ -32,8 +34,25 @@ class ProductionDayDirector(
     val totalDeliveredProducts: Int
         get() = deliveredGoodProducts + deliveredFaultyProducts
 
+    /** Good deliveries in percent of all deliveries; null before the first delivery. */
+    val qualityPercent: Float?
+        get() = totalDeliveredProducts.takeIf { it > 0 }?.let { deliveredGoodProducts * 100f / it }
+
+    /**
+     * True until a delivery pulls quality under the threshold. Dividing two exact integers rounds to
+     * the same Float as the authored threshold, so a run exactly at it passes.
+     */
+    val meetsQuality: Boolean
+        get() = qualityPercent?.let { it >= qualityThresholdPercent } ?: true
+
+    val failureCauses: List<ShiftFailureCause>
+        get() = buildList {
+            if (deliveredGoodProducts < starThresholds.oneStar) add(ShiftFailureCause.TOO_FEW_PRODUCTS)
+            if (!meetsQuality) add(ShiftFailureCause.QUALITY_TOO_LOW)
+        }
+
     val earnedStars: Int
-        get() = starThresholds.starsFor(deliveredGoodProducts)
+        get() = if (meetsQuality) starThresholds.starsFor(deliveredGoodProducts) else 0
 
     val hasPassed: Boolean
         get() = earnedStars > 0
@@ -84,7 +103,9 @@ class ProductionDayDirector(
             faultyProductsDelivered = deliveredFaultyProducts,
             starsEarned = earnedStars,
             passed = hasPassed,
-            productDeliveryStats = productDeliveryStats
+            productDeliveryStats = productDeliveryStats,
+            qualityPercent = qualityPercent,
+            failureCauses = failureCauses
         )
     }
 }

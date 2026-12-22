@@ -18,6 +18,7 @@ data class HeadlessRunReport(
     val passed: Boolean,
     val goodProductsDelivered: Int,
     val faultyProductsDelivered: Int,
+    val qualityPercent: Float?,
     val productDeliveryStats: List<ProductDeliveryStats>,
     val finalCash: Int,
     val counters: Map<String, Long>

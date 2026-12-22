@@ -6,6 +6,8 @@ import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
+import com.faultory.core.save.CompletedRunStats
+import com.faultory.core.save.ShiftFailureCause
 
 class CompletionModalRenderer(
     private val level: LevelDefinition,
@@ -61,6 +63,14 @@ class CompletionModalRenderer(
         font.color = TITLE_TEXT
         titleLayout.setText(font, Messages.text(if (completedRun.passed) UiMessageKey.COMPLETION_PASSED else UiMessageKey.COMPLETION_FAILED))
         font.draw(batch, titleLayout, modalLeft, currentY)
+
+        font.color = FAILURE_TEXT
+        val threshold = shiftLifecycle.dayDirector.qualityThresholdPercent
+        for (line in failureLines(completedRun, level.starThresholds.oneStar, threshold)) {
+            currentY -= 28f
+            hintLayout.setText(font, line)
+            font.draw(batch, hintLayout, modalLeft, currentY)
+        }
 
         currentY -= 28f
         font.color = BODY_TEXT
@@ -141,7 +151,27 @@ class CompletionModalRenderer(
         }
     }
 
-    private companion object {
+    internal companion object {
+        /** One line per cause of a failed run, so the player sees everything to fix. */
+        fun failureLines(run: CompletedRunStats, oneStar: Int, qualityThresholdPercent: Float): List<String> =
+            run.failureCauses.map { cause ->
+                when (cause) {
+                    ShiftFailureCause.TOO_FEW_PRODUCTS -> Messages.format(
+                        UiMessageKey.COMPLETION_FAILURE_TOO_FEW_PRODUCTS,
+                        run.goodProductsDelivered,
+                        oneStar
+                    )
+
+                    ShiftFailureCause.QUALITY_TOO_LOW -> Messages.format(
+                        UiMessageKey.COMPLETION_FAILURE_QUALITY_TOO_LOW,
+                        // Rounded down, so a failing run never reads as the threshold itself.
+                        (run.qualityPercent ?: 0f).toInt(),
+                        qualityThresholdPercent.toInt()
+                    )
+                }
+            }
+
+        private val FAILURE_TEXT = Color(0.96f, 0.56f, 0.52f, 1f)
         private val OVERLAY = Color(0.32f, 0.33f, 0.35f, 0.72f)
         private val MODAL_BG = Color(0.11f, 0.13f, 0.15f, 0.98f)
         private val HEADER_PASSED = Color(0.18f, 0.44f, 0.29f, 1f)

@@ -14,10 +14,13 @@ data class GameSave(
     val createdAtEpochMillis: Long,
     val player: PlayerProgress,
     val activeShift: ShiftSnapshot,
-    val lastCompletedRun: CompletedRunStats? = null
+    /** The latest finished run; feeds belt supply, whatever its result. */
+    val lastCompletedRun: CompletedRunStats? = null,
+    /** Most stars any run earned; unlocks read this, so a worse replay never locks a level. */
+    val bestStars: Int = 0
 ) {
     companion object {
-        const val CURRENT_VERSION = 14
+        const val CURRENT_VERSION = 15
 
         fun forLevel(
             slotId: String,
@@ -102,5 +105,10 @@ data class CompletedRunStats(
     val faultyProductsDelivered: Int,
     val starsEarned: Int,
     val passed: Boolean,
-    val productDeliveryStats: List<ProductDeliveryStats>
-) 
+    val productDeliveryStats: List<ProductDeliveryStats>,
+    val qualityPercent: Float? = null,
+    val failureCauses: List<ShiftFailureCause> = emptyList()
+)
+
+@Serializable
+enum class ShiftFailureCause { TOO_FEW_PRODUCTS, QUALITY_TOO_LOW }

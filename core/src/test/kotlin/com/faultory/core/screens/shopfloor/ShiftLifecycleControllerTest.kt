@@ -4,6 +4,13 @@ import com.faultory.core.config.GameConfig
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelStarThresholds
 import com.faultory.core.content.WorkerRole
+import com.faultory.core.encounters.Condition
+import com.faultory.core.encounters.ConditionLibrary
+import com.faultory.core.encounters.EvaluationContext
+import com.faultory.core.save.DayProgress
+import com.faultory.core.save.EncounterProgress
+import com.faultory.core.save.InMemorySaveRepository
+import com.faultory.core.save.ProductDeliveryStats
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.SaveRepository
 import com.faultory.core.shop.PlacedShopObject
@@ -44,9 +51,11 @@ class ShiftLifecycleControllerTest {
         shopFloor: ShopFloor = shopFloor(),
         host: RecordingHost = RecordingHost(),
         startingCash: Int = 0,
-        stepSeconds: Float = GameConfig.simulationStepSeconds
+        stepSeconds: Float = GameConfig.simulationStepSeconds,
+        day: DayProgress = DayProgress(),
+        save: GameSave = GameSave.forLevel(level.id, blueprint.id, emptyList(), emptyList(), startingCash)
+            .let { it.copy(activeShift = it.activeShift.copy(day = day)) }
     ): Pair<ShiftLifecycleController, RecordingHost> {
-        val save = GameSave.forLevel(level.id, blueprint.id, emptyList(), emptyList(), startingCash)
         val ctrl = ShiftLifecycleController(
             host = host,
             level = level,
@@ -115,6 +124,40 @@ class ShiftLifecycleControllerTest {
         ctrl.finalizeIfNeeded()
 
         assertNotNull(host.savedGames.last().lastCompletedRun)
+    }
+
+    @Test
+    fun `a failed replay keeps the best stars and what they unlocked`() {
+        val (first, firstHost) = controller(day = DayProgress(deliveredGoodProducts = 10))
+        first.tick(10f)
+        first.finalizeIfNeeded()
+        assertEquals(2, firstHost.savedGames.last().bestStars)
+
+        first.replayLevel()
+        val replayed = firstHost.savedGames.last()
+        assertEquals(2, replayed.bestStars)
+
+        val failedDay = DayProgress(
+            deliveredFaultyProducts = 3,
+            productDeliveryStats = listOf(ProductDeliveryStats("wheel", productionDefectCount = 3))
+        )
+        val failedReplay = replayed.copy(activeShift = replayed.activeShift.copy(day = failedDay))
+        val (second, secondHost) = controller(save = failedReplay)
+        second.tick(10f)
+        second.finalizeIfNeeded()
+
+        val saved = secondHost.savedGames.last()
+        assertEquals(2, saved.bestStars)
+        assertEquals(0, saved.lastCompletedRun?.starsEarned)
+        assertEquals(failedDay.productDeliveryStats, saved.lastCompletedRun?.productDeliveryStats)
+
+        val context = EvaluationContext(
+            saveRepository = InMemorySaveRepository().apply { save(saved) },
+            encounterProgress = EncounterProgress(),
+            conditionLibrary = ConditionLibrary()
+        )
+        assertTrue(Condition.LevelCompleted(level.id, minStars = 2).evaluate(context))
+        assertFalse(Condition.LevelNotCompleted(level.id).evaluate(context))
     }
 
     @Test

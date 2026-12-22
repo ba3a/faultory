@@ -150,6 +150,7 @@ class HeadlessLevelSession internal constructor(
             passed = dayDirector.hasPassed,
             goodProductsDelivered = dayDirector.deliveredGoodProducts,
             faultyProductsDelivered = dayDirector.deliveredFaultyProducts,
+            qualityPercent = dayDirector.qualityPercent,
             productDeliveryStats = dayDirector.productDeliveryStats,
             finalCash = shopFloor.cash,
             counters = host.encounterProgress.counters

@@ -1,7 +1,7 @@
 {
   "id": "wheel-works",
   "displayName": "Wheel Works",
-  "qualityThresholdPercent": 92.0,
+  "qualityThresholdPercent": 75.0,
   "shiftLengthSeconds": 180.0,
   "floor": {
     "x": 0,
