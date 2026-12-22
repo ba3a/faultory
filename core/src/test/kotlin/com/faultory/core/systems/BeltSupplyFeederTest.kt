@@ -16,18 +16,18 @@ class BeltSupplyFeederTest {
         val feeder = BeltSupplyFeeder(
             schedules = listOf(
                 BeltSupplySchedule(
-                    supplyingLevelId = "tutorial-shop",
+                    supplyingLevelId = "wheel-works",
                     beltStartTile = beltStart,
                     shiftLengthSeconds = 60f,
                     stats = listOf(
                         ProductDeliveryStats(
-                            productId = "ceramic-mug",
+                            productId = "wheel",
                             goodCount = 4,
                             productionDefectCount = 2,
                             sabotageCount = 1
                         ),
                         ProductDeliveryStats(
-                            productId = "tea-kettle",
+                            productId = "servo",
                             goodCount = 3
                         )
                     ),
@@ -46,14 +46,14 @@ class BeltSupplyFeederTest {
 
         assertEquals(10, spawned.size)
         assertTrue(spawned.all { it.first == beltStart })
-        val mugs = spawned.filter { it.second == "ceramic-mug" }
-        val kettles = spawned.filter { it.second == "tea-kettle" }
-        assertEquals(7, mugs.size)
-        assertEquals(3, kettles.size)
-        assertEquals(4, mugs.count { it.third == null })
-        assertEquals(2, mugs.count { it.third == ProductFaultReason.PRODUCTION_DEFECT })
-        assertEquals(1, mugs.count { it.third == ProductFaultReason.SABOTAGE })
-        assertEquals(3, kettles.count { it.third == null })
+        val wheels = spawned.filter { it.second == "wheel" }
+        val servos = spawned.filter { it.second == "servo" }
+        assertEquals(7, wheels.size)
+        assertEquals(3, servos.size)
+        assertEquals(4, wheels.count { it.third == null })
+        assertEquals(2, wheels.count { it.third == ProductFaultReason.PRODUCTION_DEFECT })
+        assertEquals(1, wheels.count { it.third == ProductFaultReason.SABOTAGE })
+        assertEquals(3, servos.count { it.third == null })
     }
 
     @Test

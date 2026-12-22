@@ -31,7 +31,7 @@ class ShopFloorCleanerTest {
             machineSpecsById = emptyMap(),
             random = Random(seed = 7L),
             events = events.shopFloorEvents,
-            cleanerSpawnGate = StaticCleanerSpawnGate(shouldSpawn = true, levelId = "tutorial-shop"),
+            cleanerSpawnGate = StaticCleanerSpawnGate(shouldSpawn = true, levelId = "wheel-works"),
         )
 
         shopFloor.update(0.05f, mapOf(cleanerProfile.id to cleanerProfile))
@@ -57,7 +57,7 @@ class ShopFloorCleanerTest {
             blueprint = simpleBlueprint(),
             machineSpecsById = emptyMap(),
             random = Random(seed = 7L),
-            cleanerSpawnGate = StaticCleanerSpawnGate(shouldSpawn = false, levelId = "tutorial-shop"),
+            cleanerSpawnGate = StaticCleanerSpawnGate(shouldSpawn = false, levelId = "wheel-works"),
         )
 
         shopFloor.update(0.05f, mapOf(cleanerProfile.id to cleanerProfile))
@@ -100,7 +100,7 @@ class ShopFloorCleanerTest {
         val productTile = TileCoordinate(11, 8)
         val product = ShopProduct(
             id = "product-1",
-            productId = "ceramic-mug",
+            productId = "wheel",
             sourceMachineId = "supply",
             state = ShopProductState.ON_FLOOR,
             tile = productTile
@@ -135,7 +135,7 @@ class ShopFloorCleanerTest {
         val recipientTile = TileCoordinate(11, 8)
         val carriedProduct = ShopProduct(
             id = "product-1",
-            productId = "ceramic-mug",
+            productId = "wheel",
             sourceMachineId = "supply",
             state = ShopProductState.CARRIED,
             tile = null,
@@ -210,7 +210,7 @@ class ShopFloorCleanerTest {
         val cleanerStart = TileCoordinate(10, 8)
         val carriedProduct = ShopProduct(
             id = "product-1",
-            productId = "ceramic-mug",
+            productId = "wheel",
             sourceMachineId = "supply",
             state = ShopProductState.CARRIED,
             tile = null,
@@ -429,7 +429,7 @@ class ShopFloorCleanerTest {
         workerSpawnPoints = emptyList()
     )
 
-    private class CapturingBus(levelId: String = "tutorial-shop") {
+    private class CapturingBus(levelId: String = "wheel-works") {
         val bus: EventBus = EventBus()
         val shopFloorEvents: ShopFloorEvents = ShopFloorEvents(bus) { levelId }
         val captured: MutableList<GameEvent> = mutableListOf()

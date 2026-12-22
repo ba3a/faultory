@@ -88,9 +88,9 @@ class ShopFloorSnapshotTest {
             machineRecipeStates = listOf(
                 MachineRecipeState(
                     machineId = "machine-1",
-                    inputBuffer = mutableMapOf("ceramic-clay" to 1),
+                    inputBuffer = mutableMapOf("gear" to 1),
                     outputQueue = mutableListOf(
-                        QueuedMachineOutput(productInstanceId = "product-0", productId = "ceramic-mug")
+                        QueuedMachineOutput(productInstanceId = "product-0", productId = "wheel")
                     )
                 )
             )
@@ -100,13 +100,13 @@ class ShopFloorSnapshotTest {
 
         val live = shopFloor.machineRecipeStateFor("machine-1")
         assertNotNull(live)
-        live.inputBuffer["ceramic-clay"] = 99
+        live.inputBuffer["gear"] = 99
         live.outputQueue.clear()
 
-        assertEquals(mapOf("ceramic-clay" to 1), taken.machineRecipeStates.single().inputBuffer)
+        assertEquals(mapOf("gear" to 1), taken.machineRecipeStates.single().inputBuffer)
         assertEquals(1, taken.machineRecipeStates.single().outputQueue.size)
         // and the snapshot the floor was seeded from is equally untouched
-        assertEquals(mapOf("ceramic-clay" to 1), seed.machineRecipeStates.single().inputBuffer)
+        assertEquals(mapOf("gear" to 1), seed.machineRecipeStates.single().inputBuffer)
     }
 
     @Test
@@ -177,7 +177,7 @@ class ShopFloorSnapshotTest {
         products = listOf(
             ShopProduct(
                 id = "product-1",
-                productId = "ceramic-mug",
+                productId = "wheel",
                 sourceMachineId = "supply",
                 state = ShopProductState.ON_FLOOR,
                 tile = TileCoordinate(12, 4)

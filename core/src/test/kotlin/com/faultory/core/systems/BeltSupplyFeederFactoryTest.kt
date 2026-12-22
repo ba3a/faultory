@@ -41,7 +41,7 @@ class BeltSupplyFeederFactoryTest {
                     faultyProductsDelivered = 0,
                     starsEarned = 3,
                     passed = true,
-                    productDeliveryStats = listOf(ProductDeliveryStats(productId = "mug", goodCount = 3))
+                    productDeliveryStats = listOf(ProductDeliveryStats(productId = "wheel", goodCount = 3))
                 )
             )
         )

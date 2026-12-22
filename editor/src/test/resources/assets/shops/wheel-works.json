@@ -1,6 +1,6 @@
 {
-  "id": "tutorial-shop",
-  "displayName": "Morning Ceramic Run",
+  "id": "wheel-works",
+  "displayName": "Wheel Works",
   "qualityThresholdPercent": 92.0,
   "shiftLengthSeconds": 180.0,
   "floor": {

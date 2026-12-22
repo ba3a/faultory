@@ -35,13 +35,13 @@ class SkinReferencesTest {
                 machine("m1", "machine_zeta"),
                 machine("m2", "machine_alpha")
             ),
-            products = listOf(product("p1", "product_mug"), product("p2", "product_mug"))
+            products = listOf(product("p1", "product_wheel"), product("p2", "product_wheel"))
         )
 
         val ids = SkinReferences.referencedSkinIds(catalog)
 
         assertEquals(
-            listOf("machine_alpha", "machine_zeta", "product_mug", "worker_alpha", "worker_beta"),
+            listOf("machine_alpha", "machine_zeta", "product_wheel", "worker_alpha", "worker_beta"),
             ids
         )
     }

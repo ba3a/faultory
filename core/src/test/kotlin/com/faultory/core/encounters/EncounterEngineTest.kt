@@ -45,17 +45,17 @@ class EncounterEngineTest {
         val eng = engine(EncounterCatalog(), bus)
         eng.currentLevelId = "test-level"
 
-        bus.publish(ProductShippedEvent("product-1", "ceramic-mug", ProductQuality.GOOD, "test-level"))
+        bus.publish(ProductShippedEvent("product-1", "wheel", ProductQuality.GOOD, "test-level"))
 
         val counters = eng.progress.counters
         assertEquals(1L, counters["shipped.test-level"])
         assertEquals(1L, counters["shipped.__all__"])
         assertEquals(1L, counters["shipped.test-level.quality.good"])
         assertEquals(1L, counters["shipped.__all__.quality.good"])
-        assertEquals(1L, counters["shipped.test-level.product.ceramic-mug"])
-        assertEquals(1L, counters["shipped.__all__.product.ceramic-mug"])
-        assertEquals(1L, counters["shipped.test-level.quality.good.product.ceramic-mug"])
-        assertEquals(1L, counters["shipped.__all__.quality.good.product.ceramic-mug"])
+        assertEquals(1L, counters["shipped.test-level.product.wheel"])
+        assertEquals(1L, counters["shipped.__all__.product.wheel"])
+        assertEquals(1L, counters["shipped.test-level.quality.good.product.wheel"])
+        assertEquals(1L, counters["shipped.__all__.quality.good.product.wheel"])
     }
 
     @Test
@@ -64,8 +64,8 @@ class EncounterEngineTest {
         val catalog = EncounterCatalog(
             encounters = listOf(
                 EncounterDefinition(
-                    id = "bench-placed",
-                    condition = Condition.ObjectPlaced(PlacedShopObjectKind.MACHINE, "bench-assembler"),
+                    id = "press-placed",
+                    condition = Condition.ObjectPlaced(PlacedShopObjectKind.MACHINE, "wheel-press"),
                     effect = EncounterEffect.MarkTriggered,
                     oneShot = true
                 )
@@ -79,16 +79,16 @@ class EncounterEngineTest {
         eng.currentPlacedObjects = floor
 
         bus.publish(ShiftStartedEvent(levelId = "test-level"))
-        assertFalse("bench-placed" in eng.progress.triggeredEncounterIds)
+        assertFalse("press-placed" in eng.progress.triggeredEncounterIds)
 
         floor += PlacedShopObject.Machine(
             id = "machine-1",
-            catalogId = "bench-assembler",
+            catalogId = "wheel-press",
             position = TileCoordinate(4, 4)
         )
         bus.publish(ShiftStartedEvent(levelId = "test-level"))
 
-        assertTrue("bench-placed" in eng.progress.triggeredEncounterIds)
+        assertTrue("press-placed" in eng.progress.triggeredEncounterIds)
     }
 
     @Test

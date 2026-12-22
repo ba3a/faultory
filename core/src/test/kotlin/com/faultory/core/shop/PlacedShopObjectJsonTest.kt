@@ -42,7 +42,7 @@ class PlacedShopObjectJsonTest {
     fun `a machine round-trips and carries the machine discriminator`() {
         val machine = PlacedShopObject.Machine(
             id = "machine-7",
-            catalogId = "bench-assembler",
+            catalogId = "wheel-press",
             position = TileCoordinate(12, 11),
             orientation = Orientation.WEST,
             faultyInventoryCount = 2

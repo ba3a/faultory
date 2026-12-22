@@ -243,7 +243,7 @@ class ShopFloorSecurityTest {
 
     private fun producerSpec(durationSeconds: Float): MachineSpec {
         return MachineSpec(
-            id = "bench-assembler",
+            id = "wheel-press",
             level = 1,
             type = MachineType.PRODUCER,
             manuality = Manuality.HUMAN_OPERATED,
@@ -262,7 +262,7 @@ class ShopFloorSecurityTest {
             operationDurationSeconds = durationSeconds,
             recipe = MachineRecipe(
                 inputs = emptyList(),
-                outputProductId = "ceramic-mug",
+                outputProductId = "wheel",
                 durationSeconds = durationSeconds,
                 defectChance = 0f
             )

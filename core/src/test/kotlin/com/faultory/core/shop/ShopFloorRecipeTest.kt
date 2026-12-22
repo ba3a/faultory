@@ -26,7 +26,7 @@ class ShopFloorRecipeTest {
             snapshot = ShopFloorSnapshot(
                 placements = listOf(
                     PlacedShopObject.Machine(
-                        id = "blender-1",
+                        id = "station-1",
                         catalogId = recipeMachine.id,
                         position = TileCoordinate(10, 10),
                         orientation = Orientation.NORTH
@@ -34,15 +34,15 @@ class ShopFloorRecipeTest {
                 ),
                 products = listOf(
                     ShopProduct(
-                        id = "input-mug",
-                        productId = "ceramic-mug",
+                        id = "input-wheel",
+                        productId = "wheel",
                         sourceMachineId = "external",
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(9, 10)
                     ),
                     ShopProduct(
-                        id = "input-jar",
-                        productId = "glass-jar",
+                        id = "input-gear",
+                        productId = "gear",
                         sourceMachineId = "external",
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(8, 10)
@@ -53,7 +53,7 @@ class ShopFloorRecipeTest {
 
         repeat(40) { shopFloor.update(0.1f, emptyMap()) }
 
-        val outputs = shopFloor.activeProducts.filter { it.productId == "tea-kettle" }
+        val outputs = shopFloor.activeProducts.filter { it.productId == "servo" }
         assertTrue(outputs.isNotEmpty(), "expected at least one output product, got ${shopFloor.activeProducts}")
         val output = outputs.first()
         assertEquals(ShopProductState.ON_BELT, output.state)
@@ -69,7 +69,7 @@ class ShopFloorRecipeTest {
             snapshot = ShopFloorSnapshot(
                 placements = listOf(
                     PlacedShopObject.Machine(
-                        id = "blender-1",
+                        id = "station-1",
                         catalogId = recipeMachine.id,
                         position = TileCoordinate(10, 10),
                         orientation = Orientation.NORTH
@@ -77,16 +77,16 @@ class ShopFloorRecipeTest {
                 ),
                 products = listOf(
                     ShopProduct(
-                        id = "input-mug",
-                        productId = "ceramic-mug",
+                        id = "input-wheel",
+                        productId = "wheel",
                         sourceMachineId = "external",
                         faultReason = ProductFaultReason.PRODUCTION_DEFECT,
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(9, 10)
                     ),
                     ShopProduct(
-                        id = "input-jar",
-                        productId = "glass-jar",
+                        id = "input-gear",
+                        productId = "gear",
                         sourceMachineId = "external",
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(8, 10)
@@ -97,7 +97,7 @@ class ShopFloorRecipeTest {
 
         repeat(40) { shopFloor.update(0.1f, emptyMap()) }
 
-        val output = assertNotNull(shopFloor.activeProducts.firstOrNull { it.productId == "tea-kettle" })
+        val output = assertNotNull(shopFloor.activeProducts.firstOrNull { it.productId == "servo" })
         assertEquals(ProductFaultReason.PRODUCTION_DEFECT, output.faultReason)
     }
 
@@ -110,7 +110,7 @@ class ShopFloorRecipeTest {
             snapshot = ShopFloorSnapshot(
                 placements = listOf(
                     PlacedShopObject.Machine(
-                        id = "blender-1",
+                        id = "station-1",
                         catalogId = recipeMachine.id,
                         position = TileCoordinate(10, 10),
                         orientation = Orientation.NORTH
@@ -118,16 +118,16 @@ class ShopFloorRecipeTest {
                 ),
                 products = listOf(
                     ShopProduct(
-                        id = "input-mug",
-                        productId = "ceramic-mug",
+                        id = "input-wheel",
+                        productId = "wheel",
                         sourceMachineId = "external",
                         faultReason = ProductFaultReason.SABOTAGE,
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(9, 10)
                     ),
                     ShopProduct(
-                        id = "input-jar",
-                        productId = "glass-jar",
+                        id = "input-gear",
+                        productId = "gear",
                         sourceMachineId = "external",
                         faultReason = ProductFaultReason.PRODUCTION_DEFECT,
                         state = ShopProductState.ON_BELT,
@@ -139,7 +139,7 @@ class ShopFloorRecipeTest {
 
         repeat(40) { shopFloor.update(0.1f, emptyMap()) }
 
-        val output = assertNotNull(shopFloor.activeProducts.firstOrNull { it.productId == "tea-kettle" })
+        val output = assertNotNull(shopFloor.activeProducts.firstOrNull { it.productId == "servo" })
         assertEquals(ProductFaultReason.SABOTAGE, output.faultReason)
     }
 
@@ -152,7 +152,7 @@ class ShopFloorRecipeTest {
             snapshot = ShopFloorSnapshot(
                 placements = listOf(
                     PlacedShopObject.Machine(
-                        id = "blender-1",
+                        id = "station-1",
                         catalogId = recipeMachine.id,
                         position = TileCoordinate(10, 10),
                         orientation = Orientation.NORTH
@@ -160,8 +160,8 @@ class ShopFloorRecipeTest {
                 ),
                 products = listOf(
                     ShopProduct(
-                        id = "stuck-mug",
-                        productId = "ceramic-mug",
+                        id = "stuck-wheel",
+                        productId = "wheel",
                         sourceMachineId = "external",
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(9, 10)
@@ -169,9 +169,9 @@ class ShopFloorRecipeTest {
                 ),
                 machineRecipeStates = listOf(
                     MachineRecipeState(
-                        machineId = "blender-1",
+                        machineId = "station-1",
                         inputBuffer = mutableMapOf(
-                            "ceramic-mug" to FloorTuning().machineInputBufferCap
+                            "wheel" to FloorTuning().machineInputBufferCap
                         )
                     )
                 )
@@ -180,7 +180,7 @@ class ShopFloorRecipeTest {
 
         repeat(20) { shopFloor.update(0.1f, emptyMap()) }
 
-        val stuck = assertNotNull(shopFloor.activeProducts.firstOrNull { it.id == "stuck-mug" })
+        val stuck = assertNotNull(shopFloor.activeProducts.firstOrNull { it.id == "stuck-wheel" })
         assertEquals(TileCoordinate(9, 10), stuck.tile)
     }
 
@@ -193,7 +193,7 @@ class ShopFloorRecipeTest {
                 products = listOf(
                     ShopProduct(
                         id = "p1",
-                        productId = "ceramic-mug",
+                        productId = "wheel",
                         sourceMachineId = "m",
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(11, 10)
@@ -235,11 +235,11 @@ class ShopFloorRecipeTest {
         faultyProductCapacity: Int = 0
     ): MachineSpec {
         return MachineSpec(
-            id = "tea-blender",
+            id = "servo-station",
             level = 1,
             type = MachineType.PRODUCER,
             manuality = Manuality.AUTOMATIC,
-            skin = "machine_servo_assembler",
+            skin = "machine_servo_station",
             shape = listOf(MachineShapeTile(0, 0)),
             slots = listOf(
                 MachineSlotSpec(0, 0, Orientation.WEST, MachineSlotType.BELT_INPUT),
@@ -249,10 +249,10 @@ class ShopFloorRecipeTest {
             operationDurationSeconds = durationSeconds,
             recipe = MachineRecipe(
                 inputs = listOf(
-                    RecipeInput("ceramic-mug", 1),
-                    RecipeInput("glass-jar", 1)
+                    RecipeInput("wheel", 1),
+                    RecipeInput("gear", 1)
                 ),
-                outputProductId = "tea-kettle",
+                outputProductId = "servo",
                 durationSeconds = durationSeconds,
                 defectChance = defectChance,
                 faultyProductCapacity = faultyProductCapacity

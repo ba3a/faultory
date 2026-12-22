@@ -17,18 +17,18 @@ class ProductionDayDirectorTest {
             starThresholds = LevelStarThresholds(oneStar = 2, twoStar = 4, threeStar = 6)
         )
 
-        director.recordShipment("ceramic-mug", null)
-        director.recordShipment("ceramic-mug", ProductFaultReason.PRODUCTION_DEFECT)
-        director.recordShipment("tea-kettle", null)
-        director.recordShipment("tea-kettle", ProductFaultReason.SABOTAGE)
+        director.recordShipment("wheel", null)
+        director.recordShipment("wheel", ProductFaultReason.PRODUCTION_DEFECT)
+        director.recordShipment("servo", null)
+        director.recordShipment("servo", ProductFaultReason.SABOTAGE)
 
         assertEquals(2, director.deliveredGoodProducts)
         assertEquals(2, director.deliveredFaultyProducts)
         assertEquals(1, director.earnedStars)
         assertTrue(director.hasPassed)
         assertEquals(2, director.productDeliveryStats.size)
-        assertEquals(1, director.productDeliveryStats.first { it.productId == "ceramic-mug" }.productionDefectCount)
-        assertEquals(1, director.productDeliveryStats.first { it.productId == "tea-kettle" }.sabotageCount)
+        assertEquals(1, director.productDeliveryStats.first { it.productId == "wheel" }.productionDefectCount)
+        assertEquals(1, director.productDeliveryStats.first { it.productId == "servo" }.sabotageCount)
     }
 
     @Test
@@ -42,7 +42,7 @@ class ProductionDayDirectorTest {
                 deliveredFaultyProducts = 1,
                 productDeliveryStats = listOf(
                     ProductDeliveryStats(
-                        productId = "glass-jar",
+                        productId = "gear",
                         goodCount = 2,
                         productionDefectCount = 1
                     )
@@ -50,7 +50,7 @@ class ProductionDayDirectorTest {
             )
         )
 
-        director.recordShipment("glass-jar", null)
+        director.recordShipment("gear", null)
         director.update(1f)
 
         val completedRun = director.completedRunStats()

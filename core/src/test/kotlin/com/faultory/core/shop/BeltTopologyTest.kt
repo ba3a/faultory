@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class BeltTopologyTest {
-    // Same geometry as assets/shops/tutorial-shop.json: east, south, east, north, east.
+    // Same geometry as assets/shops/wheel-works.json: east, south, east, north, east.
     private val blueprint = blueprint(
         BeltNode(120f, 520f),
         BeltNode(420f, 520f),

@@ -37,11 +37,11 @@ class HeadlessDeterminismTest {
     }
 
     private fun runScenario(content: GameContent, seed: Long): HeadlessRunReport {
-        val session = HeadlessGame(content = content, seed = seed).openLevel("tutorial-shop")
-        session.buyAndPlace(PlacedShopObjectKind.MACHINE, "bench-assembler", TileCoordinate(10, 5))
+        val session = HeadlessGame(content = content, seed = seed).openLevel("wheel-works")
+        session.buyAndPlace(PlacedShopObjectKind.MACHINE, "wheel-press", TileCoordinate(10, 5))
         session.buyAndPlace(PlacedShopObjectKind.WORKER, "anywork-1", TileCoordinate(20, 5))
         val worker = session.placedObjects.first { it.catalogId == "anywork-1" }
-        val machine = session.placedObjects.first { it.catalogId == "bench-assembler" }
+        val machine = session.placedObjects.first { it.catalogId == "wheel-press" }
         session.assignToMachine(worker.id, machine.id)
         session.runToShiftEnd()
         return session.report()

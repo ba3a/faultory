@@ -29,9 +29,9 @@
           "falsePositiveChance": 0.2,
           "faultyProductStrategy": "PUT_ON_FREE_TILE",
           "acceptedProductIds": [
-            "ceramic-mug",
-            "glass-jar",
-            "tea-kettle"
+            "wheel",
+            "gear",
+            "servo"
           ],
           "eyesightRadius": null
         }
@@ -58,14 +58,14 @@
           "falsePositiveChance": 0.03,
           "faultyProductStrategy": "HAND_TO_PRODUCER",
           "acceptedProductIds": [
-            "ceramic-mug",
-            "glass-jar",
-            "tea-kettle"
+            "wheel",
+            "gear",
+            "servo"
           ],
           "eyesightRadius": null
         }
       ],
-      "unlockCondition": { "type": "level.completed", "levelId": "tutorial-shop", "minStars": 1 },
+      "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
       "upgradeTree": null
     },
     {
@@ -97,9 +97,9 @@
           "falsePositiveChance": 0.2,
           "faultyProductStrategy": "DESTROY",
           "acceptedProductIds": [
-            "ceramic-mug",
-            "glass-jar",
-            "tea-kettle"
+            "wheel",
+            "gear",
+            "servo"
           ],
           "eyesightRadius": null
         }
@@ -160,9 +160,9 @@
           "falsePositiveChance": 0.1,
           "faultyProductStrategy": "PUT_ON_FREE_TILE",
           "acceptedProductIds": [
-            "ceramic-mug",
-            "glass-jar",
-            "tea-kettle"
+            "wheel",
+            "gear",
+            "servo"
           ],
           "eyesightRadius": null
         }
@@ -201,14 +201,14 @@
           "falsePositiveChance": 0.06,
           "faultyProductStrategy": "HAND_TO_PRODUCER",
           "acceptedProductIds": [
-            "ceramic-mug",
-            "glass-jar",
-            "tea-kettle"
+            "wheel",
+            "gear",
+            "servo"
           ],
           "eyesightRadius": null
         }
       ],
-      "unlockCondition": { "type": "level.completed", "levelId": "tutorial-shop", "minStars": 1 },
+      "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
       "upgradeTree": null
     },
     {
@@ -262,7 +262,7 @@
           "beltTripChance": 0.12
         }
       ],
-      "unlockCondition": { "type": "level.completed", "levelId": "tutorial-shop", "minStars": 1 },
+      "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
       "upgradeTree": null
     },
     {
@@ -288,7 +288,7 @@
           "beltTripChance": 0.12
         }
       ],
-      "unlockCondition": { "type": "level.completed", "levelId": "tutorial-shop", "minStars": 1 },
+      "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
       "upgradeTree": null
     },
     {
@@ -320,11 +320,11 @@
   ],
   "machines": [
     {
-      "id": "bench-assembler",
+      "id": "wheel-press",
       "level": 1,
       "type": "PRODUCER",
       "manuality": "HUMAN_OPERATED",
-      "skin": "machine_bench_assembler",
+      "skin": "machine_wheel_press",
       "productIds": [],
       "shape": [
         {
@@ -347,24 +347,24 @@
       "installCost": 75,
       "operationDurationSeconds": 1.8,
       "upgradeTree": {
-        "leftUpgradeId": "servo-assembler",
-        "rightUpgradeId": "precision-assembler"
+        "leftUpgradeId": "auto-wheel-press",
+        "rightUpgradeId": null
       },
       "qaProfile": null,
       "recipe": {
         "inputs": [],
-        "outputProductId": "ceramic-mug",
+        "outputProductId": "wheel",
         "durationSeconds": 1.8,
         "defectChance": 0.18,
         "faultyProductCapacity": 0
       }
     },
     {
-      "id": "servo-assembler",
+      "id": "gear-mill",
       "level": 2,
       "type": "PRODUCER",
       "manuality": "AUTOMATIC",
-      "skin": "machine_servo_assembler",
+      "skin": "machine_gear_mill",
       "productIds": [],
       "shape": [
         {
@@ -376,23 +376,23 @@
       "minimumOperatorWorkerIds": [],
       "installCost": 160,
       "operationDurationSeconds": 1.0,
-      "unlockCondition": { "type": "level.completed", "levelId": "tutorial-shop", "minStars": 1 },
+      "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
       "upgradeTree": null,
       "qaProfile": null,
       "recipe": {
         "inputs": [],
-        "outputProductId": "glass-jar",
+        "outputProductId": "gear",
         "durationSeconds": 1.0,
         "defectChance": 0.08,
         "faultyProductCapacity": 3
       }
     },
     {
-      "id": "precision-assembler",
+      "id": "auto-wheel-press",
       "level": 2,
       "type": "PRODUCER",
       "manuality": "AUTOMATIC",
-      "skin": "machine_precision_assembler",
+      "skin": "machine_auto_wheel_press",
       "productIds": [],
       "shape": [
         {
@@ -408,7 +408,7 @@
       "qaProfile": null,
       "recipe": {
         "inputs": [],
-        "outputProductId": "tea-kettle",
+        "outputProductId": "wheel",
         "durationSeconds": 1.1,
         "defectChance": 0.05,
         "faultyProductCapacity": 2
@@ -421,9 +421,9 @@
       "manuality": "AUTOMATIC",
       "skin": "machine_camera_gate",
       "productIds": [
-        "ceramic-mug",
-        "glass-jar",
-        "tea-kettle"
+        "wheel",
+        "gear",
+        "servo"
       ],
       "shape": [
         {
@@ -465,9 +465,9 @@
       "manuality": "AUTOMATIC",
       "skin": "machine_spectral_camera_gate",
       "productIds": [
-        "ceramic-mug",
-        "glass-jar",
-        "tea-kettle"
+        "wheel",
+        "gear",
+        "servo"
       ],
       "shape": [
         {
@@ -506,9 +506,9 @@
       "manuality": "AUTOMATIC",
       "skin": "machine_multi_angle_camera_gate",
       "productIds": [
-        "ceramic-mug",
-        "glass-jar",
-        "tea-kettle"
+        "wheel",
+        "gear",
+        "servo"
       ],
       "shape": [
         {
@@ -541,11 +541,11 @@
       "recipe": null
     },
     {
-      "id": "tea-blender",
+      "id": "servo-station",
       "level": 2,
       "type": "PRODUCER",
       "manuality": "AUTOMATIC",
-      "skin": "machine_servo_assembler",
+      "skin": "machine_servo_station",
       "productIds": [],
       "shape": [
         {
@@ -575,15 +575,15 @@
       "recipe": {
         "inputs": [
           {
-            "productId": "ceramic-mug",
+            "productId": "wheel",
             "quantity": 1
           },
           {
-            "productId": "glass-jar",
+            "productId": "gear",
             "quantity": 1
           }
         ],
-        "outputProductId": "tea-kettle",
+        "outputProductId": "servo",
         "durationSeconds": 1.5,
         "defectChance": 0.0,
         "faultyProductCapacity": 0
@@ -596,8 +596,8 @@
       "manuality": "AUTOMATIC",
       "skin": "machine_weight_checker",
       "productIds": [
-        "glass-jar",
-        "tea-kettle"
+        "gear",
+        "servo"
       ],
       "shape": [
         {
@@ -662,19 +662,19 @@
   ],
   "products": [
     {
-      "id": "ceramic-mug",
+      "id": "wheel",
       "saleValue": 22,
-      "skin": "product_ceramic_mug"
+      "skin": "product_wheel"
     },
     {
-      "id": "glass-jar",
+      "id": "gear",
       "saleValue": 18,
-      "skin": "product_glass_jar"
+      "skin": "product_gear"
     },
     {
-      "id": "tea-kettle",
+      "id": "servo",
       "saleValue": 35,
-      "skin": "product_tea_kettle"
+      "skin": "product_servo"
     }
   ]
 }

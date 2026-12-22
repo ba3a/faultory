@@ -14,9 +14,9 @@ class AtomicJsonWriterTest {
         try {
             val target = dir.resolve("products.json")
 
-            AtomicJsonWriter.write(target, "{\"id\":\"mug\"}")
+            AtomicJsonWriter.write(target, "{\"id\":\"wheel\"}")
 
-            assertEquals("{\"id\":\"mug\"}", Files.readString(target))
+            assertEquals("{\"id\":\"wheel\"}", Files.readString(target))
             assertFalse(Files.exists(dir.resolve("products.json.tmp")), "tmp file should be gone after successful write")
         } finally {
             dir.toFile().deleteRecursively()

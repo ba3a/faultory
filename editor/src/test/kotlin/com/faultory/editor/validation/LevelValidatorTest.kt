@@ -32,7 +32,7 @@ class LevelValidatorTest {
 
     @Test
     fun `valid level produces no issues`() {
-        val issues = validate(AssetSelection.Level("tutorial-shop"))
+        val issues = validate(AssetSelection.Level("wheel-works"))
         assertTrue(issues.isEmpty(), "expected no issues but got $issues")
     }
 
@@ -59,28 +59,28 @@ class LevelValidatorTest {
     @Test
     fun `unresolved worker ids are errors`() {
         replaceSingleLevel { it.copy(availableWorkerIds = listOf("missing-worker")) }
-        val issues = validate(AssetSelection.Level("tutorial-shop"))
+        val issues = validate(AssetSelection.Level("wheel-works"))
         assertTrue(issues.any { it.fieldName == "availableWorkerIds[0]" })
     }
 
     @Test
     fun `unresolved machine ids are errors`() {
         replaceSingleLevel { it.copy(availableMachineIds = listOf("missing-machine")) }
-        val issues = validate(AssetSelection.Level("tutorial-shop"))
+        val issues = validate(AssetSelection.Level("wheel-works"))
         assertTrue(issues.any { it.fieldName == "availableMachineIds[0]" })
     }
 
     @Test
     fun `missing shopAssetPath is an error`() {
         replaceSingleLevel { it.copy(shopAssetPath = "shops/missing.json") }
-        val issues = validate(AssetSelection.Level("tutorial-shop"))
+        val issues = validate(AssetSelection.Level("wheel-works"))
         assertTrue(issues.any { it.fieldName == "shopAssetPath" })
     }
 
     @Test
     fun `shopAssetPath pointing to a directory is an error`() {
         replaceSingleLevel { it.copy(shopAssetPath = "shops") }
-        val issues = validate(AssetSelection.Level("tutorial-shop"))
+        val issues = validate(AssetSelection.Level("wheel-works"))
         assertTrue(issues.any { it.fieldName == "shopAssetPath" })
     }
 

@@ -14,26 +14,26 @@ class LevelUnlockResolverTest {
 
     @Test
     fun `level with Always condition is always unlocked`() {
-        val level = level("tutorial-shop", Condition.Always)
+        val level = level("wheel-works", Condition.Always)
         assertTrue(LevelUnlockResolver.isUnlocked(level, ctx()))
     }
 
     @Test
     fun `level is locked when prerequisite has no save`() {
-        val level = level("rush-order-shop", Condition.LevelCompleted("tutorial-shop"))
+        val level = level("servo-rush", Condition.LevelCompleted("wheel-works"))
         assertFalse(LevelUnlockResolver.isUnlocked(level, ctx()))
     }
 
     @Test
     fun `level is locked when prerequisite was completed with zero stars`() {
-        val level = level("rush-order-shop", Condition.LevelCompleted("tutorial-shop"))
-        assertFalse(LevelUnlockResolver.isUnlocked(level, ctx(starsFor = mapOf("tutorial-shop" to 0))))
+        val level = level("servo-rush", Condition.LevelCompleted("wheel-works"))
+        assertFalse(LevelUnlockResolver.isUnlocked(level, ctx(starsFor = mapOf("wheel-works" to 0))))
     }
 
     @Test
     fun `level is unlocked when prerequisite has at least one star`() {
-        val level = level("rush-order-shop", Condition.LevelCompleted("tutorial-shop"))
-        assertTrue(LevelUnlockResolver.isUnlocked(level, ctx(starsFor = mapOf("tutorial-shop" to 1))))
+        val level = level("servo-rush", Condition.LevelCompleted("wheel-works"))
+        assertTrue(LevelUnlockResolver.isUnlocked(level, ctx(starsFor = mapOf("wheel-works" to 1))))
     }
 
     @Test
@@ -42,21 +42,21 @@ class LevelUnlockResolverTest {
             "final-shop",
             Condition.And(
                 listOf(
-                    Condition.LevelCompleted("tutorial-shop"),
-                    Condition.LevelCompleted("rush-order-shop")
+                    Condition.LevelCompleted("wheel-works"),
+                    Condition.LevelCompleted("servo-rush")
                 )
             )
         )
         assertTrue(
             LevelUnlockResolver.isUnlocked(
                 level,
-                ctx(starsFor = mapOf("tutorial-shop" to 2, "rush-order-shop" to 1))
+                ctx(starsFor = mapOf("wheel-works" to 2, "servo-rush" to 1))
             )
         )
         assertFalse(
             LevelUnlockResolver.isUnlocked(
                 level,
-                ctx(starsFor = mapOf("tutorial-shop" to 2))
+                ctx(starsFor = mapOf("wheel-works" to 2))
             )
         )
     }

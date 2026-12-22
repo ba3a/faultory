@@ -7,7 +7,7 @@ import com.faultory.core.shop.systems.CleanerSpawnGate
 /**
  * Routes the cleaner spawn roll through capture mode's [ChanceOracle] instead of the real
  * unlock-condition-gated gate. A tainted run starts from an isolated, usually-empty save, so
- * gating on real progress (e.g. "tutorial-shop completed") would make a spawn nearly un-forceable;
+ * gating on real progress (e.g. "wheel-works completed") would make a spawn nearly un-forceable;
  * capture mode's whole point is that the operator decides instead.
  */
 class CaptureCleanerSpawnGate(

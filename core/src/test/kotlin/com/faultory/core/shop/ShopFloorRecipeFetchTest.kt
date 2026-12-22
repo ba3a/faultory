@@ -36,7 +36,7 @@ class ShopFloorRecipeFetchTest {
                 products = listOf(
                     ShopProduct(
                         id = "ingredient-1",
-                        productId = "ceramic-mug",
+                        productId = "wheel",
                         sourceMachineId = "external",
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(15, 10)
@@ -52,8 +52,8 @@ class ShopFloorRecipeFetchTest {
             shopFloor.activeProducts.none { it.id == "ingredient-1" },
             "expected ingredient consumed, got ${shopFloor.activeProducts}"
         )
-        val output = shopFloor.activeProducts.firstOrNull { it.productId == "tea-kettle" }
-        assertNotNull(output, "expected tea-kettle output, got ${shopFloor.activeProducts}")
+        val output = shopFloor.activeProducts.firstOrNull { it.productId == "servo" }
+        assertNotNull(output, "expected servo output, got ${shopFloor.activeProducts}")
         assertEquals(ShopProductState.ON_BELT, output.state)
     }
 
@@ -72,7 +72,7 @@ class ShopFloorRecipeFetchTest {
                 products = listOf(
                     ShopProduct(
                         id = "ingredient-1",
-                        productId = "ceramic-mug",
+                        productId = "wheel",
                         sourceMachineId = "external",
                         state = ShopProductState.ON_FLOOR,
                         tile = TileCoordinate(13, 8)
@@ -88,8 +88,8 @@ class ShopFloorRecipeFetchTest {
             shopFloor.activeProducts.none { it.id == "ingredient-1" },
             "expected floor ingredient consumed, got ${shopFloor.activeProducts}"
         )
-        val output = shopFloor.activeProducts.firstOrNull { it.productId == "tea-kettle" }
-        assertNotNull(output, "expected tea-kettle output, got ${shopFloor.activeProducts}")
+        val output = shopFloor.activeProducts.firstOrNull { it.productId == "servo" }
+        assertNotNull(output, "expected servo output, got ${shopFloor.activeProducts}")
     }
 
     @Test
@@ -106,7 +106,7 @@ class ShopFloorRecipeFetchTest {
                 products = listOf(
                     ShopProduct(
                         id = "ingredient-1",
-                        productId = "ceramic-mug",
+                        productId = "wheel",
                         sourceMachineId = "external",
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(15, 10)
@@ -122,10 +122,10 @@ class ShopFloorRecipeFetchTest {
         assertNotNull(ingredient, "ingredient should remain on belt without an operator")
         assertEquals(ShopProductState.ON_BELT, ingredient.state)
         assertTrue(
-            shopFloor.activeProducts.none { it.productId == "tea-kettle" },
+            shopFloor.activeProducts.none { it.productId == "servo" },
             "no production expected without operator"
         )
-        assertTrue(shopFloor.machineRecipeStates.none { it.machineId == "blender-1" && it.inputBuffer.isNotEmpty() })
+        assertTrue(shopFloor.machineRecipeStates.none { it.machineId == "station-1" && it.inputBuffer.isNotEmpty() })
     }
 
     @Test
@@ -147,7 +147,7 @@ class ShopFloorRecipeFetchTest {
             operationDurationSeconds = 0.1f,
             recipe = MachineRecipe(
                 inputs = emptyList(),
-                outputProductId = "ceramic-mug",
+                outputProductId = "wheel",
                 durationSeconds = 0.1f,
                 defectChance = 0f
             )
@@ -179,7 +179,7 @@ class ShopFloorRecipeFetchTest {
 
         repeat(2) { shopFloor.update(0.1f, mapOf(workerProfile.id to workerProfile)) }
 
-        val output = assertNotNull(shopFloor.activeProducts.firstOrNull { it.productId == "ceramic-mug" })
+        val output = assertNotNull(shopFloor.activeProducts.firstOrNull { it.productId == "wheel" })
         assertEquals(ShopProductState.ON_BELT, output.state)
         assertEquals(TileCoordinate(10, 10), output.tile)
         val worker = assertNotNull(shopFloor.findObjectById("worker-1") as? PlacedShopObject.Worker)
@@ -197,7 +197,7 @@ class ShopFloorRecipeFetchTest {
             snapshot = ShopFloorSnapshot(
                 placements = listOf(
                     PlacedShopObject.Machine(
-                        id = "blender-1",
+                        id = "station-1",
                         catalogId = machineSpec.id,
                         position = TileCoordinate(10, 9),
                         orientation = Orientation.NORTH
@@ -208,14 +208,14 @@ class ShopFloorRecipeFetchTest {
                         position = TileCoordinate(11, 9),
                         orientation = Orientation.WEST,
                         workerRole = WorkerRole.PRODUCER_OPERATOR,
-                        assignedMachineId = "blender-1",
+                        assignedMachineId = "station-1",
                         assignedSlotIndex = 0
                     )
                 ),
                 machineRecipeStates = listOf(
                     MachineRecipeState(
-                        machineId = "blender-1",
-                        inputBuffer = mutableMapOf("ceramic-mug" to 1)
+                        machineId = "station-1",
+                        inputBuffer = mutableMapOf("wheel" to 1)
                     )
                 )
             ),
@@ -224,7 +224,7 @@ class ShopFloorRecipeFetchTest {
 
         repeat(7) { shopFloor.update(0.1f, mapOf(workerProfile.id to workerProfile)) }
 
-        val output = assertNotNull(shopFloor.activeProducts.firstOrNull { it.productId == "tea-kettle" })
+        val output = assertNotNull(shopFloor.activeProducts.firstOrNull { it.productId == "servo" })
         assertEquals(ShopProductState.ON_BELT, output.state)
         assertEquals(TileCoordinate(10, 10), output.tile)
         val worker = assertNotNull(shopFloor.findObjectById("worker-1") as? PlacedShopObject.Worker)
@@ -234,11 +234,11 @@ class ShopFloorRecipeFetchTest {
 
     private fun recipeBeltOutputSpec(operatorWorkerId: String): MachineSpec {
         return MachineSpec(
-            id = "tea-blender-belt-out",
+            id = "servo-station-belt-out",
             level = 1,
             type = MachineType.PRODUCER,
             manuality = Manuality.HUMAN_OPERATED,
-            skin = "machine_servo_assembler",
+            skin = "machine_servo_station",
             shape = listOf(MachineShapeTile(0, 0)),
             slots = listOf(
                 MachineSlotSpec(0, 0, Orientation.EAST, MachineSlotType.OPERATOR),
@@ -248,8 +248,8 @@ class ShopFloorRecipeFetchTest {
             installCost = 200,
             operationDurationSeconds = 0.5f,
             recipe = MachineRecipe(
-                inputs = listOf(RecipeInput("ceramic-mug", 1)),
-                outputProductId = "tea-kettle",
+                inputs = listOf(RecipeInput("wheel", 1)),
+                outputProductId = "servo",
                 durationSeconds = 0.5f
             )
         )
@@ -257,11 +257,11 @@ class ShopFloorRecipeFetchTest {
 
     private fun recipeNoBeltInputSpec(): MachineSpec {
         return MachineSpec(
-            id = "tea-blender-manual",
+            id = "servo-station-manual",
             level = 1,
             type = MachineType.PRODUCER,
             manuality = Manuality.HUMAN_OPERATED,
-            skin = "machine_servo_assembler",
+            skin = "machine_servo_station",
             shape = listOf(MachineShapeTile(0, 0)),
             slots = listOf(
                 MachineSlotSpec(0, 0, Orientation.NORTH, MachineSlotType.OPERATOR)
@@ -270,8 +270,8 @@ class ShopFloorRecipeFetchTest {
             installCost = 200,
             operationDurationSeconds = 0.5f,
             recipe = MachineRecipe(
-                inputs = listOf(RecipeInput("ceramic-mug", 1)),
-                outputProductId = "tea-kettle",
+                inputs = listOf(RecipeInput("wheel", 1)),
+                outputProductId = "servo",
                 durationSeconds = 0.5f
             )
         )
@@ -279,7 +279,7 @@ class ShopFloorRecipeFetchTest {
 
     private fun machinePlacement(catalogId: String): PlacedShopObject.Machine {
         return PlacedShopObject.Machine(
-            id = "blender-1",
+            id = "station-1",
             catalogId = catalogId,
             position = TileCoordinate(10, 8),
             orientation = Orientation.NORTH
@@ -293,7 +293,7 @@ class ShopFloorRecipeFetchTest {
             position = TileCoordinate(10, 9),
             orientation = Orientation.SOUTH,
             workerRole = WorkerRole.PRODUCER_OPERATOR,
-            assignedMachineId = "blender-1",
+            assignedMachineId = "station-1",
             assignedSlotIndex = 0
         )
     }

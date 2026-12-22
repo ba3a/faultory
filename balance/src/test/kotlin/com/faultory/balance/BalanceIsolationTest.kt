@@ -22,8 +22,8 @@ class BalanceIsolationTest {
         val base = FileSystemContentSource(assetsRoot).load()
         OverlayApplier.apply(base, listOf(
             PatchOperation(PatchOp.SET, "catalog/workers/target-intern/hireCost", JsonPrimitive(999)),
-            PatchOperation(PatchOp.SET, "levels/tutorial-shop/startingCash", JsonPrimitive(9999)),
-            PatchOperation(PatchOp.SET, "blueprint/tutorial-shop/shiftLengthSeconds", JsonPrimitive(1f))
+            PatchOperation(PatchOp.SET, "levels/wheel-works/startingCash", JsonPrimitive(9999)),
+            PatchOperation(PatchOp.SET, "blueprint/wheel-works/shiftLengthSeconds", JsonPrimitive(1f))
         ))
 
         val filesAfter = assetsRoot.listDirectoryEntries("**").toSet()

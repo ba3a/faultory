@@ -24,7 +24,7 @@ class AssetRepositoryLoadTest {
     fun `loads shop catalog products workers and machines from fixtures`() {
         val repo = AssetRepository(fixtureRoot())
 
-        assertEquals(listOf("ceramic-mug"), repo.shopCatalog.products.map { it.id })
+        assertEquals(listOf("wheel"), repo.shopCatalog.products.map { it.id })
         assertEquals(22, repo.shopCatalog.products.single().saleValue)
 
         val worker = repo.shopCatalog.workers.single()
@@ -32,10 +32,10 @@ class AssetRepositoryLoadTest {
         assertEquals(listOf(WorkerRole.PRODUCER_OPERATOR), worker.roleProfiles.map { it.role })
 
         val machine = repo.shopCatalog.machines.single()
-        assertEquals("bench-assembler", machine.id)
+        assertEquals("wheel-press", machine.id)
         assertEquals(MachineType.PRODUCER, machine.type)
         assertEquals(Manuality.HUMAN_OPERATED, machine.manuality)
-        assertEquals("ceramic-mug", machine.recipe?.outputProductId)
+        assertEquals("wheel", machine.recipe?.outputProductId)
     }
 
     @Test
@@ -43,19 +43,19 @@ class AssetRepositoryLoadTest {
         val repo = AssetRepository(fixtureRoot())
 
         val level = repo.levelCatalog.levels.single()
-        assertEquals("tutorial-shop", level.id)
-        assertEquals("shops/tutorial.json", level.shopAssetPath)
+        assertEquals("wheel-works", level.id)
+        assertEquals("shops/wheel-works.json", level.shopAssetPath)
         assertEquals(listOf("line-inspector"), level.availableWorkerIds)
-        assertEquals(listOf("bench-assembler"), level.availableMachineIds)
+        assertEquals(listOf("wheel-press"), level.availableMachineIds)
     }
 
     @Test
     fun `enumerates blueprints keyed by shopAssetPath`() {
         val repo = AssetRepository(fixtureRoot())
 
-        assertEquals(setOf("shops/tutorial.json"), repo.blueprints.keys)
-        val blueprint = assertNotNull(repo.blueprints["shops/tutorial.json"])
-        assertEquals("tutorial-shop", blueprint.id)
+        assertEquals(setOf("shops/wheel-works.json"), repo.blueprints.keys)
+        val blueprint = assertNotNull(repo.blueprints["shops/wheel-works.json"])
+        assertEquals("wheel-works", blueprint.id)
         assertEquals(1, blueprint.conveyorBelts.size)
         assertEquals(2, blueprint.conveyorBelts.single().checkpoints.size)
     }
@@ -82,7 +82,7 @@ class AssetRepositoryLoadTest {
             repo.levelCatalog = repo.levelCatalog.copy(levels = listOf(mutatedLevel))
 
             val blueprintKey = repo.blueprints.keys.single()
-            val mutatedBlueprint = repo.blueprints.getValue(blueprintKey).copy(displayName = "Tutorial (edited)")
+            val mutatedBlueprint = repo.blueprints.getValue(blueprintKey).copy(displayName = "Wheel Works (edited)")
             repo.blueprints[blueprintKey] = mutatedBlueprint
 
             repo.writeAll()
@@ -94,7 +94,7 @@ class AssetRepositoryLoadTest {
             assertEquals(repo.blueprints.toMap(), reloaded.blueprints.toMap())
             assertEquals(99, reloaded.shopCatalog.products.single().saleValue)
             assertEquals("shops/edited.json", reloaded.levelCatalog.levels.single().shopAssetPath)
-            assertEquals("Tutorial (edited)", reloaded.blueprints.getValue(blueprintKey).displayName)
+            assertEquals("Wheel Works (edited)", reloaded.blueprints.getValue(blueprintKey).displayName)
         } finally {
             tempRoot.toFile().deleteRecursively()
         }

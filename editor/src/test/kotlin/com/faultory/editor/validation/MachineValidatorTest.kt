@@ -36,7 +36,7 @@ class MachineValidatorTest {
 
     @Test
     fun `valid machine produces no issues`() {
-        val issues = validate(AssetSelection.Machine("bench-assembler"))
+        val issues = validate(AssetSelection.Machine("wheel-press"))
         assertTrue(issues.isEmpty(), "expected no issues but got $issues")
     }
 
@@ -63,28 +63,28 @@ class MachineValidatorTest {
     @Test
     fun `negative installCost is an error`() {
         replaceSingleMachine { it.copy(installCost = -1) }
-        val issues = validate(AssetSelection.Machine("bench-assembler"))
+        val issues = validate(AssetSelection.Machine("wheel-press"))
         assertTrue(issues.any { it.fieldName == "installCost" })
     }
 
     @Test
     fun `zero operationDurationSeconds is an error`() {
         replaceSingleMachine { it.copy(operationDurationSeconds = 0f) }
-        val issues = validate(AssetSelection.Machine("bench-assembler"))
+        val issues = validate(AssetSelection.Machine("wheel-press"))
         assertTrue(issues.any { it.fieldName == "operationDurationSeconds" })
     }
 
     @Test
     fun `unresolved productIds are errors`() {
         replaceSingleMachine { it.copy(productIds = listOf("missing-product")) }
-        val issues = validate(AssetSelection.Machine("bench-assembler"))
+        val issues = validate(AssetSelection.Machine("wheel-press"))
         assertTrue(issues.any { it.fieldName == "productIds[0]" })
     }
 
     @Test
     fun `unresolved minimumOperatorWorkerIds are errors`() {
         replaceSingleMachine { it.copy(minimumOperatorWorkerIds = listOf("missing-worker")) }
-        val issues = validate(AssetSelection.Machine("bench-assembler"))
+        val issues = validate(AssetSelection.Machine("wheel-press"))
         assertTrue(issues.any { it.fieldName == "minimumOperatorWorkerIds[0]" })
     }
 
@@ -100,7 +100,7 @@ class MachineValidatorTest {
                 ),
             )
         }
-        val issues = validate(AssetSelection.Machine("bench-assembler"))
+        val issues = validate(AssetSelection.Machine("wheel-press"))
         assertTrue(issues.any { it.fieldName == "qaProfile" })
     }
 
@@ -109,7 +109,7 @@ class MachineValidatorTest {
         replaceSingleMachine {
             it.copy(type = MachineType.QA, recipe = null, qaProfile = null)
         }
-        val issues = validate(AssetSelection.Machine("bench-assembler"))
+        val issues = validate(AssetSelection.Machine("wheel-press"))
         assertTrue(issues.any { it.fieldName == "qaProfile" })
     }
 
@@ -126,7 +126,7 @@ class MachineValidatorTest {
                 ),
             )
         }
-        val issues = validate(AssetSelection.Machine("bench-assembler"))
+        val issues = validate(AssetSelection.Machine("wheel-press"))
         assertTrue(issues.any { it.fieldName == "recipe" })
     }
 
@@ -135,7 +135,7 @@ class MachineValidatorTest {
         replaceSingleMachine {
             it.copy(upgradeTree = BinaryUpgradeTree(leftUpgradeId = "missing-left", rightUpgradeId = "missing-right"))
         }
-        val issues = validate(AssetSelection.Machine("bench-assembler"))
+        val issues = validate(AssetSelection.Machine("wheel-press"))
         val fieldNames = issues.map { it.fieldName }.toSet()
         assertTrue("upgradeTree.leftUpgradeId" in fieldNames)
         assertTrue("upgradeTree.rightUpgradeId" in fieldNames)
@@ -144,10 +144,10 @@ class MachineValidatorTest {
     @Test
     fun `resolved upgrade id produces no upgrade issues`() {
         val original = repository.shopCatalog.machines.single()
-        val upgraded = original.copy(id = "bench-assembler-mk2")
+        val upgraded = original.copy(id = "wheel-press-mk2")
         repository.shopCatalog = repository.shopCatalog.copy(
             machines = listOf(
-                original.copy(upgradeTree = BinaryUpgradeTree(leftUpgradeId = "bench-assembler-mk2")),
+                original.copy(upgradeTree = BinaryUpgradeTree(leftUpgradeId = "wheel-press-mk2")),
                 upgraded,
             ),
         )

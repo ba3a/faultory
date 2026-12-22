@@ -111,7 +111,7 @@ class ShopFloorMutationIndexTest {
         holderObjectId: String? = null
     ) = ShopProduct(
         id = id,
-        productId = "ceramic-mug",
+        productId = "wheel",
         sourceMachineId = "supply",
         state = productState,
         tile = tile,
@@ -121,7 +121,7 @@ class ShopFloorMutationIndexTest {
     private fun populatedFloor(): ShopFloorState = state(
         placements = listOf(
             machine("gate", TileCoordinate(10, 10)),
-            machine("bench", TileCoordinate(14, 10)),
+            machine("press", TileCoordinate(14, 10)),
             worker("guard", TileCoordinate(6, 4), role = WorkerRole.SECURITY),
             worker("qa", TileCoordinate(7, 4), role = WorkerRole.QA, qaPostTile = TileCoordinate(7, 4)),
             worker(
@@ -153,7 +153,7 @@ class ShopFloorMutationIndexTest {
             it.assignedSlotIndex = null
         }
         state.updateWorker("qa") {
-            it.assignedMachineId = "bench"
+            it.assignedMachineId = "press"
             it.assignedSlotIndex = 1
         }
         // Half-assigned: a machine id with no slot must not claim the operator index.
@@ -162,7 +162,7 @@ class ShopFloorMutationIndexTest {
         state.updateMachine("gate") { it.orientation = Orientation.EAST }
         state.updateMachine("gate") { it.catalogId = "three-tile-machine" }
         // Unindexed: must disturb nothing.
-        state.updateMachine("bench") { it.faultyInventoryCount = 3 }
+        state.updateMachine("press") { it.faultyInventoryCount = 3 }
         state.updateProduct("onBelt") { it.tile = TileCoordinate(7, 5) }
         state.updateProduct("onBelt") {
             it.state = ShopProductState.CARRIED
@@ -175,7 +175,7 @@ class ShopFloorMutationIndexTest {
         }
         state.updateProduct("onFloor") { it.beltProgress = 0.5f }
         state.addPlacedObject(worker("late", TileCoordinate(13, 4)))
-        state.removePlacedObject("bench")
+        state.removePlacedObject("press")
         state.removePlacedObject("qa")
         state.removeProduct("onFloor")
     }

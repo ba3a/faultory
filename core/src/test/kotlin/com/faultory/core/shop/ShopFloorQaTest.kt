@@ -41,8 +41,8 @@ class ShopFloorQaTest {
                 products = listOf(
                     ShopProduct(
                         id = "product-1",
-                        productId = "ceramic-mug",
-                        sourceMachineId = "bench-assembler",
+                        productId = "wheel",
+                        sourceMachineId = "wheel-press",
                         faultReason = ProductFaultReason.PRODUCTION_DEFECT,
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(5, 5)
@@ -84,16 +84,16 @@ class ShopFloorQaTest {
                 products = listOf(
                     ShopProduct(
                         id = "product-1",
-                        productId = "ceramic-mug",
-                        sourceMachineId = "bench-assembler",
+                        productId = "wheel",
+                        sourceMachineId = "wheel-press",
                         faultReason = ProductFaultReason.PRODUCTION_DEFECT,
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(5, 5)
                     ),
                     ShopProduct(
                         id = "product-2",
-                        productId = "ceramic-mug",
-                        sourceMachineId = "bench-assembler",
+                        productId = "wheel",
+                        sourceMachineId = "wheel-press",
                         faultReason = ProductFaultReason.PRODUCTION_DEFECT,
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(7, 5)
@@ -128,8 +128,8 @@ class ShopFloorQaTest {
                 products = listOf(
                     ShopProduct(
                         id = "product-1",
-                        productId = "ceramic-mug",
-                        sourceMachineId = "bench-assembler",
+                        productId = "wheel",
+                        sourceMachineId = "wheel-press",
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(5, 5)
                     )
@@ -154,7 +154,7 @@ class ShopFloorQaTest {
             falsePositiveChance = 0f
         )
         val automaticProducer = producerSpec(
-            id = "servo-assembler",
+            id = "auto-wheel-press",
             manuality = Manuality.AUTOMATIC,
             faultyCapacity = 1,
             durationSeconds = 10f
@@ -183,8 +183,8 @@ class ShopFloorQaTest {
                 products = listOf(
                     ShopProduct(
                         id = "product-1",
-                        productId = "ceramic-mug",
-                        sourceMachineId = "bench-assembler",
+                        productId = "wheel",
+                        sourceMachineId = "wheel-press",
                         faultReason = ProductFaultReason.PRODUCTION_DEFECT,
                         state = ShopProductState.ON_BELT,
                         tile = TileCoordinate(5, 5)
@@ -243,7 +243,7 @@ class ShopFloorQaTest {
                     detectionAccuracy = 1f,
                     falsePositiveChance = 0f,
                     faultyProductStrategy = FaultyProductStrategy.DESTROY,
-                    acceptedProductIds = listOf("ceramic-mug")
+                    acceptedProductIds = listOf("wheel")
                 )
             )
         )
@@ -260,7 +260,7 @@ class ShopFloorQaTest {
             type = MachineType.QA,
             manuality = Manuality.AUTOMATIC,
             skin = "machine_qa",
-            productIds = listOf("ceramic-mug"),
+            productIds = listOf("wheel"),
             shape = listOf(MachineShapeTile(0, 0)),
             slots = listOf(
                 MachineSlotSpec(
@@ -282,7 +282,7 @@ class ShopFloorQaTest {
     }
 
     private fun producerSpec(
-        id: String = "bench-assembler",
+        id: String = "wheel-press",
         manuality: Manuality,
         faultyCapacity: Int,
         durationSeconds: Float
@@ -298,7 +298,7 @@ class ShopFloorQaTest {
             operationDurationSeconds = durationSeconds,
             recipe = MachineRecipe(
                 inputs = emptyList(),
-                outputProductId = "ceramic-mug",
+                outputProductId = "wheel",
                 durationSeconds = durationSeconds,
                 defectChance = 0.1f,
                 faultyProductCapacity = faultyCapacity

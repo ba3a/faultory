@@ -114,16 +114,16 @@ class ProductActionResolverTest {
 
     private fun beltProduct(tile: TileCoordinate) = ShopProduct(
         id = "product-1",
-        productId = "ceramic-mug",
-        sourceMachineId = "bench-assembler",
+        productId = "wheel",
+        sourceMachineId = "wheel-press",
         state = ShopProductState.ON_BELT,
         tile = tile
     )
 
     private fun carriedProduct() = ShopProduct(
         id = "product-1",
-        productId = "ceramic-mug",
-        sourceMachineId = "bench-assembler",
+        productId = "wheel",
+        sourceMachineId = "wheel-press",
         state = ShopProductState.CARRIED,
         tile = null,
         carrierWorkerId = "worker-1",

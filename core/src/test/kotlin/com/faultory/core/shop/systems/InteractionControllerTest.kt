@@ -178,7 +178,7 @@ class InteractionControllerTest {
                 products = listOf(
                     ShopProduct(
                         id = PRODUCT,
-                        productId = "ceramic-mug",
+                        productId = "wheel",
                         sourceMachineId = "supply",
                         state = ShopProductState.CARRIED,
                         carrierWorkerId = GIVER,

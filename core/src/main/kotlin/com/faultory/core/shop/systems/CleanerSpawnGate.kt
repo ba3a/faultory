@@ -29,7 +29,7 @@ class CleanerConditionSpawnGate(
         val condition = Condition.And(
             listOf(
                 Condition.Random(spawnChance),
-                Condition.LevelCompleted("tutorial-shop", minStars = 2)
+                Condition.LevelCompleted("wheel-works", minStars = 2)
             )
         )
         return condition.evaluate(ctx)

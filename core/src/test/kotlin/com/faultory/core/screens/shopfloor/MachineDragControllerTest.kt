@@ -21,11 +21,11 @@ import kotlin.test.assertTrue
 
 class MachineDragControllerTest {
     private val machineSpec = MachineSpec(
-        id = "bench",
+        id = "press",
         level = 1,
         type = MachineType.PRODUCER,
         manuality = Manuality.AUTOMATIC,
-        skin = "skin_bench",
+        skin = "skin_press",
         installCost = 100,
         operationDurationSeconds = 1f,
         recipe = MachineRecipe(inputs = emptyList(), outputProductId = "p", durationSeconds = 1f, defectChance = 0f)

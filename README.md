@@ -87,7 +87,7 @@ for a later iteration and behave exactly like `OFF` in the meantime.
 | `DEVELOPER` | everything below | no |
 
 ```bash
-.\gradlew.bat :desktop:run --console plain -Dfaultory.capture=DEVELOPER -Dfaultory.capture.level=tutorial-shop -Dfaultory.capture.seed=42
+.\gradlew.bat :desktop:run --console plain -Dfaultory.capture=DEVELOPER -Dfaultory.capture.level=wheel-works -Dfaultory.capture.seed=42
 ```
 
 | Property | Meaning | Default |
@@ -183,14 +183,14 @@ Minimal example, a `sweep` of one worker's hire cost with the `naive` bot (outpu
 
 ```json
 { "path": "catalog/workers/anywork-1/hireCost", "values": [40, 120],
-  "levels": ["tutorial-shop"], "seedCount": 5,
+  "levels": ["wheel-works"], "seedCount": 5,
   "player": { "kind": "bot", "bot": "naive" } }
 ```
 
 ```json
 { "runId": "run-1", "base": "baseline", "path": "catalog/workers/anywork-1/hireCost", "op": "set", "seeds": 5,
   "rows": [ { "value": 40, "results": [ {
-    "level": "tutorial-shop", "player": "bot:naive", "seeds": 5,
+    "level": "wheel-works", "player": "bot:naive", "seeds": 5,
     "passRate": { "value": 1.0, "ci95": [0.566, 1.0] },
     "stars": { "mean": 3.0, "hist": [0, 0, 0, 5] },
     "cash": { "mean": 68.8, "p10": 6.0, "p50": 62.0, "p90": 84.0 } } ] },

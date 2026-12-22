@@ -1,38 +1,38 @@
 {
   "levels": [
     {
-      "id": "tutorial-shop",
-      "shopAssetPath": "shops/tutorial-shop.json",
+      "id": "wheel-works",
+      "shopAssetPath": "shops/wheel-works.json",
       "starThresholds": {
         "oneStar": 3,
         "twoStar": 6,
         "threeStar": 9
       },
-      "recommendedNextLevelId": "rush-order-shop",
+      "recommendedNextLevelId": "servo-rush",
       "supplyingLevelIds": [],
       "availableWorkerIds": [
         "target-intern",
         "anywork-1"
       ],
       "availableMachineIds": [
-        "bench-assembler",
+        "wheel-press",
         "camera-gate",
         "weight-checker"
       ],
       "startingCash": 320
     },
     {
-      "id": "rush-order-shop",
-      "shopAssetPath": "shops/rush-order-shop.json",
+      "id": "servo-rush",
+      "shopAssetPath": "shops/servo-rush.json",
       "starThresholds": {
         "oneStar": 4,
         "twoStar": 8,
         "threeStar": 12
       },
       "recommendedNextLevelId": null,
-      "unlockCondition": { "type": "level.completed", "levelId": "tutorial-shop", "minStars": 1 },
+      "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
       "supplyingLevelIds": [
-        "tutorial-shop"
+        "wheel-works"
       ],
       "availableWorkerIds": [
         "target-intern",
@@ -40,9 +40,9 @@
         "shop-guard"
       ],
       "availableMachineIds": [
-        "bench-assembler",
-        "servo-assembler",
-        "tea-blender",
+        "wheel-press",
+        "gear-mill",
+        "servo-station",
         "camera-gate",
         "weight-checker",
         "security-camera"

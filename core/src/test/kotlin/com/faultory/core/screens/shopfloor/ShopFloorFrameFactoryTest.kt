@@ -64,7 +64,7 @@ class ShopFloorFrameFactoryTest {
             products = listOf(
                 ShopProduct(
                     id = "product-1",
-                    productId = "ceramic-mug",
+                    productId = "wheel",
                     sourceMachineId = "machine-1",
                     state = ShopProductState.CARRIED,
                     holderObjectId = "worker-gone"
@@ -118,7 +118,7 @@ class ShopFloorFrameFactoryTest {
 
     private fun beltProduct(id: String, tile: TileCoordinate): ShopProduct = ShopProduct(
         id = id,
-        productId = "ceramic-mug",
+        productId = "wheel",
         sourceMachineId = "machine-1",
         state = ShopProductState.ON_BELT,
         tile = tile

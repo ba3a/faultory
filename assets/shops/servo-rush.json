@@ -1,8 +1,8 @@
 {
-  "id": "tutorial-shop",
-  "displayName": "Morning Ceramic Run",
-  "qualityThresholdPercent": 92.0,
-  "shiftLengthSeconds": 180.0,
+  "id": "servo-rush",
+  "displayName": "Servo Rush",
+  "qualityThresholdPercent": 95.0,
+  "shiftLengthSeconds": 150.0,
   "floor": {
     "x": 0,
     "y": 4,
@@ -25,21 +25,17 @@
   },
   "scenery": {
     "floorTerrain": "shop_floor",
-    "outsideTerrain": "yard",
+    "outsideTerrain": "asphalt",
     "styleId": null,
     "tagWeights": [],
-    "regions": [
+    "regions": [],
+    "patches": [
       {
-        "area": {
-          "x": -30,
-          "y": -2,
-          "width": 100,
-          "height": 3
-        },
-        "terrain": "asphalt"
+        "terrain": "yard",
+        "scale": 5.0,
+        "threshold": 0.62
       }
     ],
-    "patches": [],
     "tilePins": [],
     "wallPins": [],
     "seed": 0
@@ -49,28 +45,28 @@
       "id": "belt-a",
       "checkpoints": [
         {
-          "x": 120.0,
-          "y": 520.0
+          "x": 0.0,
+          "y": 560.0
         },
         {
-          "x": 420.0,
-          "y": 520.0
+          "x": 500.0,
+          "y": 560.0
         },
         {
-          "x": 420.0,
-          "y": 280.0
+          "x": 500.0,
+          "y": 240.0
         },
         {
-          "x": 920.0,
-          "y": 280.0
+          "x": 980.0,
+          "y": 240.0
         },
         {
-          "x": 920.0,
-          "y": 620.0
+          "x": 980.0,
+          "y": 660.0
         },
         {
           "x": 1560.0,
-          "y": 620.0
+          "y": 660.0
         }
       ]
     }

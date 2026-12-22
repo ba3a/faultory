@@ -19,12 +19,12 @@
   ],
   "machines": [
     {
-      "id": "bench-assembler",
-      "displayName": "Bench Assembler",
+      "id": "wheel-press",
+      "displayName": "Wheel Press",
       "level": 1,
       "type": "PRODUCER",
       "manuality": "HUMAN_OPERATED",
-      "skin": "machine_bench_assembler",
+      "skin": "machine_wheel_press",
       "shape": [
         {
           "x": 0,
@@ -46,7 +46,7 @@
       "operationDurationSeconds": 1.8,
       "recipe": {
         "inputs": [],
-        "outputProductId": "ceramic-mug",
+        "outputProductId": "wheel",
         "durationSeconds": 1.8,
         "defectChance": 0.18,
         "faultyProductCapacity": 0
@@ -55,8 +55,8 @@
   ],
   "products": [
     {
-      "id": "ceramic-mug",
-      "displayName": "Ceramic Mug",
+      "id": "wheel",
+      "displayName": "Wheel",
       "saleValue": 22
     }
   ]

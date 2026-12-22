@@ -32,7 +32,7 @@ class ProductValidatorTest {
 
     @Test
     fun `valid product produces no issues`() {
-        val issues = validate(AssetSelection.Product("ceramic-mug"))
+        val issues = validate(AssetSelection.Product("wheel"))
         assertTrue(issues.isEmpty(), "expected no issues but got $issues")
     }
 
@@ -73,7 +73,7 @@ class ProductValidatorTest {
     fun `negative saleValue is an error`() {
         replaceSingleProduct { it.copy(saleValue = -1) }
 
-        val issues = validate(AssetSelection.Product("ceramic-mug"))
+        val issues = validate(AssetSelection.Product("wheel"))
 
         assertEquals(
             listOf(
@@ -91,7 +91,7 @@ class ProductValidatorTest {
     fun `zero saleValue is accepted`() {
         replaceSingleProduct { it.copy(saleValue = 0) }
 
-        val issues = validate(AssetSelection.Product("ceramic-mug"))
+        val issues = validate(AssetSelection.Product("wheel"))
 
         assertTrue(issues.isEmpty())
     }

@@ -29,10 +29,10 @@ import kotlin.test.assertTrue
 class AnimationTargetsTest {
     private val catalog = ShopCatalog(
         workers = listOf(worker("inspector", "worker_line_inspector")),
-        machines = listOf(machine("bench", "machine_bench_assembler")),
+        machines = listOf(machine("press", "machine_wheel_press")),
         products = listOf(
-            product("ceramic-mug", "product_ceramic_mug"),
-            product("glass-jar", ""),
+            product("wheel", "product_wheel"),
+            product("gear", ""),
         ),
     )
 
@@ -47,16 +47,16 @@ class AnimationTargetsTest {
 
     @Test
     fun `a product offers the full product action set`() {
-        val targets = targetsFor(AssetSelection.Product("ceramic-mug"))
+        val targets = targetsFor(AssetSelection.Product("wheel"))
 
         assertEquals(1, targets.size)
-        assertEquals("product_ceramic_mug", targets.single().skinId)
+        assertEquals("product_wheel", targets.single().skinId)
         assertEquals(SkinActionCatalog.product, targets.single().actions)
     }
 
     @Test
     fun `a product with no skin yet offers nothing to author`() {
-        assertTrue(targetsFor(AssetSelection.Product("glass-jar")).isEmpty())
+        assertTrue(targetsFor(AssetSelection.Product("gear")).isEmpty())
     }
 
     @Test
@@ -82,7 +82,7 @@ class AnimationTargetsTest {
     @Test
     fun `workers and machines keep their own action sets`() {
         assertEquals(SkinActionCatalog.worker, targetsFor(AssetSelection.Worker("inspector")).single().actions)
-        assertEquals(SkinActionCatalog.machine, targetsFor(AssetSelection.Machine("bench")).single().actions)
+        assertEquals(SkinActionCatalog.machine, targetsFor(AssetSelection.Machine("press")).single().actions)
     }
 
     @Test
@@ -114,8 +114,8 @@ class AnimationTargetsTest {
         )
 
         listOf(
-            AssetSelection.Machine("bench"),
-            AssetSelection.Product("ceramic-mug"),
+            AssetSelection.Machine("press"),
+            AssetSelection.Product("wheel"),
             AssetSelection.Blueprint("shops/one-belt.json"),
         ).forEach { selection ->
             val actions = AnimationTargets.forSelection(selection, catalog, blueprints, interactions)
@@ -129,7 +129,7 @@ class AnimationTargetsTest {
     fun `unknown assets and levels offer nothing`() {
         assertTrue(targetsFor(AssetSelection.Product("missing")).isEmpty())
         assertTrue(targetsFor(AssetSelection.Blueprint("shops/missing.json")).isEmpty())
-        assertTrue(targetsFor(AssetSelection.Level("tutorial-shop")).isEmpty())
+        assertTrue(targetsFor(AssetSelection.Level("wheel-works")).isEmpty())
     }
 
     @Test

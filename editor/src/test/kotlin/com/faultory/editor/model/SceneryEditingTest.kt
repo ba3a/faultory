@@ -36,7 +36,7 @@ class SceneryEditingTest {
     private lateinit var tempRoot: Path
     private lateinit var repository: AssetRepository
     private lateinit var session: EditorSession
-    private val blueprintKey = "shops/tutorial.json"
+    private val blueprintKey = "shops/wheel-works.json"
 
     @BeforeTest
     fun setUp() {

@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.decodeFromString
 
@@ -16,16 +17,16 @@ class CatalogStructureTest {
         val rawJson = assetText("content", "shop-catalog.json")
         val catalog = FaultoryJson.instance.decodeFromString<ShopCatalog>(rawJson)
 
-        val producerMachine = assertNotNull(catalog.machines.firstOrNull { it.id == "bench-assembler" })
+        val producerMachine = assertNotNull(catalog.machines.firstOrNull { it.id == "wheel-press" })
         assertEquals(1, producerMachine.level)
         assertEquals(MachineType.PRODUCER, producerMachine.type)
         assertEquals(Manuality.HUMAN_OPERATED, producerMachine.manuality)
         assertTrue(producerMachine.minimumOperatorWorkerIds.contains("line-inspector"))
         val producerUpgradeTree = assertNotNull(producerMachine.upgradeTree)
-        assertEquals("servo-assembler", producerUpgradeTree.leftUpgradeId)
-        assertEquals("precision-assembler", producerUpgradeTree.rightUpgradeId)
+        assertEquals("auto-wheel-press", producerUpgradeTree.leftUpgradeId)
+        assertNull(producerUpgradeTree.rightUpgradeId)
         val producerRecipe = assertNotNull(producerMachine.recipe)
-        assertEquals("ceramic-mug", producerRecipe.outputProductId)
+        assertEquals("wheel", producerRecipe.outputProductId)
         assertEquals(1, producerMachine.shape.size)
         assertEquals(MachineSlotType.OPERATOR, producerMachine.slots.single().type)
         assertEquals(0.18f, producerRecipe.defectChance)
@@ -38,7 +39,7 @@ class CatalogStructureTest {
         val qaUpgradeTree = assertNotNull(qaMachine.upgradeTree)
         assertEquals("spectral-camera-gate", qaUpgradeTree.leftUpgradeId)
         assertEquals("multi-angle-camera-gate", qaUpgradeTree.rightUpgradeId)
-        assertTrue(qaMachine.productIds.contains("tea-kettle"))
+        assertTrue(qaMachine.productIds.contains("servo"))
         assertEquals(2, qaMachine.shape.size)
         assertEquals(MachineSlotType.QA, qaMachine.slots.single().type)
         val qaMachineProfile = assertNotNull(qaMachine.qaProfile)
@@ -60,7 +61,7 @@ class CatalogStructureTest {
 
         val lockedWorker = assertNotNull(catalog.workers.firstOrNull { it.id == "line-inspector-lead" })
         val lockedWorkerCondition = assertIs<Condition.LevelCompleted>(lockedWorker.unlockCondition)
-        assertEquals("tutorial-shop", lockedWorkerCondition.levelId)
+        assertEquals("wheel-works", lockedWorkerCondition.levelId)
     }
 
     @Test
@@ -68,24 +69,24 @@ class CatalogStructureTest {
         val rawJson = assetText("content", "levels.json")
         val levelCatalog = FaultoryJson.instance.decodeFromString<LevelCatalog>(rawJson)
 
-        val tutorialLevel = assertNotNull(levelCatalog.levels.firstOrNull { it.id == "tutorial-shop" })
-        assertEquals(3, tutorialLevel.starThresholds.oneStar)
-        assertEquals(6, tutorialLevel.starThresholds.twoStar)
-        assertEquals(9, tutorialLevel.starThresholds.threeStar)
-        assertEquals("rush-order-shop", tutorialLevel.recommendedNextLevelId)
-        assertTrue(tutorialLevel.availableWorkerIds.contains("line-inspector"))
-        assertTrue(tutorialLevel.availableMachineIds.contains("bench-assembler"))
-        assertIs<Condition.Always>(tutorialLevel.unlockCondition)
+        val wheelWorksLevel = assertNotNull(levelCatalog.levels.firstOrNull { it.id == "wheel-works" })
+        assertEquals(3, wheelWorksLevel.starThresholds.oneStar)
+        assertEquals(6, wheelWorksLevel.starThresholds.twoStar)
+        assertEquals(9, wheelWorksLevel.starThresholds.threeStar)
+        assertEquals("servo-rush", wheelWorksLevel.recommendedNextLevelId)
+        assertTrue(wheelWorksLevel.availableWorkerIds.contains("line-inspector"))
+        assertTrue(wheelWorksLevel.availableMachineIds.contains("wheel-press"))
+        assertIs<Condition.Always>(wheelWorksLevel.unlockCondition)
 
-        val rushLevel = assertNotNull(levelCatalog.levels.firstOrNull { it.id == "rush-order-shop" })
-        val rushCondition = assertIs<Condition.LevelCompleted>(rushLevel.unlockCondition)
-        assertEquals("tutorial-shop", rushCondition.levelId)
-        assertEquals(1, rushCondition.minStars)
+        val servoRushLevel = assertNotNull(levelCatalog.levels.firstOrNull { it.id == "servo-rush" })
+        val servoRushCondition = assertIs<Condition.LevelCompleted>(servoRushLevel.unlockCondition)
+        assertEquals("wheel-works", servoRushCondition.levelId)
+        assertEquals(1, servoRushCondition.minStars)
     }
 
     @Test
     fun `shop blueprint starts with an empty floor`() {
-        val rawJson = assetText("shops", "tutorial-shop.json")
+        val rawJson = assetText("shops", "wheel-works.json")
         val blueprint = FaultoryJson.instance.decodeFromString<ShopBlueprint>(rawJson)
 
         assertTrue(blueprint.machineSlots.isEmpty())

@@ -13,7 +13,7 @@ class OperatorEligibilityTest {
         val rawJson = assetText("content", "shop-catalog.json")
         val catalog = FaultoryJson.instance.decodeFromString<ShopCatalog>(rawJson)
         val workersById = catalog.workers.associateBy { it.id }
-        val machine = assertNotNull(catalog.machines.firstOrNull { it.id == "bench-assembler" })
+        val machine = assertNotNull(catalog.machines.firstOrNull { it.id == "wheel-press" })
 
         assertTrue(machine.canBeOperatedBy(assertNotNull(workersById["line-inspector"]), workersById))
         assertTrue(machine.canBeOperatedBy(assertNotNull(workersById["line-inspector-rover"]), workersById))
@@ -28,7 +28,7 @@ class OperatorEligibilityTest {
             type = MachineType.QA,
             manuality = Manuality.HUMAN_OPERATED,
             skin = "machine_human_qa_station",
-            productIds = listOf("ceramic-mug"),
+            productIds = listOf("wheel"),
             slots = listOf(
                 MachineSlotSpec(
                     x = 0,

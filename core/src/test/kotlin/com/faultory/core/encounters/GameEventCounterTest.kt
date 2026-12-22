@@ -21,12 +21,12 @@ class GameEventCounterTest {
     fun `an event the engine knows nothing about still accumulates both scopes`() {
         val bus = EventBus()
         val engine = engine(bus)
-        engine.currentLevelId = "tutorial-shop"
+        engine.currentLevelId = "wheel-works"
 
-        bus.publish(TileWettedEvent(tile = TileCoordinate(3, 4), levelId = "tutorial-shop"))
+        bus.publish(TileWettedEvent(tile = TileCoordinate(3, 4), levelId = "wheel-works"))
 
         val counters = engine.progress.counters
-        assertEquals(1L, counters["tile.wetted.tutorial-shop"])
+        assertEquals(1L, counters["tile.wetted.wheel-works"])
         assertEquals(1L, counters["tile.wetted.__all__"])
     }
 
@@ -39,17 +39,17 @@ class GameEventCounterTest {
             ObjectPlacedEvent(
                 objectId = "machine-1",
                 kind = PlacedShopObjectKind.MACHINE,
-                catalogId = "bench-assembler",
+                catalogId = "wheel-press",
                 tile = TileCoordinate(2, 2),
-                levelId = "tutorial-shop"
+                levelId = "wheel-works"
             )
         )
 
         val counters = engine.progress.counters
         assertEquals(1L, counters["object.placed.__all__"])
-        assertEquals(1L, counters["object.placed.tutorial-shop"])
-        assertEquals(1L, counters["object.placed.__all__.catalog.bench-assembler"])
-        assertEquals(1L, counters["object.placed.tutorial-shop.catalog.bench-assembler"])
+        assertEquals(1L, counters["object.placed.wheel-works"])
+        assertEquals(1L, counters["object.placed.__all__.catalog.wheel-press"])
+        assertEquals(1L, counters["object.placed.wheel-works.catalog.wheel-press"])
     }
 
     @Test
@@ -60,9 +60,9 @@ class GameEventCounterTest {
         bus.publish(ShiftStartedEvent(levelId = null))
         assertEquals(1L, engine.progress.counters["shift.started.${GameEvent.UNKNOWN_SCOPE}"])
 
-        engine.currentLevelId = "tutorial-shop"
+        engine.currentLevelId = "wheel-works"
         bus.publish(ShiftStartedEvent(levelId = null))
-        assertEquals(1L, engine.progress.counters["shift.started.tutorial-shop"])
+        assertEquals(1L, engine.progress.counters["shift.started.wheel-works"])
         assertEquals(2L, engine.progress.counters["shift.started.__all__"])
     }
 
@@ -70,23 +70,23 @@ class GameEventCounterTest {
     fun `shipped breaks down by quality and product, and crosses the two`() {
         val bus = EventBus()
         val engine = engine(bus)
-        engine.currentLevelId = "tutorial-shop"
+        engine.currentLevelId = "wheel-works"
 
         bus.publish(
             ProductShippedEvent(
                 productInstanceId = "product-1",
-                productId = "ceramic-mug",
+                productId = "wheel",
                 quality = ProductQuality.GOOD,
-                levelId = "tutorial-shop"
+                levelId = "wheel-works"
             )
         )
 
         val counters = engine.progress.counters
         assertEquals(1L, counters["shipped.__all__"])
-        assertEquals(1L, counters["shipped.tutorial-shop"])
-        assertEquals(1L, counters["shipped.tutorial-shop.quality.good"])
-        assertEquals(1L, counters["shipped.tutorial-shop.product.ceramic-mug"])
-        assertEquals(1L, counters["shipped.tutorial-shop.quality.good.product.ceramic-mug"])
+        assertEquals(1L, counters["shipped.wheel-works"])
+        assertEquals(1L, counters["shipped.wheel-works.quality.good"])
+        assertEquals(1L, counters["shipped.wheel-works.product.wheel"])
+        assertEquals(1L, counters["shipped.wheel-works.quality.good.product.wheel"])
     }
 
     @Test
@@ -97,7 +97,7 @@ class GameEventCounterTest {
         // A shipment already scoped to the all-levels sentinel makes the per-scope and all-levels
         // keys identical; the engine must fold them, not double-count.
         bus.publish(
-            ProductShippedEvent("product-1", "ceramic-mug", ProductQuality.ANY, levelId = GameEvent.ALL_SCOPE)
+            ProductShippedEvent("product-1", "wheel", ProductQuality.ANY, levelId = GameEvent.ALL_SCOPE)
         )
 
         assertEquals(1L, engine.progress.counters["shipped.__all__"])
@@ -107,7 +107,7 @@ class GameEventCounterTest {
     fun `CounterAtLeast reads a counter no dedicated condition knows about`() {
         val bus = EventBus()
         val engine = engine(bus)
-        engine.currentLevelId = "tutorial-shop"
+        engine.currentLevelId = "wheel-works"
 
         val condition = Condition.CounterAtLeast(
             counterName = "qa.completed",
@@ -119,7 +119,7 @@ class GameEventCounterTest {
             saveRepository = NoSaves,
             encounterProgress = engine.progress,
             conditionLibrary = ConditionLibrary(),
-            currentLevelId = "tutorial-shop"
+            currentLevelId = "wheel-works"
         ) }
 
         repeat(2) {
@@ -127,10 +127,10 @@ class GameEventCounterTest {
                 QaInspectionCompletedEvent(
                     objectId = "worker-1",
                     productInstanceId = "product-$it",
-                    productId = "ceramic-mug",
+                    productId = "wheel",
                     classifiedAsFaulty = true,
                     actuallyFaulty = false,
-                    levelId = "tutorial-shop"
+                    levelId = "wheel-works"
                 )
             )
         }
@@ -144,7 +144,7 @@ class GameEventCounterTest {
         fun outcome(classified: Boolean, faulty: Boolean) = QaInspectionCompletedEvent(
             objectId = "worker-1",
             productInstanceId = "product-1",
-            productId = "ceramic-mug",
+            productId = "wheel",
             classifiedAsFaulty = classified,
             actuallyFaulty = faulty,
             levelId = null

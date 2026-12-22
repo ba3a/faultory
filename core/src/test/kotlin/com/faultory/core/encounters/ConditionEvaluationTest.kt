@@ -19,31 +19,31 @@ class ConditionEvaluationTest {
 
     @Test
     fun `LevelCompleted false when no save`() {
-        assertFalse(Condition.LevelCompleted("tutorial-shop").evaluate(ctx()))
+        assertFalse(Condition.LevelCompleted("wheel-works").evaluate(ctx()))
     }
 
     @Test
     fun `LevelCompleted false when zero stars`() {
-        assertFalse(Condition.LevelCompleted("tutorial-shop").evaluate(ctx(starsFor = mapOf("tutorial-shop" to 0))))
+        assertFalse(Condition.LevelCompleted("wheel-works").evaluate(ctx(starsFor = mapOf("wheel-works" to 0))))
     }
 
     @Test
     fun `LevelCompleted true when one star`() {
-        assertTrue(Condition.LevelCompleted("tutorial-shop").evaluate(ctx(starsFor = mapOf("tutorial-shop" to 1))))
+        assertTrue(Condition.LevelCompleted("wheel-works").evaluate(ctx(starsFor = mapOf("wheel-works" to 1))))
     }
 
     @Test
     fun `LevelCompleted respects minStars`() {
-        val cond = Condition.LevelCompleted("tutorial-shop", minStars = 3)
-        assertFalse(cond.evaluate(ctx(starsFor = mapOf("tutorial-shop" to 2))))
-        assertTrue(cond.evaluate(ctx(starsFor = mapOf("tutorial-shop" to 3))))
+        val cond = Condition.LevelCompleted("wheel-works", minStars = 3)
+        assertFalse(cond.evaluate(ctx(starsFor = mapOf("wheel-works" to 2))))
+        assertTrue(cond.evaluate(ctx(starsFor = mapOf("wheel-works" to 3))))
     }
 
     @Test
     fun `LevelNotCompleted is inverse of LevelCompleted`() {
-        val cond = Condition.LevelNotCompleted("tutorial-shop")
+        val cond = Condition.LevelNotCompleted("wheel-works")
         assertTrue(cond.evaluate(ctx()))
-        assertFalse(cond.evaluate(ctx(starsFor = mapOf("tutorial-shop" to 1))))
+        assertFalse(cond.evaluate(ctx(starsFor = mapOf("wheel-works" to 1))))
     }
 
     @Test
@@ -62,28 +62,28 @@ class ConditionEvaluationTest {
 
     @Test
     fun `ProductsShipped with productId filter uses specific counter key`() {
-        val cond = Condition.ProductsShipped(ProductQuality.ANY, CountScope.CURRENT_LEVEL, "ceramic-mug", atLeast = 3)
-        val progress = EncounterProgress(counters = mapOf("shipped.my-level.product.ceramic-mug" to 3L))
+        val cond = Condition.ProductsShipped(ProductQuality.ANY, CountScope.CURRENT_LEVEL, "wheel", atLeast = 3)
+        val progress = EncounterProgress(counters = mapOf("shipped.my-level.product.wheel" to 3L))
         assertTrue(cond.evaluate(ctx(progress = progress, levelId = "my-level")))
         assertFalse(cond.evaluate(ctx(progress = progress, levelId = "other-level")))
     }
 
     @Test
     fun `ObjectPlaced false when placed list is null`() {
-        val cond = Condition.ObjectPlaced(PlacedShopObjectKind.MACHINE, "bench-assembler")
+        val cond = Condition.ObjectPlaced(PlacedShopObjectKind.MACHINE, "wheel-press")
         assertFalse(cond.evaluate(ctx()))
     }
 
     @Test
     fun `ObjectPlaced false when not in list`() {
-        val cond = Condition.ObjectPlaced(PlacedShopObjectKind.MACHINE, "bench-assembler")
+        val cond = Condition.ObjectPlaced(PlacedShopObjectKind.MACHINE, "wheel-press")
         assertFalse(cond.evaluate(ctx(placedObjects = listOf(placed(PlacedShopObjectKind.WORKER, "worker-a")))))
     }
 
     @Test
     fun `ObjectPlaced true when in list`() {
-        val cond = Condition.ObjectPlaced(PlacedShopObjectKind.MACHINE, "bench-assembler")
-        assertTrue(cond.evaluate(ctx(placedObjects = listOf(placed(PlacedShopObjectKind.MACHINE, "bench-assembler")))))
+        val cond = Condition.ObjectPlaced(PlacedShopObjectKind.MACHINE, "wheel-press")
+        assertTrue(cond.evaluate(ctx(placedObjects = listOf(placed(PlacedShopObjectKind.MACHINE, "wheel-press")))))
     }
 
     @Test

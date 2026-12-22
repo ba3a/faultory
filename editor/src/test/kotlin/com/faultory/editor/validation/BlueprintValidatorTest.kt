@@ -24,7 +24,7 @@ class BlueprintValidatorTest {
 
     private lateinit var tempRoot: Path
     private lateinit var repository: AssetRepository
-    private val blueprintKey = "shops/tutorial.json"
+    private val blueprintKey = "shops/wheel-works.json"
 
     @BeforeTest
     fun setUp() {

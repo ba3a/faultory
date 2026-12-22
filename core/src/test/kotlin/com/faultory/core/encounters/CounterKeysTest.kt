@@ -19,8 +19,8 @@ class CounterKeysTest {
             CounterKeys.key("cash.earned", "lvl", listOf("reason" to "refund"))
         )
         assertEquals(
-            "shipped.lvl.quality.good.product.mug",
-            CounterKeys.key("shipped", "lvl", listOf("quality" to "good", "product" to "mug"))
+            "shipped.lvl.quality.good.product.wheel",
+            CounterKeys.key("shipped", "lvl", listOf("quality" to "good", "product" to "wheel"))
         )
     }
 
@@ -48,13 +48,13 @@ class CounterKeysTest {
 
     @Test
     fun `every ProductsShipped key is one a matching shipment writes`() {
-        val level = "tutorial-shop"
+        val level = "wheel-works"
         for ((quality, scope, productId) in shippedCombinations()) {
             val readerKey = Condition.ProductsShipped(quality, scope, productId, atLeast = 1)
                 .counterKey(level)
             val writerKeys = ProductShippedEvent(
                 productInstanceId = "product-1",
-                productId = productId ?: "ceramic-mug",
+                productId = productId ?: "wheel",
                 quality = if (quality == ProductQuality.ANY) ProductQuality.GOOD else quality,
                 levelId = level
             ).counterKeys(level)
@@ -64,11 +64,11 @@ class CounterKeysTest {
 
     @Test
     fun `every CounterAtLeast key is one the uniform builder writes`() {
-        val level = "tutorial-shop"
+        val level = "wheel-works"
         val caught = QaInspectionCompletedEvent(
             objectId = "worker-1",
             productInstanceId = "product-1",
-            productId = "ceramic-mug",
+            productId = "wheel",
             classifiedAsFaulty = true,
             actuallyFaulty = true,
             levelId = level
@@ -85,7 +85,7 @@ class CounterKeysTest {
     private fun shippedCombinations(): List<Triple<ProductQuality, CountScope, String?>> =
         ProductQuality.entries.flatMap { quality ->
             CountScope.entries.flatMap { scope ->
-                listOf<String?>(null, "ceramic-mug").map { productId -> Triple(quality, scope, productId) }
+                listOf<String?>(null, "wheel").map { productId -> Triple(quality, scope, productId) }
             }
         }
 }

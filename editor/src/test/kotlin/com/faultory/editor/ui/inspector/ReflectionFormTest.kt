@@ -198,11 +198,11 @@ class ReflectionFormTest {
     @Test
     fun `LevelDefinition availableWorkerIds and availableMachineIds produce IdReferenceListEditor`() {
         val level = LevelDefinition(
-            id = "tutorial",
-            shopAssetPath = "shops/tutorial.json",
+            id = "wheel-works",
+            shopAssetPath = "shops/wheel-works.json",
             starThresholds = LevelStarThresholds(oneStar = 1, twoStar = 2, threeStar = 3),
             availableWorkerIds = listOf("apprentice", "senior"),
-            availableMachineIds = listOf("press", "assembler"),
+            availableMachineIds = listOf("press", "mill"),
         )
 
         val editors = ReflectionForm.editorsFor(level)
@@ -217,7 +217,7 @@ class ReflectionFormTest {
         val machines = editors.filterIsInstance<IdReferenceListEditor>()
             .single { it.fieldName == "availableMachineIds" }
         assertEquals(
-            IdReferenceListEditor("availableMachineIds", mutableListOf("press", "assembler"), CatalogType.MACHINE),
+            IdReferenceListEditor("availableMachineIds", mutableListOf("press", "mill"), CatalogType.MACHINE),
             machines,
         )
     }

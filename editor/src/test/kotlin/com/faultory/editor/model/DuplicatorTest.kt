@@ -38,11 +38,11 @@ class DuplicatorTest {
     fun `duplicates product with new id and marks dirty`() {
         val original = repository.shopCatalog.products.single()
 
-        val result = duplicator.duplicate(AssetSelection.Product(original.id), "ceramic-mug-copy")
+        val result = duplicator.duplicate(AssetSelection.Product(original.id), "wheel-copy")
 
         assertIs<DuplicateResult.Success>(result)
-        assertEquals(AssetSelection.Product("ceramic-mug-copy"), result.newSelection)
-        assertEquals(listOf(original.id, "ceramic-mug-copy"), repository.shopCatalog.products.map { it.id })
+        assertEquals(AssetSelection.Product("wheel-copy"), result.newSelection)
+        assertEquals(listOf(original.id, "wheel-copy"), repository.shopCatalog.products.map { it.id })
         assertTrue(session.isDirty)
     }
 
@@ -61,35 +61,35 @@ class DuplicatorTest {
     fun `duplicates machine with new id`() {
         val original = repository.shopCatalog.machines.single()
 
-        val result = duplicator.duplicate(AssetSelection.Machine(original.id), "bench-assembler-mk2")
+        val result = duplicator.duplicate(AssetSelection.Machine(original.id), "wheel-press-mk2")
 
         assertIs<DuplicateResult.Success>(result)
         assertEquals(2, repository.shopCatalog.machines.size)
-        assertTrue(repository.shopCatalog.machines.any { it.id == "bench-assembler-mk2" })
+        assertTrue(repository.shopCatalog.machines.any { it.id == "wheel-press-mk2" })
     }
 
     @Test
     fun `duplicates level with new id`() {
         val original = repository.levelCatalog.levels.single()
 
-        val result = duplicator.duplicate(AssetSelection.Level(original.id), "tutorial-shop-2")
+        val result = duplicator.duplicate(AssetSelection.Level(original.id), "wheel-works-2")
 
         assertIs<DuplicateResult.Success>(result)
         assertEquals(2, repository.levelCatalog.levels.size)
-        assertTrue(repository.levelCatalog.levels.any { it.id == "tutorial-shop-2" })
+        assertTrue(repository.levelCatalog.levels.any { it.id == "wheel-works-2" })
     }
 
     @Test
     fun `duplicates blueprint with new id and path`() {
         val (originalPath, _) = repository.blueprints.entries.single()
 
-        val result = duplicator.duplicate(AssetSelection.Blueprint(originalPath), "tutorial-copy")
+        val result = duplicator.duplicate(AssetSelection.Blueprint(originalPath), "wheel-works-copy")
 
         assertIs<DuplicateResult.Success>(result)
-        assertEquals(AssetSelection.Blueprint("shops/tutorial-copy.json"), result.newSelection)
-        val copy = repository.blueprints["shops/tutorial-copy.json"]
+        assertEquals(AssetSelection.Blueprint("shops/wheel-works-copy.json"), result.newSelection)
+        val copy = repository.blueprints["shops/wheel-works-copy.json"]
         assertTrue(copy != null, "expected duplicated blueprint at new path")
-        assertEquals("tutorial-copy", copy.id)
+        assertEquals("wheel-works-copy", copy.id)
     }
 
     @Test
@@ -163,12 +163,12 @@ class DuplicatorTest {
     @Test
     fun `duplicated product persists through writeAll`() {
         val original = repository.shopCatalog.products.single()
-        duplicator.duplicate(AssetSelection.Product(original.id), "ceramic-mug-copy")
+        duplicator.duplicate(AssetSelection.Product(original.id), "wheel-copy")
 
         session.save()
 
         val reloaded = AssetRepository(tempRoot)
-        assertTrue(reloaded.shopCatalog.products.any { it.id == "ceramic-mug-copy" })
+        assertTrue(reloaded.shopCatalog.products.any { it.id == "wheel-copy" })
     }
 
     private fun fixtureRoot(): Path {

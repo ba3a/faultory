@@ -28,18 +28,18 @@ class LocalSaveRepositoryTest {
     @Test
     fun `reset for replay clears active shift but keeps last completed run`() {
         val original = GameSave.forLevel(
-            slotId = "tutorial-shop",
-            shopId = "tutorial-shop",
+            slotId = "wheel-works",
+            shopId = "wheel-works",
             unlockedWorkerIds = listOf("line-inspector"),
-            unlockedMachineIds = listOf("bench-assembler")
+            unlockedMachineIds = listOf("wheel-press")
         ).copy(
-            activeShift = ShiftSnapshot.fresh("tutorial-shop").copy(
+            activeShift = ShiftSnapshot.fresh("wheel-works").copy(
                 day = DayProgress(
                     elapsedSeconds = 30f,
                     deliveredGoodProducts = 3,
                     deliveredFaultyProducts = 1,
                     productDeliveryStats = listOf(
-                        ProductDeliveryStats(productId = "ceramic-mug", goodCount = 3, sabotageCount = 1)
+                        ProductDeliveryStats(productId = "wheel", goodCount = 3, sabotageCount = 1)
                     )
                 )
             ),
@@ -50,12 +50,12 @@ class LocalSaveRepositoryTest {
                 starsEarned = 2,
                 passed = true,
                 productDeliveryStats = listOf(
-                    ProductDeliveryStats(productId = "ceramic-mug", goodCount = 5, productionDefectCount = 1)
+                    ProductDeliveryStats(productId = "wheel", goodCount = 5, productionDefectCount = 1)
                 )
             )
         )
 
-        val replayed = original.resetForReplay("tutorial-shop")
+        val replayed = original.resetForReplay("wheel-works")
 
         assertEquals(0f, replayed.activeShift.day.elapsedSeconds)
         assertEquals(0, replayed.activeShift.day.deliveredGoodProducts)
@@ -82,7 +82,7 @@ class LocalSaveRepositoryTest {
                     "unlockedInspectionUnitIds": ["camera-gate"]
                   },
                   "activeShift": {
-                    "shopId": "tutorial-shop",
+                    "shopId": "wheel-works",
                     "deliveredGoodProducts": 12,
                     "deliveredFaultyProducts": 1
                   }
@@ -118,15 +118,15 @@ class LocalSaveRepositoryTest {
             )
             val morningShiftSave = GameSave.forLevel(
                 slotId = "morning-shift",
-                shopId = "tutorial-shop",
+                shopId = "wheel-works",
                 unlockedWorkerIds = listOf("line-inspector"),
-                unlockedMachineIds = listOf("bench-assembler", "camera-gate")
+                unlockedMachineIds = listOf("wheel-press", "camera-gate")
             ).copy(
                 activeShift = GameSave.forLevel(
                     slotId = "morning-shift",
-                    shopId = "tutorial-shop",
+                    shopId = "wheel-works",
                     unlockedWorkerIds = listOf("line-inspector"),
-                    unlockedMachineIds = listOf("bench-assembler", "camera-gate")
+                    unlockedMachineIds = listOf("wheel-press", "camera-gate")
                 ).activeShift.copy(
                     day = DayProgress(
                         elapsedSeconds = 27.5f,
@@ -134,7 +134,7 @@ class LocalSaveRepositoryTest {
                         deliveredFaultyProducts = 1,
                         productDeliveryStats = listOf(
                             ProductDeliveryStats(
-                                productId = "ceramic-mug",
+                                productId = "wheel",
                                 goodCount = 2,
                                 sabotageCount = 1
                             )
@@ -159,7 +159,7 @@ class LocalSaveRepositoryTest {
                         products = listOf(
                             ShopProduct(
                                 id = "product-3",
-                                productId = "ceramic-mug",
+                                productId = "wheel",
                                 sourceMachineId = "machine-7",
                                 faultReason = ProductFaultReason.SABOTAGE,
                                 state = ShopProductState.CARRIED,
@@ -172,7 +172,7 @@ class LocalSaveRepositoryTest {
                             MachineProductionState(
                                 machineId = "machine-9",
                                 productInstanceId = "product-4",
-                                productId = "glass-jar",
+                                productId = "gear",
                                 faultReason = ProductFaultReason.PRODUCTION_DEFECT,
                                 progressSeconds = 0.8f,
                                 isComplete = false
@@ -197,7 +197,7 @@ class LocalSaveRepositoryTest {
                     passed = true,
                     productDeliveryStats = listOf(
                         ProductDeliveryStats(
-                            productId = "ceramic-mug",
+                            productId = "wheel",
                             goodCount = 4,
                             productionDefectCount = 1
                         )
@@ -206,22 +206,22 @@ class LocalSaveRepositoryTest {
             )
             val eveningShiftSave = GameSave.forLevel(
                 slotId = "evening-shift",
-                shopId = "tutorial-shop",
+                shopId = "wheel-works",
                 unlockedWorkerIds = listOf("float-tech"),
-                unlockedMachineIds = listOf("bench-assembler", "camera-gate")
+                unlockedMachineIds = listOf("wheel-press", "camera-gate")
             ).copy(
                 activeShift = GameSave.forLevel(
                     slotId = "evening-shift",
-                    shopId = "tutorial-shop",
+                    shopId = "wheel-works",
                     unlockedWorkerIds = listOf("float-tech"),
-                    unlockedMachineIds = listOf("bench-assembler", "camera-gate")
+                    unlockedMachineIds = listOf("wheel-press", "camera-gate")
                 ).activeShift.copy(
                     day = DayProgress(elapsedSeconds = 41f),
                     floor = ShopFloorSnapshot(
                         placements = listOf(
                             PlacedShopObject.Machine(
                                 id = "machine-7",
-                                catalogId = "bench-assembler",
+                                catalogId = "wheel-press",
                                 position = TileCoordinate(12, 11),
                                 orientation = Orientation.WEST,
                                 faultyInventoryCount = 2
@@ -239,7 +239,7 @@ class LocalSaveRepositoryTest {
             val loadedEveningShift = assertNotNull(repository.load("evening-shift"))
 
             assertEquals("morning-shift", loadedMorningShift.slotId)
-            assertEquals("tutorial-shop", loadedMorningShift.activeShift.shopId)
+            assertEquals("wheel-works", loadedMorningShift.activeShift.shopId)
             assertEquals(27.5f, loadedMorningShift.activeShift.day.elapsedSeconds)
             assertEquals(2, loadedMorningShift.activeShift.day.deliveredGoodProducts)
             assertEquals(1, loadedMorningShift.activeShift.day.deliveredFaultyProducts)
@@ -267,11 +267,11 @@ class LocalSaveRepositoryTest {
             assertEquals(4, loadedMorningShift.lastCompletedRun.goodProductsDelivered)
 
             assertEquals("evening-shift", loadedEveningShift.slotId)
-            assertEquals("tutorial-shop", loadedEveningShift.activeShift.shopId)
+            assertEquals("wheel-works", loadedEveningShift.activeShift.shopId)
             assertEquals(41f, loadedEveningShift.activeShift.day.elapsedSeconds)
             assertEquals(1, loadedEveningShift.activeShift.floor.placements.size)
             val loadedMachine = loadedEveningShift.activeShift.floor.placements.single() as PlacedShopObject.Machine
-            assertEquals("bench-assembler", loadedMachine.catalogId)
+            assertEquals("wheel-press", loadedMachine.catalogId)
             assertEquals(Orientation.WEST, loadedMachine.orientation)
             assertEquals(2, loadedMachine.faultyInventoryCount)
         } finally {
@@ -292,9 +292,9 @@ class LocalSaveRepositoryTest {
             )
             val gameSave = GameSave.forLevel(
                 slotId = slotId,
-                shopId = "tutorial-shop",
+                shopId = "wheel-works",
                 unlockedWorkerIds = listOf("line-inspector"),
-                unlockedMachineIds = listOf("bench-assembler")
+                unlockedMachineIds = listOf("wheel-press")
             )
 
             repository.save(gameSave)
@@ -335,9 +335,9 @@ class LocalSaveRepositoryTest {
             )
             val gameSave = GameSave.forLevel(
                 slotId = slotId,
-                shopId = "tutorial-shop",
+                shopId = "wheel-works",
                 unlockedWorkerIds = listOf("line-inspector"),
-                unlockedMachineIds = listOf("bench-assembler")
+                unlockedMachineIds = listOf("wheel-press")
             )
 
             val failure = runCatching { repository.save(gameSave) }

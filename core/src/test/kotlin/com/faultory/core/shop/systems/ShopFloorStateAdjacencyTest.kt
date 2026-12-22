@@ -94,7 +94,7 @@ class ShopFloorStateAdjacencyTest {
         holderObjectId: String? = null
     ) = ShopProduct(
         id = id,
-        productId = "ceramic-mug",
+        productId = "wheel",
         sourceMachineId = "supply",
         state = productState,
         tile = tile,

@@ -115,7 +115,7 @@ class SkinActionCatalogTest {
                 com.faultory.core.shop.MachineProductionState(
                     machineId = machine.id,
                     productInstanceId = "product-1",
-                    productId = "ceramic-mug"
+                    productId = "wheel"
                 )
             )
         )
@@ -127,7 +127,7 @@ class SkinActionCatalogTest {
                     outputQueue = MutableList(com.faultory.core.shop.FloorTuning().machineOutputQueueCap) { index ->
                         com.faultory.core.shop.QueuedMachineOutput(
                             productInstanceId = "product-$index",
-                            productId = "ceramic-mug"
+                            productId = "wheel"
                         )
                     }
                 )
@@ -201,8 +201,8 @@ class SkinActionCatalogTest {
 
     private fun product(state: ShopProductState, tile: TileCoordinate?) = ShopProduct(
         id = "product-1",
-        productId = "ceramic-mug",
-        sourceMachineId = "bench-assembler",
+        productId = "wheel",
+        sourceMachineId = "wheel-press",
         state = state,
         tile = tile,
         carrierWorkerId = "worker-1".takeIf { state == ShopProductState.CARRIED },

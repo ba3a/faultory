@@ -1,5 +1,5 @@
 {
-  "atlas": "textures/product_ceramic_mug.atlas",
+  "atlas": "textures/product_wheel.atlas",
   "actions": {
     "idle": {
       "frames": {

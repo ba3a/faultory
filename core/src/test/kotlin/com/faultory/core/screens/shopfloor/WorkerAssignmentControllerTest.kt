@@ -57,7 +57,7 @@ class WorkerAssignmentControllerTest {
         )
     )
     private val machineSpec = MachineSpec(
-        id = "bench",
+        id = "press",
         level = 1,
         type = MachineType.PRODUCER,
         manuality = Manuality.HUMAN_OPERATED,

@@ -79,12 +79,12 @@ class EditorSessionTest {
     @Test
     fun `updateProduct with new id preserves list slot`() {
         val originalProduct = repository.shopCatalog.products.single()
-        val renamed = originalProduct.copy(id = "renamed-mug")
+        val renamed = originalProduct.copy(id = "renamed-wheel")
 
         session.updateProduct(originalProduct.id, renamed)
 
         assertTrue(session.isDirty)
-        assertEquals(listOf("renamed-mug"), repository.shopCatalog.products.map { it.id })
+        assertEquals(listOf("renamed-wheel"), repository.shopCatalog.products.map { it.id })
     }
 
     @Test

@@ -58,7 +58,7 @@ class ShopFloorProductionTest {
         }
 
         val produced = assertNotNull(shopFloor.activeProducts.singleOrNull())
-        assertEquals("ceramic-mug", produced.productId)
+        assertEquals("wheel", produced.productId)
         assertEquals(ProductFaultReason.SABOTAGE, produced.faultReason)
         assertEquals(ShopProductState.ON_BELT, produced.state)
         assertEquals(TileCoordinate(5, 10), produced.tile)
@@ -72,7 +72,7 @@ class ShopFloorProductionTest {
     @Test
     fun `automatic producer spits product one tile toward the belt when belt is not adjacent`() {
         val machineSpec = producerSpec(
-            id = "servo-assembler",
+            id = "auto-wheel-press",
             manuality = Manuality.AUTOMATIC,
             defectChance = 1f,
             durationSeconds = 0.1f
@@ -111,7 +111,7 @@ class ShopFloorProductionTest {
                 products = listOf(
                     ShopProduct(
                         id = "product-1",
-                        productId = "ceramic-mug",
+                        productId = "wheel",
                         sourceMachineId = "machine-1",
                         faultReason = ProductFaultReason.PRODUCTION_DEFECT,
                         state = ShopProductState.ON_BELT,
@@ -125,7 +125,7 @@ class ShopFloorProductionTest {
 
         assertTrue(shopFloor.activeProducts.isEmpty())
         val shipment = assertNotNull(shopFloor.consumeShipmentEvents().singleOrNull())
-        assertEquals("ceramic-mug", shipment.productId)
+        assertEquals("wheel", shipment.productId)
         assertTrue(shipment.isFaulty)
     }
 
@@ -151,7 +151,7 @@ class ShopFloorProductionTest {
     }
 
     private fun producerSpec(
-        id: String = "bench-assembler",
+        id: String = "wheel-press",
         manuality: Manuality,
         defectChance: Float,
         durationSeconds: Float
@@ -176,7 +176,7 @@ class ShopFloorProductionTest {
             operationDurationSeconds = durationSeconds,
             recipe = MachineRecipe(
                 inputs = emptyList(),
-                outputProductId = "ceramic-mug",
+                outputProductId = "wheel",
                 durationSeconds = durationSeconds,
                 defectChance = defectChance
             )

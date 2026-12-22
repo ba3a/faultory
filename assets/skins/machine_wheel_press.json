@@ -1,5 +1,5 @@
 {
-  "atlas": "textures/machine_bench_assembler.atlas",
+  "atlas": "textures/machine_wheel_press.atlas",
   "actions": {
     "working": {
       "frames": {

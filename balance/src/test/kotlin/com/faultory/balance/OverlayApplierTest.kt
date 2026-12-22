@@ -41,29 +41,29 @@ class OverlayApplierTest {
         val result = OverlayApplier.apply(base, listOf(
             PatchOperation(
                 PatchOp.SET,
-                "catalog/machines/bench-assembler/recipe/defectChance",
+                "catalog/machines/wheel-press/recipe/defectChance",
                 JsonPrimitive(0.05f)
             )
         ))
-        val machine = result.content.shopCatalog.machines.first { it.id == "bench-assembler" }
+        val machine = result.content.shopCatalog.machines.first { it.id == "wheel-press" }
         assertEquals(0.05f, machine.recipe!!.defectChance, 0.001f)
     }
 
     @Test
     fun `SET replaces a levels field`() {
         val result = OverlayApplier.apply(base, listOf(
-            PatchOperation(PatchOp.SET, "levels/tutorial-shop/startingCash", JsonPrimitive(500))
+            PatchOperation(PatchOp.SET, "levels/wheel-works/startingCash", JsonPrimitive(500))
         ))
-        val level = result.content.levelCatalog.levels.first { it.id == "tutorial-shop" }
+        val level = result.content.levelCatalog.levels.first { it.id == "wheel-works" }
         assertEquals(500, level.startingCash)
     }
 
     @Test
     fun `SET replaces a blueprint field`() {
         val result = OverlayApplier.apply(base, listOf(
-            PatchOperation(PatchOp.SET, "blueprint/tutorial-shop/shiftLengthSeconds", JsonPrimitive(240f))
+            PatchOperation(PatchOp.SET, "blueprint/wheel-works/shiftLengthSeconds", JsonPrimitive(240f))
         ))
-        val level = result.content.levelCatalog.levels.first { it.id == "tutorial-shop" }
+        val level = result.content.levelCatalog.levels.first { it.id == "wheel-works" }
         val blueprint = result.content.blueprintFor(level)
         assertEquals(240f, blueprint.shiftLengthSeconds, 0.001f)
     }
@@ -73,11 +73,11 @@ class OverlayApplierTest {
         val result = OverlayApplier.apply(base, listOf(
             PatchOperation(
                 PatchOp.SET,
-                "blueprint/tutorial-shop/floorTuning/conveyorSpeedTilesPerSecond",
+                "blueprint/wheel-works/floorTuning/conveyorSpeedTilesPerSecond",
                 JsonPrimitive(5.0f)
             )
         ))
-        val level = result.content.levelCatalog.levels.first { it.id == "tutorial-shop" }
+        val level = result.content.levelCatalog.levels.first { it.id == "wheel-works" }
         val blueprint = result.content.blueprintFor(level)
         assertEquals(5.0f, blueprint.floorTuning.conveyorSpeedTilesPerSecond, 0.001f)
     }
@@ -160,7 +160,7 @@ class OverlayApplierTest {
     fun `blueprint geometry path throws READ_ONLY_PATH`() {
         assertFailsWith<OverlayException> {
             OverlayApplier.apply(base, listOf(
-                PatchOperation(PatchOp.SET, "blueprint/tutorial-shop/floor/x", JsonPrimitive(1))
+                PatchOperation(PatchOp.SET, "blueprint/wheel-works/floor/x", JsonPrimitive(1))
             ))
         }.also { assertEquals("READ_ONLY_PATH", it.code) }
     }
@@ -194,7 +194,7 @@ class OverlayApplierTest {
     @Test
     fun `range warning when starThresholds are decreasing`() {
         val result = OverlayApplier.apply(base, listOf(
-            PatchOperation(PatchOp.SET, "levels/tutorial-shop/starThresholds/twoStar", JsonPrimitive(1))
+            PatchOperation(PatchOp.SET, "levels/wheel-works/starThresholds/twoStar", JsonPrimitive(1))
         ))
         assertTrue(
             result.warnings.any { "starThresholds" in it },

@@ -26,7 +26,7 @@ class ShopFloorAssignmentTest {
             "line-inspector" to lineInspectorProfile()
         )
         val machinesById = mapOf(
-            "bench-assembler" to benchAssemblerSpec()
+            "wheel-press" to wheelPressSpec()
         )
         val shopFloor = ShopFloor(
             blueprint = simpleBlueprint(),
@@ -42,7 +42,7 @@ class ShopFloorAssignmentTest {
                     ),
                     PlacedShopObject.Machine(
                         id = "machine-1",
-                        catalogId = "bench-assembler",
+                        catalogId = "wheel-press",
                         position = TileCoordinate(8, 10),
                         orientation = Orientation.WEST
                     )
@@ -75,7 +75,7 @@ class ShopFloorAssignmentTest {
             "line-inspector" to lineInspectorProfile()
         )
         val machinesById = mapOf(
-            "bench-assembler" to benchAssemblerSpec()
+            "wheel-press" to wheelPressSpec()
         )
         val shopFloor = ShopFloor(
             blueprint = simpleBlueprint(),
@@ -90,13 +90,13 @@ class ShopFloorAssignmentTest {
                     ),
                     PlacedShopObject.Machine(
                         id = "machine-1",
-                        catalogId = "bench-assembler",
+                        catalogId = "wheel-press",
                         position = TileCoordinate(8, 10),
                         orientation = Orientation.WEST
                     ),
                     PlacedShopObject.Machine(
                         id = "blocker-1",
-                        catalogId = "bench-assembler",
+                        catalogId = "wheel-press",
                         position = TileCoordinate(7, 10)
                     )
                 )
@@ -119,7 +119,7 @@ class ShopFloorAssignmentTest {
             "line-inspector" to lineInspectorProfile()
         )
         val machinesById = mapOf(
-            "bench-assembler" to benchAssemblerSpec()
+            "wheel-press" to wheelPressSpec()
         )
         val shopFloor = ShopFloor(
             blueprint = simpleBlueprint(),
@@ -143,7 +143,7 @@ class ShopFloorAssignmentTest {
                     ),
                     PlacedShopObject.Machine(
                         id = "machine-1",
-                        catalogId = "bench-assembler",
+                        catalogId = "wheel-press",
                         position = TileCoordinate(8, 10),
                         orientation = Orientation.WEST
                     )
@@ -299,20 +299,20 @@ class ShopFloorAssignmentTest {
                     detectionAccuracy = 0.84f,
                     falsePositiveChance = 0.05f,
                     faultyProductStrategy = FaultyProductStrategy.HAND_TO_PRODUCER,
-                    acceptedProductIds = listOf("ceramic-mug")
+                    acceptedProductIds = listOf("wheel")
                 )
             )
         )
     }
 
-    private fun benchAssemblerSpec(): MachineSpec {
+    private fun wheelPressSpec(): MachineSpec {
         return MachineSpec(
-            id = "bench-assembler",
+            id = "wheel-press",
             level = 1,
             type = MachineType.PRODUCER,
             manuality = Manuality.HUMAN_OPERATED,
-            skin = "machine_bench_assembler",
-            productIds = listOf("ceramic-mug"),
+            skin = "machine_wheel_press",
+            productIds = listOf("wheel"),
             shape = listOf(MachineShapeTile(0, 0)),
             slots = listOf(
                 MachineSlotSpec(
@@ -327,7 +327,7 @@ class ShopFloorAssignmentTest {
             operationDurationSeconds = 1.8f,
             recipe = MachineRecipe(
                 inputs = emptyList(),
-                outputProductId = "ceramic-mug",
+                outputProductId = "wheel",
                 durationSeconds = 1.8f,
                 defectChance = 0.18f
             )
@@ -341,7 +341,7 @@ class ShopFloorAssignmentTest {
             type = MachineType.QA,
             manuality = Manuality.AUTOMATIC,
             skin = "machine_camera_gate",
-            productIds = listOf("ceramic-mug"),
+            productIds = listOf("wheel"),
             shape = listOf(
                 MachineShapeTile(0, 0),
                 MachineShapeTile(1, 0)
@@ -372,7 +372,7 @@ class ShopFloorAssignmentTest {
             type = MachineType.QA,
             manuality = Manuality.HUMAN_OPERATED,
             skin = "machine_human_qa_station",
-            productIds = listOf("ceramic-mug"),
+            productIds = listOf("wheel"),
             shape = listOf(MachineShapeTile(0, 0)),
             slots = listOf(
                 MachineSlotSpec(

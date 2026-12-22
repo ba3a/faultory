@@ -54,7 +54,7 @@ class ShopFloorEventFeedTest {
                 )
             ),
             productDefinitionsById = mapOf(
-                "ceramic-mug" to ProductDefinition(id = "ceramic-mug", saleValue = 12)
+                "wheel" to ProductDefinition(id = "wheel", saleValue = 12)
             ),
             events = recorder.events
         )
@@ -63,7 +63,7 @@ class ShopFloorEventFeedTest {
 
         val started = assertNotNull(recorder.first<ProductionStartedEvent>())
         assertEquals("machine-1", started.machineId)
-        assertEquals("ceramic-mug", started.productId)
+        assertEquals("wheel", started.productId)
 
         val completed = assertNotNull(recorder.first<ProductionCompletedEvent>())
         assertEquals(started.productInstanceId, completed.productInstanceId)
@@ -75,7 +75,7 @@ class ShopFloorEventFeedTest {
         val shipped = assertNotNull(recorder.first<ProductShippedEvent>())
         assertEquals(started.productInstanceId, shipped.productInstanceId)
         assertEquals(ProductQuality.GOOD, shipped.quality)
-        assertEquals("tutorial-shop", shipped.levelId)
+        assertEquals("wheel-works", shipped.levelId)
 
         val earned = assertNotNull(recorder.first<CashEarnedEvent>())
         assertEquals(12, earned.amount)
@@ -133,12 +133,12 @@ class ShopFloorEventFeedTest {
         val rejected = assertNotNull(recorder.first<WorkerAssignmentRejectedEvent>())
         assertEquals(WorkerAssignmentKind.MACHINE, rejected.assignment)
         assertEquals(WorkerAssignmentFailureReason.WORKER_NOT_FOUND, rejected.reason)
-        assertEquals("tutorial-shop", rejected.levelId)
+        assertEquals("wheel-works", rejected.levelId)
     }
 
     private class Recorder {
         val bus: EventBus = EventBus()
-        val events: ShopFloorEvents = ShopFloorEvents(bus) { "tutorial-shop" }
+        val events: ShopFloorEvents = ShopFloorEvents(bus) { "wheel-works" }
         private val captured: MutableList<GameEvent> = mutableListOf()
 
         init {
@@ -151,7 +151,7 @@ class ShopFloorEventFeedTest {
     }
 
     private fun producerSpec(): MachineSpec = MachineSpec(
-        id = "servo-assembler",
+        id = "auto-wheel-press",
         level = 1,
         type = MachineType.PRODUCER,
         manuality = Manuality.AUTOMATIC,
@@ -164,7 +164,7 @@ class ShopFloorEventFeedTest {
         operationDurationSeconds = 0.1f,
         recipe = MachineRecipe(
             inputs = emptyList(),
-            outputProductId = "ceramic-mug",
+            outputProductId = "wheel",
             durationSeconds = 0.1f,
             defectChance = 0f
         )

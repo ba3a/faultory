@@ -28,7 +28,7 @@ class MachineActionResolverTest {
                     MachineProductionState(
                         machineId = "machine-1",
                         productInstanceId = "product-1",
-                        productId = "ceramic-mug"
+                        productId = "wheel"
                     )
                 )
             )
@@ -57,7 +57,7 @@ class MachineActionResolverTest {
                     MachineRecipeState(
                         machineId = "machine-1",
                         outputQueue = MutableList(FloorTuning().machineOutputQueueCap) { index ->
-                            QueuedMachineOutput(productInstanceId = "product-$index", productId = "ceramic-mug")
+                            QueuedMachineOutput(productInstanceId = "product-$index", productId = "wheel")
                         }
                     )
                 )
@@ -77,7 +77,7 @@ class MachineActionResolverTest {
                     MachineRecipeState(
                         machineId = "machine-1",
                         outputQueue = mutableListOf(
-                            QueuedMachineOutput(productInstanceId = "product-0", productId = "ceramic-mug")
+                            QueuedMachineOutput(productInstanceId = "product-0", productId = "wheel")
                         )
                     )
                 )
@@ -98,14 +98,14 @@ class MachineActionResolverTest {
                     MachineProductionState(
                         machineId = "machine-1",
                         productInstanceId = "product-x",
-                        productId = "ceramic-mug"
+                        productId = "wheel"
                     )
                 ),
                 machineRecipeStates = listOf(
                     MachineRecipeState(
                         machineId = "machine-1",
                         outputQueue = MutableList(FloorTuning().machineOutputQueueCap) { index ->
-                            QueuedMachineOutput(productInstanceId = "product-$index", productId = "ceramic-mug")
+                            QueuedMachineOutput(productInstanceId = "product-$index", productId = "wheel")
                         }
                     )
                 )
@@ -144,7 +144,7 @@ class MachineActionResolverTest {
                     MachineProductionState(
                         machineId = "machine-1",
                         productInstanceId = "product-1",
-                        productId = "ceramic-mug"
+                        productId = "wheel"
                     )
                 ),
                 qaInspectionStates = listOf(
@@ -182,7 +182,7 @@ class MachineActionResolverTest {
     private fun machine(id: String): PlacedShopObject.Machine {
         return PlacedShopObject.Machine(
             id = id,
-            catalogId = "bench-assembler",
+            catalogId = "wheel-press",
             position = com.faultory.core.shop.TileCoordinate(5, 8),
             orientation = Orientation.NORTH
         )

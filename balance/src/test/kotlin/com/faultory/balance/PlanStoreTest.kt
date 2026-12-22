@@ -15,11 +15,11 @@ class PlanStoreTest {
 
     private fun store() = PlanStore(tempDir)
 
-    private fun plan(level: String = "tutorial-shop") = Plan(
+    private fun plan(level: String = "wheel-works") = Plan(
         forLevel = level,
         steps = listOf(
             PlanStep(at = 0f, `do` = PlanCommand.BUY, objectKind = "MACHINE",
-                catalogId = "bench-assembler", tile = listOf(10, 5), `as` = "m1")
+                catalogId = "wheel-press", tile = listOf(10, 5), `as` = "m1")
         )
     )
 
@@ -29,7 +29,7 @@ class PlanStoreTest {
         s.put("plan-1", plan())
         val retrieved = s.get("plan-1")
         assertEquals("plan-1", retrieved.name)
-        assertEquals("tutorial-shop", retrieved.plan.forLevel)
+        assertEquals("wheel-works", retrieved.plan.forLevel)
     }
 
     @Test

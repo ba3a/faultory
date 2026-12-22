@@ -25,7 +25,7 @@ class ConditionJsonRoundTripTest {
 
     @Test
     fun `LevelCompleted round-trips`() {
-        val cond = Condition.LevelCompleted("tutorial-shop", minStars = 2)
+        val cond = Condition.LevelCompleted("wheel-works", minStars = 2)
         assertEquals(cond, roundTrip<Condition>(cond))
     }
 
@@ -34,7 +34,7 @@ class ConditionJsonRoundTripTest {
         val cond = Condition.ProductsShipped(
             quality = ProductQuality.GOOD,
             scope = CountScope.ALL_LEVELS,
-            productId = "ceramic-mug",
+            productId = "wheel",
             atLeast = 10
         )
         assertEquals(cond, roundTrip<Condition>(cond))
@@ -50,7 +50,7 @@ class ConditionJsonRoundTripTest {
     fun `EncounterDefinition with IncrementCounter round-trips`() {
         val def = EncounterDefinition(
             id = "enc-1",
-            condition = Condition.LevelCompleted("tutorial-shop"),
+            condition = Condition.LevelCompleted("wheel-works"),
             effect = EncounterEffect.IncrementCounter("my.key", 3),
             oneShot = true
         )

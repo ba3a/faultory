@@ -1,10 +1,10 @@
 {
   "levels": [
     {
-      "id": "tutorial-shop",
-      "displayName": "Morning Ceramic Run",
+      "id": "wheel-works",
+      "displayName": "Wheel Works",
       "subtitle": "Balanced starter floor with one main conveyor loop.",
-      "shopAssetPath": "shops/tutorial.json",
+      "shopAssetPath": "shops/wheel-works.json",
       "starThresholds": {
         "oneStar": 3,
         "twoStar": 6,
@@ -14,7 +14,7 @@
         "line-inspector"
       ],
       "availableMachineIds": [
-        "bench-assembler"
+        "wheel-press"
       ]
     }
   ]

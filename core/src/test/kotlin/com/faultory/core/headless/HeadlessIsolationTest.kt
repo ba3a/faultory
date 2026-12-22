@@ -30,11 +30,11 @@ class HeadlessIsolationTest {
         val content = FileSystemContentSource(TestAssets.root).load()
         val saveRepository = InMemorySaveRepository()
         val game = HeadlessGame(content = content, saveRepository = saveRepository)
-        val session = game.openLevel("tutorial-shop")
+        val session = game.openLevel("wheel-works")
 
-        session.buyAndPlace(PlacedShopObjectKind.MACHINE, "bench-assembler", TileCoordinate(10, 5))
+        session.buyAndPlace(PlacedShopObjectKind.MACHINE, "wheel-press", TileCoordinate(10, 5))
         session.runToShiftEnd()
 
-        assertNotNull(saveRepository.load("tutorial-shop"), "the shift's progress must reach the in-memory repository")
+        assertNotNull(saveRepository.load("wheel-works"), "the shift's progress must reach the in-memory repository")
     }
 }

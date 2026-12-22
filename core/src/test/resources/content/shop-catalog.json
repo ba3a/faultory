@@ -19,7 +19,7 @@
           "inspectionDurationSeconds": 1.5,
           "detectionAccuracy": 0.84,
           "faultyProductStrategy": "HAND_TO_PRODUCER",
-          "acceptedProductIds": ["ceramic-mug", "glass-jar", "tea-kettle"]
+          "acceptedProductIds": ["wheel", "gear", "servo"]
         }
       ],
       "upgradeTree": {
@@ -40,10 +40,10 @@
           "inspectionDurationSeconds": 1.2,
           "detectionAccuracy": 0.9,
           "faultyProductStrategy": "HAND_TO_PRODUCER",
-          "acceptedProductIds": ["ceramic-mug", "glass-jar", "tea-kettle"]
+          "acceptedProductIds": ["wheel", "gear", "servo"]
         }
       ],
-      "unlockCondition": { "type": "level.completed", "levelId": "tutorial-shop", "minStars": 1 }
+      "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 }
     },
     {
       "id": "line-inspector-rover",
@@ -78,11 +78,11 @@
   ],
   "machines": [
     {
-      "id": "bench-assembler",
+      "id": "wheel-press",
       "level": 1,
       "type": "PRODUCER",
       "manuality": "HUMAN_OPERATED",
-      "skin": "machine_bench_assembler",
+      "skin": "machine_wheel_press",
       "shape": [
         { "x": 0, "y": 0 }
       ],
@@ -93,12 +93,11 @@
       "installCost": 75,
       "operationDurationSeconds": 1.8,
       "upgradeTree": {
-        "leftUpgradeId": "servo-assembler",
-        "rightUpgradeId": "precision-assembler"
+        "leftUpgradeId": "auto-wheel-press"
       },
       "recipe": {
         "inputs": [],
-        "outputProductId": "ceramic-mug",
+        "outputProductId": "wheel",
         "durationSeconds": 1.8,
         "defectChance": 0.18,
         "faultyProductCapacity": 0
@@ -110,7 +109,7 @@
       "type": "QA",
       "manuality": "AUTOMATIC",
       "skin": "machine_camera_gate",
-      "productIds": ["ceramic-mug", "glass-jar", "tea-kettle"],
+      "productIds": ["wheel", "gear", "servo"],
       "shape": [
         { "x": 0, "y": 0 },
         { "x": 1, "y": 0 }
@@ -133,8 +132,8 @@
     }
   ],
   "products": [
-    { "id": "ceramic-mug", "saleValue": 22 },
-    { "id": "glass-jar", "saleValue": 18 },
-    { "id": "tea-kettle", "saleValue": 35 }
+    { "id": "wheel", "saleValue": 22 },
+    { "id": "gear", "saleValue": 18 },
+    { "id": "servo", "saleValue": 35 }
   ]
 }

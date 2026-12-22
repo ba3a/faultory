@@ -38,17 +38,17 @@ class ReferenceIndexTest {
         val worker = repository.shopCatalog.workers.single()
         val newProfiles = worker.roleProfiles.map { profile ->
             if (profile.role == WorkerRole.PRODUCER_OPERATOR) {
-                profile.copy(acceptedProductIds = listOf("ceramic-mug"))
+                profile.copy(acceptedProductIds = listOf("wheel"))
             } else profile
         }
         repository.shopCatalog = repository.shopCatalog.copy(
             workers = listOf(worker.copy(roleProfiles = newProfiles)),
         )
 
-        val refs = index.findReferencesTo(AssetSelection.Product("ceramic-mug"))
+        val refs = index.findReferencesTo(AssetSelection.Product("wheel"))
 
         val sources = refs.map { it.source }
-        assertTrue(AssetSelection.Machine("bench-assembler") in sources)
+        assertTrue(AssetSelection.Machine("wheel-press") in sources)
         assertTrue(AssetSelection.Worker("line-inspector") in sources)
     }
 
@@ -56,12 +56,12 @@ class ReferenceIndexTest {
     fun `product in machine productIds is reported`() {
         val machine = repository.shopCatalog.machines.single()
         repository.shopCatalog = repository.shopCatalog.copy(
-            machines = listOf(machine.copy(productIds = listOf("ceramic-mug"))),
+            machines = listOf(machine.copy(productIds = listOf("wheel"))),
         )
 
-        val refs = index.findReferencesTo(AssetSelection.Product("ceramic-mug"))
+        val refs = index.findReferencesTo(AssetSelection.Product("wheel"))
 
-        assertTrue(refs.any { it.field == "productIds[0]" && it.source == AssetSelection.Machine("bench-assembler") })
+        assertTrue(refs.any { it.field == "productIds[0]" && it.source == AssetSelection.Machine("wheel-press") })
     }
 
     @Test
@@ -69,8 +69,8 @@ class ReferenceIndexTest {
         val refs = index.findReferencesTo(AssetSelection.Worker("line-inspector"))
 
         val sources = refs.map { it.source }
-        assertTrue(AssetSelection.Machine("bench-assembler") in sources)
-        assertTrue(AssetSelection.Level("tutorial-shop") in sources)
+        assertTrue(AssetSelection.Machine("wheel-press") in sources)
+        assertTrue(AssetSelection.Level("wheel-works") in sources)
     }
 
     @Test
@@ -111,25 +111,25 @@ class ReferenceIndexTest {
         val refs = index.findReferencesTo(AssetSelection.Machine(machine.id))
 
         val sources = refs.map { it.source }
-        assertTrue(AssetSelection.Level("tutorial-shop") in sources)
+        assertTrue(AssetSelection.Level("wheel-works") in sources)
         assertTrue(AssetSelection.Blueprint(path) in sources)
     }
 
     @Test
     fun `machine upgrade tree reference is reported`() {
         val machine = repository.shopCatalog.machines.single()
-        val mk2 = machine.copy(id = "bench-assembler-mk2")
+        val mk2 = machine.copy(id = "wheel-press-mk2")
         repository.shopCatalog = repository.shopCatalog.copy(
             machines = listOf(
-                machine.copy(upgradeTree = BinaryUpgradeTree(rightUpgradeId = "bench-assembler-mk2")),
+                machine.copy(upgradeTree = BinaryUpgradeTree(rightUpgradeId = "wheel-press-mk2")),
                 mk2,
             ),
         )
 
-        val refs = index.findReferencesTo(AssetSelection.Machine("bench-assembler-mk2"))
+        val refs = index.findReferencesTo(AssetSelection.Machine("wheel-press-mk2"))
 
         assertTrue(refs.any {
-            it.source == AssetSelection.Machine("bench-assembler") &&
+            it.source == AssetSelection.Machine("wheel-press") &&
                 it.field == "upgradeTree.rightUpgradeId"
         })
     }
@@ -145,7 +145,7 @@ class ReferenceIndexTest {
         val refs = index.findReferencesTo(AssetSelection.Level("follow-up"))
 
         assertTrue(refs.any {
-            it.source == AssetSelection.Level("tutorial-shop") &&
+            it.source == AssetSelection.Level("wheel-works") &&
                 it.field == "recommendedNextLevelId"
         })
     }
@@ -157,7 +157,7 @@ class ReferenceIndexTest {
         val refs = index.findReferencesTo(AssetSelection.Blueprint(path))
 
         assertTrue(refs.any {
-            it.source == AssetSelection.Level("tutorial-shop") && it.field == "shopAssetPath"
+            it.source == AssetSelection.Level("wheel-works") && it.field == "shopAssetPath"
         })
     }
 

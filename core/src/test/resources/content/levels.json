@@ -1,29 +1,29 @@
 {
   "levels": [
     {
-      "id": "tutorial-shop",
-      "shopAssetPath": "shops/tutorial-shop.json",
+      "id": "wheel-works",
+      "shopAssetPath": "shops/wheel-works.json",
       "starThresholds": {
         "oneStar": 3,
         "twoStar": 6,
         "threeStar": 9
       },
-      "recommendedNextLevelId": "rush-order-shop",
+      "recommendedNextLevelId": "servo-rush",
       "availableWorkerIds": ["line-inspector"],
-      "availableMachineIds": ["bench-assembler"],
+      "availableMachineIds": ["wheel-press"],
       "startingCash": 320
     },
     {
-      "id": "rush-order-shop",
-      "shopAssetPath": "shops/rush-order-shop.json",
+      "id": "servo-rush",
+      "shopAssetPath": "shops/servo-rush.json",
       "starThresholds": {
         "oneStar": 4,
         "twoStar": 8,
         "threeStar": 12
       },
-      "unlockCondition": { "type": "level.completed", "levelId": "tutorial-shop", "minStars": 1 },
+      "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
       "availableWorkerIds": ["line-inspector"],
-      "availableMachineIds": ["bench-assembler"],
+      "availableMachineIds": ["wheel-press"],
       "startingCash": 380
     }
   ]

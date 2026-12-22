@@ -68,13 +68,13 @@ class ShopFloorSimulationIndexIntegrityTest {
         blueprint = blueprint(),
         machineSpecsById = machineSpecsById,
         productDefinitionsById = mapOf(
-            "ceramic-mug" to ProductDefinition(id = "ceramic-mug", saleValue = 10)
+            "wheel" to ProductDefinition(id = "wheel", saleValue = 10)
         ),
         snapshot = ShopFloorSnapshot(
             placements = listOf(
                 PlacedShopObject.Machine(
                     id = "producer-1",
-                    catalogId = "bench-assembler",
+                    catalogId = "wheel-press",
                     position = TileCoordinate(5, 4),
                     orientation = Orientation.NORTH
                 ),
@@ -146,7 +146,7 @@ class ShopFloorSimulationIndexIntegrityTest {
                 detectionAccuracy = 1f,
                 falsePositiveChance = 0.1f,
                 faultyProductStrategy = FaultyProductStrategy.HAND_TO_PRODUCER,
-                acceptedProductIds = listOf("ceramic-mug")
+                acceptedProductIds = listOf("wheel")
             )
         )
     )
@@ -174,7 +174,7 @@ class ShopFloorSimulationIndexIntegrityTest {
     )
 
     private fun producerSpec() = MachineSpec(
-        id = "bench-assembler",
+        id = "wheel-press",
         level = 1,
         type = MachineType.PRODUCER,
         manuality = Manuality.HUMAN_OPERATED,
@@ -190,7 +190,7 @@ class ShopFloorSimulationIndexIntegrityTest {
         operationDurationSeconds = 0.4f,
         recipe = MachineRecipe(
             inputs = emptyList(),
-            outputProductId = "ceramic-mug",
+            outputProductId = "wheel",
             durationSeconds = 0.4f,
             defectChance = 0.3f,
             faultyProductCapacity = 3
@@ -203,7 +203,7 @@ class ShopFloorSimulationIndexIntegrityTest {
         type = MachineType.QA,
         manuality = Manuality.AUTOMATIC,
         skin = "machine_qa",
-        productIds = listOf("ceramic-mug"),
+        productIds = listOf("wheel"),
         shape = listOf(MachineShapeTile(0, 0)),
         slots = listOf(MachineSlotSpec(x = 0, y = 0, side = Orientation.NORTH, type = MachineSlotType.QA)),
         installCost = 90,
