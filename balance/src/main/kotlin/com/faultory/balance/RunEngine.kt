@@ -112,8 +112,12 @@ class RunEngine(
         val player = buildPlayer(playerSpec, content, seed)
         val interval = playerSpec.decisionIntervalSeconds
 
+        var prepSeconds = 0f
         while (!session.isShiftEnded) {
             player.act(session)
+            // A player who builds no producer would otherwise stay in prep for ever.
+            if (prepSeconds >= PREP_LIMIT_SECONDS) session.startShift()
+            prepSeconds += interval
             session.step(interval)
         }
 
@@ -169,6 +173,10 @@ class RunEngine(
     override fun close() { executor.shutdown() }
 
     fun cacheSize(): Int = cache.size
+
+    private companion object {
+        const val PREP_LIMIT_SECONDS = 30f
+    }
 }
 
 data class CellResult(

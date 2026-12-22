@@ -230,6 +230,11 @@ internal interface ShipmentSink {
     fun recordShipment(shipment: ShipmentEvent)
 }
 
+/** Where production records that a batch started, for the pull-side check that ends prep. */
+internal interface ProductionStartSink {
+    fun recordProductionStart()
+}
+
 /** The once-per-shift spawn latch the cleaner spawn system reads and sets. */
 internal interface ShiftSpawnFlags {
     var cleanerSpawnedThisShift: Boolean
@@ -250,7 +255,7 @@ internal interface ConveyorAccess :
 
 internal interface ProductionAccess :
     ShopWorld, PlacedObjectWrites, ProductWrites, ProductionStateWrites, RecipeStateWrites,
-    OccupancyReads, WorkerPostReads, FloorIdFactory
+    OccupancyReads, WorkerPostReads, FloorIdFactory, ProductionStartSink
 
 internal interface QaAccess :
     ShopWorld, PlacedObjectWrites, ProductWrites, QaInspectionStateWrites, OccupancyReads,

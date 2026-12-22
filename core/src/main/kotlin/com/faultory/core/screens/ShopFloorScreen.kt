@@ -40,6 +40,7 @@ import com.faultory.core.screens.shopfloor.PlacedObjectRenderer
 import com.faultory.core.screens.shopfloor.PlacementController
 import com.faultory.core.screens.shopfloor.PlacementPreviewRenderer
 import com.faultory.core.screens.shopfloor.PointerState
+import com.faultory.core.screens.shopfloor.ShiftFrameDriver
 import com.faultory.core.screens.shopfloor.ShiftLifecycleController
 import com.faultory.core.screens.shopfloor.ShopFloorFrameFactory
 import com.faultory.core.screens.shopfloor.ShopFloorGeometry
@@ -90,6 +91,7 @@ class ShopFloorScreen(
     )
     private val bankPanel = BankPanel(catalogLookup)
     private val failureBlink = FailureBlinkController()
+    private val shiftFrame = ShiftFrameDriver(shiftLifecycle, failureBlink)
     private val hoverState = HoverState()
     private val geometry = ShopFloorGeometry(shopFloor)
     private val frameFactory = ShopFloorFrameFactory(shopFloor, geometry)
@@ -249,7 +251,7 @@ class ShopFloorScreen(
     }
 
     override fun hide() {
-        shiftLifecycle.persistIfNeededOnHide()
+        shiftLifecycle.leave()
         cameraInput.clear()
         if (Gdx.input.inputProcessor === activeInputProcessor) {
             Gdx.input.inputProcessor = null
@@ -272,15 +274,7 @@ class ShopFloorScreen(
             applyRecordingFramePacing()
         }
 
-        if (!shiftLifecycle.isShiftEnded) {
-            val activeDelta = shiftLifecycle.tick(effectiveDelta)
-            if (activeDelta > 0f) {
-                failureBlink.update(activeDelta)
-            }
-            if (shiftLifecycle.finalizeIfNeeded()) {
-                clearInteractionStateForShiftEnd()
-            }
-        }
+        shiftFrame.advance(effectiveDelta, ::clearInteractionStateForShiftEnd)
 
         // The effective delta, never the raw one: under capture mode a camera move is part of the
         // take and has to replay frame-exactly like the simulation does.

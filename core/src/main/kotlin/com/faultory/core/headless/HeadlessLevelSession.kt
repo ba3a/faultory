@@ -82,6 +82,7 @@ class HeadlessLevelSession internal constructor(
     val elapsedSeconds: Float get() = shiftLifecycle.dayDirector.elapsedSeconds
     val shiftProgress: Float get() = shiftLifecycle.dayDirector.shiftProgress
     val stars: Int get() = shiftLifecycle.dayDirector.earnedStars
+    val isShiftStarted: Boolean get() = shiftLifecycle.dayDirector.hasStarted
     val isShiftEnded: Boolean get() = shiftLifecycle.isShiftEnded
 
     fun offers(): List<PurchaseOffer> =
@@ -126,15 +127,25 @@ class HeadlessLevelSession internal constructor(
 
     // --- time ---
 
-    /** Advances the shift by [seconds] of simulated time, in the same fixed steps the UI runs. */
+    /** Ends prep, the same path as the Start shift button. */
+    fun startShift() = shiftLifecycle.startShift()
+
+    /**
+     * Advances the simulation by [seconds], in the same fixed steps the UI runs. During prep the
+     * shift clock stands still.
+     */
     fun step(seconds: Float) {
         if (shiftLifecycle.isShiftEnded) return
         shiftLifecycle.tick(seconds)
         shiftLifecycle.finalizeIfNeeded()
     }
 
-    /** Steps until the shift ends — one call, since [ShiftLifecycleController.tick] itself loops. */
+    /**
+     * Starts the shift and steps until it ends — one call, since [ShiftLifecycleController.tick]
+     * itself loops.
+     */
     fun runToShiftEnd() {
+        startShift()
         step(shopFloor.blueprint.shiftLengthSeconds + 1f)
     }
 

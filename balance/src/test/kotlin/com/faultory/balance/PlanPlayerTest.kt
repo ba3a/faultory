@@ -68,6 +68,16 @@ class PlanPlayerTest {
     }
 
     @Test
+    fun `START_SHIFT ends prep`() {
+        val plan = Plan(forLevel = levelId, steps = listOf(PlanStep(at = 0f, `do` = PlanCommand.START_SHIFT)))
+        val s = session()
+
+        PlanPlayer(plan).act(s)
+
+        assertTrue(s.isShiftStarted)
+    }
+
+    @Test
     fun `steps with future at do not fire at t=0`() {
         val plan = Plan(
             forLevel = levelId,

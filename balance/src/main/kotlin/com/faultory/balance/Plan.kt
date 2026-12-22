@@ -24,7 +24,7 @@ data class Plan(
 enum class OnFailure { CONTINUE, SKIP_DEPENDENTS, ABORT }
 
 /**
- * One command in a plan. [at] is simulated-seconds from shift start. [label] is the `as` field —
+ * One command in a plan. [at] is seconds on the shift clock, so steps at 0 run in prep. [label] is the `as` field —
  * binds the placed object's runtime id to a symbolic name later steps use.
  */
 @Serializable
@@ -51,7 +51,7 @@ data class PlanStep(
     val machine: String? = null,
 )
 
-enum class PlanCommand { BUY, ROTATE, UPGRADE, ASSIGN, ASSIGN_QA }
+enum class PlanCommand { BUY, ROTATE, UPGRADE, ASSIGN, ASSIGN_QA, START_SHIFT }
 
 /** A stored plan: a name, the level it was authored for, and the [Plan] itself. */
 @Serializable

@@ -20,7 +20,7 @@ data class GameSave(
     val bestStars: Int = 0
 ) {
     companion object {
-        const val CURRENT_VERSION = 15
+        const val CURRENT_VERSION = 16
 
         fun forLevel(
             slotId: String,
@@ -84,7 +84,9 @@ data class DayProgress(
     val elapsedSeconds: Float = 0f,
     val deliveredGoodProducts: Int = 0,
     val deliveredFaultyProducts: Int = 0,
-    val productDeliveryStats: List<ProductDeliveryStats> = emptyList()
+    val productDeliveryStats: List<ProductDeliveryStats> = emptyList(),
+    /** False during prep, when the simulation runs but the shift clock stands still. */
+    val hasStarted: Boolean = false
 )
 
 @Serializable

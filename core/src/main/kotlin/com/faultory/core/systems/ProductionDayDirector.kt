@@ -19,6 +19,10 @@ class ProductionDayDirector(
         }
     }
 
+    /** False during prep: the clock does not advance until [start]. */
+    var hasStarted: Boolean = initial.hasStarted
+        private set
+
     var elapsedSeconds: Float = initial.elapsedSeconds
         private set
 
@@ -63,7 +67,12 @@ class ProductionDayDirector(
     val productDeliveryStats: List<ProductDeliveryStats>
         get() = deliveryStatsByProductId.values.sortedBy { it.productId }
 
+    fun start() {
+        hasStarted = true
+    }
+
     fun update(deltaSeconds: Float) {
+        if (!hasStarted) return
         elapsedSeconds = (elapsedSeconds + deltaSeconds).coerceAtMost(shiftLengthSeconds)
     }
 
@@ -93,7 +102,8 @@ class ProductionDayDirector(
         elapsedSeconds = elapsedSeconds,
         deliveredGoodProducts = deliveredGoodProducts,
         deliveredFaultyProducts = deliveredFaultyProducts,
-        productDeliveryStats = productDeliveryStats
+        productDeliveryStats = productDeliveryStats,
+        hasStarted = hasStarted
     )
 
     fun completedRunStats(): CompletedRunStats {

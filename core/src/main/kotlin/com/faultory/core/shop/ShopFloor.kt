@@ -178,10 +178,13 @@ class ShopFloor(
      */
     fun snapshot(): ShopFloorSnapshot = state.snapshot().copy(wetTiles = wetFloor.snapshotRows())
 
+    /** [isShiftStarted] is false during prep, when belt supply does not advance. */
     fun update(
         deltaSeconds: Float,
-        workerProfilesById: Map<String, WorkerProfile>
+        workerProfilesById: Map<String, WorkerProfile>,
+        isShiftStarted: Boolean = true
     ) {
+        systemContext.isShiftStarted = isShiftStarted
         systemContext.deltaSeconds = deltaSeconds
         systemContext.workerProfilesById = workerProfilesById
         schedule.tick(systemContext)
@@ -193,6 +196,10 @@ class ShopFloor(
     fun consumeShipmentEvents(): List<ShipmentEvent> {
         return pendingShipmentEvents.toList().also { pendingShipmentEvents.clear() }
     }
+
+    /** Whether any machine started a batch since the last call. */
+    fun consumeProductionStart(): Boolean =
+        state.hasPendingProductionStart.also { state.hasPendingProductionStart = false }
 
     fun tryDeductCash(amount: Int, reason: CashFlowReason): Boolean = state.tryDeductCash(amount, reason)
 

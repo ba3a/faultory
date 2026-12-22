@@ -41,13 +41,18 @@ class HudRenderer(
 
         drawQualityMeter(renderer)
 
-        val backButtonBounds = backButtonBounds()
-        val languageButtonBounds = languageButtonBounds()
-        renderer.color = if (hoverState.isBackButtonHovered) BUTTON_FILL_HOVERED else BUTTON_FILL_DEFAULT
-        renderer.rect(backButtonBounds.x, backButtonBounds.y, backButtonBounds.width, backButtonBounds.height)
+        for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
+            val bounds = buttonBounds(button)
+            renderer.color = fillColor(button)
+            renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+        }
+    }
 
-        renderer.color = if (hoverState.isLanguageButtonHovered) BUTTON_FILL_HOVERED else BUTTON_FILL_DEFAULT
-        renderer.rect(languageButtonBounds.x, languageButtonBounds.y, languageButtonBounds.width, languageButtonBounds.height)
+    private fun fillColor(button: HudButton): Color = when {
+        hoverState.hoveredHudButton == button -> BUTTON_FILL_HOVERED
+        button == HudButton.START_SHIFT -> BUTTON_FILL_START
+        button == HudButton.PAUSE && shiftLifecycle.isPaused -> BUTTON_FILL_PAUSED
+        else -> BUTTON_FILL_DEFAULT
     }
 
     private fun drawQualityMeter(renderer: ShapeRenderer) {
@@ -68,13 +73,12 @@ class HudRenderer(
 
     override fun drawLine(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
-        val backButtonBounds = backButtonBounds()
-        val languageButtonBounds = languageButtonBounds()
-        renderer.color = if (hoverState.isBackButtonHovered) BUTTON_BORDER_HOVERED else BUTTON_BORDER_DEFAULT
-        renderer.rect(backButtonBounds.x, backButtonBounds.y, backButtonBounds.width, backButtonBounds.height)
-
-        renderer.color = if (hoverState.isLanguageButtonHovered) BUTTON_BORDER_HOVERED else BUTTON_BORDER_DEFAULT
-        renderer.rect(languageButtonBounds.x, languageButtonBounds.y, languageButtonBounds.width, languageButtonBounds.height)
+        for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
+            val bounds = buttonBounds(button)
+            renderer.color =
+                if (hoverState.hoveredHudButton == button) BUTTON_BORDER_HOVERED else BUTTON_BORDER_DEFAULT
+            renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+        }
     }
 
     override fun drawText(ctx: ShopFloorRenderContext) {
@@ -82,8 +86,6 @@ class HudRenderer(
         val font = ctx.font
         val titleLayout = ctx.titleLayout
         val hintLayout = ctx.hintLayout
-        val backButtonBounds = backButtonBounds()
-        val languageButtonBounds = languageButtonBounds()
 
         font.color = TITLE_TEXT
         titleLayout.setText(font, Messages.catalog(CatalogMessageKey.LEVEL_DISPLAYNAME, level.id))
@@ -119,19 +121,37 @@ class HudRenderer(
         hintLayout.setText(font, QualityMeter.label(shiftLifecycle.dayDirector.qualityPercent))
         font.draw(batch, hintLayout, meter.x + meter.width + METER_LABEL_GAP, meter.y + meter.height)
 
-        font.color = if (hoverState.isBackButtonHovered) ShopFloorPalette.TEXT_HIGHLIGHT_GOLD else BUTTON_TEXT_DEFAULT
-        titleLayout.setText(font, Messages.text(UiMessageKey.HUD_BACK_TO_LEVELS))
-        font.draw(batch, titleLayout, backButtonBounds.x + 16f, backButtonBounds.y + 26f)
+        phaseKey()?.let { key ->
+            font.color = ShopFloorPalette.TEXT_HIGHLIGHT_GOLD
+            hintLayout.setText(font, Messages.text(key))
+            font.draw(batch, hintLayout, meter.x, meter.y - PHASE_LABEL_GAP)
+        }
 
-        font.color = if (hoverState.isLanguageButtonHovered) ShopFloorPalette.TEXT_HIGHLIGHT_GOLD else BUTTON_TEXT_DEFAULT
-        val languageLabel = LocaleManager.currentLocale.toLanguageTag().uppercase()
-        titleLayout.setText(font, languageLabel)
-        font.draw(
-            batch,
-            titleLayout,
-            languageButtonBounds.x + (languageButtonBounds.width - titleLayout.width) / 2f,
-            languageButtonBounds.y + 26f
-        )
+        for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
+            val bounds = buttonBounds(button)
+            font.color = if (hoverState.hoveredHudButton == button) {
+                ShopFloorPalette.TEXT_HIGHLIGHT_GOLD
+            } else {
+                BUTTON_TEXT_DEFAULT
+            }
+            titleLayout.setText(font, buttonLabel(button))
+            font.draw(batch, titleLayout, bounds.x + (bounds.width - titleLayout.width) / 2f, bounds.y + 26f)
+        }
+    }
+
+    private fun phaseKey(): UiMessageKey? = when {
+        shiftLifecycle.isShiftEnded -> null
+        shiftLifecycle.isPaused -> UiMessageKey.HUD_PHASE_PAUSED
+        !shiftLifecycle.dayDirector.hasStarted -> UiMessageKey.HUD_PHASE_PREP
+        else -> null
+    }
+
+    private fun buttonLabel(button: HudButton): String = when (button) {
+        HudButton.BACK -> Messages.text(UiMessageKey.HUD_BACK_TO_LEVELS)
+        HudButton.LANGUAGE -> LocaleManager.currentLocale.toLanguageTag().uppercase()
+        HudButton.PAUSE ->
+            Messages.text(if (shiftLifecycle.isPaused) UiMessageKey.HUD_RESUME else UiMessageKey.HUD_PAUSE)
+        HudButton.START_SHIFT -> Messages.text(UiMessageKey.HUD_START_SHIFT)
     }
 
     private fun resolvedSelectedItemText(): String {
@@ -189,29 +209,32 @@ class HudRenderer(
     }
 
     companion object {
-        fun backButtonBounds(): Rectangle {
+        fun visibleButtons(isShiftStarted: Boolean): List<HudButton> =
+            if (isShiftStarted) RUNNING_BUTTONS else HudButton.entries
+
+        /** Buttons sit in one row from the right edge, in [HudButton] order. */
+        fun buttonBounds(button: HudButton): Rectangle {
+            val buttonsToTheRight = HudButton.entries.take(button.ordinal)
+            val offset = buttonsToTheRight.sumOf { (widthOf(it) + UiMetrics.hudButtonGap).toDouble() }.toFloat()
             return Rectangle(
-                GameConfig.virtualWidth - UiMetrics.hudButtonRightInset - UiMetrics.hudBackButtonWidth,
+                GameConfig.virtualWidth - UiMetrics.hudButtonRightInset - offset - widthOf(button),
                 GameConfig.virtualHeight - UiMetrics.hudButtonTopInset - UiMetrics.hudButtonHeight,
-                UiMetrics.hudBackButtonWidth,
+                widthOf(button),
                 UiMetrics.hudButtonHeight
             )
         }
 
-        fun languageButtonBounds(): Rectangle {
-            return Rectangle(
-                GameConfig.virtualWidth -
-                    UiMetrics.hudButtonRightInset -
-                    UiMetrics.hudBackButtonWidth -
-                    UiMetrics.hudButtonGap -
-                    UiMetrics.hudLanguageButtonWidth,
-                GameConfig.virtualHeight - UiMetrics.hudButtonTopInset - UiMetrics.hudButtonHeight,
-                UiMetrics.hudLanguageButtonWidth,
-                UiMetrics.hudButtonHeight
-            )
+        private fun widthOf(button: HudButton): Float = when (button) {
+            HudButton.BACK -> UiMetrics.hudBackButtonWidth
+            HudButton.LANGUAGE -> UiMetrics.hudLanguageButtonWidth
+            HudButton.PAUSE -> UiMetrics.hudPauseButtonWidth
+            HudButton.START_SHIFT -> UiMetrics.hudStartShiftButtonWidth
         }
+
+        private val RUNNING_BUTTONS = HudButton.entries - HudButton.START_SHIFT
 
         private const val METER_LABEL_GAP = 12f
+        private const val PHASE_LABEL_GAP = 8f
         private const val METER_MARK_WIDTH = 3f
         private const val METER_MARK_OVERHANG = 3f
         private val METER_TRACK = Color(0.22f, 0.26f, 0.30f, 1f)
@@ -221,6 +244,8 @@ class HudRenderer(
         private val HUD_BAND = Color(0.11f, 0.13f, 0.16f, 1f)
         private val BUTTON_FILL_HOVERED = Color(0.24f, 0.31f, 0.37f, 1f)
         private val BUTTON_FILL_DEFAULT = Color(0.16f, 0.20f, 0.24f, 1f)
+        private val BUTTON_FILL_START = Color(0.19f, 0.43f, 0.29f, 1f)
+        private val BUTTON_FILL_PAUSED = Color(0.45f, 0.36f, 0.16f, 1f)
         private val BUTTON_BORDER_HOVERED = Color(0.98f, 0.88f, 0.61f, 1f)
         private val BUTTON_BORDER_DEFAULT = Color(0.55f, 0.61f, 0.66f, 1f)
         private val TITLE_TEXT = Color(0.95f, 0.96f, 0.97f, 1f)

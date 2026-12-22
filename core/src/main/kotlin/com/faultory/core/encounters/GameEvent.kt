@@ -77,6 +77,25 @@ data class ShiftStartedEvent(override val levelId: String?) : GameEvent {
     override val counterName: String get() = "shift.started"
 }
 
+/** What ended prep. */
+enum class PrepEndCause {
+    PRODUCTION,
+    BUTTON
+}
+
+/** The shift clock started; published once per shift. */
+data class PrepEndedEvent(
+    val cause: PrepEndCause,
+    override val levelId: String?
+) : GameEvent {
+    override val counterName: String get() = "prep.ended"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("cause", cause)
+    }
+}
+
 data class LevelCompletedEvent(
     override val levelId: String?,
     val starsEarned: Int,

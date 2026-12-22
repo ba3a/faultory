@@ -70,6 +70,10 @@ class PlanPlayer(private val plan: Plan) : ShiftPlayer {
             PlanCommand.UPGRADE -> executeUpgrade(step, session)
             PlanCommand.ASSIGN -> executeAssign(step, session)
             PlanCommand.ASSIGN_QA -> executeAssignQa(step, session)
+            PlanCommand.START_SHIFT -> {
+                session.startShift()
+                null
+            }
         }
     }
 

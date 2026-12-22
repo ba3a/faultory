@@ -44,9 +44,12 @@ abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPl
 
     final override fun act(session: HeadlessLevelSession) {
         assignIdleWorkers(session)
-        var steps = 0
-        while (steps < MAX_ACTIONS_PER_DECISION && decide(session)) {
-            steps++
+        repeat(MAX_ACTIONS_PER_DECISION) {
+            if (!decide(session)) {
+                // Nothing useful left to build; during prep no more cash can arrive.
+                session.startShift()
+                return
+            }
             assignIdleWorkers(session)
         }
     }

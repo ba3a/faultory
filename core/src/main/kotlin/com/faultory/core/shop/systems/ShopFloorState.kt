@@ -82,6 +82,12 @@ internal class ShopFloorState(
         pendingShipmentEvents += shipment
     }
 
+    var hasPendingProductionStart: Boolean = false
+
+    override fun recordProductionStart() {
+        hasPendingProductionStart = true
+    }
+
     override var cleanerSpawnedThisShift: Boolean = snapshot.cleanerSpawnedThisShift
 
     private val operatorWorkerByMachineId: HashMap<String, PlacedShopObject.Worker> = HashMap()

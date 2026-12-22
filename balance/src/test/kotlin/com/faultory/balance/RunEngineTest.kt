@@ -108,6 +108,21 @@ class RunEngineTest {
     }
 
     @Test
+    fun `a run ends for a player who never produces`() {
+        val plan = emptyPlan()
+        val req = RunRequest(
+            levels = listOf(plan.forLevel),
+            player = PlayerSpec.InlinePlanSpec(plan),
+            seedCount = 1
+        )
+
+        val report = engine().run(req).single().seedResults.single().report
+
+        val shiftLength = content.blueprintFor(content.levelCatalog.levels.first()).shiftLengthSeconds
+        assertEquals(shiftLength, report.elapsedSeconds)
+    }
+
+    @Test
     fun `run over multiple seeds returns correct seed count in result`() {
         val levelId = content.levelCatalog.levels.first().id
         val req = RunRequest(

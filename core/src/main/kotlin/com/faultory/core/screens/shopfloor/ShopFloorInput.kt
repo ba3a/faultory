@@ -27,6 +27,10 @@ class ShopFloorInput(
         if (shiftLifecycle.isShiftEnded) {
             return false
         }
+        if (keycode == Input.Keys.SPACE) {
+            shiftLifecycle.togglePause()
+            return true
+        }
         if (keycode == Input.Keys.ESCAPE) {
             if (upgradeFlow.isModalOpen) {
                 upgradeFlow.closeModal()
@@ -46,8 +50,7 @@ class ShopFloorInput(
         return upgradeFlow.isModalOpen ||
             bankPanel.hoveredKey != null ||
             hoverState.hoveredTile != null ||
-            hoverState.isBackButtonHovered ||
-            hoverState.isLanguageButtonHovered ||
+            hoverState.hoveredHudButton != null ||
             workerAssignment.isContextMenuOpen ||
             workerAssignment.hasPendingAssignment ||
             machineDrag.isDragging
@@ -117,25 +120,15 @@ class ShopFloorInput(
         return bankPanel.selectedKey == null &&
             !workerAssignment.hasPendingAssignment &&
             !workerAssignment.isContextMenuOpen &&
-            !hoverState.isBackButtonHovered &&
-            !hoverState.isLanguageButtonHovered
+            hoverState.hoveredHudButton == null
     }
 
     private fun handleLeftClick(): Boolean {
-        if (hoverState.isLanguageButtonHovered) {
-            LocaleManager.cycleLocale()
-            return true
-        }
-        if (hoverState.isBackButtonHovered) {
-            shiftLifecycle.returnToLevelSelection()
-            return true
-        }
-
-        if (workerAssignment.handleContextMenuClick()) {
-            return true
-        }
-
-        if (workerAssignment.handleAssignmentClick(hoverState.hoveredTile)) {
+        // Each of these consumes the click when it has something to do with it.
+        if (pressHoveredHudButton() ||
+            workerAssignment.handleContextMenuClick() ||
+            workerAssignment.handleAssignmentClick(hoverState.hoveredTile)
+        ) {
             return true
         }
 
@@ -148,6 +141,17 @@ class ShopFloorInput(
 
         val tile = hoverState.hoveredTile ?: return false
         return placement.attemptPlacement(tile)
+    }
+
+    private fun pressHoveredHudButton(): Boolean {
+        when (hoverState.hoveredHudButton) {
+            null -> return false
+            HudButton.BACK -> shiftLifecycle.returnToLevelSelection()
+            HudButton.LANGUAGE -> LocaleManager.cycleLocale()
+            HudButton.PAUSE -> shiftLifecycle.togglePause()
+            HudButton.START_SHIFT -> shiftLifecycle.startShift()
+        }
+        return true
     }
 
     private fun handleRightClick(): Boolean {
@@ -210,8 +214,7 @@ class ShopFloorInput(
                 .firstOrNull { it.bounds.contains(uiX, uiY) }
                 ?.action
             workerAssignment.clearHover()
-            hoverState.isBackButtonHovered = false
-            hoverState.isLanguageButtonHovered = false
+            hoverState.hoveredHudButton = null
             bankPanel.clearHover()
             hoverState.hoveredTile = null
             hoverState.hoveredObjectId = null
@@ -223,8 +226,7 @@ class ShopFloorInput(
         if (isUpgradeModalHovered) {
             workerAssignment.clearHover()
             bankPanel.clearHover()
-            hoverState.isBackButtonHovered = false
-            hoverState.isLanguageButtonHovered = false
+            hoverState.hoveredHudButton = null
             hoverState.hoveredTile = null
             hoverState.hoveredObjectId = null
             hoverState.hoveredCompletionAction = null
@@ -234,9 +236,9 @@ class ShopFloorInput(
         val isContextMenuHovered = workerAssignment.updateHover(uiX, uiY)
         hoverState.hoveredCompletionAction = null
 
-        hoverState.isBackButtonHovered = HudRenderer.backButtonBounds().contains(uiX, uiY)
-        hoverState.isLanguageButtonHovered = HudRenderer.languageButtonBounds().contains(uiX, uiY)
-        val isHudHovered = hoverState.isBackButtonHovered || hoverState.isLanguageButtonHovered
+        hoverState.hoveredHudButton = HudRenderer.visibleButtons(shiftLifecycle.dayDirector.hasStarted)
+            .firstOrNull { HudRenderer.buttonBounds(it).contains(uiX, uiY) }
+        val isHudHovered = hoverState.hoveredHudButton != null
         bankPanel.updateHover(uiX, uiY, enabled = !isHudHovered && !isContextMenuHovered)
         // The world only shows through the play window; a tile scrolled under a band is not pickable.
         val isOverFloor = bankPanel.hoveredKey == null &&

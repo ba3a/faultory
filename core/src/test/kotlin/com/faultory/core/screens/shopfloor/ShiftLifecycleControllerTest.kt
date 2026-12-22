@@ -7,6 +7,11 @@ import com.faultory.core.content.WorkerRole
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EvaluationContext
+import com.faultory.core.encounters.EventBus
+import com.faultory.core.encounters.GameEvent
+import com.faultory.core.encounters.PrepEndCause
+import com.faultory.core.encounters.PrepEndedEvent
+import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.save.DayProgress
 import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.InMemorySaveRepository
@@ -52,7 +57,8 @@ class ShiftLifecycleControllerTest {
         host: RecordingHost = RecordingHost(),
         startingCash: Int = 0,
         stepSeconds: Float = GameConfig.simulationStepSeconds,
-        day: DayProgress = DayProgress(),
+        day: DayProgress = DayProgress(hasStarted = true),
+        events: ShopFloorEvents = ShopFloorEvents(),
         save: GameSave = GameSave.forLevel(level.id, blueprint.id, emptyList(), emptyList(), startingCash)
             .let { it.copy(activeShift = it.activeShift.copy(day = day)) }
     ): Pair<ShiftLifecycleController, RecordingHost> {
@@ -63,6 +69,7 @@ class ShiftLifecycleControllerTest {
             shopFloor = shopFloor,
             workerProfilesById = emptyMap(),
             initialSave = save,
+            events = events,
             stepSeconds = stepSeconds
         )
         return ctrl to host
@@ -128,7 +135,7 @@ class ShiftLifecycleControllerTest {
 
     @Test
     fun `a failed replay keeps the best stars and what they unlocked`() {
-        val (first, firstHost) = controller(day = DayProgress(deliveredGoodProducts = 10))
+        val (first, firstHost) = controller(day = DayProgress(deliveredGoodProducts = 10, hasStarted = true))
         first.tick(10f)
         first.finalizeIfNeeded()
         assertEquals(2, firstHost.savedGames.last().bestStars)
@@ -139,6 +146,7 @@ class ShiftLifecycleControllerTest {
 
         val failedDay = DayProgress(
             deliveredFaultyProducts = 3,
+            hasStarted = true,
             productDeliveryStats = listOf(ProductDeliveryStats("wheel", productionDefectCount = 3))
         )
         val failedReplay = replayed.copy(activeShift = replayed.activeShift.copy(day = failedDay))
@@ -265,6 +273,89 @@ class ShiftLifecycleControllerTest {
 
         assertEquals(0f, first)
         assertEquals(GameConfig.simulationStepSeconds, second, absoluteTolerance = 0.0001f)
+    }
+
+    private fun feed(): Pair<MutableList<GameEvent>, ShopFloorEvents> {
+        val published = mutableListOf<GameEvent>()
+        val bus = EventBus().apply { subscribe { published += it } }
+        return published to ShopFloorEvents(bus) { level.id }
+    }
+
+    @Test
+    fun `during prep the simulation steps but the clock stands still`() {
+        val (ctrl, _) = controller(day = DayProgress())
+
+        val advanced = ctrl.tick(1f)
+
+        assertEquals(0f, advanced)
+        assertEquals(60, ctrl.lastTickSubStepCount)
+        assertEquals(0f, ctrl.dayDirector.elapsedSeconds)
+        assertFalse(ctrl.dayDirector.hasStarted)
+    }
+
+    @Test
+    fun `startShift starts the clock and publishes PrepEndedEvent once`() {
+        val (published, events) = feed()
+        val (ctrl, _) = controller(day = DayProgress(), events = events)
+
+        ctrl.startShift()
+        ctrl.startShift()
+        ctrl.tick(3f)
+
+        assertEquals(3f, ctrl.dayDirector.elapsedSeconds, absoluteTolerance = 0.001f)
+        assertEquals(
+            listOf<GameEvent>(PrepEndedEvent(PrepEndCause.BUTTON, level.id)),
+            published.filterIsInstance<PrepEndedEvent>()
+        )
+    }
+
+    @Test
+    fun `the running phase survives a save and reload and publishes nothing again`() {
+        val (first, host) = controller(day = DayProgress())
+        first.persist()
+        assertFalse(host.savedGames.last().activeShift.day.hasStarted)
+        first.startShift()
+        first.persist()
+
+        val (published, events) = feed()
+        val (reloaded, _) = controller(save = host.savedGames.last(), events = events)
+        reloaded.startShift()
+
+        assertTrue(reloaded.dayDirector.hasStarted)
+        assertTrue(published.isEmpty())
+    }
+
+    @Test
+    fun `a paused tick runs and accumulates nothing, and leaving or reloading clears pause`() {
+        val (ctrl, host) = controller()
+        ctrl.togglePause()
+
+        ctrl.tick(3f)
+        assertEquals(0, ctrl.lastTickSubStepCount)
+        assertEquals(0f, ctrl.dayDirector.elapsedSeconds)
+
+        ctrl.togglePause()
+        ctrl.tick(1f)
+        assertEquals(1f, ctrl.dayDirector.elapsedSeconds, absoluteTolerance = 0.001f)
+
+        ctrl.togglePause()
+        ctrl.markDirty()
+        ctrl.leave()
+        assertFalse(ctrl.isPaused)
+        assertFalse(controller(save = host.savedGames.last()).first.isPaused)
+    }
+
+    @Test
+    fun `shift end clears pause and it cannot be set again`() {
+        val (ctrl, _) = controller()
+        ctrl.tick(10f)
+        ctrl.togglePause()
+
+        ctrl.finalizeIfNeeded()
+        assertFalse(ctrl.isPaused)
+
+        ctrl.togglePause()
+        assertFalse(ctrl.isPaused)
     }
 
     private fun assertEquals(expected: Float, actual: Float, absoluteTolerance: Float) {

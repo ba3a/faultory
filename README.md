@@ -51,6 +51,18 @@ roto decodes video through **`ffmpeg` and `ffprobe`, which must be on `PATH`**. 
 
 `raw-art/` is gitignored; the published frames never enter the repository.
 
+## Shift controls
+
+A level opens in **prep**: the floor runs and you can build, but the shift clock and belt supply
+stand still. The first production starts the shift, or start it yourself. Pause stops the simulation
+and the clock; building, assigning, rotating, upgrading and the camera still work.
+
+| Input | Action |
+|---|---|
+| **Start shift** button (prep only) | start the shift clock |
+| `Space` / **Pause** button | pause / resume |
+| `Esc` | close the upgrade window, or return to level selection |
+
 ## Shop-floor camera
 
 The floor sits under a pan-and-zoom camera; the HUD, bank panel, menus and modals stay fixed on top.

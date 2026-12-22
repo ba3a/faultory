@@ -4,6 +4,8 @@ import com.faultory.core.config.GameConfig
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.encounters.LevelCompletedEvent
+import com.faultory.core.encounters.PrepEndCause
+import com.faultory.core.encounters.PrepEndedEvent
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.save.GameSave
 import com.faultory.core.shop.ShopFloor
@@ -33,6 +35,10 @@ class ShiftLifecycleController(
     var isShiftEnded: Boolean = false
         private set
 
+    /** Not saved. While true [tick] runs nothing; commands still work. */
+    var isPaused: Boolean = false
+        private set
+
     private var autosaveElapsedSeconds = 0f
     private var persistOnHide = true
     private var dirty = false
@@ -45,14 +51,36 @@ class ShiftLifecycleController(
     internal var lastTickSubStepCount: Int = 0
         private set
 
+    /** The one way a shift leaves prep and its clock starts; does nothing once it has. */
+    fun startShift(cause: PrepEndCause = PrepEndCause.BUTTON) {
+        if (isShiftEnded || dayDirector.hasStarted) return
+        dayDirector.start()
+        events.publish { PrepEndedEvent(cause = cause, levelId = it) }
+        markDirty()
+    }
+
+    fun togglePause() {
+        if (isShiftEnded) return
+        isPaused = !isPaused
+    }
+
+    /** The screen is going away: pause does not outlive it, and unsaved progress is written. */
+    fun leave() {
+        isPaused = false
+        persistIfNeededOnHide()
+    }
+
     /**
      * Slices [frameDelta] into fixed [stepSeconds] steps so a hitch (GC pause, alt-tab, a
      * breakpoint) steps the simulation smoothly instead of one large [ShopFloor.update] burst.
      * Each step still clamps to the shift's remaining time, exactly like the single step this
-     * replaces.
+     * replaces. During prep the steps run while the clock stands still.
+     *
+     * Returns the shift-clock progress.
      */
     fun tick(frameDelta: Float): Float {
-        if (isShiftEnded) {
+        if (isShiftEnded || isPaused) {
+            lastTickSubStepCount = 0
             return 0f
         }
         val elapsedBefore = dayDirector.elapsedSeconds
@@ -84,7 +112,10 @@ class ShiftLifecycleController(
 
     /** One fixed simulation step: schedule tick, shipment drain, day-director advance, autosave accrual. */
     private fun stepOnce(deltaSeconds: Float) {
-        shopFloor.update(deltaSeconds, workerProfilesById)
+        shopFloor.update(deltaSeconds, workerProfilesById, dayDirector.hasStarted)
+        if (shopFloor.consumeProductionStart()) {
+            startShift(PrepEndCause.PRODUCTION)
+        }
         // ConveyorSystem publishes the shipment on the bus as it happens; this drain is only the
         // day's tally.
         for (shipment in shopFloor.consumeShipmentEvents()) {
@@ -107,6 +138,7 @@ class ShiftLifecycleController(
             return false
         }
         isShiftEnded = true
+        isPaused = false
         val stats = dayDirector.completedRunStats()
         events.publish {
             LevelCompletedEvent(levelId = it, starsEarned = stats.starsEarned, passed = stats.passed)

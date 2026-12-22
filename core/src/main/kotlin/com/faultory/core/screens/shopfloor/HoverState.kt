@@ -10,22 +10,19 @@ class HoverState {
      * with it rather than outliving its removal from the floor.
      */
     var hoveredObjectId: String? = null
-    var isBackButtonHovered: Boolean = false
-    var isLanguageButtonHovered: Boolean = false
+    var hoveredHudButton: HudButton? = null
     var hoveredCompletionAction: CompletionAction? = null
 
     fun clearForShiftEnd() {
         hoveredTile = null
         hoveredObjectId = null
-        isBackButtonHovered = false
-        isLanguageButtonHovered = false
+        hoveredHudButton = null
     }
 
     fun reset() {
         hoveredTile = null
         hoveredObjectId = null
-        isBackButtonHovered = false
-        isLanguageButtonHovered = false
+        hoveredHudButton = null
         hoveredCompletionAction = null
     }
 }

@@ -32,6 +32,7 @@ internal interface SimulationSystem {
 internal class SystemContext {
     var deltaSeconds: Float = 0f
     var workerProfilesById: Map<String, WorkerProfile> = emptyMap()
+    var isShiftStarted: Boolean = true
 }
 
 /**
@@ -71,7 +72,7 @@ internal enum class SimulationPhase {
      * The belt supply feeder dispenses scheduled products onto a feeder belt's start tile. After
      * [ANIMATION] / [ENVIRONMENT] (which never touch belt products) and before [MOVEMENT] /
      * [PRODUCTION] / [CONVEYOR], so a freshly supplied product is visible to the belt and the
-     * machines on the frame it appears.
+     * machines on the frame it appears. Stands still during prep, like the shift clock.
      */
     SUPPLY,
 

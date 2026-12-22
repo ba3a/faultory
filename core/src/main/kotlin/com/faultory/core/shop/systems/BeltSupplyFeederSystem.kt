@@ -16,6 +16,7 @@ internal class BeltSupplyFeederSystem(
     override val phase = SimulationPhase.SUPPLY
 
     override fun step(context: SystemContext) {
+        if (!context.isShiftStarted) return
         feeder.update(context.deltaSeconds, spawn)
     }
 }

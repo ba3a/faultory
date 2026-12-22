@@ -93,6 +93,7 @@ internal class ProductionSystem(
                 isComplete = false
             )
             mutableMachineProductionStates += startedState
+            access.recordProductionStart()
             events.publish {
                 ProductionStartedEvent(
                     machineId = machine.id,

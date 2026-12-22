@@ -42,6 +42,7 @@ class ProductionDayDirectorTest {
             qualityThresholdPercent = 75f,
             initial = DayProgress(
                 elapsedSeconds = 44f,
+                hasStarted = true,
                 deliveredGoodProducts = 2,
                 deliveredFaultyProducts = 1,
                 productDeliveryStats = listOf(
@@ -65,6 +66,20 @@ class ProductionDayDirectorTest {
         assertEquals(1, completedRun.starsEarned)
         assertTrue(completedRun.passed)
         assertFalse(completedRun.productDeliveryStats.isEmpty())
+    }
+
+    @Test
+    fun `the clock stands still until the director starts, and the phase is in the snapshot`() {
+        val director = director(oneStar = 1)
+
+        director.update(5f)
+        assertEquals(0f, director.elapsedSeconds)
+        assertFalse(director.snapshot().hasStarted)
+
+        director.start()
+        director.update(5f)
+        assertEquals(5f, director.elapsedSeconds)
+        assertTrue(director.snapshot().hasStarted)
     }
 
     @Test
