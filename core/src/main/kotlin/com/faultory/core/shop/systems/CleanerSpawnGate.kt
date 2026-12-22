@@ -16,6 +16,8 @@ class CleanerConditionSpawnGate(
     private val saveRepository: SaveRepository,
     private val conditionLibrary: ConditionLibrary,
     private val random: Random,
+    /** See [com.faultory.core.content.LevelDefinition.cleanerSpawnCondition]. */
+    private val levelCondition: Condition,
     private val currentLevelIdProvider: () -> String?
 ) : CleanerSpawnGate {
     override fun shouldSpawn(spawnChance: Float): Boolean {
@@ -26,12 +28,7 @@ class CleanerConditionSpawnGate(
             currentLevelId = currentLevelIdProvider(),
             random = random
         )
-        val condition = Condition.And(
-            listOf(
-                Condition.Random(spawnChance),
-                Condition.LevelCompleted("wheel-works", minStars = 2)
-            )
-        )
+        val condition = Condition.And(listOf(Condition.Random(spawnChance), levelCondition))
         return condition.evaluate(ctx)
     }
 

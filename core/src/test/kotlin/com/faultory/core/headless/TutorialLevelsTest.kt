@@ -1,0 +1,194 @@
+package com.faultory.core.headless
+
+import com.faultory.core.TestAssets
+import com.faultory.core.content.FileSystemContentSource
+import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.LevelUnlockResolver
+import com.faultory.core.encounters.EvaluationContext
+import com.faultory.core.encounters.ProductDestroyedEvent
+import com.faultory.core.save.CompletedRunStats
+import com.faultory.core.save.EncounterProgress
+import com.faultory.core.save.GameSave
+import com.faultory.core.save.InMemorySaveRepository
+import com.faultory.core.save.ProductDeliveryStats
+import com.faultory.core.save.SaveRepository
+import com.faultory.core.shop.PlacedShopObject
+import com.faultory.core.shop.PlacedShopObjectKind
+import com.faultory.core.shop.PurchaseResult
+import com.faultory.core.shop.TileCoordinate
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+/** The four shipped tutorial levels, played without a screen. */
+class TutorialLevelsTest {
+    private val content = FileSystemContentSource(TestAssets.root).load()
+    private val levels = content.levelCatalog.levels
+
+    @Test
+    fun `each level unlocks after one star on the previous one`() {
+        levels.indices.forEach { passed ->
+            val saves = savesWithStars(levels.take(passed), stars = 1)
+            val context = EvaluationContext(
+                saveRepository = saves,
+                encounterProgress = EncounterProgress(),
+                conditionLibrary = content.conditionLibrary,
+                currentLevelId = null,
+                random = Random(0)
+            )
+
+            assertEquals(
+                levels.take(passed + 1),
+                levels.filter { LevelUnlockResolver.isUnlocked(it, context) }
+            )
+        }
+    }
+
+    @Test
+    fun `each new item can be bought at the first play of its level`() {
+        val newItems = mapOf(
+            "wheel-works" to listOf("target-intern", "anywork-1", "wheel-press", "camera-gate"),
+            "spring-shop" to listOf("spring-coiler", "shop-guard", "security-camera"),
+            "gear-hall" to listOf("gear-mill", "auto-wheel-press", "weight-checker"),
+            "servo-rush" to listOf("servo-station")
+        )
+        val costs = content.shopCatalog.workers.associate { it.id to it.hireCost } +
+            content.shopCatalog.machines.associate { it.id to it.installCost }
+
+        levels.forEachIndexed { index, level ->
+            val saves = savesWithStars(levels.take(index), stars = 1)
+            val session = HeadlessGame(content = content, saveRepository = saves).openLevel(level.id)
+            val offered = session.offers().map { it.catalogId }
+
+            newItems.getValue(level.id).forEach { id ->
+                assertTrue(id in offered, "${level.id} does not offer $id")
+                assertTrue(costs.getValue(id) <= session.cash, "${level.id} cannot pay for $id")
+            }
+        }
+    }
+
+    @Test
+    fun `Servo Rush turns supplied springs and milled gears into servos`() {
+        val session = openServoRush(springs = 10)
+        buildServoLine(session)
+
+        session.runToShiftEnd()
+
+        assertServosShipped(session.report())
+    }
+
+    @Test
+    fun `gears piling up during a long prep do not block the springs`() {
+        val session = openServoRush(springs = 10)
+        buildServoLine(session)
+        session.step(180f)
+
+        session.runToShiftEnd()
+
+        assertServosShipped(session.report())
+    }
+
+    @Test
+    fun `a station with no gears keeps every supplied spring`() {
+        val saves = InMemorySaveRepository()
+        saves.save(completedSave("spring-shop", stars = 1, springs = 10))
+        val game = HeadlessGame(content = content, seed = 42, saveRepository = saves)
+        val destroyed = mutableListOf<ProductDestroyedEvent>()
+        game.eventBus.subscribe { if (it is ProductDestroyedEvent) destroyed += it }
+        val session = game.openLevel("servo-rush")
+        place(session, "servo-station", TileCoordinate(19, 10))
+
+        session.runToShiftEnd()
+
+        val buffered = session.shopFloor.machineRecipeStates.sumOf { it.inputBuffer["spring"] ?: 0 }
+        val onBelt = session.activeProducts.count { it.productId == "spring" }
+        assertEquals(10, buffered + onBelt)
+        assertEquals(emptyList(), destroyed)
+    }
+
+    @Test
+    fun `Servo Rush gives no stars for shipped gears`() {
+        val session = openServoRush(springs = 0)
+        place(session, "gear-mill", TileCoordinate(24, 11))
+
+        session.runToShiftEnd()
+
+        val report = session.report()
+        val gears = report.productDeliveryStats.single { it.productId == "gear" }
+        val oneStar = levels.single { it.id == "servo-rush" }.starThresholds.oneStar
+        assertTrue(gears.goodCount >= oneStar, "expected shipped gears, got ${report.productDeliveryStats}")
+        assertEquals(0, report.starsEarned)
+    }
+
+    @Test
+    fun `no cleaner arrives in the first two levels, but one can in the last two`() {
+        val saves = savesWithStars(levels, stars = 3)
+        val cleanersByLevel = levels.associate { level ->
+            level.id to (0L until CLEANER_SEEDS).count { seed ->
+                val session = HeadlessGame(content = content, seed = seed, saveRepository = saves)
+                    .openLevel(level.id)
+                session.step(1f)
+                session.placedObjects.any { it is PlacedShopObject.Worker && it.isSpawned }
+            }
+        }
+
+        assertEquals(0, cleanersByLevel.getValue("wheel-works"))
+        assertEquals(0, cleanersByLevel.getValue("spring-shop"))
+        assertTrue(cleanersByLevel.getValue("gear-hall") > 0)
+        assertTrue(cleanersByLevel.getValue("servo-rush") > 0)
+    }
+
+    private fun openServoRush(springs: Int): HeadlessLevelSession {
+        val saves = InMemorySaveRepository()
+        saves.save(completedSave("spring-shop", stars = 1, springs = springs))
+        return HeadlessGame(content = content, seed = 42, saveRepository = saves).openLevel("servo-rush")
+    }
+
+    /** The mill sits beside the feeder belt, the station at its end. */
+    private fun buildServoLine(session: HeadlessLevelSession) {
+        place(session, "gear-mill", TileCoordinate(12, 11))
+        place(session, "servo-station", TileCoordinate(19, 10))
+    }
+
+    private fun place(session: HeadlessLevelSession, machineId: String, tile: TileCoordinate) {
+        assertIs<PurchaseResult.Success>(
+            session.buyAndPlace(PlacedShopObjectKind.MACHINE, machineId, tile),
+            machineId
+        )
+    }
+
+    private fun assertServosShipped(report: HeadlessRunReport) {
+        val servos = report.productDeliveryStats.single { it.productId == "servo" }
+        assertTrue(servos.goodCount >= 3, "expected servos from the springs, got ${report.productDeliveryStats}")
+        assertTrue(report.starsEarned > 0, "stars from ${report.productDeliveryStats}")
+    }
+
+    private fun savesWithStars(passed: List<LevelDefinition>, stars: Int): SaveRepository =
+        InMemorySaveRepository().also { saves ->
+            passed.forEach { saves.save(completedSave(it.id, stars, springs = 0)) }
+        }
+
+    private fun completedSave(levelId: String, stars: Int, springs: Int) = GameSave.forLevel(
+        slotId = levelId,
+        shopId = levelId,
+        unlockedWorkerIds = emptyList(),
+        unlockedMachineIds = emptyList(),
+        startingCash = 0
+    ).copy(
+        bestStars = stars,
+        lastCompletedRun = CompletedRunStats(
+            completedAtEpochMillis = 0,
+            goodProductsDelivered = springs,
+            faultyProductsDelivered = 0,
+            starsEarned = stars,
+            passed = true,
+            productDeliveryStats = listOf(ProductDeliveryStats(productId = "spring", goodCount = springs))
+        )
+    )
+
+    private companion object {
+        const val CLEANER_SEEDS = 20L
+    }
+}

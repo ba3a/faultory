@@ -46,6 +46,35 @@ class LevelContentTest {
     }
 
     @Test
+    fun `the four tutorial levels are shipped in order, each recommending the next`() {
+        val levels = content.levelCatalog.levels
+
+        assertEquals(TUTORIAL_LEVELS, levels.map { it.id })
+        assertEquals(TUTORIAL_LEVELS.drop(1) + null, levels.map { it.recommendedNextLevelId })
+    }
+
+    @Test
+    fun `no shipped level offers both the wheel press and the spring coiler`() {
+        val both = content.levelCatalog.levels.filter {
+            it.availableMachineIds.containsAll(listOf("wheel-press", "spring-coiler"))
+        }
+
+        assertEquals(emptyList(), both)
+    }
+
+    @Test
+    fun `a target that the level only receives or lacks is a problem`() {
+        val source = level(id = "source", workers = listOf("hand"), machines = listOf("press"))
+        val level = level(machines = listOf("mill"), supplying = listOf("source"))
+            .copy(targetProductIds = listOf("gear", "wheel"))
+
+        assertEquals(
+            listOf(LevelContentProblem.UnmadeTarget("level", "wheel")),
+            LevelContentCheck.problems(level, listOf(source, level), catalog)
+        )
+    }
+
+    @Test
     fun `a QA machine that accepts no product of the level is unusable`() {
         val level = level(workers = listOf("hand"), machines = listOf("press", "scale"))
 
@@ -125,6 +154,10 @@ class LevelContentTest {
 
         assertEquals(listOf(LevelContentProblem.UnreachableUpgrade("level", "master")), problemsOf(skipped))
         assertEquals(emptyList(), problemsOf(chained))
+    }
+
+    private companion object {
+        val TUTORIAL_LEVELS = listOf("wheel-works", "spring-shop", "gear-hall", "servo-rush")
     }
 
     private fun problemsOf(level: LevelDefinition) = LevelContentCheck.problems(level, listOf(level), catalog)

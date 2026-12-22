@@ -65,6 +65,17 @@ class ReferenceIndex(private val repository: AssetRepository) {
                 }
             }
         }
+        repository.levelCatalog.levels.forEach { level ->
+            level.targetProductIds.forEachIndexed { index, id ->
+                if (id == productId) {
+                    out += Reference(
+                        source = AssetSelection.Level(level.id),
+                        field = "targetProductIds[$index]",
+                        description = "Level '${level.id}' counts this product for stars",
+                    )
+                }
+            }
+        }
         return out
     }
 
@@ -178,8 +189,41 @@ class ReferenceIndex(private val repository: AssetRepository) {
                     description = "Level '${level.id}' recommends this level as next",
                 )
             }
+            level.supplyingLevelIds.forEachIndexed { index, id ->
+                if (id == levelId) {
+                    out += Reference(
+                        source = AssetSelection.Level(level.id),
+                        field = "supplyingLevelIds[$index]",
+                        description = "Level '${level.id}' receives supply from this level",
+                    )
+                }
+            }
         }
-        return out
+        return out + conditionReferences(levelId)
+    }
+
+    /** Deleting a level leaves these conditions as authored; validation then reports them. */
+    private fun conditionReferences(levelId: String): List<Reference> {
+        val levels = repository.levelCatalog.levels.flatMap { level ->
+            listOf(
+                Triple(AssetSelection.Level(level.id), "unlockCondition", level.unlockCondition),
+                Triple(AssetSelection.Level(level.id), "cleanerSpawnCondition", level.cleanerSpawnCondition),
+            )
+        }
+        val workers = repository.shopCatalog.workers.map {
+            Triple(AssetSelection.Worker(it.id), "unlockCondition", it.unlockCondition)
+        }
+        val machines = repository.shopCatalog.machines.flatMap { machine ->
+            listOfNotNull(
+                Triple(AssetSelection.Machine(machine.id), "unlockCondition", machine.unlockCondition),
+                machine.recipe?.let {
+                    Triple(AssetSelection.Machine(machine.id), "recipe.unlockCondition", it.unlockCondition)
+                },
+            )
+        }
+        return (levels + workers + machines)
+            .filter { (_, _, condition) -> levelId in condition.levelIds() }
+            .map { (source, field, _) -> Reference(source, field, "A condition of $field names this level") }
     }
 
     private fun referencesToBlueprint(shopAssetPath: String): List<Reference> {

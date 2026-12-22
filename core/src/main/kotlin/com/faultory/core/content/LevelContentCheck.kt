@@ -1,6 +1,6 @@
 package com.faultory.core.content
 
-/** One offered item or upgrade of a level that cannot do useful work there. */
+/** One offered item, upgrade or target of a level that cannot do useful work there. */
 sealed interface LevelContentProblem {
     val levelId: String
     val itemId: String
@@ -25,6 +25,11 @@ sealed interface LevelContentProblem {
             get() = "Machine '$itemId' needs an operator, and no offered worker is eligible"
     }
 
+    data class UnmadeTarget(override val levelId: String, override val itemId: String) : LevelContentProblem {
+        override val message: String
+            get() = "Target product '$itemId' cannot be made in the level"
+    }
+
     data class UnreachableUpgrade(override val levelId: String, override val itemId: String) : LevelContentProblem {
         override val message: String
             get() = "Upgrade '$itemId' is not reachable from an offered item"
@@ -45,7 +50,8 @@ object LevelContentCheck {
         val workersById = shopCatalog.workers.associateBy { it.id }
         val machinesById = shopCatalog.machines.associateBy { it.id }
         val machines = usableMachines(level, machinesById)
-        val available = madeBy(machines) + receivedBy(level, levels.associateBy { it.id }, machinesById)
+        val made = madeBy(machines)
+        val available = made + receivedBy(level, levels.associateBy { it.id }, machinesById)
         val offeredWorkers = level.availableWorkerIds.mapNotNull(workersById::get)
 
         val machineProblems = machines.flatMap { machine ->
@@ -71,7 +77,11 @@ object LevelContentCheck {
             .filter { it !in reachable }
             .map { LevelContentProblem.UnreachableUpgrade(level.id, it) }
 
-        return machineProblems + upgradeProblems
+        val targetProblems = level.targetProductIds
+            .filter { it !in made }
+            .map { LevelContentProblem.UnmadeTarget(level.id, it) }
+
+        return machineProblems + upgradeProblems + targetProblems
     }
 
     /** Offered machines plus the machines the level's upgrades can turn them into. */

@@ -11,7 +11,9 @@ class ProductionDayDirector(
     private val shiftLengthSeconds: Float,
     private val starThresholds: LevelStarThresholds,
     val qualityThresholdPercent: Float,
-    initial: DayProgress = DayProgress()
+    initial: DayProgress = DayProgress(),
+    /** See [com.faultory.core.content.LevelDefinition.targetProductIds]. */
+    private val targetProductIds: List<String> = emptyList()
 ) {
     private val deliveryStatsByProductId = linkedMapOf<String, ProductDeliveryStats>().apply {
         for (stats in initial.productDeliveryStats) {
@@ -38,6 +40,14 @@ class ProductionDayDirector(
     val totalDeliveredProducts: Int
         get() = deliveredGoodProducts + deliveredFaultyProducts
 
+    /** Good deliveries that count for stars: those of the target products, or all without targets. */
+    val countedProducts: Int
+        get() = if (targetProductIds.isEmpty()) {
+            deliveredGoodProducts
+        } else {
+            targetProductIds.sumOf { deliveryStatsByProductId[it]?.goodCount ?: 0 }
+        }
+
     /** Good deliveries in percent of all deliveries; null before the first delivery. */
     val qualityPercent: Float?
         get() = totalDeliveredProducts.takeIf { it > 0 }?.let { deliveredGoodProducts * 100f / it }
@@ -51,12 +61,12 @@ class ProductionDayDirector(
 
     val failureCauses: List<ShiftFailureCause>
         get() = buildList {
-            if (deliveredGoodProducts < starThresholds.oneStar) add(ShiftFailureCause.TOO_FEW_PRODUCTS)
+            if (countedProducts < starThresholds.oneStar) add(ShiftFailureCause.TOO_FEW_PRODUCTS)
             if (!meetsQuality) add(ShiftFailureCause.QUALITY_TOO_LOW)
         }
 
     val earnedStars: Int
-        get() = if (meetsQuality) starThresholds.starsFor(deliveredGoodProducts) else 0
+        get() = if (meetsQuality) starThresholds.starsFor(countedProducts) else 0
 
     val hasPassed: Boolean
         get() = earnedStars > 0
@@ -115,7 +125,8 @@ class ProductionDayDirector(
             passed = hasPassed,
             productDeliveryStats = productDeliveryStats,
             qualityPercent = qualityPercent,
-            failureCauses = failureCauses
+            failureCauses = failureCauses,
+            countedProducts = countedProducts
         )
     }
 }

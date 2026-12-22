@@ -30,6 +30,7 @@
           "faultyProductStrategy": "PUT_ON_FREE_TILE",
           "acceptedProductIds": [
             "wheel",
+            "spring",
             "gear",
             "servo"
           ],
@@ -59,6 +60,7 @@
           "faultyProductStrategy": "HAND_TO_PRODUCER",
           "acceptedProductIds": [
             "wheel",
+            "spring",
             "gear",
             "servo"
           ],
@@ -98,6 +100,7 @@
           "faultyProductStrategy": "DESTROY",
           "acceptedProductIds": [
             "wheel",
+            "spring",
             "gear",
             "servo"
           ],
@@ -161,6 +164,7 @@
           "faultyProductStrategy": "PUT_ON_FREE_TILE",
           "acceptedProductIds": [
             "wheel",
+            "spring",
             "gear",
             "servo"
           ],
@@ -202,6 +206,7 @@
           "faultyProductStrategy": "HAND_TO_PRODUCER",
           "acceptedProductIds": [
             "wheel",
+            "spring",
             "gear",
             "servo"
           ],
@@ -360,6 +365,43 @@
       }
     },
     {
+      "id": "spring-coiler",
+      "level": 1,
+      "type": "PRODUCER",
+      "manuality": "HUMAN_OPERATED",
+      "skin": "machine_spring_coiler",
+      "productIds": [],
+      "shape": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "side": "NORTH",
+          "type": "OPERATOR"
+        }
+      ],
+      "minimumOperatorWorkerIds": [
+        "target-intern",
+        "anywork-1"
+      ],
+      "installCost": 75,
+      "operationDurationSeconds": 1.8,
+      "upgradeTree": null,
+      "qaProfile": null,
+      "recipe": {
+        "inputs": [],
+        "outputProductId": "spring",
+        "durationSeconds": 1.8,
+        "defectChance": 0.18,
+        "faultyProductCapacity": 0
+      }
+    },
+    {
       "id": "gear-mill",
       "level": 2,
       "type": "PRODUCER",
@@ -422,6 +464,7 @@
       "skin": "machine_camera_gate",
       "productIds": [
         "wheel",
+        "spring",
         "gear",
         "servo"
       ],
@@ -466,6 +509,7 @@
       "skin": "machine_spectral_camera_gate",
       "productIds": [
         "wheel",
+        "spring",
         "gear",
         "servo"
       ],
@@ -507,6 +551,7 @@
       "skin": "machine_multi_angle_camera_gate",
       "productIds": [
         "wheel",
+        "spring",
         "gear",
         "servo"
       ],
@@ -575,7 +620,7 @@
       "recipe": {
         "inputs": [
           {
-            "productId": "wheel",
+            "productId": "spring",
             "quantity": 1
           },
           {
@@ -665,6 +710,11 @@
       "id": "wheel",
       "saleValue": 22,
       "skin": "product_wheel"
+    },
+    {
+      "id": "spring",
+      "saleValue": 20,
+      "skin": "product_spring"
     },
     {
       "id": "gear",

@@ -26,7 +26,8 @@ class ShiftLifecycleController(
         shiftLengthSeconds = shopFloor.blueprint.shiftLengthSeconds,
         starThresholds = level.starThresholds,
         qualityThresholdPercent = shopFloor.blueprint.qualityThresholdPercent,
-        initial = initialSave.activeShift.day
+        initial = initialSave.activeShift.day,
+        targetProductIds = level.targetProductIds
     )
 
     var currentSave: GameSave = initialSave

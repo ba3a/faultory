@@ -125,11 +125,41 @@ class ProductionDayDirectorTest {
         )
     }
 
-    private fun director(oneStar: Int, threshold: Float = 75f) = ProductionDayDirector(
-        shiftLengthSeconds = 60f,
-        starThresholds = LevelStarThresholds(oneStar, oneStar + 1, oneStar + 2),
-        qualityThresholdPercent = threshold
-    )
+    @Test
+    fun `with target products only their good deliveries count for stars`() {
+        val director = director(oneStar = 1, targets = listOf("servo"))
+
+        director.recordShipment("gear", null)
+        director.recordShipment("spring", null)
+        director.recordShipment("servo", ProductFaultReason.PRODUCTION_DEFECT)
+
+        assertEquals(0, director.countedProducts)
+        assertEquals(0, director.earnedStars)
+        assertTrue(ShiftFailureCause.TOO_FEW_PRODUCTS in director.failureCauses)
+
+        director.recordShipment("servo", null)
+
+        assertEquals(1, director.countedProducts)
+        assertEquals(1, director.completedRunStats().countedProducts)
+        assertEquals(75f, director.qualityPercent, "quality still counts every delivery")
+        assertEquals(1, director.earnedStars)
+    }
+
+    @Test
+    fun `without target products every good delivery counts`() {
+        val director = director(oneStar = 1).deliver(good = 2, faulty = 0)
+        director.recordShipment("gear", null)
+
+        assertEquals(3, director.countedProducts)
+    }
+
+    private fun director(oneStar: Int, threshold: Float = 75f, targets: List<String> = emptyList()) =
+        ProductionDayDirector(
+            shiftLengthSeconds = 60f,
+            starThresholds = LevelStarThresholds(oneStar, oneStar + 1, oneStar + 2),
+            qualityThresholdPercent = threshold,
+            targetProductIds = targets
+        )
 
     private fun ProductionDayDirector.deliver(good: Int, faulty: Int) = apply {
         repeat(good) { recordShipment("wheel", null) }

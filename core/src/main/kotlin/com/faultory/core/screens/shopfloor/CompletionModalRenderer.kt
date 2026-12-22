@@ -85,6 +85,19 @@ class CompletionModalRenderer(
         )
         font.draw(batch, hintLayout, modalLeft, currentY)
 
+        if (level.targetProductIds.isNotEmpty()) {
+            currentY -= 28f
+            hintLayout.setText(
+                font,
+                Messages.format(
+                    UiMessageKey.COMPLETION_COUNTED,
+                    level.targetProductIds.joinToString(transform = ::productDisplayName),
+                    completedRun.countedProducts
+                )
+            )
+            font.draw(batch, hintLayout, modalLeft, currentY)
+        }
+
         currentY -= 28f
         hintLayout.setText(
             font,
@@ -158,7 +171,7 @@ class CompletionModalRenderer(
                 when (cause) {
                     ShiftFailureCause.TOO_FEW_PRODUCTS -> Messages.format(
                         UiMessageKey.COMPLETION_FAILURE_TOO_FEW_PRODUCTS,
-                        run.goodProductsDelivered,
+                        run.countedProducts,
                         oneStar
                     )
 

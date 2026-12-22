@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas.TextureAtlasData
 import com.faultory.core.TestAssets
 import com.faultory.core.assets.AssetPaths
 import com.faultory.core.config.FaultoryJson
+import com.faultory.core.encounters.Condition
 import com.faultory.core.graphics.SkinDefinition
 import com.faultory.core.graphics.SkinFrameResolver
 import com.faultory.core.graphics.SpriteAction
@@ -39,9 +40,9 @@ class ShippedCatalogAssetTest {
     }
 
     @Test
-    fun `the servo station builds a servo from a wheel and a gear`() {
+    fun `the servo station builds a servo from a spring and a gear`() {
         val recipe = assertNotNull(machine("servo-station").recipe)
-        assertEquals(listOf(RecipeInput("wheel", 1), RecipeInput("gear", 1)), recipe.inputs)
+        assertEquals(listOf(RecipeInput("spring", 1), RecipeInput("gear", 1)), recipe.inputs)
         assertEquals("servo", recipe.outputProductId)
         assertEquals("gear", machine("gear-mill").recipe?.outputProductId)
     }
@@ -52,9 +53,21 @@ class ShippedCatalogAssetTest {
     }
 
     @Test
-    fun `Wheel Works supplies Servo Rush`() {
+    fun `camera gates and worker QA accept springs`() {
+        listOf("camera-gate", "spectral-camera-gate", "multi-angle-camera-gate").forEach {
+            assertTrue("spring" in machine(it).productIds, it)
+        }
+        content.shopCatalog.workers.forEach { worker ->
+            val qa = worker.profileFor(WorkerRole.QA) ?: return@forEach
+            assertTrue("spring" in qa.acceptedProductIds, worker.id)
+        }
+    }
+
+    @Test
+    fun `Spring Shop supplies Servo Rush`() {
         val servoRush = content.levelCatalog.levels.single { it.id == "servo-rush" }
-        assertEquals(listOf("wheel-works"), servoRush.supplyingLevelIds)
+        assertEquals(listOf("spring-shop"), servoRush.supplyingLevelIds)
+        assertEquals(listOf("servo"), servoRush.targetProductIds)
     }
 
     @Test
@@ -89,6 +102,10 @@ class ShippedCatalogAssetTest {
                 ("Auto Wheel Press" to "Автоматический колёсный пресс"),
             (CatalogMessageKey.MACHINE_DISPLAYNAME to "servo-station") to
                 ("Servo Station" to "Станция сборки сервоприводов"),
+            (CatalogMessageKey.PRODUCT_DISPLAYNAME to "spring") to ("Spring" to "Пружина"),
+            (CatalogMessageKey.MACHINE_DISPLAYNAME to "spring-coiler") to ("Spring Coiler" to "Пружинный станок"),
+            (CatalogMessageKey.LEVEL_DISPLAYNAME to "spring-shop") to ("Spring Shop" to "Пружинный цех"),
+            (CatalogMessageKey.LEVEL_DISPLAYNAME to "gear-hall") to ("Gear Hall" to "Цех шестерён"),
             (CatalogMessageKey.LEVEL_DISPLAYNAME to "wheel-works") to ("Wheel Works" to "Колёсный цех"),
             (CatalogMessageKey.LEVEL_DISPLAYNAME to "servo-rush") to ("Servo Rush" to "Срочные сервоприводы")
         )
@@ -96,6 +113,16 @@ class ShippedCatalogAssetTest {
             val (key, id) = message
             assertEquals(names.first, translations.resolve(key, id, SupportedLocale.fallback))
             assertEquals(names.second, translations.resolve(key, id, SupportedLocale.russian))
+        }
+    }
+
+    @Test
+    fun `every locked level has a hint in both languages`() {
+        content.levelCatalog.levels.filter { it.unlockCondition != Condition.Always }.forEach { level ->
+            listOf(SupportedLocale.fallback, SupportedLocale.russian).forEach { locale ->
+                val hint = translations.resolve(CatalogMessageKey.LEVEL_LOCKED_HINT, level.id, locale)
+                assertTrue(hint != level.id, "${level.id} $locale")
+            }
         }
     }
 

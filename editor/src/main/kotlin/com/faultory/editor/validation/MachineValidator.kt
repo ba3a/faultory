@@ -42,6 +42,11 @@ object MachineValidator : Validator<AssetSelection.Machine> {
             )
         }
 
+        issues += conditionIssues(machine.unlockCondition, "unlockCondition", context.repository)
+        machine.recipe?.let {
+            issues += conditionIssues(it.unlockCondition, "recipe.unlockCondition", context.repository)
+        }
+
         val productIds = catalog.products.map { it.id }.toSet()
         machine.productIds.forEachIndexed { index, id ->
             if (id !in productIds) {

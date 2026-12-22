@@ -2,15 +2,12 @@ package com.faultory.core.headless
 
 import com.faultory.core.TestAssets
 import com.faultory.core.content.FileSystemContentSource
-import com.faultory.core.content.GameContent
 import com.faultory.core.encounters.GameEvent
 import com.faultory.core.encounters.PrepEndedEvent
 import com.faultory.core.save.CompletedRunStats
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.save.ProductDeliveryStats
-import com.faultory.core.shop.BeltNode
-import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.PurchaseResult
@@ -40,23 +37,6 @@ class HeadlessPrepTest {
     ): PlacedShopObject = assertIs<PurchaseResult.Success>(buyAndPlace(kind, catalogId, tile)).placedObject
 
     private fun HeadlessGame.counter(key: String): Long = encounterProgress.counters[key] ?: 0L
-
-    /**
-     * The shipped Servo Rush layout has no spot for the station yet, so add the pair of belts it
-     * needs: a feeder from the left edge that ends at its input, and a belt leaving its output.
-     */
-    private fun withStationBelts(levelId: String): GameContent {
-        val path = content.levelCatalog.levels.first { it.id == levelId }.shopAssetPath
-        val blueprint = content.blueprintsByPath.getValue(path)
-        val belts = listOf(
-            ConveyorBelt("feeder", listOf(BeltNode(0f, 760f), BeltNode(400f, 760f))),
-            ConveyorBelt("station-out", listOf(BeltNode(480f, 760f), BeltNode(1000f, 760f)))
-        )
-        return content.copy(
-            blueprintsByPath = content.blueprintsByPath +
-                (path to blueprint.copy(conveyorBelts = blueprint.conveyorBelts + belts))
-        )
-    }
 
     @Test
     fun `an untouched level never advances its clock`() {
@@ -101,21 +81,21 @@ class HeadlessPrepTest {
     fun `the button starts servo-rush with only a servo station and supply then arrives`() {
         val saves = InMemorySaveRepository()
         saves.save(
-            GameSave.forLevel("wheel-works", "wheel-works", emptyList(), emptyList()).copy(
+            GameSave.forLevel("spring-shop", "spring-shop", emptyList(), emptyList()).copy(
                 lastCompletedRun = CompletedRunStats(
                     completedAtEpochMillis = 0L,
                     goodProductsDelivered = 20,
                     faultyProductsDelivered = 0,
                     starsEarned = 3,
                     passed = true,
-                    productDeliveryStats = listOf(ProductDeliveryStats("wheel", goodCount = 20))
+                    productDeliveryStats = listOf(ProductDeliveryStats("spring", goodCount = 20))
                 )
             )
         )
-        val game = HeadlessGame(content = withStationBelts("servo-rush"), saveRepository = saves)
+        val game = HeadlessGame(content, saveRepository = saves)
         val prepEnds = game.prepEnds()
         val session = game.openLevel("servo-rush")
-        session.place(PlacedShopObjectKind.MACHINE, "servo-station", TileCoordinate(11, 19))
+        session.place(PlacedShopObjectKind.MACHINE, "servo-station", TileCoordinate(19, 10))
 
         session.step(60f)
 

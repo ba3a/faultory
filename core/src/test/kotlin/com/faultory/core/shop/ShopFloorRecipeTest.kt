@@ -185,6 +185,52 @@ class ShopFloorRecipeTest {
     }
 
     @Test
+    fun `a starved machine takes its other input from behind the surplus`() {
+        val shopFloor = fullOfWheels(queued = listOf("wheel", "gear"))
+
+        repeat(40) { shopFloor.update(0.1f, emptyMap()) }
+
+        assertTrue(
+            shopFloor.activeProducts.any { it.productId == "servo" },
+            "the gear behind the wheels should get through: ${shopFloor.activeProducts}"
+        )
+    }
+
+    /** A station whose wheel buffer is full, with [queued] parts backed up from the belt's end. */
+    private fun fullOfWheels(queued: List<String>): ShopFloor {
+        val recipeMachine = recipeSpec()
+        return ShopFloor(
+            blueprint = chainedBeltBlueprint(),
+            machineSpecsById = mapOf(recipeMachine.id to recipeMachine),
+            snapshot = ShopFloorSnapshot(
+                placements = listOf(
+                    PlacedShopObject.Machine(
+                        id = "station-1",
+                        catalogId = recipeMachine.id,
+                        position = TileCoordinate(10, 10),
+                        orientation = Orientation.NORTH
+                    )
+                ),
+                products = queued.mapIndexed { index, productId ->
+                    ShopProduct(
+                        id = "queued-$index",
+                        productId = productId,
+                        sourceMachineId = "external",
+                        state = ShopProductState.ON_BELT,
+                        tile = TileCoordinate(9 - index, 10)
+                    )
+                },
+                machineRecipeStates = listOf(
+                    MachineRecipeState(
+                        machineId = "station-1",
+                        inputBuffer = mutableMapOf("wheel" to FloorTuning().machineInputBufferCap)
+                    )
+                )
+            )
+        )
+    }
+
+    @Test
     fun `non-edge dead-end belt does not ship products`() {
         val shopFloor = ShopFloor(
             blueprint = deadEndBlueprint(),

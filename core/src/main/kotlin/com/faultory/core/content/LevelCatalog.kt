@@ -20,7 +20,11 @@ data class LevelDefinition(
     val availableMachineIds: List<String>,
     /** Workers and machines a unit of this level may be upgraded to; empty means no upgrades. */
     val availableUpgradeIds: List<String> = emptyList(),
-    val startingCash: Int = 0
+    val startingCash: Int = 0,
+    /** Cleaners may arrive only while this holds. */
+    val cleanerSpawnCondition: Condition = Condition.Never,
+    /** Only good deliveries of these products count for stars; empty means every product. */
+    val targetProductIds: List<String> = emptyList()
 )
 
 @Serializable

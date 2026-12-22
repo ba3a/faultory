@@ -199,24 +199,49 @@ internal class ProductionSystem(
                 if (grid.nextBeltTile(accessTile) != null) continue
                 val product = access.productAtBeltTile(accessTile) ?: continue
                 if (product.holderObjectId != null) continue
-                val recipeInput = recipe.inputs.firstOrNull { it.productId == product.productId } ?: continue
-                val recipeState = recipeBuffers.ensureFor(machine.id)
-                val currentCount = recipeState.inputBuffer[product.productId] ?: 0
-                val cap = max(recipeInput.quantity, access.floorTuning.machineInputBufferCap)
-                if (currentCount >= cap) continue
-
-                recipeBuffers.addInput(machine.id, product.productId, product.faultReason)
-                access.removeProduct(product.id)
-                events.publish {
-                    MachineInputLoadedEvent(
-                        machineId = machine.id,
-                        productInstanceId = product.id,
-                        productId = product.productId,
-                        source = MachineInputSource.BELT,
-                        levelId = it
-                    )
-                }
+                if (recipe.inputs.none { it.productId == product.productId }) continue
+                val intake = product.takeIf { hasRoomFor(machine, recipe, it) }
+                    ?: queuedBehind(accessTile).firstOrNull { hasRoomFor(machine, recipe, it) }
+                    ?: continue
+                loadFromBelt(machine, intake)
             }
+        }
+    }
+
+    private fun hasRoomFor(machine: PlacedShopObject.Machine, recipe: MachineRecipe, part: ShopProduct): Boolean {
+        val recipeInput = recipe.inputs.firstOrNull { it.productId == part.productId } ?: return false
+        val currentCount = recipeBuffers.ensureFor(machine.id).inputBuffer[part.productId] ?: 0
+        return currentCount < max(recipeInput.quantity, access.floorTuning.machineInputBufferCap)
+    }
+
+    /**
+     * The parts backed up without a gap behind the belt end at [terminus], nearest first. A machine
+     * whose end part is surplus reaches past it into this queue. Otherwise the surplus would keep the
+     * other input from the machine for good.
+     */
+    private fun queuedBehind(terminus: TileCoordinate): Sequence<ShopProduct> =
+        grid.orderedBeltPaths.asSequence()
+            .filter { it.lastOrNull() == terminus }
+            .flatMap { path ->
+                path.asReversed().asSequence()
+                    .drop(1)
+                    .map(access::productAtBeltTile)
+                    .takeWhile { it != null }
+                    .filterNotNull()
+            }
+            .filter { it.holderObjectId == null }
+
+    private fun loadFromBelt(machine: PlacedShopObject.Machine, product: ShopProduct) {
+        recipeBuffers.addInput(machine.id, product.productId, product.faultReason)
+        access.removeProduct(product.id)
+        events.publish {
+            MachineInputLoadedEvent(
+                machineId = machine.id,
+                productInstanceId = product.id,
+                productId = product.productId,
+                source = MachineInputSource.BELT,
+                levelId = it
+            )
         }
     }
 

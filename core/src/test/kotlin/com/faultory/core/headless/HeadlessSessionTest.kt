@@ -31,7 +31,7 @@ class HeadlessSessionTest {
     @Test
     fun `a level offers and applies the upgrades it lists`() {
         val game = HeadlessGame(content = FileSystemContentSource(TestAssets.root).load(), seed = 42)
-        val session = game.openLevel("servo-rush")
+        val session = game.openLevel("gear-hall")
         val placement = session.buyAndPlace(PlacedShopObjectKind.MACHINE, "wheel-press", TileCoordinate(10, 5))
         val press = assertIs<PurchaseResult.Success>(placement).placedObject
 

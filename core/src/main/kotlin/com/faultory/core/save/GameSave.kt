@@ -20,7 +20,7 @@ data class GameSave(
     val bestStars: Int = 0
 ) {
     companion object {
-        const val CURRENT_VERSION = 17
+        const val CURRENT_VERSION = 18
 
         fun forLevel(
             slotId: String,
@@ -109,7 +109,9 @@ data class CompletedRunStats(
     val passed: Boolean,
     val productDeliveryStats: List<ProductDeliveryStats>,
     val qualityPercent: Float? = null,
-    val failureCauses: List<ShiftFailureCause> = emptyList()
+    val failureCauses: List<ShiftFailureCause> = emptyList(),
+    /** See [com.faultory.core.systems.ProductionDayDirector.countedProducts]. */
+    val countedProducts: Int = goodProductsDelivered
 )
 
 @Serializable

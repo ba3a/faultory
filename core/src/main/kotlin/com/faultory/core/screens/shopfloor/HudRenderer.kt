@@ -92,16 +92,7 @@ class HudRenderer(
         font.draw(batch, titleLayout, 32f, GameConfig.virtualHeight - 28f)
 
         font.color = ShopFloorPalette.TEXT_SECONDARY
-        hintLayout.setText(
-            font,
-            Messages.format(
-                UiMessageKey.HUD_STATUS,
-                shopFloor.cash,
-                shiftLifecycle.dayDirector.deliveredGoodProducts,
-                shiftLifecycle.dayDirector.deliveredFaultyProducts,
-                shiftLifecycle.dayDirector.earnedStars
-            )
-        )
+        hintLayout.setText(font, statusText())
         font.draw(batch, hintLayout, 32f, GameConfig.virtualHeight - 52f)
 
         hintLayout.setText(
@@ -137,6 +128,20 @@ class HudRenderer(
             titleLayout.setText(font, buttonLabel(button))
             font.draw(batch, titleLayout, bounds.x + (bounds.width - titleLayout.width) / 2f, bounds.y + 26f)
         }
+    }
+
+    /** A level with target products names them, so the count is not mistaken for all good ones. */
+    private fun statusText(): String {
+        val director = shiftLifecycle.dayDirector
+        val targets = level.targetProductIds
+        return Messages.format(
+            if (targets.isEmpty()) UiMessageKey.HUD_STATUS else UiMessageKey.HUD_STATUS_TARGETS,
+            shopFloor.cash,
+            director.countedProducts,
+            director.deliveredFaultyProducts,
+            director.earnedStars,
+            targets.joinToString { Messages.catalog(CatalogMessageKey.PRODUCT_DISPLAYNAME, it) }
+        )
     }
 
     private fun phaseKey(): UiMessageKey? = when {

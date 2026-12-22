@@ -17,6 +17,7 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     BANK_AUTO_ASSIGN("bank.auto_assign"),
 
     HUD_STATUS("hud.status"),
+    HUD_STATUS_TARGETS("hud.status_targets"),
     HUD_PROGRESS("hud.progress"),
     HUD_QUALITY("hud.quality"),
     HUD_BACK_TO_LEVELS("hud.back_to_levels"),
@@ -39,6 +40,7 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     COMPLETION_PASSED("completion.passed"),
     COMPLETION_FAILED("completion.failed"),
     COMPLETION_DELIVERY("completion.delivery"),
+    COMPLETION_COUNTED("completion.counted"),
     COMPLETION_THRESHOLDS("completion.thresholds"),
     COMPLETION_STARS("completion.stars"),
     COMPLETION_MIX("completion.mix"),

@@ -49,6 +49,10 @@ class IdDeleter(
         val machines = catalog.machines.map { stripProductFromMachine(it, id) }
         val workers = catalog.workers.map { stripProductFromWorker(it, id) }
         repository.shopCatalog = catalog.copy(products = products, machines = machines, workers = workers)
+        val levels = repository.levelCatalog.levels.map { level ->
+            level.copy(targetProductIds = level.targetProductIds.filterNot { it == id })
+        }
+        repository.levelCatalog = repository.levelCatalog.copy(levels = levels)
         translationStore.deleteId("products", id)
         onMutated()
         return DeleteResult.Success

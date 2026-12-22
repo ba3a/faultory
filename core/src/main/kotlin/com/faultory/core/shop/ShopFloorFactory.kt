@@ -46,6 +46,7 @@ object ShopFloorFactory {
             saveRepository = saveRepository,
             conditionLibrary = conditionLibrary,
             random = random,
+            levelCondition = level.cleanerSpawnCondition,
             currentLevelIdProvider = { level.id }
         )
         return ShopFloor(

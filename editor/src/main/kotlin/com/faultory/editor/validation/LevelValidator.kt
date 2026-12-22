@@ -31,6 +31,24 @@ object LevelValidator : Validator<AssetSelection.Level> {
             )
         }
 
+        issues += referenceIssues(level, repository)
+
+        val shopPath = repository.rootPath.resolve(level.shopAssetPath)
+        if (!Files.isRegularFile(shopPath)) {
+            issues += ValidationIssue(
+                Severity.ERROR,
+                "shopAssetPath '${level.shopAssetPath}' does not resolve to a file",
+                fieldName = "shopAssetPath",
+            )
+        }
+
+        return issues
+    }
+
+    /** Every id the level names must resolve, and what it offers must work there. */
+    private fun referenceIssues(level: LevelDefinition, repository: AssetRepository): List<ValidationIssue> {
+        val issues = mutableListOf<ValidationIssue>()
+
         val workerIds = repository.shopCatalog.workers.map { it.id }.toSet()
         level.availableWorkerIds.forEachIndexed { index, id ->
             if (id !in workerIds) {
@@ -63,16 +81,20 @@ object LevelValidator : Validator<AssetSelection.Level> {
             }
         }
 
-        issues += contentIssues(level, repository, knownIds = workerIds + machineIds)
-
-        val shopPath = repository.rootPath.resolve(level.shopAssetPath)
-        if (!Files.isRegularFile(shopPath)) {
-            issues += ValidationIssue(
-                Severity.ERROR,
-                "shopAssetPath '${level.shopAssetPath}' does not resolve to a file",
-                fieldName = "shopAssetPath",
-            )
+        val productIds = repository.shopCatalog.products.map { it.id }.toSet()
+        level.targetProductIds.forEachIndexed { index, id ->
+            if (id !in productIds) {
+                issues += ValidationIssue(
+                    Severity.ERROR,
+                    "targetProductIds[$index] '$id' does not resolve to a product",
+                    fieldName = "targetProductIds[$index]",
+                )
+            }
         }
+
+        issues += conditionIssues(level.unlockCondition, "unlockCondition", repository)
+        issues += conditionIssues(level.cleanerSpawnCondition, "cleanerSpawnCondition", repository)
+        issues += contentIssues(level, repository, knownIds = workerIds + machineIds + productIds)
 
         return issues
     }
@@ -94,6 +116,7 @@ object LevelValidator : Validator<AssetSelection.Level> {
             "availableWorkerIds" to level.availableWorkerIds,
             "availableMachineIds" to level.availableMachineIds,
             "availableUpgradeIds" to level.availableUpgradeIds,
+            "targetProductIds" to level.targetProductIds,
         )
         // Every item the check looks at is in one of these lists.
         val (name, ids) = lists.first { itemId in it.second }

@@ -65,6 +65,8 @@ class IdRenamer(
         val machines = catalog.machines.map { renameProductRefsInMachine(it, oldId, newId) }
         val workers = catalog.workers.map { renameProductRefsInWorker(it, oldId, newId) }
         repository.shopCatalog = catalog.copy(products = products, machines = machines, workers = workers)
+        val levels = repository.levelCatalog.levels.map { renameProductRefsInLevel(it, oldId, newId) }
+        repository.levelCatalog = repository.levelCatalog.copy(levels = levels)
         translationStore.renameId("products", oldId, newId)
         onMutated()
         return RenameResult.Success(AssetSelection.Product(newId))
@@ -188,6 +190,9 @@ class IdRenamer(
         return if (updated == worker.roleProfiles) worker else worker.copy(roleProfiles = updated)
     }
 
+    private fun renameProductRefsInLevel(level: LevelDefinition, oldId: String, newId: String): LevelDefinition =
+        level.copy(targetProductIds = level.targetProductIds.map { if (it == oldId) newId else it })
+
     private fun renameWorkerRefsInWorker(worker: WorkerProfile, oldId: String, newId: String): WorkerProfile {
         val tree = worker.upgradeTree?.let { rewriteTree(it, oldId, newId) }
         return if (tree == worker.upgradeTree) worker else worker.copy(upgradeTree = tree)
@@ -228,13 +233,22 @@ class IdRenamer(
     private fun renameLevelRefsInLevel(level: LevelDefinition, oldId: String, newId: String): LevelDefinition {
         val recommended = if (level.recommendedNextLevelId == oldId) newId else level.recommendedNextLevelId
         val supplying = level.supplyingLevelIds.map { if (it == oldId) newId else it }
-        return if (recommended == level.recommendedNextLevelId && supplying == level.supplyingLevelIds) level
-        else level.copy(recommendedNextLevelId = recommended, supplyingLevelIds = supplying)
+        return level.copy(
+            recommendedNextLevelId = recommended,
+            supplyingLevelIds = supplying,
+            unlockCondition = level.unlockCondition.renameLevelId(oldId, newId),
+            cleanerSpawnCondition = level.cleanerSpawnCondition.renameLevelId(oldId, newId)
+        )
     }
 
-    private fun renameLevelRefsInWorker(worker: WorkerProfile, oldId: String, newId: String): WorkerProfile = worker
+    private fun renameLevelRefsInWorker(worker: WorkerProfile, oldId: String, newId: String): WorkerProfile =
+        worker.copy(unlockCondition = worker.unlockCondition.renameLevelId(oldId, newId))
 
-    private fun renameLevelRefsInMachine(machine: MachineSpec, oldId: String, newId: String): MachineSpec = machine
+    private fun renameLevelRefsInMachine(machine: MachineSpec, oldId: String, newId: String): MachineSpec =
+        machine.copy(
+            unlockCondition = machine.unlockCondition.renameLevelId(oldId, newId),
+            recipe = machine.recipe?.let { it.copy(unlockCondition = it.unlockCondition.renameLevelId(oldId, newId)) }
+        )
 
     private fun rewriteTree(tree: BinaryUpgradeTree, oldId: String, newId: String): BinaryUpgradeTree {
         val left = if (tree.leftUpgradeId == oldId) newId else tree.leftUpgradeId

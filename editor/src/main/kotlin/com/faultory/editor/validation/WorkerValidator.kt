@@ -41,6 +41,8 @@ object WorkerValidator : Validator<AssetSelection.Worker> {
             )
         }
 
+        issues += conditionIssues(worker.unlockCondition, "unlockCondition", context.repository)
+
         worker.roleProfiles.forEachIndexed { index, profile ->
             validateRoleProfile(profile, index, issues)
         }
