@@ -2,8 +2,12 @@ package com.faultory.core.shop.systems
 
 import com.faultory.core.content.MachineSlotPosition
 import com.faultory.core.content.MachineSlotType
+import com.faultory.core.content.MachineSpec
+import com.faultory.core.content.MachineType
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
+import com.faultory.core.encounters.AutoAssignSkipReason
+import com.faultory.core.encounters.AutoAssignSkippedEvent
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.encounters.WorkerAssignedEvent
 import com.faultory.core.encounters.WorkerAssignmentKind
@@ -21,7 +25,7 @@ import com.faultory.core.shop.pathfinding.MovementStrategyResolver
  * The rules for sending a worker to an operator slot or a belt-side QA post: eligibility, a
  * free-tile search, a path to it, and the worker-state write that starts the walk.
  *
- * A command handler the [com.faultory.core.screens.shopfloor.WorkerAssignmentController] calls
+ * A command handler the [com.faultory.core.screens.shopfloor.AssignmentCommands] calls
  * through the [com.faultory.core.shop.ShopFloor] facade — **not** a scheduled [SimulationSystem].
  * It has no [SimulationPhase] and never runs on the per-frame tick.
  *
@@ -77,6 +81,56 @@ internal class AssignmentSystem(
         }
     }
 
+    /** Whether [autoAssign] has anyone to handle. */
+    fun hasIdleWorker(): Boolean = access.placedObjects.any { it is PlacedShopObject.Worker && isIdle(it) }
+
+    /**
+     * Staffs machines with the hired workers that have no job, in hiring order, and returns how many
+     * took one. A worker goes to work only when exactly one machine type is within reach; it then
+     * takes the nearest free slot of that type. Anyone else stays put and says why. Never assigns QA.
+     */
+    fun autoAssign(workersById: Map<String, WorkerProfile>): Int =
+        access.placedObjects
+            .filterIsInstance<PlacedShopObject.Worker>()
+            .filter(::isIdle)
+            .map { it.id }
+            .count { autoAssignWorker(it, workersById) }
+
+    private fun autoAssignWorker(workerId: String, workersById: Map<String, WorkerProfile>): Boolean {
+        val plans = reachableMachinePlans(workerId, workersById)
+        val plan = plans.singleOrNull()
+        if (plan == null) {
+            val reason = if (plans.isEmpty()) AutoAssignSkipReason.NO_MACHINE else AutoAssignSkipReason.AMBIGUOUS
+            events.publish { AutoAssignSkippedEvent(objectId = workerId, reason = reason, levelId = it) }
+            return false
+        }
+        val result = commit(workerId, plan)
+        val machineId = (result as? WorkerAssignmentResult.Success)?.worker?.assignedMachineId
+        publishAssignmentOutcome(result, workerId, WorkerAssignmentKind.MACHINE, machineId)
+        return result is WorkerAssignmentResult.Success
+    }
+
+    /** One plan per unstaffed machine type this worker can operate and reach. */
+    private fun reachableMachinePlans(
+        workerId: String,
+        workersById: Map<String, WorkerProfile>
+    ): List<Plan.Accepted> {
+        val worker = assignableWorker(workerId) ?: return emptyList()
+        val workerProfile = workersById[worker.catalogId] ?: return emptyList()
+        val staffedMachineIds = access.placedObjects
+            .filterIsInstance<PlacedShopObject.Worker>()
+            .mapNotNullTo(HashSet()) { it.assignedMachineId }
+        return access.placedMachines
+            .filter { it.id !in staffedMachineIds }
+            .groupBy { it.catalogId }
+            .mapNotNull { (catalogId, machines) ->
+                val spec = machineSpecsById[catalogId]
+                    ?.takeIf { it.type != MachineType.QA && it.canAcceptOperator(workerProfile, workersById) }
+                    ?: return@mapNotNull null
+                planRouteToOperatorSlot(worker, workerProfile, spec, machines) as? Plan.Accepted
+            }
+    }
+
     /**
      * Both outcomes are published: a rejection is as much a story beat as a success, and the
      * failure counters are what tell a tutorial or hint system that the player is stuck.
@@ -126,15 +180,27 @@ internal class AssignmentSystem(
             return fail(WorkerAssignmentFailureReason.INELIGIBLE_OPERATOR)
         }
 
-        val operatorSlots = freeOperatorSlots(machine, worker)
-        if (operatorSlots.isEmpty()) return fail(WorkerAssignmentFailureReason.NO_FREE_NEIGHBOR_TILE)
+        return planRouteToOperatorSlot(worker, workerProfile, machineSpec, listOf(machine))
+    }
+
+    /** One search over the free operator slots of [machines], which share [machineSpec]. */
+    private fun planRouteToOperatorSlot(
+        worker: PlacedShopObject.Worker,
+        workerProfile: WorkerProfile,
+        machineSpec: MachineSpec,
+        machines: List<PlacedShopObject.Machine>
+    ): Plan {
+        val slotsByAccessTile = machines
+            .flatMap { machine -> freeOperatorSlots(machine, worker).map { it.accessTile to (machine to it) } }
+            .toMap()
+        if (slotsByAccessTile.isEmpty()) return fail(WorkerAssignmentFailureReason.NO_FREE_NEIGHBOR_TILE)
 
         return routeWorkerTo(
             worker = worker,
             workerProfile = workerProfile,
-            goalsByAccessTile = operatorSlots.associateBy { it.accessTile },
-            fallbackOrientation = { it.side.opposite() }
-        ) { assigned, slot, path, orientation ->
+            goalsByAccessTile = slotsByAccessTile,
+            fallbackOrientation = { (_, slot) -> slot.side.opposite() }
+        ) { assigned, (machine, slot), path, orientation ->
             assigned.orientation = orientation
             assigned.workerRole = machineSpec.requiredOperatorRole()
             assigned.assignedMachineId = machine.id
@@ -238,6 +304,13 @@ internal class AssignmentSystem(
 
     private fun machineById(machineId: String): PlacedShopObject.Machine? =
         access.findObjectById(machineId) as? PlacedShopObject.Machine
+
+    /** Hired, with no machine and no post, and nothing in hand. */
+    private fun isIdle(worker: PlacedShopObject.Worker): Boolean =
+        !worker.isSpawned &&
+            worker.assignedMachineId == null &&
+            worker.qaPostTile == null &&
+            !isWorkerBusy(worker)
 
     private fun isWorkerBusy(worker: PlacedShopObject.Worker): Boolean =
         worker.carriedProductId != null ||

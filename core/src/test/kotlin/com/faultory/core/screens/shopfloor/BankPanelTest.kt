@@ -2,7 +2,6 @@ package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
-import com.faultory.core.config.UiMetrics
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelStarThresholds
 import com.faultory.core.content.MachineRecipe
@@ -108,7 +107,7 @@ class BankPanelTest {
     }
 
     @Test
-    fun `4 worker and 8 machine cards lie fully in the bank and leave room for the worker button`() {
+    fun `4 worker and 8 machine cards lie fully in the bank and leave room for the auto-assign button`() {
         val workers = (1..4).map { workerProfile("worker-$it", Condition.Always) }
         val machines = (1..8).map { machineSpec("machine-$it", Condition.Always) }
         val fullPanel = BankPanel(CatalogLookup(ShopCatalog(workers, machines, emptyList())))
@@ -122,8 +121,10 @@ class BankPanelTest {
         cards.forEach { assertTrue(bank.contains(it), "card $it leaves the bank") }
         cards.zipWithNext().forEach { (left, right) -> assertTrue(left.x + left.width < right.x, "$left $right") }
         val (workerCards, machineCards) = fullPanel.entries.partition { it.key.kind == PlacedShopObjectKind.WORKER }
-        val workersEnd = workerCards.maxOf { it.bounds.x + it.bounds.width }
-        assertTrue(machineCards.first().bounds.x - workersEnd >= UiMetrics.bankWorkerButtonSlotWidth)
+        val button = fullPanel.autoAssignBounds
+        assertTrue(bank.contains(button), "button $button leaves the bank")
+        assertTrue(workerCards.maxOf { it.bounds.x + it.bounds.width } < button.x)
+        assertTrue(button.x + button.width < machineCards.first().bounds.x)
     }
 
     @Test

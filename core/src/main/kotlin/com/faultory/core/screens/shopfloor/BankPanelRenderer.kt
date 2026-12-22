@@ -35,6 +35,14 @@ class BankPanelRenderer(
             }
             renderer.rect(entry.bounds.x, entry.bounds.y + entry.bounds.height - 10f, entry.bounds.width, 10f)
         }
+
+        renderer.color = if (bankPanel.isAutoAssignHovered && shopFloor.hasIdleWorker()) {
+            CARD_FILL_HOVERED
+        } else {
+            CARD_FILL_DEFAULT
+        }
+        val button = bankPanel.autoAssignBounds
+        renderer.rect(button.x, button.y, button.width, button.height)
     }
 
     override fun drawLine(ctx: ShopFloorRenderContext) {
@@ -47,6 +55,9 @@ class BankPanelRenderer(
             }
             renderer.rect(entry.bounds.x, entry.bounds.y, entry.bounds.width, entry.bounds.height)
         }
+        renderer.color = CARD_BORDER_DEFAULT
+        val button = bankPanel.autoAssignBounds
+        renderer.rect(button.x, button.y, button.width, button.height)
     }
 
     override fun drawText(ctx: ShopFloorRenderContext) {
@@ -85,6 +96,29 @@ class BankPanelRenderer(
             hintLayout.setText(font, Messages.format(UiMessageKey.BANK_PRICE, price))
             font.draw(batch, hintLayout, textX, entry.bounds.y + PRICE_BASELINE)
         }
+
+        drawAutoAssignLabel(ctx)
+    }
+
+    private fun drawAutoAssignLabel(ctx: ShopFloorRenderContext) {
+        val button = bankPanel.autoAssignBounds
+        val font = ctx.font
+        val layout = ctx.titleLayout
+        font.color = if (shopFloor.hasIdleWorker()) ENTRY_TITLE_TEXT else ENTRY_DIMMED_TEXT
+        layout.setText(
+            font,
+            Messages.text(UiMessageKey.BANK_AUTO_ASSIGN),
+            font.color,
+            button.width - 2 * UiMetrics.bankCardTextInset,
+            Align.center,
+            true
+        )
+        font.draw(
+            ctx.spriteBatch,
+            layout,
+            button.x + UiMetrics.bankCardTextInset,
+            button.y + (button.height + layout.height) / 2f
+        )
     }
 
     private companion object {

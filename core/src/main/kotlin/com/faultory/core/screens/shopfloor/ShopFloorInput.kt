@@ -65,6 +65,7 @@ class ShopFloorInput(
         }
         return upgradeFlow.isModalOpen ||
             bankPanel.hoveredKey != null ||
+            bankPanel.isAutoAssignHovered ||
             hoverState.hoveredTile != null ||
             hoverState.hoveredHudButton != null ||
             workerAssignment.isContextMenuOpen ||
@@ -154,6 +155,11 @@ class ShopFloorInput(
             workerAssignment.handleContextMenuClick() ||
             workerAssignment.handleAssignmentClick(hoverState.hoveredTile)
         ) {
+            return true
+        }
+
+        if (bankPanel.isAutoAssignHovered) {
+            workerAssignment.autoAssign()
             return true
         }
 

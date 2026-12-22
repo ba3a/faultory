@@ -14,6 +14,7 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     BANK_WORKER("bank.worker"),
     BANK_MACHINE("bank.machine"),
     BANK_PRICE("bank.price"),
+    BANK_AUTO_ASSIGN("bank.auto_assign"),
 
     HUD_STATUS("hud.status"),
     HUD_PROGRESS("hud.progress"),

@@ -90,6 +90,11 @@ class WorkerAssignmentController(
         }
     }
 
+    fun autoAssign() {
+        clear()
+        assignments.autoAssign()
+    }
+
     /** A click on a target assigns there and, if rejected, waits for another; elsewhere it cancels. */
     fun handleAssignmentClick(hoveredTile: TileCoordinate?): Boolean {
         val workerId = assignmentPendingWorkerId ?: return false

@@ -63,6 +63,7 @@ and the clock; building, assigning, rotating, upgrading, selling and the camera 
 | `Space` / **Pause** button | pause / resume |
 | Left-drag a hired worker onto a machine or a tile beside a belt | operate the machine / do QA there; valid targets are outlined |
 | Right-click a worker > assign | pick a target with a click instead, or take the nearest QA post |
+| **Auto-assign** button in the bank | send each idle worker to a free machine, if only one machine type is within reach |
 | Right-click a unit > **Sell $N** | sell a hired worker or a machine: full refund in prep, half after |
 | `Esc` | cancel a worker drag, close the upgrade window, or return to level selection |
 

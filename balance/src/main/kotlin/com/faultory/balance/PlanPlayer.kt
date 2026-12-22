@@ -75,6 +75,10 @@ class PlanPlayer(private val plan: Plan) : ShiftPlayer {
                 null
             }
             PlanCommand.SELL -> executeSell(step, session)
+            PlanCommand.AUTO_ASSIGN -> {
+                session.autoAssign()
+                null
+            }
         }
     }
 

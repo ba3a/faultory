@@ -307,6 +307,12 @@ class ShopFloor(
         workersById: Map<String, WorkerProfile>
     ): Set<AssignmentTarget> = assignmentSystem.assignmentTargetsFor(workerId, workersById)
 
+    /** See [AssignmentSystem.autoAssign]. */
+    fun autoAssign(workersById: Map<String, WorkerProfile>): Int = assignmentSystem.autoAssign(workersById)
+
+    /** See [AssignmentSystem.hasIdleWorker]. */
+    fun hasIdleWorker(): Boolean = assignmentSystem.hasIdleWorker()
+
     /** Whether [tile] is beside a belt, so that dropping a worker on it means a QA post. */
     fun isQaPostSite(tile: TileCoordinate): Boolean = tile in qaPostLocator.postSites
 }

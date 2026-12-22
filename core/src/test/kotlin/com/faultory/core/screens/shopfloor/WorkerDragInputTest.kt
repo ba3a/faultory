@@ -131,6 +131,16 @@ class WorkerDragInputTest {
     }
 
     @Test
+    fun `the auto-assign button staffs a machine for an idle worker`() {
+        val rig = Rig()
+
+        rig.pressAutoAssign()
+
+        assertEquals("press", rig.worker.assignedMachineId)
+        assertNull(rig.blink.target)
+    }
+
+    @Test
     fun `right click, escape and shift end cancel the drag`() {
         val cancels: List<Rig.() -> Unit> = listOf(
             { input.touchDown(0, 0, 0, Input.Buttons.RIGHT) },
@@ -316,6 +326,14 @@ class WorkerDragInputTest {
             press(from)
             dragTo(to)
             release(to)
+        }
+
+        fun pressAutoAssign() {
+            val button = bankPanel.autoAssignBounds
+            val x = (button.x + button.width / 2f).roundToInt()
+            val y = height - (button.y + button.height / 2f).roundToInt()
+            input.mouseMoved(x, y)
+            input.touchDown(x, y, 0, Input.Buttons.LEFT)
         }
 
         fun endShift() = shopInput.clearInteractionStateForShiftEnd()

@@ -44,6 +44,33 @@ class PlanPlayerTest {
     }
 
     @Test
+    fun `AUTO_ASSIGN sends an idle worker to the only machine`() {
+        val level = content.levelCatalog.levels.first()
+        val plan = Plan(
+            forLevel = level.id,
+            steps = listOf(PlanStep(at = 0f, `do` = PlanCommand.AUTO_ASSIGN))
+        )
+        val s = session()
+        val machine = level.availableMachineIds.first { id ->
+            content.shopCatalog.machines.first { it.id == id }.requiresOperator()
+        }
+        val grid = s.shopFloor.grid
+        fun buyAnywhere(kind: PlacedShopObjectKind, catalogId: String): PurchaseResult.Success =
+            grid.floor.xRange.asSequence()
+                .flatMap { x -> grid.floor.yRange.asSequence().map { y -> TileCoordinate(x, y) } }
+                .map { s.buyAndPlace(kind, catalogId, it) }
+                .filterIsInstance<PurchaseResult.Success>()
+                .first()
+        val press = buyAnywhere(PlacedShopObjectKind.MACHINE, machine).placedObject
+        val worker = buyAnywhere(PlacedShopObjectKind.WORKER, level.availableWorkerIds.first()).placedObject
+
+        PlanPlayer(plan).act(s)
+
+        val assigned = s.placedObjects.first { it.id == worker.id } as PlacedShopObject.Worker
+        assertEquals(press.id, assigned.assignedMachineId)
+    }
+
+    @Test
     fun `steps at zero fire on first act`() {
         val plan = Plan(
             forLevel = levelId,

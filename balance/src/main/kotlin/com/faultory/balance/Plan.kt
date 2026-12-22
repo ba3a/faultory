@@ -51,7 +51,7 @@ data class PlanStep(
     val machine: String? = null,
 )
 
-enum class PlanCommand { BUY, ROTATE, UPGRADE, ASSIGN, ASSIGN_QA, START_SHIFT, SELL }
+enum class PlanCommand { BUY, ROTATE, UPGRADE, ASSIGN, ASSIGN_QA, START_SHIFT, SELL, AUTO_ASSIGN }
 
 /** A stored plan: a name, the level it was authored for, and the [Plan] itself. */
 @Serializable

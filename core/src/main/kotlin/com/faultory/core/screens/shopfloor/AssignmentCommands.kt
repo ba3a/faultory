@@ -7,7 +7,7 @@ import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.WorkerAssignmentResult
 
 /**
- * The screen's one way to assign a worker, shared by drag, pending click and the context menu. A
+ * The screen's one way to assign workers: drag, pending click, the context menu and auto-assign. A
  * rejection always blinks: the target if there is one, otherwise the worker.
  */
 class AssignmentCommands(
@@ -46,6 +46,11 @@ class AssignmentCommands(
         conclude(shopFloor.assignWorkerToQa(workerId, catalogLookup.workerProfilesById)) {
             failureBlink.start(workerId)
         }
+
+    /** Workers that stay put are no failure, so nothing blinks. */
+    fun autoAssign() {
+        if (shopFloor.autoAssign(catalogLookup.workerProfilesById) > 0) shiftLifecycle.markDirty()
+    }
 
     private fun conclude(result: WorkerAssignmentResult, blink: () -> Unit): Boolean = when (result) {
         is WorkerAssignmentResult.Success -> {

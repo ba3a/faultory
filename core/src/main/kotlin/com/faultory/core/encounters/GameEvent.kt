@@ -208,6 +208,25 @@ data class ObjectSoldEvent(
     }
 }
 
+enum class AutoAssignSkipReason {
+    AMBIGUOUS,
+    NO_MACHINE
+}
+
+/** Auto-assign left an idle worker where it is. */
+data class AutoAssignSkippedEvent(
+    override val objectId: String,
+    val reason: AutoAssignSkipReason,
+    override val levelId: String?
+) : ActorEvent {
+    override val counterName: String get() = "worker.autoAssignSkipped"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("reason", reason)
+    }
+}
+
 enum class WorkerAssignmentKind {
     MACHINE,
     QA_POST

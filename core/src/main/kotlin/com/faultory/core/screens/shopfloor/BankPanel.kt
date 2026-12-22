@@ -20,6 +20,15 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
     var hoveredKey: PurchaseOffer? = null
         private set
 
+    val autoAssignBounds = Rectangle(
+        WORKER_SECTION_X + UiMetrics.bankWorkerSectionWidth + UiMetrics.bankSectionGap,
+        UiMetrics.bankSectionPaddingY,
+        UiMetrics.bankWorkerButtonSlotWidth,
+        UiMetrics.bankCardHeight
+    )
+    var isAutoAssignHovered = false
+        private set
+
     fun rebuild(level: LevelDefinition, ctx: EvaluationContext) {
         mutableEntries.clear()
         val offers = PurchaseOfferResolver.offersFor(
@@ -54,9 +63,11 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
 
     fun clearHover() {
         hoveredKey = null
+        isAutoAssignHovered = false
     }
 
     fun updateHover(uiX: Float, uiY: Float, enabled: Boolean) {
+        isAutoAssignHovered = enabled && autoAssignBounds.contains(uiX, uiY)
         hoveredKey = if (enabled) {
             mutableEntries.firstOrNull { it.bounds.contains(uiX, uiY) }?.key
         } else {

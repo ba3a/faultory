@@ -128,6 +128,13 @@ class HeadlessLevelSession internal constructor(
         return result
     }
 
+    /** Staffs machines with idle workers, the same path as the bank button; returns how many went. */
+    fun autoAssign(): Int {
+        val assigned = shopFloor.autoAssign(workerProfilesById)
+        if (assigned > 0) shiftLifecycle.markDirty()
+        return assigned
+    }
+
     // --- time ---
 
     /** Ends prep, the same path as the Start shift button. */
