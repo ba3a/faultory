@@ -7,17 +7,29 @@ import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopFloor
 
+/** The controllers [ShopFloorInput] hands presses, drags and keys to. */
+data class ShopFloorControllers(
+    val placement: PlacementController,
+    val workerAssignment: WorkerAssignmentController,
+    val machineDrag: MachineDragController,
+    val workerDrag: WorkerDragController,
+    val upgradeFlow: UpgradeFlowController
+)
+
 class ShopFloorInput(
     private val shopFloor: ShopFloor,
     private val pointerState: PointerState,
     private val hoverState: HoverState,
     private val bankPanel: BankPanel,
-    private val placement: PlacementController,
-    private val workerAssignment: WorkerAssignmentController,
-    private val machineDrag: MachineDragController,
-    private val shiftLifecycle: ShiftLifecycleController,
-    private val upgradeFlow: UpgradeFlowController
+    controllers: ShopFloorControllers,
+    private val shiftLifecycle: ShiftLifecycleController
 ) : InputAdapter() {
+    private val placement = controllers.placement
+    private val workerAssignment = controllers.workerAssignment
+    private val machineDrag = controllers.machineDrag
+    private val workerDrag = controllers.workerDrag
+    private val upgradeFlow = controllers.upgradeFlow
+
     override fun keyDown(keycode: Int): Boolean {
         // Ahead of the shift-ended guard so the debug view stays reachable on the summary screen.
         if (keycode == Input.Keys.F9) {
@@ -32,6 +44,10 @@ class ShopFloorInput(
             return true
         }
         if (keycode == Input.Keys.ESCAPE) {
+            if (workerDrag.isActive) {
+                workerDrag.cancel()
+                return true
+            }
             if (upgradeFlow.isModalOpen) {
                 upgradeFlow.closeModal()
                 return true
@@ -53,7 +69,8 @@ class ShopFloorInput(
             hoverState.hoveredHudButton != null ||
             workerAssignment.isContextMenuOpen ||
             workerAssignment.hasPendingAssignment ||
-            machineDrag.isDragging
+            machineDrag.isDragging ||
+            workerDrag.isActive
     }
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
@@ -73,7 +90,8 @@ class ShopFloorInput(
             return false
         }
         updatePointerState(screenX, screenY)
-        return machineDrag.isDragging
+        workerDrag.move(pointerState.uiX, pointerState.uiY)
+        return machineDrag.isDragging || workerDrag.isActive
     }
 
     override fun touchUp(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
@@ -84,7 +102,8 @@ class ShopFloorInput(
         if (button != Input.Buttons.LEFT) {
             return false
         }
-        return machineDrag.finish(pointerState.uiX, pointerState.uiY)
+        return workerDrag.finish(hoverState.hoveredTile, pointerState.uiX, pointerState.uiY) ||
+            machineDrag.finish(pointerState.uiX, pointerState.uiY)
     }
 
     /**
@@ -103,6 +122,7 @@ class ShopFloorInput(
         hoverState.clearForShiftEnd()
         workerAssignment.clear()
         machineDrag.cancel()
+        workerDrag.cancel()
         upgradeFlow.closeModal()
     }
 
@@ -110,13 +130,18 @@ class ShopFloorInput(
         if (upgradeFlow.isModalOpen) {
             return upgradeFlow.handleClick(pointerState.uiX, pointerState.uiY)
         }
-        if (canStartMachineDrag() && machineDrag.tryStart(hoverState.hoveredTile, pointerState.uiX, pointerState.uiY)) {
+        val tile = hoverState.hoveredTile
+        if (canStartDrag() && (
+                machineDrag.tryStart(tile, pointerState.uiX, pointerState.uiY) ||
+                    workerDrag.tryStart(tile, pointerState.uiX, pointerState.uiY)
+                )
+        ) {
             return true
         }
         return handleLeftClick()
     }
 
-    private fun canStartMachineDrag(): Boolean {
+    private fun canStartDrag(): Boolean {
         return bankPanel.selectedKey == null &&
             !workerAssignment.hasPendingAssignment &&
             !workerAssignment.isContextMenuOpen &&
@@ -155,6 +180,10 @@ class ShopFloorInput(
     }
 
     private fun handleRightClick(): Boolean {
+        if (workerDrag.isActive) {
+            workerDrag.cancel()
+            return true
+        }
         if (upgradeFlow.isModalOpen) {
             upgradeFlow.closeModal()
             return true

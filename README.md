@@ -61,8 +61,10 @@ and the clock; building, assigning, rotating, upgrading, selling and the camera 
 |---|---|
 | **Start shift** button (prep only) | start the shift clock |
 | `Space` / **Pause** button | pause / resume |
+| Left-drag a hired worker onto a machine or a tile beside a belt | operate the machine / do QA there; valid targets are outlined |
+| Right-click a worker > assign | pick a target with a click instead, or take the nearest QA post |
 | Right-click a unit > **Sell $N** | sell a hired worker or a machine: full refund in prep, half after |
-| `Esc` | close the upgrade window, or return to level selection |
+| `Esc` | cancel a worker drag, close the upgrade window, or return to level selection |
 
 ## Shop-floor camera
 
@@ -71,7 +73,7 @@ The floor sits under a pan-and-zoom camera; the HUD, bank panel, menus and modal
 | Input | Action |
 |---|---|
 | mouse wheel | zoom in / out in steps — ½×, 1×, 2×, 3× — toward the cursor |
-| left-drag on empty floor, a worker or a belt | grab the floor and pan; let go mid-motion to fling it |
+| left-drag on empty floor, a spawned cleaner or a belt | grab the floor and pan; let go mid-motion to fling it |
 | `W` `A` `S` `D` / arrow keys | pan |
 
 Each shop's blueprint frames its camera with two tile rectangles: `camera.rest`, where the view
@@ -81,7 +83,7 @@ and a spring returns it. Keys stop at the rest edge. The shipped shops rest on t
 the floor exactly fills the play area and the view cannot settle anywhere else; ½× shows the shop's
 surroundings. The editor rejects a limit too small to hold the ½× view at rest.
 
-A left press that already means something — a machine (rotate-drag), a bank card, a context-menu option, a
+A left press that already means something — a machine (rotate-drag), a hired worker (assign-drag), a bank card, a context-menu option, a
 pending assignment target, any tile while a bank item is selected — keeps its meaning and never pans.
 
 ## Capture mode

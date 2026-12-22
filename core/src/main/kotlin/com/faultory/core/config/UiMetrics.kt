@@ -6,6 +6,8 @@ object UiMetrics {
     const val targetFps = 60
     const val machineDragMinimumMagnitudePx = 18f
     const val failureBlinkSeconds = 0.6f
+    /** How stale the glow on assignment targets may get; each refresh searches paths. */
+    const val assignmentGlowRefreshSeconds = 0.25f
     const val bankSectionPaddingX = 12f
     const val bankSectionPaddingY = 14f
     const val bankSectionGap = 12f

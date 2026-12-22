@@ -20,17 +20,29 @@ internal class QaPostLocator(
 ) {
     private val grid get() = world.grid
 
+    /** Every tile beside a belt, free or not: where a post can be at all. */
+    val postSites: Set<TileCoordinate> by lazy {
+        grid.beltTiles
+            .flatMap { grid.orthogonalNeighbors(it) }
+            .filterTo(LinkedHashSet()) { it !in grid.beltTiles }
+    }
+
     /**
-     * Every floor tile adjacent to a belt that a worker could stand on to inspect, paired with the
-     * belt tile it watches and the way it would face. [ignoreWorkerId]'s own tile counts as free.
+     * The [postSites] a worker could take to inspect, each paired with the belt tile it watches and
+     * the way it would face. A post another worker holds or walks to is taken. [ignoreWorkerId]'s
+     * own tile and post count as free.
      */
     fun collectPostCandidates(ignoreWorkerId: String? = null): List<QaPostCandidate> {
         val currentWorkerPosition = ignoreWorkerId?.let { objects.findObjectById(it) }?.position
+        val claimedPosts = objects.placedWorkers
+            .filter { it.id != ignoreWorkerId }
+            .mapNotNullTo(HashSet()) { it.qaPostTile }
         return grid.beltTiles
             .flatMap { beltTile ->
                 grid.orthogonalNeighbors(beltTile)
                     .filter { postTile ->
-                        postTile !in grid.beltTiles &&
+                        postTile in postSites &&
+                            postTile !in claimedPosts &&
                             (postTile == currentWorkerPosition ||
                                 !occupancy.isOccupied(postTile, ignoreObjectId = ignoreWorkerId))
                     }

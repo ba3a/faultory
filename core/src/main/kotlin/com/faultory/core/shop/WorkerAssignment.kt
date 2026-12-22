@@ -15,6 +15,12 @@ sealed interface WorkerAssignmentResult {
     ) : WorkerAssignmentResult
 }
 
+/** Where a worker can be sent: a machine to operate, or a belt-side tile to do QA from. */
+sealed interface AssignmentTarget {
+    data class Machine(val machineId: String) : AssignmentTarget
+    data class QaPost(val tile: TileCoordinate) : AssignmentTarget
+}
+
 enum class WorkerAssignmentFailureReason {
     WORKER_NOT_FOUND,
     MACHINE_NOT_FOUND,

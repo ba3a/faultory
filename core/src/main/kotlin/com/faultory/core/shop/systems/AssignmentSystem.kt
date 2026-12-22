@@ -8,6 +8,7 @@ import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.encounters.WorkerAssignedEvent
 import com.faultory.core.encounters.WorkerAssignmentKind
 import com.faultory.core.encounters.WorkerAssignmentRejectedEvent
+import com.faultory.core.shop.AssignmentTarget
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopProductState
@@ -43,15 +44,38 @@ internal class AssignmentSystem(
         machineId: String,
         workersById: Map<String, WorkerProfile>
     ): WorkerAssignmentResult =
-        planAssignmentToMachine(workerId, machineId, workersById)
+        commit(workerId, planAssignmentToMachine(workerId, machineId, workersById))
             .also { publishAssignmentOutcome(it, workerId, WorkerAssignmentKind.MACHINE, machineId) }
 
+    /** Without [postTile] the worker takes the nearest free post; with it, that post or none. */
     fun assignWorkerToQa(
         workerId: String,
-        workersById: Map<String, WorkerProfile>
+        workersById: Map<String, WorkerProfile>,
+        postTile: TileCoordinate? = null
     ): WorkerAssignmentResult =
-        planAssignmentToQa(workerId, workersById)
+        commit(workerId, planAssignmentToQa(workerId, workersById, postTile))
             .also { publishAssignmentOutcome(it, workerId, WorkerAssignmentKind.QA_POST, machineId = null) }
+
+    /**
+     * The machines and posts this worker can take now. It runs the same plans as the two assign
+     * commands, so a listed target cannot be rejected and an unlisted one cannot be accepted.
+     * Costs one path search per target: do not ask every frame.
+     */
+    fun assignmentTargetsFor(
+        workerId: String,
+        workersById: Map<String, WorkerProfile>
+    ): Set<AssignmentTarget> = buildSet {
+        for (machine in access.placedMachines) {
+            if (planAssignmentToMachine(workerId, machine.id, workersById) is Plan.Accepted) {
+                add(AssignmentTarget.Machine(machine.id))
+            }
+        }
+        for (postTile in qaPostLocator.postSites) {
+            if (planAssignmentToQa(workerId, workersById, postTile) is Plan.Accepted) {
+                add(AssignmentTarget.QaPost(postTile))
+            }
+        }
+    }
 
     /**
      * Both outcomes are published: a rejection is as much a story beat as a success, and the
@@ -90,7 +114,7 @@ internal class AssignmentSystem(
         workerId: String,
         machineId: String,
         workersById: Map<String, WorkerProfile>
-    ): WorkerAssignmentResult {
+    ): Plan {
         val worker = assignableWorker(workerId) ?: return fail(WorkerAssignmentFailureReason.WORKER_NOT_FOUND)
         if (isWorkerBusy(worker)) return fail(WorkerAssignmentFailureReason.WORKER_BUSY)
         val workerProfile = workersById[worker.catalogId]
@@ -123,8 +147,9 @@ internal class AssignmentSystem(
 
     private fun planAssignmentToQa(
         workerId: String,
-        workersById: Map<String, WorkerProfile>
-    ): WorkerAssignmentResult {
+        workersById: Map<String, WorkerProfile>,
+        postTile: TileCoordinate?
+    ): Plan {
         val worker = assignableWorker(workerId) ?: return fail(WorkerAssignmentFailureReason.WORKER_NOT_FOUND)
         if (isWorkerBusy(worker)) return fail(WorkerAssignmentFailureReason.WORKER_BUSY)
         val workerProfile = workersById[worker.catalogId]
@@ -134,6 +159,7 @@ internal class AssignmentSystem(
         }
 
         val candidatesByPost = qaPostLocator.collectPostCandidates(ignoreWorkerId = worker.id)
+            .filter { postTile == null || it.postTile == postTile }
             .associateBy { it.postTile }
         if (candidatesByPost.isEmpty()) return fail(WorkerAssignmentFailureReason.NO_QA_POST)
 
@@ -156,11 +182,10 @@ internal class AssignmentSystem(
     /**
      * The shared tail of both plans: one multi-goal BFS to the candidate access tiles, resolve
      * which candidate the path actually reached, face the walk (or the target when already there),
-     * apply the role-specific worker write, and hand back [WorkerAssignmentResult.Success].
+     * and hand back the role-specific worker write. Nothing changes until [commit] runs it.
      *
      * [assign] receives `(worker, target, path, facing orientation)` and writes the role-specific
-     * fields onto the worker; it runs inside [PlacedObjectWrites.updateWorker], so the assignment
-     * and role indexes are reconciled around it.
+     * fields onto the worker.
      */
     private fun <T> routeWorkerTo(
         worker: PlacedShopObject.Worker,
@@ -168,7 +193,7 @@ internal class AssignmentSystem(
         goalsByAccessTile: Map<TileCoordinate, T>,
         fallbackOrientation: (T) -> Orientation,
         assign: (PlacedShopObject.Worker, T, List<TileCoordinate>, Orientation) -> Unit
-    ): WorkerAssignmentResult {
+    ): Plan {
         val path = movementStrategyResolver.strategyFor(worker, workerProfile).pathFinder.findPath(
             grid = grid,
             start = worker.position,
@@ -184,9 +209,15 @@ internal class AssignmentSystem(
             else -> fallbackOrientation(target)
         } ?: worker.orientation
 
-        val updatedWorker = access.updateWorker(worker.id) { assign(it, target, path, orientation) }
-            ?: return fail(WorkerAssignmentFailureReason.WORKER_NOT_FOUND)
-        return WorkerAssignmentResult.Success(updatedWorker)
+        return Plan.Accepted { assign(it, target, path, orientation) }
+    }
+
+    /** Runs an accepted plan inside [PlacedObjectWrites.updateWorker], which reconciles the indexes. */
+    private fun commit(workerId: String, plan: Plan): WorkerAssignmentResult = when (plan) {
+        is Plan.Rejected -> WorkerAssignmentResult.Failure(plan.reason)
+        is Plan.Accepted -> access.updateWorker(workerId, plan.write)
+            ?.let { WorkerAssignmentResult.Success(it) }
+            ?: WorkerAssignmentResult.Failure(WorkerAssignmentFailureReason.WORKER_NOT_FOUND)
     }
 
     private fun freeOperatorSlots(
@@ -201,8 +232,9 @@ internal class AssignmentSystem(
         }
     }
 
+    /** Hired workers only: a spawned unit, such as a cleaner, takes no orders. */
     private fun assignableWorker(workerId: String): PlacedShopObject.Worker? =
-        access.findObjectById(workerId) as? PlacedShopObject.Worker
+        (access.findObjectById(workerId) as? PlacedShopObject.Worker)?.takeUnless { it.isSpawned }
 
     private fun machineById(machineId: String): PlacedShopObject.Machine? =
         access.findObjectById(machineId) as? PlacedShopObject.Machine
@@ -227,5 +259,10 @@ internal class AssignmentSystem(
         return activeProducts.any { it.state != ShopProductState.CARRIED && it.tile == tile }
     }
 
-    private fun fail(reason: WorkerAssignmentFailureReason) = WorkerAssignmentResult.Failure(reason)
+    private fun fail(reason: WorkerAssignmentFailureReason) = Plan.Rejected(reason)
+
+    private sealed interface Plan {
+        class Accepted(val write: (PlacedShopObject.Worker) -> Unit) : Plan
+        class Rejected(val reason: WorkerAssignmentFailureReason) : Plan
+    }
 }

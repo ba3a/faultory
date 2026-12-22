@@ -122,8 +122,8 @@ class HeadlessLevelSession internal constructor(
         return result
     }
 
-    fun assignToQa(workerId: String): WorkerAssignmentResult {
-        val result = shopFloor.assignWorkerToQa(workerId, workerProfilesById)
+    fun assignToQa(workerId: String, postTile: TileCoordinate? = null): WorkerAssignmentResult {
+        val result = shopFloor.assignWorkerToQa(workerId, workerProfilesById, postTile)
         if (result is WorkerAssignmentResult.Success) shiftLifecycle.markDirty()
         return result
     }

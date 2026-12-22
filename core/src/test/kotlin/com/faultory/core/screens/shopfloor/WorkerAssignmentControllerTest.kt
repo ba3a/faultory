@@ -111,7 +111,8 @@ class WorkerAssignmentControllerTest {
         )
         onLifecycle(lifecycle)
         val upgradeFlow = UpgradeFlowController(shopFloor, catalog, lifecycle)
-        return WorkerAssignmentController(shopFloor, catalog, bankPanel, FailureBlinkController(), lifecycle, upgradeFlow)
+        val assignments = AssignmentCommands(shopFloor, catalog, FailureBlinkController(), lifecycle)
+        return WorkerAssignmentController(shopFloor, catalog, bankPanel, assignments, lifecycle, upgradeFlow)
     }
 
     @Test
@@ -284,14 +285,13 @@ class WorkerAssignmentControllerTest {
     }
 
     @Test
-    fun `a spawned unit has no sell entry`() {
+    fun `a spawned unit has no assign or sell entry`() {
         val floor = shopFloor(workerObject("worker-simple", TileCoordinate(3, 3)).copy(isSpawned = true))
         val ctrl = controller(floor, workerNoQa)
 
         ctrl.openContextMenuForWorker("worker-1", 100f, 100f)
 
-        val actions = assertNotNull(ctrl.contextMenu).options.map { it.action }
-        assertFalse(ObjectContextAction.SELL in actions)
+        assertNull(ctrl.contextMenu, "no assign, sell or upgrade entry, so no menu")
     }
 
     private fun workerObject(catalogId: String, tile: TileCoordinate): PlacedShopObject.Worker {

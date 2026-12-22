@@ -79,7 +79,7 @@ class ShiftFrameDriverTest {
 
         driver.advance(UiMetrics.failureBlinkSeconds) {}
 
-        assertNull(blink.machineId)
+        assertNull(blink.target)
         assertEquals(0f, controller.dayDirector.elapsedSeconds)
     }
 
@@ -90,7 +90,7 @@ class ShiftFrameDriverTest {
 
         driver.advance(UiMetrics.failureBlinkSeconds) {}
 
-        assertNull(blink.machineId)
+        assertNull(blink.target)
         assertEquals(0f, controller.dayDirector.elapsedSeconds)
     }
 

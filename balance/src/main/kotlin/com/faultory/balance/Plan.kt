@@ -37,7 +37,7 @@ data class PlanStep(
     val objectKind: String? = null,
     /** For `buy`/`upgrade`: catalog id of the thing to buy or upgrade to. */
     val catalogId: String? = null,
-    /** For `buy`: placement tile [x, y]. */
+    /** For `buy`: placement tile [x, y]. For `assignQa`: the post tile; the nearest without it. */
     val tile: List<Int>? = null,
     /** For `rotate`: target orientation name. */
     val orientation: String? = null,

@@ -136,7 +136,11 @@ class PlanPlayer(private val plan: Plan) : ShiftPlayer {
     private fun executeAssignQa(step: PlanStep, session: HeadlessLevelSession): String? {
         val workerRef = step.worker ?: return "assignQa: worker is required"
         val workerId = resolve(workerRef)
-        return when (val result = session.assignToQa(workerId)) {
+        val postTile = step.tile?.let {
+            if (it.size < 2) return "assignQa: tile must have [x, y]"
+            TileCoordinate(it[0], it[1])
+        }
+        return when (val result = session.assignToQa(workerId, postTile)) {
             is WorkerAssignmentResult.Success -> null
             is WorkerAssignmentResult.Failure -> "assignQa $workerRef: ${result.reason.name}"
         }

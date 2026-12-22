@@ -49,7 +49,7 @@ class PlacedObjectRenderer(
             drawProductOutline(renderer, frame, product)
         }
         if (chromeVisibility.isVisible(ChromeElement.HOVER_HIGHLIGHTS)) drawAssignmentTargetHover(renderer)
-        if (chromeVisibility.isVisible(ChromeElement.FAILURE_BLINK)) drawFailureBlink(renderer)
+        if (chromeVisibility.isVisible(ChromeElement.FAILURE_BLINK)) drawFailureBlink(renderer, frame)
     }
 
     private fun drawRecipeIndicators(renderer: ShapeRenderer, placedObject: PlacedShopObject) {
@@ -201,16 +201,35 @@ class PlacedObjectRenderer(
         }
     }
 
-    private fun drawFailureBlink(renderer: ShapeRenderer) {
+    private fun drawFailureBlink(renderer: ShapeRenderer, frame: ShopFloorFrame) {
         if (!failureBlink.isVisibleFrame()) return
-        val machineId = failureBlink.machineId ?: return
-        val machine = shopFloor.findObjectById(machineId) ?: return
 
         renderer.color = FAILURE_BLINK
-        for (tile in shopFloor.occupiedTilesFor(machine)) {
-            renderer.rect(shopFloor.grid.worldXFor(tile), shopFloor.grid.worldYFor(tile), GameConfig.tileSize, GameConfig.tileSize)
-            renderer.rect(shopFloor.grid.worldXFor(tile) + 3f, shopFloor.grid.worldYFor(tile) + 3f, GameConfig.tileSize - 6f, GameConfig.tileSize - 6f)
+        when (val target = failureBlink.target) {
+            null -> return
+            is BlinkTarget.Tile -> drawBlinkFrame(
+                renderer,
+                shopFloor.grid.worldXFor(target.tile),
+                shopFloor.grid.worldYFor(target.tile)
+            )
+            is BlinkTarget.PlacedUnit -> {
+                val unit = shopFloor.findObjectById(target.objectId) ?: return
+                // A walking worker is drawn between tiles, so its blink follows the drawn position.
+                if (unit is PlacedShopObject.Worker) {
+                    val position = frame.renderPositionOf(unit)
+                    drawBlinkFrame(renderer, position.worldX, position.worldY)
+                } else {
+                    for (tile in shopFloor.occupiedTilesFor(unit)) {
+                        drawBlinkFrame(renderer, shopFloor.grid.worldXFor(tile), shopFloor.grid.worldYFor(tile))
+                    }
+                }
+            }
         }
+    }
+
+    private fun drawBlinkFrame(renderer: ShapeRenderer, x: Float, y: Float) {
+        renderer.rect(x, y, GameConfig.tileSize, GameConfig.tileSize)
+        renderer.rect(x + 3f, y + 3f, GameConfig.tileSize - 6f, GameConfig.tileSize - 6f)
     }
 
     private companion object {

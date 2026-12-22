@@ -294,8 +294,19 @@ class ShopFloor(
         workersById: Map<String, WorkerProfile>
     ): WorkerAssignmentResult = assignmentSystem.assignWorkerToMachine(workerId, machineId, workersById)
 
+    /** See [AssignmentSystem.assignWorkerToQa]. */
     fun assignWorkerToQa(
         workerId: String,
+        workersById: Map<String, WorkerProfile>,
+        postTile: TileCoordinate? = null
+    ): WorkerAssignmentResult = assignmentSystem.assignWorkerToQa(workerId, workersById, postTile)
+
+    /** See [AssignmentSystem.assignmentTargetsFor]. */
+    fun assignmentTargetsFor(
+        workerId: String,
         workersById: Map<String, WorkerProfile>
-    ): WorkerAssignmentResult = assignmentSystem.assignWorkerToQa(workerId, workersById)
+    ): Set<AssignmentTarget> = assignmentSystem.assignmentTargetsFor(workerId, workersById)
+
+    /** Whether [tile] is beside a belt, so that dropping a worker on it means a QA post. */
+    fun isQaPostSite(tile: TileCoordinate): Boolean = tile in qaPostLocator.postSites
 }

@@ -9,14 +9,12 @@ import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.ShopFloor
 import com.faultory.core.shop.TileCoordinate
-import com.faultory.core.shop.WorkerAssignmentFailureReason
-import com.faultory.core.shop.WorkerAssignmentResult
 
 class WorkerAssignmentController(
     private val shopFloor: ShopFloor,
     private val catalogLookup: CatalogLookup,
     private val bankPanel: BankPanel,
-    private val failureBlink: FailureBlinkController,
+    private val assignments: AssignmentCommands,
     private val shiftLifecycle: ShiftLifecycleController,
     private val upgradeFlow: UpgradeFlowController
 ) {
@@ -72,10 +70,7 @@ class WorkerAssignmentController(
 
             ObjectContextAction.ASSIGN_TO_QA -> {
                 bankPanel.clearSelection()
-                when (shopFloor.assignWorkerToQa(menu.objectId, catalogLookup.workerProfilesById)) {
-                    is WorkerAssignmentResult.Success -> shiftLifecycle.markDirty()
-                    is WorkerAssignmentResult.Failure -> {}
-                }
+                assignments.assignToNearestPost(menu.objectId)
                 true
             }
 
@@ -95,35 +90,14 @@ class WorkerAssignmentController(
         }
     }
 
+    /** A click on a target assigns there and, if rejected, waits for another; elsewhere it cancels. */
     fun handleAssignmentClick(hoveredTile: TileCoordinate?): Boolean {
         val workerId = assignmentPendingWorkerId ?: return false
-        val machine = hoveredTile?.let(shopFloor::objectAt) as? PlacedShopObject.Machine
-
-        if (machine == null) {
+        val target = assignments.targetAt(hoveredTile)
+        if (target == null || assignments.assign(workerId, target)) {
             assignmentPendingWorkerId = null
-            return true
         }
-
-        return when (val result = shopFloor.assignWorkerToMachine(workerId, machine.id, catalogLookup.workerProfilesById)) {
-            is WorkerAssignmentResult.Success -> {
-                assignmentPendingWorkerId = null
-                shiftLifecycle.markDirty()
-                true
-            }
-
-            is WorkerAssignmentResult.Failure -> {
-                if (result.reason in setOf(
-                        WorkerAssignmentFailureReason.INELIGIBLE_OPERATOR,
-                        WorkerAssignmentFailureReason.NO_FREE_NEIGHBOR_TILE,
-                        WorkerAssignmentFailureReason.NO_PATH,
-                        WorkerAssignmentFailureReason.MACHINE_NOT_FOUND
-                    )
-                ) {
-                    failureBlink.start(machine.id)
-                }
-                true
-            }
-        }
+        return true
     }
 
     fun openContextMenuForWorker(workerId: String, uiX: Float, uiY: Float) {
@@ -131,9 +105,11 @@ class WorkerAssignmentController(
         if (worker !is PlacedShopObject.Worker) return
         val workerProfile = catalogLookup.workerProfilesById[worker.catalogId] ?: return
         val actions = buildList {
-            add(ObjectContextAction.ASSIGN_TO_MACHINE)
-            if (workerProfile.profileFor(WorkerRole.QA)?.isEmployableAsQa == true) {
-                add(ObjectContextAction.ASSIGN_TO_QA)
+            if (!worker.isSpawned) {
+                add(ObjectContextAction.ASSIGN_TO_MACHINE)
+                if (workerProfile.profileFor(WorkerRole.QA)?.isEmployableAsQa == true) {
+                    add(ObjectContextAction.ASSIGN_TO_QA)
+                }
             }
             if (upgradeFlow.hasUpgradesFor(workerId)) {
                 add(ObjectContextAction.UPGRADE)
@@ -142,6 +118,7 @@ class WorkerAssignmentController(
                 add(ObjectContextAction.SELL)
             }
         }
+        if (actions.isEmpty()) return
         contextMenu = buildMenu(workerId, PlacedShopObjectKind.WORKER, actions, uiX, uiY)
         hoveredContextAction = contextMenu?.options?.firstOrNull()?.action
     }

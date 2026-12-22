@@ -19,6 +19,9 @@ import com.faultory.core.graphics.ProductOrientationMemory
 import com.faultory.core.graphics.SkinFrameLookup
 import com.faultory.core.content.ShopCatalog
 import com.faultory.core.scenery.SceneryLayout
+import com.faultory.core.screens.shopfloor.AssignmentCommands
+import com.faultory.core.screens.shopfloor.AssignmentGlow
+import com.faultory.core.screens.shopfloor.AssignmentGlowRenderer
 import com.faultory.core.screens.shopfloor.BankPanel
 import com.faultory.core.screens.shopfloor.BeltSpriteRenderer
 import com.faultory.core.screens.shopfloor.BankPanelRenderer
@@ -44,6 +47,7 @@ import com.faultory.core.screens.shopfloor.ShiftFrameDriver
 import com.faultory.core.screens.shopfloor.ShiftLifecycleController
 import com.faultory.core.screens.shopfloor.ShopFloorFrameFactory
 import com.faultory.core.screens.shopfloor.ShopFloorGeometry
+import com.faultory.core.screens.shopfloor.ShopFloorControllers
 import com.faultory.core.screens.shopfloor.ShopFloorInput
 import com.faultory.core.screens.shopfloor.ShopFloorRenderContext
 import com.faultory.core.screens.shopfloor.ShopFloorView
@@ -53,6 +57,7 @@ import com.faultory.core.screens.shopfloor.UpgradeFlowController
 import com.faultory.core.screens.shopfloor.UpgradeModalRenderer
 import com.faultory.core.screens.shopfloor.WallRenderer
 import com.faultory.core.screens.shopfloor.WorkerAssignmentController
+import com.faultory.core.screens.shopfloor.WorkerDragController
 import com.faultory.core.save.GameSave
 import com.faultory.core.encounters.ShiftStartedEvent
 import com.faultory.core.encounters.ShopFloorEvents
@@ -118,14 +123,17 @@ class ShopFloorScreen(
         catalogLookup = catalogLookup,
         shiftLifecycle = shiftLifecycle
     )
+    private val assignments = AssignmentCommands(shopFloor, catalogLookup, failureBlink, shiftLifecycle)
+    private val workerDrag = WorkerDragController(shopFloor, assignments)
     private val workerAssignment = WorkerAssignmentController(
         shopFloor = shopFloor,
         catalogLookup = catalogLookup,
         bankPanel = bankPanel,
-        failureBlink = failureBlink,
+        assignments = assignments,
         shiftLifecycle = shiftLifecycle,
         upgradeFlow = upgradeFlow
     )
+    private val assignmentGlow = AssignmentGlow(shopFloor, catalogLookup, workerDrag, workerAssignment)
     private val placement = PlacementController(
         shopFloor = shopFloor,
         catalogLookup = catalogLookup,
@@ -163,6 +171,11 @@ class ShopFloorScreen(
                 chromeVisibility
             ),
             EntitySpriteLayer(shopFloor, catalogLookup, geometry, spriteDrawnIds, spriteDrawnProductIds),
+            GatedLayer(
+                AssignmentGlowRenderer(shopFloor, assignmentGlow),
+                ChromeElement.ASSIGNMENT_GLOW,
+                chromeVisibility
+            ),
             PlacedObjectRenderer(
                 shopFloor,
                 catalogLookup,
@@ -203,11 +216,14 @@ class ShopFloorScreen(
         pointerState = pointerState,
         hoverState = hoverState,
         bankPanel = bankPanel,
-        placement = placement,
-        workerAssignment = workerAssignment,
-        machineDrag = machineDrag,
-        shiftLifecycle = shiftLifecycle,
-        upgradeFlow = upgradeFlow
+        controllers = ShopFloorControllers(
+            placement = placement,
+            workerAssignment = workerAssignment,
+            machineDrag = machineDrag,
+            workerDrag = workerDrag,
+            upgradeFlow = upgradeFlow
+        ),
+        shiftLifecycle = shiftLifecycle
     )
     private val cameraInput = CameraInput(
         camera = camera,
@@ -279,6 +295,7 @@ class ShopFloorScreen(
         }
 
         shiftFrame.advance(effectiveDelta, ::clearInteractionStateForShiftEnd)
+        assignmentGlow.update(effectiveDelta)
 
         // The effective delta, never the raw one: under capture mode a camera move is part of the
         // take and has to replay frame-exactly like the simulation does.

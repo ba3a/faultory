@@ -4,8 +4,15 @@ import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.headless.HeadlessGame
 import com.faultory.core.save.InMemoryEncounterProgressRepository
 import com.faultory.core.save.InMemorySaveRepository
+import com.faultory.core.shop.AssignmentTarget
+import com.faultory.core.shop.PlacedShopObject
+import com.faultory.core.shop.PlacedShopObjectKind
+import com.faultory.core.shop.PurchaseResult
+import com.faultory.core.shop.TileCoordinate
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class PlanPlayerTest {
@@ -65,6 +72,42 @@ class PlanPlayerTest {
         player.act(s)
         player.act(s)  // act again at same time — step should not fire again
         assertEquals(1, player.failures.size, "Step must only fire once")
+    }
+
+    @Test
+    fun `ASSIGN_QA rejects a tile without x and y`() {
+        val plan = Plan(
+            forLevel = levelId,
+            steps = listOf(
+                PlanStep(at = 0f, `do` = PlanCommand.ASSIGN_QA, worker = "nobody", tile = listOf(1))
+            )
+        )
+        val player = PlanPlayer(plan)
+
+        player.act(session())
+
+        assertEquals("assignQa: tile must have [x, y]", player.failures.single().reason)
+    }
+
+    @Test
+    fun `ASSIGN_QA passes its tile on as the post`() {
+        val s = session()
+        val bought = s.buyAndPlace(PlacedShopObjectKind.WORKER, "anywork-1", TileCoordinate(20, 5))
+        val worker = assertIs<PurchaseResult.Success>(bought).placedObject
+        val workersById = content.shopCatalog.workers.associateBy { it.id }
+        val farthest = s.shopFloor.assignmentTargetsFor(worker.id, workersById)
+            .filterIsInstance<AssignmentTarget.QaPost>()
+            .map { it.tile }
+            .maxBy { abs(it.x - worker.position.x) + abs(it.y - worker.position.y) }
+        val step = PlanStep(at = 0f, `do` = PlanCommand.ASSIGN_QA, worker = worker.id,
+            tile = listOf(farthest.x, farthest.y))
+        val player = PlanPlayer(Plan(forLevel = levelId, steps = listOf(step)))
+
+        player.act(s)
+
+        assertEquals(emptyList(), player.failures)
+        val posted = assertIs<PlacedShopObject.Worker>(s.placedObjects.single { it.id == worker.id })
+        assertEquals(farthest, posted.qaPostTile)
     }
 
     @Test

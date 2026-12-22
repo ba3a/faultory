@@ -9,12 +9,12 @@ import kotlin.test.assertTrue
 
 class FailureBlinkControllerTest {
     @Test
-    fun `start sets machine id and remaining to configured blink duration`() {
+    fun `start sets target and remaining to configured blink duration`() {
         val blink = FailureBlinkController()
 
         blink.start("machine-1")
 
-        assertEquals("machine-1", blink.machineId)
+        assertEquals(BlinkTarget.PlacedUnit("machine-1"), blink.target)
         assertEquals(UiMetrics.failureBlinkSeconds, blink.remaining)
     }
 
@@ -29,13 +29,13 @@ class FailureBlinkControllerTest {
     }
 
     @Test
-    fun `update clears machine id when remaining reaches zero`() {
+    fun `update clears target when remaining reaches zero`() {
         val blink = FailureBlinkController()
         blink.start("machine-1")
 
         blink.update(UiMetrics.failureBlinkSeconds)
 
-        assertNull(blink.machineId)
+        assertNull(blink.target)
         assertEquals(0f, blink.remaining)
     }
 
@@ -45,19 +45,19 @@ class FailureBlinkControllerTest {
 
         blink.update(1f)
 
-        assertNull(blink.machineId)
+        assertNull(blink.target)
         assertEquals(0f, blink.remaining)
     }
 
     @Test
-    fun `start on existing blink replaces machine id and resets timer`() {
+    fun `start on existing blink replaces target and resets timer`() {
         val blink = FailureBlinkController()
         blink.start("machine-1")
         blink.update(0.2f)
 
         blink.start("machine-2")
 
-        assertEquals("machine-2", blink.machineId)
+        assertEquals(BlinkTarget.PlacedUnit("machine-2"), blink.target)
         assertEquals(UiMetrics.failureBlinkSeconds, blink.remaining)
     }
 
