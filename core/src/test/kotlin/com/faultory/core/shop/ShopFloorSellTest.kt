@@ -402,6 +402,7 @@ class ShopFloorSellTest {
             blueprint = if (floorRect == null) blueprint else blueprint.copy(floor = floorRect),
             machineSpecsById = specs,
             snapshot = snapshot.copy(cash = cash),
+            availableUpgradeIds = listOf(PRESS),
             events = ShopFloorEvents(EventBus().also { bus -> bus.subscribe { published += it } }) { "sell" }
         )
     }

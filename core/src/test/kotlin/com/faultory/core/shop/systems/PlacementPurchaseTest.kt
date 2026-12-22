@@ -21,6 +21,7 @@ import com.faultory.core.shop.ShopFloorSnapshot
 import com.faultory.core.shop.TileCoordinate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -63,7 +64,8 @@ class PlacementPurchaseTest {
 
     private fun shopFloor(
         cash: Int,
-        machineSpecsById: Map<String, MachineSpec>
+        machineSpecsById: Map<String, MachineSpec>,
+        availableUpgradeIds: List<String> = listOf(unlockedUpgrade.id, lockedUpgrade.id)
     ): ShopFloor = ShopFloor(
         blueprint = ShopBlueprint(
             id = "test-shop",
@@ -75,7 +77,8 @@ class PlacementPurchaseTest {
             workerSpawnPoints = emptyList()
         ),
         machineSpecsById = machineSpecsById,
-        snapshot = ShopFloorSnapshot(cash = cash)
+        snapshot = ShopFloorSnapshot(cash = cash),
+        availableUpgradeIds = availableUpgradeIds
     )
 
     private fun ShopFloor.buyMachine(catalogId: String, tile: TileCoordinate): PurchaseResult =
@@ -158,7 +161,23 @@ class PlacementPurchaseTest {
         assertEquals(setOf(unlockedUpgrade.id, lockedUpgrade.id), options.map { it.targetCatalogId }.toSet())
     }
 
-    private fun upgradeableFloor(): ShopFloor = shopFloor(
+    @Test
+    fun `a target the level does not allow is neither offered nor applied`() {
+        val floor = upgradeableFloor(availableUpgradeIds = listOf(lockedUpgrade.id))
+        val placed = placeUpgradeableMachine(floor)
+        val cashBefore = floor.cash
+
+        val offered = floor.upgradeOptionsFor(placed.id, emptyMap()).map { it.targetCatalogId }
+        assertEquals(listOf(lockedUpgrade.id), offered)
+        assertFalse(floor.tryUpgradeObject(placed.id, unlockedUpgrade.id, cost = 0))
+        assertEquals(upgradeableMachine.id, floor.findObjectById(placed.id)?.catalogId)
+        assertEquals(cashBefore, floor.cash)
+    }
+
+    private fun upgradeableFloor(
+        availableUpgradeIds: List<String> = listOf(unlockedUpgrade.id, lockedUpgrade.id)
+    ): ShopFloor = shopFloor(
+        availableUpgradeIds = availableUpgradeIds,
         cash = 500,
         machineSpecsById = mapOf(
             upgradeableMachine.id to upgradeableMachine,

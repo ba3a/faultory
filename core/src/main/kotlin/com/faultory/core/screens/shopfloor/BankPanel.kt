@@ -6,8 +6,10 @@ import com.faultory.core.config.UiMetrics
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.PurchaseOffer
 import com.faultory.core.content.PurchaseOfferResolver
+import com.faultory.core.content.WorkerProfile
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.shop.PlacedShopObjectKind
+import com.faultory.core.shop.ShopFloor
 
 class BankPanel(private val catalogLookup: CatalogLookup) {
     private val mutableEntries = mutableListOf<BankEntry>()
@@ -34,11 +36,11 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
     fun layout() {
         val workerEntries = mutableEntries.filter { it.key.kind == PlacedShopObjectKind.WORKER }
         val machineEntries = mutableEntries.filter { it.key.kind == PlacedShopObjectKind.MACHINE }
-        layoutSection(workerEntries, UiMetrics.bankSectionPaddingX, UiMetrics.bankSectionPaddingY)
+        layoutSection(workerEntries, WORKER_SECTION_X, UiMetrics.bankWorkerSectionWidth)
         layoutSection(
             machineEntries,
-            GameConfig.virtualWidth / 2f + UiMetrics.bankSectionPaddingX,
-            UiMetrics.bankSectionPaddingY
+            MACHINE_SECTION_X,
+            GameConfig.virtualWidth - UiMetrics.bankSectionPaddingX - MACHINE_SECTION_X
         )
     }
 
@@ -64,12 +66,21 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
 
     fun selectedEntry(): BankEntry? = mutableEntries.firstOrNull { it.key == selectedKey }
 
-    private fun layoutSection(entries: List<BankEntry>, startX: Float, startY: Float) {
+    private fun layoutSection(entries: List<BankEntry>, startX: Float, sectionWidth: Float) {
+        if (entries.isEmpty()) return
+        val gaps = (entries.size - 1) * UiMetrics.bankCardGap
+        val cardWidth = minOf(UiMetrics.bankCardWidth, (sectionWidth - gaps) / entries.size)
         var currentX = startX
         for (entry in entries) {
-            entry.bounds.set(currentX, startY, UiMetrics.bankCardWidth, UiMetrics.bankCardHeight)
-            currentX += UiMetrics.bankCardWidth + UiMetrics.bankCardGap
+            entry.bounds.set(currentX, UiMetrics.bankSectionPaddingY, cardWidth, UiMetrics.bankCardHeight)
+            currentX += cardWidth + UiMetrics.bankCardGap
         }
+    }
+
+    companion object {
+        const val WORKER_SECTION_X = UiMetrics.bankSectionPaddingX
+        const val MACHINE_SECTION_X = WORKER_SECTION_X + UiMetrics.bankWorkerSectionWidth +
+            UiMetrics.bankSectionGap + UiMetrics.bankWorkerButtonSlotWidth + UiMetrics.bankSectionGap
     }
 }
 
@@ -77,3 +88,17 @@ data class BankEntry(
     val key: PurchaseOffer,
     val bounds: Rectangle = Rectangle()
 )
+
+/** The price a bank card shows; an unaffordable card is drawn dimmed. */
+data class BankCardPrice(val price: Int, val affordable: Boolean)
+
+fun bankCardPrice(
+    entry: BankEntry,
+    shopFloor: ShopFloor,
+    workerProfilesById: Map<String, WorkerProfile>
+): BankCardPrice {
+    val price = requireNotNull(
+        shopFloor.purchaseCost(entry.key.kind, entry.key.catalogId, workerProfilesById)
+    ) { "No price for offered '${entry.key.catalogId}'" }
+    return BankCardPrice(price = price, affordable = price <= shopFloor.cash)
+}

@@ -560,6 +560,7 @@ class Inspector(
             CatalogType.PRODUCT -> repository.shopCatalog.products.map { it.id }
             CatalogType.WORKER -> repository.shopCatalog.workers.map { it.id }
             CatalogType.MACHINE -> repository.shopCatalog.machines.map { it.id }
+            CatalogType.UPGRADE_TARGET -> idsFor(CatalogType.WORKER) + idsFor(CatalogType.MACHINE)
             CatalogType.LEVEL -> repository.levelCatalog.levels.map { it.id }
             CatalogType.TERRAIN -> SceneryKind.TERRAIN.collection.ids(repository)
             CatalogType.TILE -> SceneryKind.TILE.collection.ids(repository)

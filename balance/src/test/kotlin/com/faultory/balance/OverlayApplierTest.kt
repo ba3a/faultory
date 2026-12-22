@@ -1,6 +1,7 @@
 package com.faultory.balance
 
 import com.faultory.core.content.FileSystemContentSource
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,6 +48,19 @@ class OverlayApplierTest {
         ))
         val machine = result.content.shopCatalog.machines.first { it.id == "wheel-press" }
         assertEquals(0.05f, machine.recipe!!.defectChance, 0.001f)
+    }
+
+    @Test
+    fun `SET replaces the allowed upgrades of a level`() {
+        val result = OverlayApplier.apply(base, listOf(
+            PatchOperation(
+                PatchOp.SET,
+                "levels/wheel-works/availableUpgradeIds",
+                JsonArray(listOf(JsonPrimitive("auto-wheel-press")))
+            )
+        ))
+        val level = result.content.levelCatalog.levels.first { it.id == "wheel-works" }
+        assertEquals(listOf("auto-wheel-press"), level.availableUpgradeIds)
     }
 
     @Test

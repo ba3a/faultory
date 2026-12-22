@@ -1,5 +1,6 @@
 package com.faultory.editor.model
 
+import com.faultory.core.content.LevelDefinition
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 
@@ -90,6 +91,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
                     )
                 }
             }
+            out += upgradeListReferences(level, workerId)
         }
         repository.shopCatalog.workers.forEach { worker ->
             val tree = worker.upgradeTree ?: return@forEach
@@ -123,6 +125,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
                     )
                 }
             }
+            out += upgradeListReferences(level, machineId)
         }
         repository.shopCatalog.machines.forEach { machine ->
             val tree = machine.upgradeTree ?: return@forEach
@@ -154,6 +157,16 @@ class ReferenceIndex(private val repository: AssetRepository) {
         }
         return out
     }
+
+    private fun upgradeListReferences(level: LevelDefinition, targetId: String): List<Reference> =
+        level.availableUpgradeIds.mapIndexedNotNull { index, id ->
+            if (id != targetId) return@mapIndexedNotNull null
+            Reference(
+                source = AssetSelection.Level(level.id),
+                field = "availableUpgradeIds[$index]",
+                description = "Level '${level.id}' allows upgrades to it",
+            )
+        }
 
     private fun referencesToLevel(levelId: String): List<Reference> {
         val out = mutableListOf<Reference>()

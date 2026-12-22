@@ -49,6 +49,14 @@ class IdReferenceRegistryTest {
     }
 
     @Test
+    fun `LevelDefinition availableUpgradeIds resolves to UPGRADE_TARGET`() {
+        assertEquals(
+            CatalogType.UPGRADE_TARGET,
+            IdReferenceRegistry.lookup(listOf(levelDefinitionName), "availableUpgradeIds"),
+        )
+    }
+
+    @Test
     fun `LevelDefinition availableMachineIds resolves to MACHINE`() {
         assertEquals(
             CatalogType.MACHINE,

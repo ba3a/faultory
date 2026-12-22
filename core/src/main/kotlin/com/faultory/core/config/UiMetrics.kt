@@ -6,11 +6,17 @@ object UiMetrics {
     const val targetFps = 60
     const val machineDragMinimumMagnitudePx = 18f
     const val failureBlinkSeconds = 0.6f
-    const val bankSectionPaddingX = 40f
-    const val bankSectionPaddingY = 24f
+    const val bankSectionPaddingX = 12f
+    const val bankSectionPaddingY = 14f
+    const val bankSectionGap = 12f
+    /** The widest a card gets; a full section narrows its cards to fit. */
     const val bankCardWidth = 150f
-    const val bankCardHeight = 92f
-    const val bankCardGap = 16f
+    const val bankCardHeight = 108f
+    const val bankCardGap = 6f
+    const val bankCardTextInset = 8f
+    const val bankWorkerSectionWidth = 434f
+    /** Room kept right of the worker cards for a worker-section button. */
+    const val bankWorkerButtonSlotWidth = 104f
     const val hudButtonHeight = 40f
     const val hudButtonTopInset = 30f
     const val hudButtonRightInset = 32f

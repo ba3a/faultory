@@ -5,6 +5,7 @@ import com.faultory.core.content.MachineSlotType
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.Manuality
 import com.faultory.core.content.WorkerProfile
+import com.faultory.core.content.qaAccepts
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.encounters.FaultyProductStoredEvent
 import com.faultory.core.encounters.ProductDestroyedEvent
@@ -30,9 +31,7 @@ private data class QaInspectorConfig(
     val faultyProductStrategy: FaultyProductStrategy,
     val acceptedProductIds: Set<String>
 ) {
-    fun accepts(productId: String): Boolean {
-        return acceptedProductIds.isEmpty() || productId in acceptedProductIds
-    }
+    fun accepts(productId: String): Boolean = qaAccepts(acceptedProductIds, productId)
 }
 
 internal class QaSystem(

@@ -66,6 +66,22 @@ class EditorSessionTest {
     }
 
     @Test
+    fun `renaming and deleting a worker or machine updates the allowed upgrades`() {
+        val level = repository.levelCatalog.levels.single()
+        repository.levelCatalog = repository.levelCatalog.copy(
+            levels = listOf(level.copy(availableUpgradeIds = listOf("line-inspector", "wheel-press")))
+        )
+
+        session.rename(AssetSelection.Worker("line-inspector"), "lead")
+        session.rename(AssetSelection.Machine("wheel-press"), "press")
+        assertEquals(listOf("lead", "press"), repository.levelCatalog.levels.single().availableUpgradeIds)
+
+        session.delete(AssetSelection.Worker("lead"))
+        session.delete(AssetSelection.Machine("press"))
+        assertEquals(emptyList(), repository.levelCatalog.levels.single().availableUpgradeIds)
+    }
+
+    @Test
     fun `updateProduct replaces entry by id and marks dirty`() {
         val originalProduct = repository.shopCatalog.products.single()
         val updated = originalProduct.copy(saleValue = 99)

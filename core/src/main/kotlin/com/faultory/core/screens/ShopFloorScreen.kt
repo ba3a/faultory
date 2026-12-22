@@ -184,7 +184,11 @@ class ShopFloorScreen(
                 ChromeElement.HUD_BAND,
                 chromeVisibility
             ),
-            GatedLayer(BankPanelRenderer(bankPanel), ChromeElement.BANK_PANEL, chromeVisibility),
+            GatedLayer(
+                BankPanelRenderer(bankPanel, shopFloor, catalogLookup),
+                ChromeElement.BANK_PANEL,
+                chromeVisibility
+            ),
             GatedLayer(ObjectContextMenuRenderer(workerAssignment), ChromeElement.CONTEXT_MENU, chromeVisibility),
             GatedLayer(UpgradeModalRenderer(upgradeFlow, shopFloor), ChromeElement.MODALS, chromeVisibility),
             GatedLayer(

@@ -135,6 +135,20 @@ class ReferenceIndexTest {
     }
 
     @Test
+    fun `workers and machines are referenced from level availableUpgradeIds`() {
+        val level = repository.levelCatalog.levels.single()
+        repository.levelCatalog = repository.levelCatalog.copy(
+            levels = listOf(level.copy(availableUpgradeIds = listOf("senior-inspector", "wheel-press-mk2"))),
+        )
+
+        val worker = index.findReferencesTo(AssetSelection.Worker("senior-inspector"))
+        val machine = index.findReferencesTo(AssetSelection.Machine("wheel-press-mk2"))
+
+        assertEquals(listOf("availableUpgradeIds[0]"), worker.map { it.field })
+        assertEquals(listOf("availableUpgradeIds[1]"), machine.map { it.field })
+    }
+
+    @Test
     fun `level recommendedNextLevelId is reported`() {
         val level = repository.levelCatalog.levels.single()
         val follow = level.copy(id = "follow-up", recommendedNextLevelId = null)

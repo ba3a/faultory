@@ -152,7 +152,9 @@ class IdDeleter(
 
     private fun stripWorkerFromLevel(level: LevelDefinition, id: String): LevelDefinition {
         val ids = level.availableWorkerIds.filterNot { it == id }
-        return if (ids == level.availableWorkerIds) level else level.copy(availableWorkerIds = ids)
+        val upgrades = level.availableUpgradeIds.filterNot { it == id }
+        return if (ids == level.availableWorkerIds && upgrades == level.availableUpgradeIds) level
+        else level.copy(availableWorkerIds = ids, availableUpgradeIds = upgrades)
     }
 
     private fun stripMachineFromMachine(machine: MachineSpec, id: String): MachineSpec {
@@ -162,7 +164,9 @@ class IdDeleter(
 
     private fun stripMachineFromLevel(level: LevelDefinition, id: String): LevelDefinition {
         val ids = level.availableMachineIds.filterNot { it == id }
-        return if (ids == level.availableMachineIds) level else level.copy(availableMachineIds = ids)
+        val upgrades = level.availableUpgradeIds.filterNot { it == id }
+        return if (ids == level.availableMachineIds && upgrades == level.availableUpgradeIds) level
+        else level.copy(availableMachineIds = ids, availableUpgradeIds = upgrades)
     }
 
     private fun stripMachineFromBlueprint(blueprint: ShopBlueprint, id: String): ShopBlueprint {

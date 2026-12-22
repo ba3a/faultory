@@ -21,6 +21,8 @@ enum class CatalogType {
     PRODUCT,
     WORKER,
     MACHINE,
+    /** A field that may name either a worker or a machine. */
+    UPGRADE_TARGET,
     LEVEL,
     TERRAIN,
     TILE,
@@ -37,6 +39,7 @@ object IdReferenceRegistry {
         put(key(MachineSpec::class, field = "minimumOperatorWorkerIds"), CatalogType.WORKER)
         put(key(LevelDefinition::class, field = "availableWorkerIds"), CatalogType.WORKER)
         put(key(LevelDefinition::class, field = "availableMachineIds"), CatalogType.MACHINE)
+        put(key(LevelDefinition::class, field = "availableUpgradeIds"), CatalogType.UPGRADE_TARGET)
         put(key(WorkerProfile::class, BinaryUpgradeTree::class, field = "leftUpgradeId"), CatalogType.WORKER)
         put(key(WorkerProfile::class, BinaryUpgradeTree::class, field = "rightUpgradeId"), CatalogType.WORKER)
         put(key(MachineSpec::class, BinaryUpgradeTree::class, field = "leftUpgradeId"), CatalogType.MACHINE)

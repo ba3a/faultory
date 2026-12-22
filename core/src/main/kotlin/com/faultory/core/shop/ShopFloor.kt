@@ -33,7 +33,8 @@ class ShopFloor(
     chanceOracle: ChanceOracle = RandomChanceOracle(random),
     private val events: ShopFloorEvents = ShopFloorEvents(),
     private val cleanerSpawnGate: CleanerSpawnGate? = null,
-    private val interactionCatalogProvider: () -> InteractionCatalog? = { null }
+    private val interactionCatalogProvider: () -> InteractionCatalog? = { null },
+    availableUpgradeIds: List<String> = emptyList()
 ) {
 
     val grid = ShopGrid(blueprint)
@@ -82,7 +83,8 @@ class ShopFloor(
     }
     private val interactionController: InteractionController =
         InteractionController(state, state, state, interactionCatalogProvider, events)
-    private val placementSystem: PlacementSystem = PlacementSystem(state, interactionController, events)
+    private val placementSystem: PlacementSystem =
+        PlacementSystem(state, interactionController, events, availableUpgradeIds.toSet())
     private val interactionSystem: InteractionSystem = InteractionSystem(interactionController)
     private val cleanerSystem: CleanerSystem = CleanerSystem(
         access = state,
@@ -264,6 +266,13 @@ class ShopFloor(
         targetCatalogId: String,
         cost: Int
     ): Boolean = placementSystem.tryUpgradeObject(objectId, targetCatalogId, cost)
+
+    /** The catalog price of one unit, or null for an unknown id. */
+    fun purchaseCost(
+        kind: PlacedShopObjectKind,
+        catalogId: String,
+        workersById: Map<String, WorkerProfile>
+    ): Int? = placementSystem.costFor(kind, catalogId, workersById)
 
     /** What selling [objectId] would pay; see [PlacementSystem.saleQuote]. */
     fun saleQuote(objectId: String, isShiftStarted: Boolean): Int? =

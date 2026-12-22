@@ -16,8 +16,7 @@
       ],
       "availableMachineIds": [
         "wheel-press",
-        "camera-gate",
-        "weight-checker"
+        "camera-gate"
       ],
       "startingCash": 320
     },
@@ -46,6 +45,17 @@
         "camera-gate",
         "weight-checker",
         "security-camera"
+      ],
+      "availableUpgradeIds": [
+        "target-inspector",
+        "target-worker",
+        "anywork-2",
+        "anywork-3",
+        "shop-guard-watcher",
+        "shop-guard-radio",
+        "auto-wheel-press",
+        "spectral-camera-gate",
+        "multi-angle-camera-gate"
       ],
       "startingCash": 380
     }

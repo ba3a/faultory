@@ -1,5 +1,8 @@
 package com.faultory.core.screens.shopfloor
 
+import com.badlogic.gdx.math.Rectangle
+import com.faultory.core.config.GameConfig
+import com.faultory.core.config.UiMetrics
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelStarThresholds
 import com.faultory.core.content.MachineRecipe
@@ -17,9 +20,14 @@ import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.SaveRepository
 import com.faultory.core.shop.PlacedShopObjectKind
+import com.faultory.core.shop.ShopBlueprint
+import com.faultory.core.shop.ShopFloor
+import com.faultory.core.shop.ShopFloorSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BankPanelTest {
     private val workerAlways = workerProfile("worker-a", Condition.Always)
@@ -97,6 +105,62 @@ class BankPanelTest {
         panel.toggleSelect(key)
         panel.clearSelection()
         assertNull(panel.selectedKey)
+    }
+
+    @Test
+    fun `4 worker and 8 machine cards lie fully in the bank and leave room for the worker button`() {
+        val workers = (1..4).map { workerProfile("worker-$it", Condition.Always) }
+        val machines = (1..8).map { machineSpec("machine-$it", Condition.Always) }
+        val fullPanel = BankPanel(CatalogLookup(ShopCatalog(workers, machines, emptyList())))
+        fullPanel.rebuild(levelWith(workers = workers.map { it.id }, machines = machines.map { it.id }), ctx())
+
+        fullPanel.layout()
+
+        val bank = Rectangle(0f, 0f, GameConfig.virtualWidth, GameConfig.bankHeight)
+        val cards = fullPanel.entries.map { it.bounds }
+        assertEquals(12, cards.size)
+        cards.forEach { assertTrue(bank.contains(it), "card $it leaves the bank") }
+        cards.zipWithNext().forEach { (left, right) -> assertTrue(left.x + left.width < right.x, "$left $right") }
+        val (workerCards, machineCards) = fullPanel.entries.partition { it.key.kind == PlacedShopObjectKind.WORKER }
+        val workersEnd = workerCards.maxOf { it.bounds.x + it.bounds.width }
+        assertTrue(machineCards.first().bounds.x - workersEnd >= UiMetrics.bankWorkerButtonSlotWidth)
+    }
+
+    @Test
+    fun `a worker card costs the hire cost and a machine card the install cost`() {
+        panel.rebuild(levelWith(workers = listOf("worker-a"), machines = listOf("machine-a")), ctx())
+
+        val prices = panel.entries.associate { it.key.catalogId to priceWith(it, cash = 1_000).price }
+
+        assertEquals(mapOf("worker-a" to 50, "machine-a" to 100), prices)
+    }
+
+    @Test
+    fun `a card is affordable with cash equal to the price and not with one less`() {
+        panel.rebuild(levelWith(workers = listOf("worker-a"), machines = listOf("machine-a")), ctx())
+
+        for (entry in panel.entries) {
+            val price = priceWith(entry, cash = 0).price
+            assertTrue(priceWith(entry, cash = price).affordable, "${entry.key.catalogId} at $price")
+            assertFalse(priceWith(entry, cash = price - 1).affordable, "${entry.key.catalogId} below $price")
+        }
+    }
+
+    private fun priceWith(entry: BankEntry, cash: Int): BankCardPrice {
+        val shopFloor = ShopFloor(
+            blueprint = ShopBlueprint(
+                id = "test-shop",
+                displayName = "Test Shop",
+                shiftLengthSeconds = 60f,
+                qualityThresholdPercent = 80f,
+                conveyorBelts = emptyList(),
+                machineSlots = emptyList(),
+                workerSpawnPoints = emptyList()
+            ),
+            machineSpecsById = catalog.machines.associateBy { it.id },
+            snapshot = ShopFloorSnapshot(cash = cash)
+        )
+        return bankCardPrice(entry, shopFloor, catalog.workers.associateBy { it.id })
     }
 
     private fun levelWith(workers: List<String>, machines: List<String>): LevelDefinition =

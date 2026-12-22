@@ -201,7 +201,9 @@ class IdRenamer(
 
     private fun renameWorkerRefsInLevel(level: LevelDefinition, oldId: String, newId: String): LevelDefinition {
         val ids = level.availableWorkerIds.map { if (it == oldId) newId else it }
-        return if (ids == level.availableWorkerIds) level else level.copy(availableWorkerIds = ids)
+        val upgrades = level.availableUpgradeIds.map { if (it == oldId) newId else it }
+        return if (ids == level.availableWorkerIds && upgrades == level.availableUpgradeIds) level
+        else level.copy(availableWorkerIds = ids, availableUpgradeIds = upgrades)
     }
 
     private fun renameMachineRefsInMachine(machine: MachineSpec, oldId: String, newId: String): MachineSpec {
@@ -211,7 +213,9 @@ class IdRenamer(
 
     private fun renameMachineRefsInLevel(level: LevelDefinition, oldId: String, newId: String): LevelDefinition {
         val ids = level.availableMachineIds.map { if (it == oldId) newId else it }
-        return if (ids == level.availableMachineIds) level else level.copy(availableMachineIds = ids)
+        val upgrades = level.availableUpgradeIds.map { if (it == oldId) newId else it }
+        return if (ids == level.availableMachineIds && upgrades == level.availableUpgradeIds) level
+        else level.copy(availableMachineIds = ids, availableUpgradeIds = upgrades)
     }
 
     private fun renameMachineRefsInBlueprint(blueprint: ShopBlueprint, oldId: String, newId: String): ShopBlueprint {

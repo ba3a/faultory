@@ -58,7 +58,8 @@ object ShopFloorFactory {
             chanceOracle = chanceOracle,
             events = events,
             cleanerSpawnGate = cleanerSpawnGateOverride ?: realCleanerSpawnGate,
-            interactionCatalogProvider = interactionCatalogProvider
+            interactionCatalogProvider = interactionCatalogProvider,
+            availableUpgradeIds = level.availableUpgradeIds
         )
     }
 }

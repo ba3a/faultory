@@ -1,5 +1,6 @@
 package com.faultory.core.shop.systems
 
+import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.MachineSlotType
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
@@ -43,7 +44,9 @@ import com.faultory.core.shop.UpgradeOption
 internal class PlacementSystem(
     private val access: PlacementAccess,
     interactions: InteractionCanceller,
-    private val events: ShopFloorEvents = ShopFloorEvents()
+    private val events: ShopFloorEvents = ShopFloorEvents(),
+    /** See [com.faultory.core.content.LevelDefinition.availableUpgradeIds]. */
+    private val availableUpgradeIds: Set<String> = emptySet()
 ) {
     private val removal = UnitRemoval(access, interactions, events)
     private val grid get() = access.grid
@@ -297,7 +300,8 @@ internal class PlacementSystem(
     private fun refundFor(unit: PlacedShopObject, isShiftStarted: Boolean): Int =
         if (isShiftStarted) unit.investedCash / 2 else unit.investedCash
 
-    private fun costFor(
+    /** The catalog price of one unit, or null for an unknown id. */
+    fun costFor(
         kind: PlacedShopObjectKind,
         catalogId: String,
         workersById: Map<String, WorkerProfile>
@@ -349,7 +353,7 @@ internal class PlacementSystem(
         cost: Int
     ): Boolean {
         val current = access.findObjectById(objectId) ?: return false
-        if (current.catalogId == targetCatalogId) return false
+        if (current.catalogId == targetCatalogId || targetCatalogId !in availableUpgradeIds) return false
         if (current is PlacedShopObject.Machine && !upgradedMachineFits(current, targetCatalogId)) {
             return false
         }
@@ -389,8 +393,9 @@ internal class PlacementSystem(
     }
 
     /**
-     * Every catalog id [objectId] could upgrade to, gated by [EvaluationContext.currentLevelId]'s
-     * unlock condition when [evaluationContext] is given. Empty when the object has no upgrade tree,
+     * Every catalog id [objectId] could upgrade to: the targets of its upgrade tree that the level
+     * allows, gated by [EvaluationContext.currentLevelId]'s unlock condition when
+     * [evaluationContext] is given. Empty when the object has no upgrade tree,
      * an upgrade target is missing from the catalog, or nothing is unlocked yet. `null` skips the
      * unlock check entirely — a headless caller with no player save behind it.
      */
@@ -403,7 +408,7 @@ internal class PlacementSystem(
         return when (current) {
             is PlacedShopObject.Worker -> {
                 val profile = workersById[current.catalogId] ?: return emptyList()
-                profile.upgradeTree?.upgradeIds().orEmpty().mapNotNull { upgradeId ->
+                allowedUpgradeIds(profile.upgradeTree).mapNotNull { upgradeId ->
                     val upgraded = workersById[upgradeId] ?: return@mapNotNull null
                     if (evaluationContext != null && !upgraded.unlockCondition.evaluate(evaluationContext)) {
                         return@mapNotNull null
@@ -418,7 +423,7 @@ internal class PlacementSystem(
 
             is PlacedShopObject.Machine -> {
                 val spec = machineSpecsById[current.catalogId] ?: return emptyList()
-                spec.upgradeTree?.upgradeIds().orEmpty().mapNotNull { upgradeId ->
+                allowedUpgradeIds(spec.upgradeTree).mapNotNull { upgradeId ->
                     val upgraded = machineSpecsById[upgradeId] ?: return@mapNotNull null
                     if (evaluationContext != null && !upgraded.unlockCondition.evaluate(evaluationContext)) {
                         return@mapNotNull null
@@ -432,6 +437,9 @@ internal class PlacementSystem(
             }
         }
     }
+
+    private fun allowedUpgradeIds(tree: BinaryUpgradeTree?): List<String> =
+        tree?.upgradeIds().orEmpty().filter { it in availableUpgradeIds }
 
     /**
      * Spawn callback for [BeltSupplyFeeder][com.faultory.core.systems.BeltSupplyFeeder]: drop one

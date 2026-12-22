@@ -1,5 +1,6 @@
 package com.faultory.editor.validation
 
+import com.faultory.core.content.LevelContentCheck
 import com.faultory.core.content.LevelDefinition
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
@@ -68,6 +69,25 @@ class LevelValidatorTest {
         replaceSingleLevel { it.copy(availableMachineIds = listOf("missing-machine")) }
         val issues = validate(AssetSelection.Level("wheel-works"))
         assertTrue(issues.any { it.fieldName == "availableMachineIds[0]" })
+    }
+
+    @Test
+    fun `unresolved upgrade ids are reported once`() {
+        replaceSingleLevel { it.copy(availableUpgradeIds = listOf("missing-upgrade")) }
+        val issues = validate(AssetSelection.Level("wheel-works"))
+        assertEquals(listOf("availableUpgradeIds[0]"), issues.map { it.fieldName })
+    }
+
+    @Test
+    fun `an item that cannot work in the level is an error`() {
+        replaceSingleLevel { it.copy(availableWorkerIds = emptyList()) }
+        val level = repository.levelCatalog.levels.single()
+
+        val issues = validate(AssetSelection.Level("wheel-works"))
+
+        val problem = LevelContentCheck.problems(level, listOf(level), repository.shopCatalog).single()
+        assertEquals(listOf(problem.message), issues.map { it.message })
+        assertEquals("availableMachineIds[0]", issues.single().fieldName)
     }
 
     @Test

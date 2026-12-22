@@ -8,6 +8,7 @@ import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.WorkerAssignmentResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -16,6 +17,29 @@ import kotlin.test.assertTrue
  * clicks reach. This is the scenario a balance-tuning driver runs.
  */
 class HeadlessSessionTest {
+    @Test
+    fun `a level without upgrades offers and applies none`() {
+        val game = HeadlessGame(content = FileSystemContentSource(TestAssets.root).load(), seed = 42)
+        val session = game.openLevel("wheel-works")
+        val placement = session.buyAndPlace(PlacedShopObjectKind.MACHINE, "wheel-press", TileCoordinate(10, 5))
+        val press = assertIs<PurchaseResult.Success>(placement).placedObject
+
+        assertEquals(emptyList(), session.upgradeOptions(press.id))
+        assertFalse(session.upgrade(press.id, "auto-wheel-press"))
+    }
+
+    @Test
+    fun `a level offers and applies the upgrades it lists`() {
+        val game = HeadlessGame(content = FileSystemContentSource(TestAssets.root).load(), seed = 42)
+        val session = game.openLevel("servo-rush")
+        val placement = session.buyAndPlace(PlacedShopObjectKind.MACHINE, "wheel-press", TileCoordinate(10, 5))
+        val press = assertIs<PurchaseResult.Success>(placement).placedObject
+
+        assertEquals(listOf("auto-wheel-press"), session.upgradeOptions(press.id).map { it.targetCatalogId })
+        assertTrue(session.upgrade(press.id, "auto-wheel-press"))
+        assertEquals("auto-wheel-press", session.placedObjects.single { it.id == press.id }.catalogId)
+    }
+
     @Test
     fun `buys, places, assigns and runs a full shift against the real wheel-works content`() {
         val content = FileSystemContentSource(TestAssets.root).load()

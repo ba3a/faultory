@@ -6,6 +6,10 @@ import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.plus
 import kotlinx.serialization.Serializable
 
+/** The one QA acceptance rule, for machines and workers: an empty list accepts every product. */
+fun qaAccepts(acceptedProductIds: Collection<String>, productId: String): Boolean =
+    acceptedProductIds.isEmpty() || productId in acceptedProductIds
+
 @Serializable
 data class MachineSpec(
     val id: String,
@@ -32,6 +36,8 @@ data class MachineSpec(
             "PRODUCER machine $id requires a recipe"
         }
     }
+
+    fun acceptsProduct(productId: String): Boolean = qaAccepts(productIds, productId)
 
     fun hasBeltSlots(): Boolean {
         return slots.any { it.type == MachineSlotType.BELT_INPUT || it.type == MachineSlotType.BELT_OUTPUT }

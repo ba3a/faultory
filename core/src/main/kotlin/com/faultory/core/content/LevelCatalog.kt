@@ -18,6 +18,8 @@ data class LevelDefinition(
     val supplyingLevelIds: List<String> = emptyList(),
     val availableWorkerIds: List<String>,
     val availableMachineIds: List<String>,
+    /** Workers and machines a unit of this level may be upgraded to; empty means no upgrades. */
+    val availableUpgradeIds: List<String> = emptyList(),
     val startingCash: Int = 0
 )
 

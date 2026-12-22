@@ -1,13 +1,20 @@
 package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.utils.Align
 import com.faultory.core.config.GameConfig
+import com.faultory.core.config.UiMetrics
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
 import com.faultory.core.shop.PlacedShopObjectKind
+import com.faultory.core.shop.ShopFloor
 
-class BankPanelRenderer(private val bankPanel: BankPanel) : ShopFloorLayer {
+class BankPanelRenderer(
+    private val bankPanel: BankPanel,
+    private val shopFloor: ShopFloor,
+    private val catalogLookup: CatalogLookup
+) : ShopFloorLayer {
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
         renderer.color = BANK_BAND
@@ -50,27 +57,40 @@ class BankPanelRenderer(private val bankPanel: BankPanel) : ShopFloorLayer {
 
         font.color = HEADER_TEXT
         titleLayout.setText(font, Messages.text(UiMessageKey.BANK_WORKERS))
-        font.draw(batch, titleLayout, 40f, GameConfig.bankHeight - 18f)
+        font.draw(batch, titleLayout, BankPanel.WORKER_SECTION_X, GameConfig.bankHeight - 18f)
 
         titleLayout.setText(font, Messages.text(UiMessageKey.BANK_MACHINES))
-        font.draw(batch, titleLayout, GameConfig.virtualWidth / 2f + 40f, GameConfig.bankHeight - 18f)
+        font.draw(batch, titleLayout, BankPanel.MACHINE_SECTION_X, GameConfig.bankHeight - 18f)
 
         for (entry in bankPanel.entries) {
-            font.color = ENTRY_TITLE_TEXT
             val (nameKey, kindKey) = when (entry.key.kind) {
                 PlacedShopObjectKind.WORKER -> CatalogMessageKey.WORKER_DISPLAYNAME to UiMessageKey.BANK_WORKER
                 PlacedShopObjectKind.MACHINE -> CatalogMessageKey.MACHINE_DISPLAYNAME to UiMessageKey.BANK_MACHINE
             }
-            titleLayout.setText(font, Messages.catalog(nameKey, entry.key.catalogId))
-            font.draw(batch, titleLayout, entry.bounds.x + 12f, entry.bounds.y + entry.bounds.height - 20f)
+            val (price, affordable) = bankCardPrice(entry, shopFloor, catalogLookup.workerProfilesById)
+            val textX = entry.bounds.x + UiMetrics.bankCardTextInset
+            val textWidth = entry.bounds.width - 2 * UiMetrics.bankCardTextInset
 
-            font.color = ENTRY_HINT_TEXT
+            font.color = if (affordable) ENTRY_TITLE_TEXT else ENTRY_DIMMED_TEXT
+            titleLayout.setText(
+                font, Messages.catalog(nameKey, entry.key.catalogId), font.color, textWidth, Align.left, true
+            )
+            font.draw(batch, titleLayout, textX, entry.bounds.y + entry.bounds.height - TITLE_TOP_INSET)
+
+            font.color = if (affordable) ENTRY_HINT_TEXT else ENTRY_DIMMED_TEXT
             hintLayout.setText(font, Messages.text(kindKey))
-            font.draw(batch, hintLayout, entry.bounds.x + 12f, entry.bounds.y + 24f)
+            font.draw(batch, hintLayout, textX, entry.bounds.y + KIND_BASELINE)
+
+            font.color = if (affordable) ShopFloorPalette.TEXT_HIGHLIGHT_GOLD else ENTRY_DIMMED_TEXT
+            hintLayout.setText(font, Messages.format(UiMessageKey.BANK_PRICE, price))
+            font.draw(batch, hintLayout, textX, entry.bounds.y + PRICE_BASELINE)
         }
     }
 
     private companion object {
+        private const val TITLE_TOP_INSET = 16f
+        private const val KIND_BASELINE = 40f
+        private const val PRICE_BASELINE = 20f
         private val BANK_BAND = Color(0.10f, 0.11f, 0.14f, 1f)
         private val CARD_FILL_SELECTED = Color(0.31f, 0.56f, 0.63f, 1f)
         private val CARD_FILL_HOVERED = Color(0.24f, 0.29f, 0.34f, 1f)
@@ -81,5 +101,6 @@ class BankPanelRenderer(private val bankPanel: BankPanel) : ShopFloorLayer {
         private val HEADER_TEXT = Color(0.93f, 0.95f, 0.97f, 1f)
         private val ENTRY_TITLE_TEXT = Color(0.95f, 0.96f, 0.97f, 1f)
         private val ENTRY_HINT_TEXT = Color(0.74f, 0.79f, 0.84f, 1f)
+        private val ENTRY_DIMMED_TEXT = Color(0.45f, 0.48f, 0.52f, 1f)
     }
 }

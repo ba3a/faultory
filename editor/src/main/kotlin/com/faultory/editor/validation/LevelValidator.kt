@@ -1,5 +1,8 @@
 package com.faultory.editor.validation
 
+import com.faultory.core.content.LevelContentCheck
+import com.faultory.core.content.LevelDefinition
+import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 import java.nio.file.Files
 
@@ -50,6 +53,18 @@ object LevelValidator : Validator<AssetSelection.Level> {
             }
         }
 
+        level.availableUpgradeIds.forEachIndexed { index, id ->
+            if (id !in workerIds && id !in machineIds) {
+                issues += ValidationIssue(
+                    Severity.ERROR,
+                    "availableUpgradeIds[$index] '$id' does not resolve to a worker or a machine",
+                    fieldName = "availableUpgradeIds[$index]",
+                )
+            }
+        }
+
+        issues += contentIssues(level, repository, knownIds = workerIds + machineIds)
+
         val shopPath = repository.rootPath.resolve(level.shopAssetPath)
         if (!Files.isRegularFile(shopPath)) {
             issues += ValidationIssue(
@@ -60,5 +75,28 @@ object LevelValidator : Validator<AssetSelection.Level> {
         }
 
         return issues
+    }
+
+    private fun contentIssues(
+        level: LevelDefinition,
+        repository: AssetRepository,
+        knownIds: Set<String>,
+    ): List<ValidationIssue> =
+        LevelContentCheck.problems(level, repository.levelCatalog.levels, repository.shopCatalog)
+            // An unknown id is already reported as unresolved.
+            .filter { it.itemId in knownIds }
+            .map { problem ->
+                ValidationIssue(Severity.ERROR, problem.message, fieldName = fieldOf(level, problem.itemId))
+            }
+
+    private fun fieldOf(level: LevelDefinition, itemId: String): String {
+        val lists = listOf(
+            "availableWorkerIds" to level.availableWorkerIds,
+            "availableMachineIds" to level.availableMachineIds,
+            "availableUpgradeIds" to level.availableUpgradeIds,
+        )
+        // Every item the check looks at is in one of these lists.
+        val (name, ids) = lists.first { itemId in it.second }
+        return "$name[${ids.indexOf(itemId)}]"
     }
 }
