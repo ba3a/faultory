@@ -12,12 +12,12 @@ data class ObjectContextMenuState(
 
 data class ObjectContextMenuOption(
     val action: ObjectContextAction,
-    val label: String,
     val bounds: Rectangle
 )
 
 enum class ObjectContextAction {
     ASSIGN_TO_MACHINE,
     ASSIGN_TO_QA,
-    UPGRADE
+    UPGRADE,
+    SELL
 }

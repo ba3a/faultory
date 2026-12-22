@@ -78,6 +78,27 @@ class PlanPlayerTest {
     }
 
     @Test
+    fun `SELL gives a bought unit back`() {
+        val s = session()
+        val cash = s.cash
+        val plan = Plan(
+            forLevel = levelId,
+            steps = listOf(
+                PlanStep(at = 0f, `do` = PlanCommand.BUY, objectKind = "WORKER",
+                    catalogId = "anywork-1", tile = listOf(20, 5), `as` = "w1"),
+                PlanStep(at = 0f, `do` = PlanCommand.SELL, `object` = "w1")
+            )
+        )
+        val player = PlanPlayer(plan)
+
+        player.act(s)
+
+        assertEquals(emptyList(), player.failures)
+        assertEquals(cash, s.cash)
+        assertTrue(s.placedObjects.isEmpty())
+    }
+
+    @Test
     fun `steps with future at do not fire at t=0`() {
         val plan = Plan(
             forLevel = levelId,

@@ -34,7 +34,7 @@ class ObjectContextMenuRenderer(
         val titleLayout = ctx.titleLayout
         for (option in contextMenu.options) {
             font.color = if (workerAssignment.hoveredContextAction == option.action) ShopFloorPalette.TEXT_HIGHLIGHT_GOLD else OPTION_TEXT
-            titleLayout.setText(font, option.label)
+            titleLayout.setText(font, workerAssignment.labelFor(contextMenu.objectId, option.action))
             font.draw(batch, titleLayout, option.bounds.x + 12f, option.bounds.y + option.bounds.height - 12f)
         }
     }

@@ -57,6 +57,39 @@ class ShopFloorSimulationIndexIntegrityTest {
         )
     }
 
+    @Test
+    fun `selling units mid-run leaves no index or state row pointing at them`() {
+        val shopFloor = busyFloor()
+        val sales = listOf("operator-1", "producer-1", "inspector-1", "gate-1", "guard-1")
+
+        sales.forEachIndexed { index, objectId ->
+            repeat(CHECK_EVERY * (index + 1)) { shopFloor.update(stepSeconds, workerProfilesById) }
+
+            assertTrue(shopFloor.sell(objectId, isShiftStarted = true) != null, "$objectId was not sold")
+
+            assertIndexesAgreeWithRebuild(shopFloor, index)
+            assertNothingRefersTo(shopFloor, objectId)
+        }
+        repeat(TOTAL_STEPS) { shopFloor.update(stepSeconds, workerProfilesById) }
+        sales.forEach { assertNothingRefersTo(shopFloor, it) }
+    }
+
+    private fun assertNothingRefersTo(shopFloor: ShopFloor, objectId: String) {
+        val workers = shopFloor.placedObjects.filterIsInstance<PlacedShopObject.Worker>()
+        assertTrue(shopFloor.placedObjects.none { it.id == objectId })
+        assertTrue(workers.none { it.assignedMachineId == objectId || it.pursuitTargetWorkerId == objectId })
+        assertTrue(workers.none { shopFloor.workerAnimationState(it.id).interaction?.partnerObjectId == objectId })
+        assertTrue(
+            shopFloor.activeProducts.none {
+                it.holderObjectId == objectId || it.carrierWorkerId == objectId ||
+                    it.reworkTargetMachineId == objectId || objectId in it.inspectedByObjectIds
+            }
+        )
+        assertTrue(shopFloor.machineProductionStates.none { it.machineId == objectId })
+        assertTrue(shopFloor.machineRecipeStates.none { it.machineId == objectId })
+        assertTrue(shopFloor.qaInspectionStates.none { it.inspectorObjectId == objectId })
+    }
+
     private fun assertIndexesAgreeWithRebuild(shopFloor: ShopFloor, atStep: Int) {
         val state = shopFloor.state
         val live = state.secondaryIndexSnapshot()

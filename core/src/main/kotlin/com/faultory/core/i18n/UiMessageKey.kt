@@ -51,5 +51,6 @@ enum class UiMessageKey(override val path: String) : MessageKey {
 
     CONTEXT_ASSIGN_MACHINE("context.assign_machine"),
     CONTEXT_ASSIGN_QA("context.assign_qa"),
+    CONTEXT_SELL("context.sell"),
     CONTEXT_UPGRADE("context.upgrade"),
 }

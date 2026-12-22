@@ -24,7 +24,7 @@ import kotlin.random.Random
 /**
  * One open level, run without a screen: the same [ShiftLifecycleController] fixed-step loop the
  * shipping game drives, and the same [ShopFloor] command surface a player's clicks reach. A
- * balance-tuning driver issues buy/place/assign/upgrade/rotate commands and [step]s time forward,
+ * balance-tuning driver issues buy/place/assign/upgrade/rotate/sell commands and [step]s time forward,
  * then reads [report] for the shift's outcome.
  *
  * Constructed only by [HeadlessGame.openLevel] — that is where its save, its random stream and its
@@ -112,6 +112,9 @@ class HeadlessLevelSession internal constructor(
         if (upgraded) shiftLifecycle.markDirty()
         return upgraded
     }
+
+    /** Sells the unit; returns the refund, or null when it cannot be sold. */
+    fun sell(objectId: String): Int? = shiftLifecycle.sell(objectId)
 
     fun assignToMachine(workerId: String, machineId: String): WorkerAssignmentResult {
         val result = shopFloor.assignWorkerToMachine(workerId, machineId, workerProfilesById)

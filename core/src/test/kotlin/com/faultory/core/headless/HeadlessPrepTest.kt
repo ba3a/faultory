@@ -131,6 +131,27 @@ class HeadlessPrepTest {
     }
 
     @Test
+    fun `a sale pays in full in prep and half after the start, also across a reload`() {
+        val saves = InMemorySaveRepository()
+        val game = HeadlessGame(content, saveRepository = saves)
+        val session = game.openLevel("wheel-works")
+        val startingCash = session.cash
+        val first = session.place(PlacedShopObjectKind.WORKER, "anywork-1", TileCoordinate(20, 5))
+        val second = session.place(PlacedShopObjectKind.WORKER, "anywork-1", TileCoordinate(22, 5))
+        val price = first.investedCash
+
+        assertEquals(price, session.sell(first.id))
+        session.startShift()
+        session.step(30f)
+
+        val reloaded = HeadlessGame(content, saveRepository = saves).openLevel("wheel-works")
+
+        assertTrue(reloaded.isShiftStarted)
+        assertEquals(price / 2, reloaded.sell(second.id))
+        assertEquals(startingCash - price + price / 2, reloaded.cash)
+    }
+
+    @Test
     fun `runToShiftEnd ends with nothing built`() {
         val session = HeadlessGame(content).openLevel("wheel-works")
 

@@ -118,7 +118,8 @@ enum class CashFlowReason {
     PRODUCT_SALE,
     PLACEMENT,
     UPGRADE,
-    REFUND
+    REFUND,
+    SALE
 }
 
 data class CashEarnedEvent(
@@ -188,6 +189,22 @@ data class ObjectUpgradedEvent(
     override fun counterKeys(scope: String): List<String> = counters(scope) {
         total()
         breakdown("catalog", toCatalogId)
+    }
+}
+
+data class ObjectSoldEvent(
+    override val objectId: String,
+    val kind: PlacedShopObjectKind,
+    val catalogId: String,
+    val refund: Int,
+    override val levelId: String?
+) : ActorEvent {
+    override val counterName: String get() = "object.sold"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("kind", kind)
+        breakdown("catalog", catalogId)
     }
 }
 

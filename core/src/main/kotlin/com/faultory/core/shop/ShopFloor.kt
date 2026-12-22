@@ -70,7 +70,6 @@ class ShopFloor(
     )
     private val conveyorSystem: ConveyorSystem = ConveyorSystem(state, events)
     private val qaSystem: QaSystem = QaSystem(state, qaPostLocator, random, events, chanceOracle)
-    private val placementSystem: PlacementSystem = PlacementSystem(state, events)
     private val assignmentSystem: AssignmentSystem =
         AssignmentSystem(state, qaPostLocator, movementStrategyResolver, events)
     private val recipeBuffers: MachineRecipeBuffers = MachineRecipeBuffers(state)
@@ -83,6 +82,7 @@ class ShopFloor(
     }
     private val interactionController: InteractionController =
         InteractionController(state, state, state, interactionCatalogProvider, events)
+    private val placementSystem: PlacementSystem = PlacementSystem(state, interactionController, events)
     private val interactionSystem: InteractionSystem = InteractionSystem(interactionController)
     private val cleanerSystem: CleanerSystem = CleanerSystem(
         access = state,
@@ -264,6 +264,13 @@ class ShopFloor(
         targetCatalogId: String,
         cost: Int
     ): Boolean = placementSystem.tryUpgradeObject(objectId, targetCatalogId, cost)
+
+    /** What selling [objectId] would pay; see [PlacementSystem.saleQuote]. */
+    fun saleQuote(objectId: String, isShiftStarted: Boolean): Int? =
+        placementSystem.saleQuote(objectId, isShiftStarted)
+
+    /** Sells [objectId]; see [PlacementSystem.sell]. */
+    fun sell(objectId: String, isShiftStarted: Boolean): Int? = placementSystem.sell(objectId, isShiftStarted)
 
     /** Every catalog id [objectId] could upgrade to; see [PlacementSystem.upgradeOptionsFor]. */
     fun upgradeOptionsFor(

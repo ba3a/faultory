@@ -48,6 +48,10 @@ class ShopFloorCleanerTest {
         assertEquals(1, shopFloor.cleaners().size)
 
         assertEquals(1, events.captured.count { it is CleanerSpawnedEvent })
+        assertTrue(
+            shopFloor.placedObjects.filterIsInstance<PlacedShopObject.Worker>().single().isSpawned,
+            "a cleaner nobody hired must not be for sale"
+        )
     }
 
     @Test

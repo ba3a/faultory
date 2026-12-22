@@ -34,20 +34,22 @@ internal class MachineRecipeBuffers(private val access: RecipeStateWrites) {
         return recipe.inputs.all { input -> (buffer[input.productId] ?: 0) >= input.quantity }
     }
 
-    /** Counts one more [productId] into the buffer and folds [faultReason] into the running fault. */
+    /** Counts one more [productId] into the buffer and remembers its [faultReason], if it has one. */
     fun addInput(machineId: String, productId: String, faultReason: ProductFaultReason?) {
         val current = ensureFor(machineId)
         current.inputBuffer[productId] = (current.inputBuffer[productId] ?: 0) + 1
-        current.accumulatedInputFault = worstFault(current.accumulatedInputFault, faultReason)
+        if (faultReason != null) {
+            current.inputFaults.getOrPut(productId) { mutableListOf() } += faultReason
+        }
     }
 
     /**
-     * Takes [recipe]'s inputs out of the buffer and clears the running fault, returning the fault
-     * the consumed ingredients carried so the caller can stamp it on what the machine produces.
+     * Takes [recipe]'s inputs out of the buffer, faulty units first, and returns the worst fault
+     * they carried so the caller can stamp it on what the machine produces.
      */
     fun consumeInputs(machineId: String, recipe: MachineRecipe): ProductFaultReason? {
         val current = ensureFor(machineId)
-        val accumulated = current.accumulatedInputFault
+        var consumedFault: ProductFaultReason? = null
         for (input in recipe.inputs) {
             val left = (current.inputBuffer[input.productId] ?: 0) - input.quantity
             if (left <= 0) {
@@ -55,9 +57,15 @@ internal class MachineRecipeBuffers(private val access: RecipeStateWrites) {
             } else {
                 current.inputBuffer[input.productId] = left
             }
+            val faults = current.inputFaults[input.productId] ?: continue
+            // SABOTAGE is declared first, so the worst faults leave first.
+            faults.sort()
+            repeat(minOf(input.quantity, faults.size)) {
+                consumedFault = worstFault(consumedFault, faults.removeAt(0))
+            }
+            if (faults.isEmpty()) current.inputFaults.remove(input.productId)
         }
-        current.accumulatedInputFault = null
-        return accumulated
+        return consumedFault
     }
 
     fun queueOutput(machineId: String, output: QueuedMachineOutput) {

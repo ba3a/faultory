@@ -88,7 +88,8 @@ class WorkerAssignmentControllerTest {
 
     private fun controller(
         shopFloor: ShopFloor,
-        vararg workers: WorkerProfile = arrayOf(workerNoQa, workerWithQa)
+        vararg workers: WorkerProfile = arrayOf(workerNoQa, workerWithQa),
+        onLifecycle: (ShiftLifecycleController) -> Unit = {}
     ): WorkerAssignmentController {
         val catalog = CatalogLookup(ShopCatalog(workers = workers.toList(), machines = listOf(machineSpec), products = emptyList()))
         val bankPanel = BankPanel(catalog)
@@ -108,6 +109,7 @@ class WorkerAssignmentControllerTest {
             workerProfilesById = workers.associateBy { it.id },
             initialSave = GameSave.forLevel("s", "shop", emptyList(), emptyList())
         )
+        onLifecycle(lifecycle)
         val upgradeFlow = UpgradeFlowController(shopFloor, catalog, lifecycle)
         return WorkerAssignmentController(shopFloor, catalog, bankPanel, FailureBlinkController(), lifecycle, upgradeFlow)
     }
@@ -130,8 +132,10 @@ class WorkerAssignmentControllerTest {
         ctrl.openContextMenuForWorker("worker-1", 100f, 100f)
 
         val menu = assertNotNull(ctrl.contextMenu)
-        assertEquals(1, menu.options.size)
-        assertEquals(ObjectContextAction.ASSIGN_TO_MACHINE, menu.options.first().action)
+        assertEquals(
+            listOf(ObjectContextAction.ASSIGN_TO_MACHINE, ObjectContextAction.SELL),
+            menu.options.map { it.action }
+        )
     }
 
     @Test
@@ -255,6 +259,39 @@ class WorkerAssignmentControllerTest {
         val bounds = assertNotNull(ctrl.contextMenu).bounds
         assertTrue(bounds.x >= 12f)
         assertTrue(bounds.y >= 12f)
+    }
+
+    @Test
+    fun `a machine without upgrades offers a sale at the live price`() {
+        val floor = shopFloor(
+            PlacedShopObject.Machine("machine-1", "press", TileCoordinate(3, 3), investedCash = 100)
+        )
+        lateinit var lifecycle: ShiftLifecycleController
+        val ctrl = controller(floor, onLifecycle = { lifecycle = it })
+        ctrl.openContextMenuForMachine("machine-1", 100f, 100f)
+
+        assertEquals(listOf(ObjectContextAction.SELL), assertNotNull(ctrl.contextMenu).options.map { it.action })
+        assertEquals("Sell $100", ctrl.labelFor("machine-1", ObjectContextAction.SELL))
+
+        lifecycle.startShift()
+
+        assertEquals("Sell $50", ctrl.labelFor("machine-1", ObjectContextAction.SELL))
+
+        ctrl.handleContextMenuClick()
+
+        assertNull(floor.findObjectById("machine-1"))
+        assertEquals(50, floor.cash)
+    }
+
+    @Test
+    fun `a spawned unit has no sell entry`() {
+        val floor = shopFloor(workerObject("worker-simple", TileCoordinate(3, 3)).copy(isSpawned = true))
+        val ctrl = controller(floor, workerNoQa)
+
+        ctrl.openContextMenuForWorker("worker-1", 100f, 100f)
+
+        val actions = assertNotNull(ctrl.contextMenu).options.map { it.action }
+        assertFalse(ObjectContextAction.SELL in actions)
     }
 
     private fun workerObject(catalogId: String, tile: TileCoordinate): PlacedShopObject.Worker {

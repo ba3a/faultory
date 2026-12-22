@@ -41,7 +41,7 @@ data class PlanStep(
     val tile: List<Int>? = null,
     /** For `rotate`: target orientation name. */
     val orientation: String? = null,
-    /** For `upgrade`: label or runtime id of the object to upgrade. */
+    /** For `upgrade`/`sell`: label or runtime id of the object. */
     val `object`: String? = null,
     /** For `upgrade`: catalog id to upgrade to. */
     val target: String? = null,
@@ -51,7 +51,7 @@ data class PlanStep(
     val machine: String? = null,
 )
 
-enum class PlanCommand { BUY, ROTATE, UPGRADE, ASSIGN, ASSIGN_QA, START_SHIFT }
+enum class PlanCommand { BUY, ROTATE, UPGRADE, ASSIGN, ASSIGN_QA, START_SHIFT, SELL }
 
 /** A stored plan: a name, the level it was authored for, and the [Plan] itself. */
 @Serializable

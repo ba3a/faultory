@@ -85,6 +85,12 @@ class WorkerAssignmentController(
                 true
             }
 
+            ObjectContextAction.SELL -> {
+                bankPanel.clearSelection()
+                shiftLifecycle.sell(menu.objectId)
+                true
+            }
+
             null -> true
         }
     }
@@ -132,8 +138,10 @@ class WorkerAssignmentController(
             if (upgradeFlow.hasUpgradesFor(workerId)) {
                 add(ObjectContextAction.UPGRADE)
             }
+            if (shiftLifecycle.saleQuote(workerId) != null) {
+                add(ObjectContextAction.SELL)
+            }
         }
-        if (actions.isEmpty()) return
         contextMenu = buildMenu(workerId, PlacedShopObjectKind.WORKER, actions, uiX, uiY)
         hoveredContextAction = contextMenu?.options?.firstOrNull()?.action
     }
@@ -141,8 +149,12 @@ class WorkerAssignmentController(
     fun openContextMenuForMachine(machineId: String, uiX: Float, uiY: Float) {
         val machine = shopFloor.findObjectById(machineId) ?: return
         if (machine !is PlacedShopObject.Machine) return
-        if (!upgradeFlow.hasUpgradesFor(machineId)) return
-        val actions = listOf(ObjectContextAction.UPGRADE)
+        val actions = buildList {
+            if (upgradeFlow.hasUpgradesFor(machineId)) {
+                add(ObjectContextAction.UPGRADE)
+            }
+            add(ObjectContextAction.SELL)
+        }
         contextMenu = buildMenu(machineId, PlacedShopObjectKind.MACHINE, actions, uiX, uiY)
         hoveredContextAction = contextMenu?.options?.firstOrNull()?.action
     }
@@ -171,7 +183,6 @@ class WorkerAssignmentController(
             options = actions.mapIndexed { index, action ->
                 ObjectContextMenuOption(
                     action = action,
-                    label = labelFor(action),
                     bounds = Rectangle(
                         x + padding,
                         y + height - padding - optionHeight - index * (optionHeight + optionGap),
@@ -183,9 +194,12 @@ class WorkerAssignmentController(
         )
     }
 
-    private fun labelFor(action: ObjectContextAction): String = when (action) {
+    /** Asked on every draw, so the sale price follows the phase while the menu is open. */
+    fun labelFor(objectId: String, action: ObjectContextAction): String = when (action) {
         ObjectContextAction.ASSIGN_TO_MACHINE -> Messages.text(UiMessageKey.CONTEXT_ASSIGN_MACHINE)
         ObjectContextAction.ASSIGN_TO_QA -> Messages.text(UiMessageKey.CONTEXT_ASSIGN_QA)
         ObjectContextAction.UPGRADE -> Messages.text(UiMessageKey.CONTEXT_UPGRADE)
+        ObjectContextAction.SELL ->
+            Messages.format(UiMessageKey.CONTEXT_SELL, shiftLifecycle.saleQuote(objectId) ?: 0)
     }
 }

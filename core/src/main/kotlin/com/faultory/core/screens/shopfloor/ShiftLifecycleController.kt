@@ -59,6 +59,13 @@ class ShiftLifecycleController(
         markDirty()
     }
 
+    /** What selling [objectId] pays in the current phase; null when it cannot be sold. */
+    fun saleQuote(objectId: String): Int? = shopFloor.saleQuote(objectId, dayDirector.hasStarted)
+
+    /** The one sale path of the screen and a headless run; returns what it paid. */
+    fun sell(objectId: String): Int? =
+        shopFloor.sell(objectId, dayDirector.hasStarted)?.also { markDirty() }
+
     fun togglePause() {
         if (isShiftEnded) return
         isPaused = !isPaused

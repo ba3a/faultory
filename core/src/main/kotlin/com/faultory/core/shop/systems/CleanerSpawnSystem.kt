@@ -39,7 +39,8 @@ internal class CleanerSpawnSystem(
             catalogId = cleanerProfile.id,
             position = tile,
             orientation = Orientation.EAST,
-            workerRole = WorkerRole.CLEANER
+            workerRole = WorkerRole.CLEANER,
+            isSpawned = true
         )
         access.addPlacedObject(cleaner)
         events.publish { CleanerSpawnedEvent(objectId = cleanerId, levelId = it ?: gate.levelId()) }

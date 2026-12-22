@@ -30,6 +30,12 @@ internal interface InteractionStarter {
     ): Boolean
 }
 
+/** Lets a command that removes an object end its interaction at once, not on the next tick. */
+internal interface InteractionCanceller {
+    /** Unpairs [objectId] and its partner. A payload not yet transferred stays with the giver. */
+    fun cancel(objectId: String)
+}
+
 /**
  * Runs in-flight two-actor interactions: ticks both sides, moves the payload at the authored
  * transfer point, and clears the pairing when the clip ends — plus [begin], the entry point other
@@ -51,7 +57,15 @@ internal class InteractionController(
     private val animations: WorkerAnimationWrites,
     private val catalogProvider: () -> InteractionCatalog?,
     private val events: ShopFloorEvents = ShopFloorEvents()
-) : InteractionStarter {
+) : InteractionStarter, InteractionCanceller {
+
+    override fun cancel(objectId: String) {
+        val interaction = animations.animationStateFor(objectId).interaction ?: return
+        animations.updateAnimation(objectId) { it.copy(interaction = null) }
+        val partner = objects.findObjectById(interaction.partnerObjectId) as? PlacedShopObject.Worker ?: return
+        val partnerSide = animations.animationStateFor(partner.id).interaction ?: return
+        releaseAbandoned(partner, partnerSide)
+    }
 
     fun advanceAll(deltaSeconds: Float) {
         val noneInteracting = objects.placedObjects.none {

@@ -29,6 +29,9 @@ sealed interface PlacedShopObject {
     val position: TileCoordinate
     val orientation: Orientation
 
+    /** Cash paid for this unit, upgrades included; what a sale refunds from. */
+    val investedCash: Int
+
     /**
      * A [PlacedShopObjectKind] token for the event and display boundary. Computed, so it is not
      * serialized — kotlinx writes a `"type"` discriminator instead. Branch on the subtype
@@ -56,7 +59,10 @@ sealed interface PlacedShopObject {
         var carriedProductId: String? = null,
         var movementPath: List<TileCoordinate> = emptyList(),
         var movementProgress: Float = 0f,
-        var pursuitTargetWorkerId: String? = null
+        var pursuitTargetWorkerId: String? = null,
+        override var investedCash: Int = 0,
+        /** Arrived on its own, such as a cleaner: nobody hired it, so nobody can sell it. */
+        val isSpawned: Boolean = false
     ) : PlacedShopObject {
         override val kind: PlacedShopObjectKind get() = PlacedShopObjectKind.WORKER
 
@@ -70,7 +76,8 @@ sealed interface PlacedShopObject {
         override var catalogId: String,
         override var position: TileCoordinate,
         override var orientation: Orientation = Orientation.SOUTH,
-        var faultyInventoryCount: Int = 0
+        var faultyInventoryCount: Int = 0,
+        override var investedCash: Int = 0
     ) : PlacedShopObject {
         override val kind: PlacedShopObjectKind get() = PlacedShopObjectKind.MACHINE
 

@@ -9,6 +9,7 @@ import com.faultory.core.encounters.CashFlowReason
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.ObjectPlacedEvent
 import com.faultory.core.encounters.ObjectRotatedEvent
+import com.faultory.core.encounters.ObjectSoldEvent
 import com.faultory.core.encounters.ObjectUpgradedEvent
 import com.faultory.core.encounters.ProductSuppliedEvent
 import com.faultory.core.encounters.ShopFloorEvents
@@ -26,7 +27,7 @@ import com.faultory.core.shop.UpgradeOption
 /**
  * The rules for putting things on the grid and changing them there: can an object stand on these
  * tiles, place it, rotate a machine, upgrade one in place, drop a supplied product onto a feeder
- * belt.
+ * belt, sell a unit.
  *
  * This is a command handler the screen controllers ([com.faultory.core.screens.shopfloor.PlacementController],
  * [com.faultory.core.screens.shopfloor.MachineDragController],
@@ -35,14 +36,16 @@ import com.faultory.core.shop.UpgradeOption
  * [com.faultory.core.shop.ShopFloor] facade — **not** a scheduled [SimulationSystem]. It has no
  * [SimulationPhase] and never runs on the per-frame tick; the one exception is
  * [trySpawnSuppliedProduct], which [com.faultory.core.shop.ShopFloor] hands to
- * [BeltSupplyFeederSystem] as a spawn callback. [purchaseAndPlace] and [upgradeOptionsFor] are the
- * one path for the purchase and upgrade rules — a screen controller and headless code must never
+ * [BeltSupplyFeederSystem] as a spawn callback. [purchaseAndPlace], [upgradeOptionsFor] and [sell] are
+ * the one path for the purchase, upgrade and sale rules — a screen controller and headless code must never
  * reimplement them, so the two cannot drift.
  */
 internal class PlacementSystem(
     private val access: PlacementAccess,
+    interactions: InteractionCanceller,
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) {
+    private val removal = UnitRemoval(access, interactions, events)
     private val grid get() = access.grid
     private val machineSpecsById get() = access.machineSpecsById
 
@@ -252,8 +255,47 @@ internal class PlacementSystem(
             access.creditCash(cost, CashFlowReason.REFUND)
             return PurchaseResult.Failure(PurchaseFailureReason.NO_VALID_PLACEMENT)
         }
+        addInvestment(placedObject, cost)
         return PurchaseResult.Success(placedObject)
     }
+
+    private fun addInvestment(placedObject: PlacedShopObject, amount: Int) {
+        when (placedObject) {
+            is PlacedShopObject.Worker -> access.updateWorker(placedObject.id) { it.investedCash += amount }
+            is PlacedShopObject.Machine -> access.updateMachine(placedObject.id) { it.investedCash += amount }
+        }
+    }
+
+    /**
+     * What selling [objectId] pays back: everything invested in it during prep, half of that
+     * (rounded down) once the shift has started. Null when the unit cannot be sold.
+     */
+    fun saleQuote(objectId: String, isShiftStarted: Boolean): Int? =
+        sellableUnit(objectId)?.let { refundFor(it, isShiftStarted) }
+
+    /** Removes the unit, losing none of its products, and pays [saleQuote]; returns what it paid. */
+    fun sell(objectId: String, isShiftStarted: Boolean): Int? {
+        val unit = sellableUnit(objectId) ?: return null
+        val refund = refundFor(unit, isShiftStarted)
+        removal.remove(unit)
+        access.creditCash(refund, CashFlowReason.SALE)
+        events.publish {
+            ObjectSoldEvent(
+                objectId = unit.id,
+                kind = unit.kind,
+                catalogId = unit.catalogId,
+                refund = refund,
+                levelId = it
+            )
+        }
+        return refund
+    }
+
+    private fun sellableUnit(objectId: String): PlacedShopObject? =
+        access.findObjectById(objectId)?.takeUnless { it is PlacedShopObject.Worker && it.isSpawned }
+
+    private fun refundFor(unit: PlacedShopObject, isShiftStarted: Boolean): Int =
+        if (isShiftStarted) unit.investedCash / 2 else unit.investedCash
 
     private fun costFor(
         kind: PlacedShopObjectKind,
@@ -320,6 +362,7 @@ internal class PlacementSystem(
             is PlacedShopObject.Worker -> access.updateWorker(objectId) { it.catalogId = targetCatalogId }
             is PlacedShopObject.Machine -> access.updateMachine(objectId) { it.catalogId = targetCatalogId }
         }
+        addInvestment(current, cost)
         events.publish {
             ObjectUpgradedEvent(
                 objectId = current.id,

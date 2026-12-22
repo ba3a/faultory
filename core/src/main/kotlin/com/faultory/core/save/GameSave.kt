@@ -20,7 +20,7 @@ data class GameSave(
     val bestStars: Int = 0
 ) {
     companion object {
-        const val CURRENT_VERSION = 16
+        const val CURRENT_VERSION = 17
 
         fun forLevel(
             slotId: String,

@@ -272,8 +272,9 @@ internal interface CleanerAccess :
     ShopWorld, PlacedObjectWrites, ProductWrites, OccupancyReads, AdjacencyReads, WorkerAnimationWrites
 
 internal interface PlacementAccess :
-    ShopWorld, PlacedObjectWrites, ProductWrites, ProductionStateReads, RecipeStateReads,
-    QaInspectionStateReads, OccupancyReads, EconomyWrites, FloorIdFactory
+    ShopWorld, PlacedObjectWrites, ProductWrites, ProductionStateWrites, RecipeStateReads,
+    QaInspectionStateWrites, OccupancyReads, EconomyWrites, FloorIdFactory, WorkerAnimationWrites,
+    WorkerReplanWrites
 
 internal interface AssignmentAccess :
     ShopWorld, PlacedObjectWrites, ProductReads, QaInspectionStateReads, OccupancyReads

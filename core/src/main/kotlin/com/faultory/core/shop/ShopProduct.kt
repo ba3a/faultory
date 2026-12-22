@@ -75,17 +75,18 @@ data class MachineRecipeState(
     val machineId: String,
     val inputBuffer: MutableMap<String, Int> = mutableMapOf(),
     val outputQueue: MutableList<QueuedMachineOutput> = mutableListOf(),
-    var accumulatedInputFault: ProductFaultReason? = null
+    /** By product id, one reason per faulty unit in [inputBuffer]; the other units are good. */
+    val inputFaults: MutableMap<String, MutableList<ProductFaultReason>> = mutableMapOf()
 ) {
     val isEmpty: Boolean
-        get() = inputBuffer.isEmpty() && outputQueue.isEmpty() && accumulatedInputFault == null
+        get() = inputBuffer.isEmpty() && outputQueue.isEmpty()
 
     /** A copy that shares no mutable collection with this row. */
     fun detached(): MachineRecipeState = MachineRecipeState(
         machineId = machineId,
         inputBuffer = LinkedHashMap(inputBuffer),
         outputQueue = ArrayList(outputQueue),
-        accumulatedInputFault = accumulatedInputFault
+        inputFaults = inputFaults.mapValuesTo(LinkedHashMap()) { (_, faults) -> ArrayList(faults) }
     )
 }
 

@@ -74,6 +74,7 @@ class PlanPlayer(private val plan: Plan) : ShiftPlayer {
                 session.startShift()
                 null
             }
+            PlanCommand.SELL -> executeSell(step, session)
         }
     }
 
@@ -113,6 +114,12 @@ class PlanPlayer(private val plan: Plan) : ShiftPlayer {
         val target = step.target ?: return "upgrade: target is required"
         val id = resolve(objectRef)
         return if (session.upgrade(id, target)) null else "upgrade $id to $target: not available"
+    }
+
+    private fun executeSell(step: PlanStep, session: HeadlessLevelSession): String? {
+        val objectRef = step.`object` ?: return "sell: object is required"
+        val id = resolve(objectRef)
+        return if (session.sell(id) != null) null else "sell $id: not a unit that can be sold"
     }
 
     private fun executeAssign(step: PlanStep, session: HeadlessLevelSession): String? {
