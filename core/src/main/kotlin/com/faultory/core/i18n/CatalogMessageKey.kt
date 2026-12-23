@@ -11,7 +11,11 @@ enum class CatalogMessageKey(
     LEVEL_SUBTITLE("levels", "subtitle"),
     LEVEL_LOCKED_HINT("levels", "lockedHint"),
     WORKER_LOCKED_HINT("workers", "lockedHint"),
-    MACHINE_LOCKED_HINT("machines", "lockedHint");
+    MACHINE_LOCKED_HINT("machines", "lockedHint"),
+    WORKER_PURPOSE("workers", "purpose"),
+    MACHINE_PURPOSE("machines", "purpose"),
+    WORKER_FLAVOUR("workers", "flavour"),
+    MACHINE_FLAVOUR("machines", "flavour");
 
     override val path: String = "catalog.$category.$field"
 }

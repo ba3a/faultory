@@ -1,3 +1,5 @@
 {
-  "displayName": "Spectral Camera Gate"
+  "displayName": "Spectral Camera Gate",
+  "purpose": "A camera gate that misses fewer faults.",
+  "flavour": "Sees colours that have no names yet."
 }

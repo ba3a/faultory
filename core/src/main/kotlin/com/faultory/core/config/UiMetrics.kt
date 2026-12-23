@@ -19,6 +19,14 @@ object UiMetrics {
     const val bankWorkerSectionWidth = 434f
     /** Room kept right of the worker cards for a worker-section button. */
     const val bankWorkerButtonSlotWidth = 104f
+    /** How long the pointer rests on a bank card before its item card opens. */
+    const val itemCardRestSeconds = 0.6f
+    const val itemCardWidth = 460f
+    const val itemCardPadding = 14f
+    const val itemCardMargin = 8f
+    const val itemCardIndent = 16f
+    const val itemCardLineGap = 7f
+    const val itemCardSectionGap = 14f
     const val hudButtonHeight = 40f
     const val hudButtonTopInset = 30f
     const val hudButtonRightInset = 32f

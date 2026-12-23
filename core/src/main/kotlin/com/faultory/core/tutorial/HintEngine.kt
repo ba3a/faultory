@@ -11,6 +11,7 @@ import com.faultory.core.encounters.SabotageCommittedEvent
 import com.faultory.core.encounters.WorkerAssignedEvent
 import com.faultory.core.save.TutorialProgress
 import com.faultory.core.save.TutorialProgressRepository
+import com.faultory.core.save.update
 import com.faultory.core.shop.PlacedShopObject
 
 /**
@@ -161,10 +162,8 @@ class HintEngine(
         updateProgress { it.copy(learnedSkills = it.learnedSkills + skills) }
     }
 
-    /** Reloads first: the shift writes the same record. */
     private fun updateProgress(change: (TutorialProgress) -> TutorialProgress) {
-        progress = change(progressRepository.load())
-        progressRepository.save(progress)
+        progress = progressRepository.update(change)
     }
 
     private data class Engagement(

@@ -1,3 +1,5 @@
 {
-  "displayName": "Camera Watcher"
+  "displayName": "Camera Watcher",
+  "purpose": "A guard who sees farther.",
+  "flavour": "Blinks on his own time only."
 }

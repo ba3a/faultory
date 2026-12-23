@@ -3,6 +3,7 @@ package com.faultory.core.tutorial
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.save.PlayerPreferencesRepository
 import com.faultory.core.save.TutorialProgressRepository
+import com.faultory.core.save.update
 
 /** What the player can change about the tutorial outside a level. */
 class TutorialSettings(
@@ -20,12 +21,8 @@ class TutorialSettings(
      */
     fun replayTutorial(levels: List<LevelDefinition>) {
         val lessons = levels.filter { it.lesson != null }.map { it.id }.toSet()
-        progress.save(
-            progress.load().copy(
-                learnedSkills = emptySet(),
-                silencedHintIds = emptySet(),
-                restartedLessonLevelIds = lessons
-            )
-        )
+        progress.update {
+            it.copy(learnedSkills = emptySet(), silencedHintIds = emptySet(), restartedLessonLevelIds = lessons)
+        }
     }
 }

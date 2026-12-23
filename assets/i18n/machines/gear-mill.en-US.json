@@ -1,3 +1,5 @@
 {
-  "displayName": "Gear Mill"
+  "displayName": "Gear Mill",
+  "purpose": "Cuts gears without an operator.",
+  "flavour": "Counts teeth so that you do not have to."
 }

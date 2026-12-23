@@ -13,7 +13,8 @@ import com.faultory.core.shop.ShopFloor
 class BankPanelRenderer(
     private val bankPanel: BankPanel,
     private val shopFloor: ShopFloor,
-    private val catalogLookup: CatalogLookup
+    private val catalogLookup: CatalogLookup,
+    private val chromeVisibility: ChromeVisibility = AllVisible
 ) : ShopFloorLayer {
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
@@ -35,6 +36,7 @@ class BankPanelRenderer(
             }
             renderer.rect(entry.bounds.x, entry.bounds.y + entry.bounds.height - 10f, entry.bounds.width, 10f)
         }
+        drawBadgeFills(ctx)
 
         renderer.color = if (bankPanel.isAutoAssignHovered && shopFloor.hasIdleWorker()) {
             CARD_FILL_HOVERED
@@ -97,7 +99,44 @@ class BankPanelRenderer(
             font.draw(batch, hintLayout, textX, entry.bounds.y + PRICE_BASELINE)
         }
 
+        drawBadgeLabels(ctx)
         drawAutoAssignLabel(ctx)
+    }
+
+    private fun newEntries(): List<BankEntry> =
+        if (chromeVisibility.isVisible(ChromeElement.NEW_BADGES)) {
+            bankPanel.entries.filter { bankPanel.isNew(it.key) }
+        } else {
+            emptyList()
+        }
+
+    /** A tag in the card's bottom-right corner, clear of the name and the price. */
+    private fun drawBadgeFills(ctx: ShopFloorRenderContext) {
+        ctx.hintLayout.setText(ctx.font, Messages.text(UiMessageKey.BANK_NEW))
+        val width = ctx.hintLayout.width + 2 * BADGE_PADDING
+        ctx.shapeRenderer.color = BADGE_FILL
+        for (entry in newEntries()) {
+            ctx.shapeRenderer.rect(
+                entry.bounds.x + entry.bounds.width - width - BADGE_INSET,
+                entry.bounds.y + BADGE_INSET,
+                width,
+                BADGE_HEIGHT
+            )
+        }
+    }
+
+    private fun drawBadgeLabels(ctx: ShopFloorRenderContext) {
+        ctx.font.color = BADGE_TEXT
+        ctx.hintLayout.setText(ctx.font, Messages.text(UiMessageKey.BANK_NEW))
+        val width = ctx.hintLayout.width + 2 * BADGE_PADDING
+        for (entry in newEntries()) {
+            ctx.font.draw(
+                ctx.spriteBatch,
+                ctx.hintLayout,
+                entry.bounds.x + entry.bounds.width - width - BADGE_INSET + BADGE_PADDING,
+                entry.bounds.y + BADGE_INSET + (BADGE_HEIGHT + ctx.hintLayout.height) / 2f
+            )
+        }
     }
 
     private fun drawAutoAssignLabel(ctx: ShopFloorRenderContext) {
@@ -125,6 +164,11 @@ class BankPanelRenderer(
         private const val TITLE_TOP_INSET = 16f
         private const val KIND_BASELINE = 40f
         private const val PRICE_BASELINE = 20f
+        private const val BADGE_PADDING = 4f
+        private const val BADGE_INSET = 4f
+        private const val BADGE_HEIGHT = 18f
+        private val BADGE_FILL = Color(0.96f, 0.84f, 0.48f, 1f)
+        private val BADGE_TEXT = Color(0.10f, 0.11f, 0.14f, 1f)
         private val BANK_BAND = Color(0.10f, 0.11f, 0.14f, 1f)
         private val CARD_FILL_SELECTED = Color(0.31f, 0.56f, 0.63f, 1f)
         private val CARD_FILL_HOVERED = Color(0.24f, 0.29f, 0.34f, 1f)

@@ -1,3 +1,5 @@
 {
-  "displayName": "Camera Gate"
+  "displayName": "Camera Gate",
+  "purpose": "Checks each passing product and removes the faulty ones.",
+  "flavour": "Judges every product by its looks."
 }

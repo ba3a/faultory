@@ -13,7 +13,9 @@ data class TutorialProgress(
     /** What the player has done once; no hint teaches it again. */
     val learnedSkills: Set<HintSkill> = emptySet(),
     /** Hints the player closed for good. */
-    val silencedHintIds: Set<String> = emptySet()
+    val silencedHintIds: Set<String> = emptySet(),
+    /** Workers and machines bought at least once; their bank cards are no longer new. */
+    val usedUnitIds: Set<String> = emptySet()
 ) {
     /** The guarantees a shift of [level] runs under: until its first pass, or after a restart. */
     fun activeLesson(level: LevelDefinition, save: GameSave): LevelLesson? =

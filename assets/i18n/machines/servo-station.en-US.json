@@ -1,3 +1,5 @@
 {
-  "displayName": "Servo Station"
+  "displayName": "Servo Station",
+  "purpose": "Builds a servo from a spring and a gear on the belt.",
+  "flavour": "Some assembly required. It does all of it."
 }

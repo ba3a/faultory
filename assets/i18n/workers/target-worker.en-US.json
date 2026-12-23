@@ -1,3 +1,5 @@
 {
-  "displayName": "Line Rover"
+  "displayName": "Line Rover",
+  "purpose": "A quick machine operator. Does not check products.",
+  "flavour": "Walks as if lunch is at the other end of the line. It is."
 }

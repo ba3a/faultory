@@ -14,6 +14,7 @@ data class ShopFloorControllers(
     val machineDrag: MachineDragController,
     val workerDrag: WorkerDragController,
     val upgradeFlow: UpgradeFlowController,
+    val itemCard: ItemCardOverlay,
     val hints: HintClicks = HintClicks.NONE
 )
 
@@ -32,6 +33,7 @@ class ShopFloorInput(
     private val workerDrag = controllers.workerDrag
     private val upgradeFlow = controllers.upgradeFlow
     private val hints = controllers.hints
+    private val itemCard = controllers.itemCard
 
     override fun keyDown(keycode: Int): Boolean {
         // Ahead of the shift-ended guard so the debug view stays reachable on the summary screen.
@@ -51,6 +53,10 @@ class ShopFloorInput(
                 workerDrag.cancel()
                 return true
             }
+            if (itemCard.offer != null) {
+                itemCard.close()
+                return true
+            }
             if (upgradeFlow.isModalOpen) {
                 upgradeFlow.closeModal()
                 return true
@@ -66,7 +72,8 @@ class ShopFloorInput(
         if (shiftLifecycle.isShiftEnded) {
             return hoverState.hoveredCompletionAction != null
         }
-        return upgradeFlow.isModalOpen ||
+        return itemCard.isPinned ||
+            upgradeFlow.isModalOpen ||
             bankPanel.hoveredKey != null ||
             bankPanel.isAutoAssignHovered ||
             hoverState.hoveredTile != null ||
@@ -81,6 +88,14 @@ class ShopFloorInput(
         updatePointerState(screenX, screenY)
         if (shiftLifecycle.isShiftEnded) {
             return button == Input.Buttons.LEFT && handleCompletionClick()
+        }
+        // A pinned card takes the next click: one elsewhere closes it and does nothing more.
+        if (itemCard.isPinned) {
+            if (!itemCard.covers(pointerState.uiX, pointerState.uiY)) {
+                itemCard.close()
+                resolveHover()
+            }
+            return true
         }
         return when {
             // Consumed even over nothing, so it never turns into the camera's left-button pan.
@@ -134,6 +149,7 @@ class ShopFloorInput(
         machineDrag.cancel()
         workerDrag.cancel()
         upgradeFlow.closeModal()
+        itemCard.close()
     }
 
     private fun handleLeftPress(): Boolean {
@@ -206,6 +222,12 @@ class ShopFloorInput(
         }
         if (upgradeFlow.isModalOpen) {
             upgradeFlow.closeModal()
+            return true
+        }
+        val bankKey = bankPanel.hoveredKey
+        if (bankKey != null && itemCard.pin(bankKey)) {
+            workerAssignment.clear()
+            machineDrag.cancel()
             return true
         }
         val target = hoverState.hoveredTile?.let(shopFloor::objectAt)
@@ -285,14 +307,16 @@ class ShopFloorInput(
         val isContextMenuHovered = workerAssignment.updateHover(uiX, uiY)
         hoverState.hoveredCompletionAction = null
 
+        val isOverItemCard = itemCard.covers(uiX, uiY)
         hoverState.hoveredHudButton = HudRenderer.visibleButtons(shiftLifecycle.dayDirector.hasStarted)
-            .firstOrNull { HudRenderer.buttonBounds(it).contains(uiX, uiY) }
+            .firstOrNull { !isOverItemCard && HudRenderer.buttonBounds(it).contains(uiX, uiY) }
         val isHudHovered = hoverState.hoveredHudButton != null
         bankPanel.updateHover(uiX, uiY, enabled = !isHudHovered && !isContextMenuHovered)
         // The world only shows through the play window; a tile scrolled under a band is not pickable.
         val isOverFloor = bankPanel.hoveredKey == null &&
             !isHudHovered &&
             !isContextMenuHovered &&
+            !isOverItemCard &&
             pointerState.isOverPlayWindow
         val tile = if (isOverFloor) shopFloor.grid.tileAt(pointerState.worldX, pointerState.worldY) else null
         hoverState.hoveredTile = tile

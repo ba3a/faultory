@@ -2,6 +2,7 @@ package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputMultiplexer
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.Viewport
 import com.faultory.core.config.GameConfig
@@ -20,9 +21,12 @@ import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.encounters.ConditionLibrary
+import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.EventBus
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.encounters.WorkerAssignedEvent
+import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemorySaveRepository
@@ -175,6 +179,73 @@ class WorkerDragInputTest {
             assertNull(rig.worker.assignedMachineId)
             assertFalse(rig.leftLevel)
         }
+    }
+
+    @Test
+    fun `resting on a bank card opens its item card, and leaving closes it`() {
+        val rig = Rig()
+        rig.stockBank()
+        rig.pointAtCard(0)
+        rig.itemCard.update(0f)
+
+        rig.itemCard.update(UiMetrics.itemCardRestSeconds - 0.01f)
+        assertNull(rig.itemCard.offer)
+        rig.itemCard.update(0.02f)
+        assertEquals("all-round", rig.itemCard.offer?.catalogId)
+
+        rig.pointAt(emptyTile)
+        assertNull(rig.itemCard.offer)
+        rig.itemCard.update(0f)
+
+        rig.pointAtCard(0)
+        rig.itemCard.update(0f)
+        assertNull(rig.itemCard.offer, "the rest starts again")
+    }
+
+    @Test
+    fun `a right-clicked card stays until a click elsewhere, which only closes it`() {
+        val rig = Rig()
+        rig.stockBank()
+
+        rig.clickCard(0, Input.Buttons.RIGHT)
+        rig.pointAt(emptyTile)
+        rig.itemCard.update(1f)
+        assertEquals("all-round", rig.itemCard.offer?.catalogId)
+
+        rig.press(workerTile)
+        rig.dragTo(machineTile)
+        rig.release(machineTile)
+
+        assertNull(rig.itemCard.offer)
+        assertNull(rig.worker.assignedMachineId)
+        assertFalse(rig.camera.isGrabbing)
+
+        rig.clickCard(0, Input.Buttons.RIGHT)
+        rig.clickCard(1, Input.Buttons.LEFT)
+        assertNull(rig.itemCard.offer)
+        assertNull(rig.selectedCardId)
+    }
+
+    @Test
+    fun `Esc closes an item card of either kind without leaving the level`() {
+        val rig = Rig()
+        rig.stockBank()
+
+        rig.clickCard(0, Input.Buttons.RIGHT)
+        rig.escape()
+        assertNull(rig.itemCard.offer)
+
+        rig.pointAtCard(1)
+        rig.itemCard.update(0f)
+        rig.itemCard.update(1f)
+        assertEquals("press", rig.itemCard.offer?.catalogId)
+        rig.escape()
+        rig.itemCard.update(1f)
+        assertNull(rig.itemCard.offer, "stays closed while the pointer rests")
+        assertFalse(rig.leftLevel)
+
+        rig.escape()
+        assertTrue(rig.leftLevel)
     }
 
     @Test
@@ -336,6 +407,7 @@ class WorkerDragInputTest {
         val blink = FailureBlinkController()
         private val commands = AssignmentCommands(floor, catalog, blink, lifecycle)
         val drag = WorkerDragController(floor, commands)
+        val itemCard = ItemCardOverlay(bankPanel, { true }, { listOf(ItemCardLine(it.catalogId)) }, { _, _ -> 20f })
         private val upgradeFlow = UpgradeFlowController(floor, catalog, lifecycle)
         val assignment = WorkerAssignmentController(floor, catalog, bankPanel, commands, lifecycle, upgradeFlow)
         private val shopInput = ShopFloorInput(
@@ -349,6 +421,7 @@ class WorkerDragInputTest {
                 machineDrag = MachineDragController(floor, blink, lifecycle),
                 workerDrag = drag,
                 upgradeFlow = upgradeFlow,
+                itemCard = itemCard,
                 hints = hints
             ),
             shiftLifecycle = lifecycle,
@@ -396,6 +469,42 @@ class WorkerDragInputTest {
             input.mouseMoved(x, y)
             input.touchDown(x, y, 0, Input.Buttons.LEFT)
         }
+
+        /** Puts one worker and one machine card in the bank. */
+        fun stockBank() {
+            bankPanel.rebuild(
+                LevelDefinition(
+                    id = "lvl", shopAssetPath = "s.json", starThresholds = LevelStarThresholds(5, 10, 15),
+                    availableWorkerIds = listOf("all-round"), availableMachineIds = listOf("press")
+                ),
+                EvaluationContext(InMemorySaveRepository(), EncounterProgress(), ConditionLibrary())
+            )
+            bankPanel.layout()
+        }
+
+        private fun screenOf(card: Rectangle): Pair<Int, Int> =
+            (card.x + card.width / 2f).roundToInt() to height - (card.y + card.height / 2f).roundToInt()
+
+        fun pointAtCard(index: Int) {
+            val (x, y) = screenOf(bankPanel.entries[index].bounds)
+            input.mouseMoved(x, y)
+        }
+
+        fun clickCard(index: Int, button: Int) {
+            pointAtCard(index)
+            val (x, y) = screenOf(bankPanel.entries[index].bounds)
+            input.touchDown(x, y, 0, button)
+            input.touchUp(x, y, 0, button)
+        }
+
+        fun pointAt(tile: TileCoordinate) {
+            val (x, y) = screenOf(tile)
+            input.mouseMoved(x, y)
+        }
+
+        fun escape() = input.keyDown(Input.Keys.ESCAPE)
+
+        val selectedCardId: String? get() = bankPanel.selectedKey?.catalogId
 
         fun endShift() = shopInput.clearInteractionStateForShiftEnd()
 

@@ -16,6 +16,8 @@ enum class ChromeElement {
     FAILURE_BLINK,
     ASSIGNMENT_GLOW,
     HINTS,
+    NEW_BADGES,
+    ITEM_CARD,
     CONTEXT_MENU,
     MODALS,
     DEBUG_OVERLAY

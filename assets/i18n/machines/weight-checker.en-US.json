@@ -1,3 +1,5 @@
 {
-  "displayName": "Weight Checker"
+  "displayName": "Weight Checker",
+  "purpose": "Weighs gears and servos and puts faulty ones aside.",
+  "flavour": "It is not judging you. Only your gears."
 }

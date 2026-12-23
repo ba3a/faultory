@@ -12,6 +12,10 @@ interface TutorialProgressRepository {
     fun save(progress: TutorialProgress)
 }
 
+/** Reloads first, as several owners write the one record; returns what was saved. */
+fun TutorialProgressRepository.update(change: (TutorialProgress) -> TutorialProgress): TutorialProgress =
+    change(load()).also(::save)
+
 class LocalTutorialProgressRepository(
     private val rootDirectory: String = SavePathResolver.defaultRootDirectory(),
     private val handleFactory: () -> FileHandle = { Gdx.files.absolute(pathIn(rootDirectory)) }

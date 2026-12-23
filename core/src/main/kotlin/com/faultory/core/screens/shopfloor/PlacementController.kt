@@ -30,9 +30,9 @@ class PlacementController(
 
     fun attemptPlacement(tile: TileCoordinate): Boolean {
         val offer = bankPanel.selectedKey ?: return false
-        val result = shopFloor.purchaseAndPlace(offer.kind, offer.catalogId, tile, catalogLookup.workerProfilesById)
+        val result = shiftLifecycle.purchaseAndPlace(offer.kind, offer.catalogId, tile)
         if (result !is PurchaseResult.Success) return false
-        shiftLifecycle.markDirty()
+        bankPanel.markUsed(offer.catalogId)
         bankPanel.clearSelection()
         return true
     }

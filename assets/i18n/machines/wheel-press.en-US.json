@@ -1,3 +1,5 @@
 {
-  "displayName": "Wheel Press"
+  "displayName": "Wheel Press",
+  "purpose": "Makes wheels. Needs an operator.",
+  "flavour": "Round goes in the name, not always in the product."
 }

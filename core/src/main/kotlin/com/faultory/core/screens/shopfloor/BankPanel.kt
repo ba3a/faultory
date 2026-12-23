@@ -29,6 +29,15 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
     var isAutoAssignHovered = false
         private set
 
+    /** Units bought at least once; every other card is new. */
+    var usedUnitIds: Set<String> = emptySet()
+
+    fun markUsed(catalogId: String) {
+        usedUnitIds = usedUnitIds + catalogId
+    }
+
+    fun isNew(key: PurchaseOffer): Boolean = key.catalogId !in usedUnitIds
+
     fun rebuild(level: LevelDefinition, ctx: EvaluationContext) {
         mutableEntries.clear()
         val offers = PurchaseOfferResolver.offersFor(

@@ -93,11 +93,8 @@ class HeadlessLevelSession internal constructor(
 
     // --- commands: each one delegates to ShopFloor, the same path the UI takes ---
 
-    fun buyAndPlace(kind: PlacedShopObjectKind, catalogId: String, tile: TileCoordinate): PurchaseResult {
-        val result = shopFloor.purchaseAndPlace(kind, catalogId, tile, workerProfilesById)
-        if (result is PurchaseResult.Success) shiftLifecycle.markDirty()
-        return result
-    }
+    fun buyAndPlace(kind: PlacedShopObjectKind, catalogId: String, tile: TileCoordinate): PurchaseResult =
+        shiftLifecycle.purchaseAndPlace(kind, catalogId, tile)
 
     fun rotate(machineId: String, orientation: Orientation): Boolean {
         val rotated = shopFloor.rotateMachine(machineId, orientation)

@@ -1,3 +1,5 @@
 {
-  "displayName": "Auto Wheel Press"
+  "displayName": "Auto Wheel Press",
+  "purpose": "Makes wheels fast, without an operator.",
+  "flavour": "Never asks for a break. Never says thank you."
 }

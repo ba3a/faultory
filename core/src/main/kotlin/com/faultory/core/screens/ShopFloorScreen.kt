@@ -4,10 +4,12 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.InputMultiplexer
 import com.badlogic.gdx.InputProcessor
 import com.badlogic.gdx.ScreenAdapter
+import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.TextureAtlas
 import com.badlogic.gdx.math.Matrix4
+import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.ScreenUtils
 import com.badlogic.gdx.utils.viewport.FitViewport
 import com.faultory.core.FaultoryGame
@@ -44,6 +46,9 @@ import com.faultory.core.screens.shopfloor.HintOverlay
 import com.faultory.core.screens.shopfloor.HintRenderer
 import com.faultory.core.screens.shopfloor.HoverState
 import com.faultory.core.screens.shopfloor.HudRenderer
+import com.faultory.core.screens.shopfloor.ItemCardContent
+import com.faultory.core.screens.shopfloor.ItemCardOverlay
+import com.faultory.core.screens.shopfloor.ItemCardRenderer
 import com.faultory.core.screens.shopfloor.MachineDragController
 import com.faultory.core.screens.shopfloor.PlacedObjectRenderer
 import com.faultory.core.screens.shopfloor.PlacementController
@@ -204,7 +209,7 @@ class ShopFloorScreen(
                 chromeVisibility
             ),
             GatedLayer(
-                BankPanelRenderer(bankPanel, shopFloor, catalogLookup),
+                BankPanelRenderer(bankPanel, shopFloor, catalogLookup, chromeVisibility),
                 ChromeElement.BANK_PANEL,
                 chromeVisibility
             )
@@ -220,6 +225,17 @@ class ShopFloorScreen(
         visibility = chromeVisibility,
         textWidth = { text -> hintLayout.apply { setText(game.renderContext.uiFont, text) }.width },
         onClose = { hintId -> hintEngine?.silence(hintId) }
+    )
+
+    /** Set in [show], with the unlocks as they stand at level open. */
+    private var itemCardContent: ItemCardContent? = null
+    private val itemCard = ItemCardOverlay(
+        bankPanel = bankPanel,
+        visibility = chromeVisibility,
+        linesFor = { offer -> requireNotNull(itemCardContent).linesFor(offer) },
+        textHeight = { text, width ->
+            hintLayout.apply { setText(game.renderContext.uiFont, text, Color.WHITE, width, Align.left, true) }.height
+        }
     )
 
     // Views of their own for the same reason as the scenery: a view draws all fills before any
@@ -238,6 +254,10 @@ class ShopFloorScreen(
             )
         )
     )
+    // Last, so a card covers whatever a menu left under it.
+    private val itemCardView = ShopFloorView(
+        listOf(GatedLayer(ItemCardRenderer(itemCard), ChromeElement.ITEM_CARD, chromeVisibility))
+    )
     private val input = ShopFloorInput(
         shopFloor = shopFloor,
         pointerState = pointerState,
@@ -249,6 +269,7 @@ class ShopFloorScreen(
             machineDrag = machineDrag,
             workerDrag = workerDrag,
             upgradeFlow = upgradeFlow,
+            itemCard = itemCard,
             hints = hintOverlay
         ),
         shiftLifecycle = shiftLifecycle
@@ -268,7 +289,8 @@ class ShopFloorScreen(
         override val pendingAssignmentWorkerId: String? get() = workerAssignment.assignmentPendingWorkerId
         override val menuObjectId: String? get() = workerAssignment.contextMenu?.objectId
         override val isPaused: Boolean get() = shiftLifecycle.isPaused
-        override val isModalOpen: Boolean get() = upgradeFlow.isModalOpen || shiftLifecycle.isShiftEnded
+        override val isModalOpen: Boolean
+            get() = upgradeFlow.isModalOpen || shiftLifecycle.isShiftEnded || itemCard.offer != null
         override val isQualityBelowThreshold: Boolean get() = !shiftLifecycle.dayDirector.meetsQuality
     }
 
@@ -299,6 +321,8 @@ class ShopFloorScreen(
         )
         bankPanel.rebuild(level, ctx)
         bankPanel.layout()
+        bankPanel.usedUnitIds = game.tutorialProgressRepository.load().usedUnitIds
+        itemCardContent = ItemCardContent(catalogLookup, level, ctx)
         game.updateEncounterPlacedObjects(placedObjects)
         upgradeFlow.evaluationContext = ctx
         hintEngine = HintEngine(
@@ -344,6 +368,7 @@ class ShopFloorScreen(
 
         shiftFrame.advance(effectiveDelta, ::clearInteractionStateForShiftEnd)
         assignmentGlow.update(effectiveDelta)
+        itemCard.update(effectiveDelta)
         hintEngine?.update(effectiveDelta)
 
         // The effective delta, never the raw one: under capture mode a camera move is part of the
@@ -373,6 +398,7 @@ class ShopFloorScreen(
         chromeView.render(renderContext)
         hintView.render(renderContext)
         popupView.render(renderContext)
+        itemCardView.render(renderContext)
 
         // Frame export reads the back buffer here, before any operator-only overlay draws, so the
         // exported PNG never contains capture mode's own status text.

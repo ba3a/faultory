@@ -1,3 +1,5 @@
 {
-  "displayName": "Security Camera"
+  "displayName": "Security Camera",
+  "purpose": "Lets a guard watch a large area for sabotage.",
+  "flavour": "Smile. Or do not. It records both."
 }

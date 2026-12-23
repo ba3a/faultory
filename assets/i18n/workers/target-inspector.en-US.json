@@ -1,3 +1,5 @@
 {
-  "displayName": "QA"
+  "displayName": "QA",
+  "purpose": "Checks products fast and finds most faults. Does not run machines.",
+  "flavour": "Can hear a loose screw from across the hall."
 }

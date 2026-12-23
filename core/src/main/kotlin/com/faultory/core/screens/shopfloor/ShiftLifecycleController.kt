@@ -8,7 +8,11 @@ import com.faultory.core.encounters.PrepEndCause
 import com.faultory.core.encounters.PrepEndedEvent
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.save.GameSave
+import com.faultory.core.save.update
+import com.faultory.core.shop.PlacedShopObjectKind
+import com.faultory.core.shop.PurchaseResult
 import com.faultory.core.shop.ShopFloor
+import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.systems.ProductionDayDirector
 import kotlin.math.floor
 
@@ -61,6 +65,22 @@ class ShiftLifecycleController(
         dayDirector.start()
         events.publish { PrepEndedEvent(cause = cause, levelId = it) }
         markDirty()
+    }
+
+    /** The one purchase path of the screen and a headless run; a bought unit is no longer new. */
+    fun purchaseAndPlace(kind: PlacedShopObjectKind, catalogId: String, tile: TileCoordinate): PurchaseResult {
+        val result = shopFloor.purchaseAndPlace(kind, catalogId, tile, workerProfilesById)
+        if (result is PurchaseResult.Success) {
+            markDirty()
+            recordUsed(catalogId)
+        }
+        return result
+    }
+
+    private fun recordUsed(catalogId: String) {
+        val repository = host.tutorialProgressRepository
+        if (catalogId in repository.load().usedUnitIds) return
+        repository.update { it.copy(usedUnitIds = it.usedUnitIds + catalogId) }
     }
 
     /** What selling [objectId] pays in the current phase; null when it cannot be sold. */
@@ -165,9 +185,8 @@ class ShiftLifecycleController(
 
     private fun endRestartedLesson() {
         val repository = host.tutorialProgressRepository
-        val progress = repository.load()
-        if (level.id !in progress.restartedLessonLevelIds) return
-        repository.save(progress.copy(restartedLessonLevelIds = progress.restartedLessonLevelIds - level.id))
+        if (level.id !in repository.load().restartedLessonLevelIds) return
+        repository.update { it.copy(restartedLessonLevelIds = it.restartedLessonLevelIds - level.id) }
     }
 
     fun markDirty() {

@@ -1,3 +1,5 @@
 {
-  "displayName": "Shop Guard"
+  "displayName": "Shop Guard",
+  "purpose": "Patrols the floor and stops sabotage that he can see. Can watch a camera.",
+  "flavour": "Has seen everything. Has reported some of it."
 }
