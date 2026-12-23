@@ -29,6 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ShiftLifecycleControllerTest {
@@ -168,6 +169,35 @@ class ShiftLifecycleControllerTest {
         )
         assertTrue(Condition.LevelCompleted(level.id, minStars = 2).evaluate(context))
         assertFalse(Condition.LevelNotCompleted(level.id).evaluate(context))
+    }
+
+    @Test
+    fun `a passed run records when it passed and a failed replay keeps that`() {
+        val (first, firstHost) = controller(day = DayProgress(deliveredGoodProducts = 10, hasStarted = true))
+        first.tick(10f)
+        first.finalizeIfNeeded()
+        val passed = firstHost.savedGames.last()
+        assertEquals(passed.lastCompletedRun?.completedAtEpochMillis, passed.lastPassedAtEpochMillis)
+        assertNotNull(passed.lastPassedAtEpochMillis)
+
+        first.replayLevel()
+        val (second, secondHost) = controller(save = firstHost.savedGames.last())
+        second.startShift()
+        second.tick(10f)
+        second.finalizeIfNeeded()
+
+        val failed = secondHost.savedGames.last()
+        assertEquals(false, failed.lastCompletedRun?.passed)
+        assertEquals(passed.lastPassedAtEpochMillis, failed.lastPassedAtEpochMillis)
+    }
+
+    @Test
+    fun `a failed first run records no pass`() {
+        val (ctrl, host) = controller()
+        ctrl.tick(10f)
+        ctrl.finalizeIfNeeded()
+
+        assertNull(host.savedGames.last().lastPassedAtEpochMillis)
     }
 
     @Test

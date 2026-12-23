@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.ScreenAdapter
 import com.badlogic.gdx.graphics.g2d.TextureAtlas
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.ScreenUtils
 import com.badlogic.gdx.utils.viewport.FitViewport
 import com.faultory.core.FaultoryGame
@@ -18,6 +19,8 @@ import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.graphics.SkinDefinition
 import com.faultory.core.graphics.SkinReferences
+import com.faultory.core.i18n.Messages
+import com.faultory.core.i18n.UiMessageKey
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopFloorFactory
 import com.faultory.core.shop.systems.LessonChanceOracle
@@ -43,6 +46,10 @@ class BootScreen(
         ScreenUtils.clear(BootPalette.clear.r, BootPalette.clear.g, BootPalette.clear.b, BootPalette.clear.a)
 
         val done = game.assetManager.update()
+        if (game.factoryMapFailure.cause != null) {
+            drawFailure(Messages.format(UiMessageKey.BOOT_FACTORY_MAP_BROKEN, game.factoryMapFailure.path))
+            return
+        }
         drawProgress(game.assetManager.progress)
 
         if (done && !transitioned) {
@@ -182,6 +189,23 @@ class BootScreen(
         game.setScreen(ShopFloorScreen(game, level, nextLevel, shopFloor, save, shopCatalog, captureRuntime))
     }
 
+    private fun drawFailure(message: String) {
+        viewport.apply()
+        val batch = game.renderContext.spriteBatch
+        batch.projectionMatrix = viewport.camera.combined
+        batch.begin()
+        game.renderContext.uiFont.draw(
+            batch,
+            message,
+            FAILURE_MARGIN,
+            GameConfig.virtualHeight / 2f,
+            GameConfig.virtualWidth - 2 * FAILURE_MARGIN,
+            Align.center,
+            true
+        )
+        batch.end()
+    }
+
     private fun drawProgress(progress: Float) {
         viewport.apply()
         val renderer = game.renderContext.shapeRenderer
@@ -207,6 +231,7 @@ class BootScreen(
 
     private companion object {
         const val LOG_TAG = "BootScreen"
+        const val FAILURE_MARGIN = 80f
     }
 
     private enum class BootPhase {

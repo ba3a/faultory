@@ -176,7 +176,9 @@ class ShiftLifecycleController(
         }
         currentSave = currentSave.copy(
             lastCompletedRun = stats,
-            bestStars = maxOf(currentSave.bestStars, stats.starsEarned)
+            bestStars = maxOf(currentSave.bestStars, stats.starsEarned),
+            lastPassedAtEpochMillis =
+                if (stats.passed) stats.completedAtEpochMillis else currentSave.lastPassedAtEpochMillis
         )
         persist()
         if (stats.passed) endRestartedLesson()

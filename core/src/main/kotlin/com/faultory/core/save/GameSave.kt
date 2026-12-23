@@ -17,7 +17,9 @@ data class GameSave(
     /** The latest finished run; feeds belt supply, whatever its result. */
     val lastCompletedRun: CompletedRunStats? = null,
     /** Most stars any run earned; unlocks read this, so a worse replay never locks a level. */
-    val bestStars: Int = 0
+    val bestStars: Int = 0,
+    /** When a run last passed; a failed run keeps it. The factory map recommends from this. */
+    val lastPassedAtEpochMillis: Long? = null
 ) {
     companion object {
         const val CURRENT_VERSION = 19

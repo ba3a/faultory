@@ -3,6 +3,8 @@ package com.faultory.core.i18n
 enum class UiMessageKey(override val path: String) : MessageKey {
     GAME_TITLE("game.title"),
 
+    BOOT_FACTORY_MAP_BROKEN("boot.factory_map_broken"),
+
     LEVEL_SELECT_TITLE("level_select.title"),
     LEVEL_SELECT_HINT("level_select.hint"),
     LEVEL_SELECT_OPEN("level_select.open"),

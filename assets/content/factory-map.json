@@ -1,0 +1,28 @@
+{
+    "grounds": { "x": 0, "y": 0, "width": 60, "height": 34 },
+    "camera": {
+        "rest": { "x": 0, "y": 0, "width": 60, "height": 34 },
+        "limit": { "x": -8, "y": -6, "width": 76, "height": 46 }
+    },
+    "scenery": { "floorTerrain": "yard", "outsideTerrain": "asphalt" },
+    "seed": 1,
+    "buildings": [
+        { "id": "wheel-works-building", "levelId": "wheel-works", "area": { "x": 4, "y": 14, "width": 9, "height": 7 }, "skin": "building_wheel_works" },
+        { "id": "spring-shop-building", "levelId": "spring-shop", "area": { "x": 18, "y": 14, "width": 9, "height": 7 }, "skin": "building_spring_shop" },
+        { "id": "gear-hall-building", "levelId": "gear-hall", "area": { "x": 32, "y": 14, "width": 9, "height": 7 }, "skin": "building_gear_hall" },
+        { "id": "servo-rush-building", "levelId": "servo-rush", "area": { "x": 46, "y": 14, "width": 9, "height": 7 }, "skin": "building_servo_rush" }
+    ],
+    "belts": [
+        {
+            "id": "spring-shop-to-servo-rush",
+            "fromLevelId": "spring-shop",
+            "toLevelId": "servo-rush",
+            "checkpoints": [
+                { "x": 22, "y": 13 },
+                { "x": 22, "y": 11 },
+                { "x": 50, "y": 11 },
+                { "x": 50, "y": 13 }
+            ]
+        }
+    ]
+}

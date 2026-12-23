@@ -1,8 +1,10 @@
 package com.faultory.core.i18n
 
 import com.faultory.core.TestAssets
+import com.faultory.core.assets.AssetPaths
 import com.faultory.core.config.FaultoryJson
 import com.faultory.core.content.FileSystemContentSource
+import com.faultory.core.factorymap.FactoryMap
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -13,11 +15,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Every worker and machine has its item card text in every language. Reads the files themselves:
+ * Every worker and machine has its item card text in every language, every level its map card text,
+ * and every `textId` on the factory map its text. Reads the files themselves:
  * [CatalogTranslations] falls back to English and then to the id, so it cannot see a gap.
  */
 class CatalogTextCompletenessTest {
-    private val catalog = FileSystemContentSource(TestAssets.root).load().shopCatalog
+    private val content = FileSystemContentSource(TestAssets.root).load()
+    private val catalog = content.shopCatalog
 
     @Test
     fun `every worker and machine has a name, purpose and flavour in every language`() {
@@ -34,7 +38,33 @@ class CatalogTextCompletenessTest {
             )
         )
 
-        val missing = keys.flatMap { (ids, fields) ->
+        assertEquals(emptyList(), missingTexts(keys))
+    }
+
+    @Test
+    fun `every level has a name, subtitle and description in every language`() {
+        val fields = listOf(
+            CatalogMessageKey.LEVEL_DISPLAYNAME,
+            CatalogMessageKey.LEVEL_SUBTITLE,
+            CatalogMessageKey.LEVEL_DESCRIPTION
+        )
+
+        assertEquals(emptyList(), missingTexts(mapOf(content.levelCatalog.levels.map { it.id } to fields)))
+    }
+
+    @Test
+    fun `every factory map text exists in every language`() {
+        val map = FaultoryJson.instance.decodeFromString(
+            FactoryMap.serializer(),
+            TestAssets.root.resolve(AssetPaths.factoryMap).readText()
+        )
+        val textIds = map.routes.mapNotNull { it.textId } + map.props.mapNotNull { it.textId }
+
+        assertEquals(emptyList(), missingTexts(mapOf(textIds to listOf(CatalogMessageKey.MAP_TEXT))))
+    }
+
+    private fun missingTexts(keys: Map<List<String>, List<CatalogMessageKey>>): List<String> =
+        keys.flatMap { (ids, fields) ->
             ids.flatMap { id ->
                 SupportedLocale.all.flatMap { locale ->
                     fields.filter { textOf(it, id, locale.toLanguageTag()).isNullOrBlank() }
@@ -42,9 +72,6 @@ class CatalogTextCompletenessTest {
                 }
             }
         }
-
-        assertEquals(emptyList(), missing)
-    }
 
     private fun textOf(key: CatalogMessageKey, id: String, localeTag: String): String? {
         val file = TestAssets.root.resolve("i18n/${key.category}/$id.$localeTag.json")

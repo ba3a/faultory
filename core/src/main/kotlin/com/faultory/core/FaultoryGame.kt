@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter
 import com.faultory.core.assets.AssetPaths
+import com.faultory.core.assets.RequiredAssetFailure
 import com.faultory.core.capture.defaultPreferencesFor
 import com.faultory.core.capture.persistenceRootFor
 import com.faultory.core.config.CaptureMode
@@ -33,6 +34,8 @@ import com.faultory.core.encounters.EncounterCatalogAssetLoader
 import com.faultory.core.encounters.EncounterEngine
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.EventBus
+import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.factorymap.FactoryMapAssetLoader
 import com.faultory.core.graphics.SkinDefinition
 import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.graphics.InteractionCatalogAssetLoader
@@ -86,6 +89,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
 
     val eventBus: EventBus = EventBus()
 
+    /** Without the map no level can be reached, so boot stops on this. */
+    val factoryMapFailure = RequiredAssetFailure(AssetPaths.factoryMap)
+
     private lateinit var encounterProgressRepository: EncounterProgressRepository
     private var encounterEngine: EncounterEngine? = null
 
@@ -116,6 +122,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
 
         val fileHandleResolver = InternalFileHandleResolver()
         assetManager = AssetManager(fileHandleResolver).apply {
+            setErrorListener(factoryMapFailure)
             setLoader(ShopCatalog::class.java, ShopCatalogAssetLoader(fileHandleResolver))
             setLoader(LevelCatalog::class.java, LevelCatalogAssetLoader(fileHandleResolver))
             setLoader(ShopBlueprint::class.java, ShopBlueprintAssetLoader(fileHandleResolver))
@@ -128,6 +135,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             setLoader(WallCatalog::class.java, WallCatalogAssetLoader(fileHandleResolver))
             setLoader(SceneryStyleCatalog::class.java, SceneryStyleCatalogAssetLoader(fileHandleResolver))
             setLoader(HintCatalog::class.java, HintCatalogAssetLoader(fileHandleResolver))
+            setLoader(FactoryMap::class.java, FactoryMapAssetLoader(fileHandleResolver))
             load(AssetPaths.levelCatalog, LevelCatalog::class.java)
             load(AssetPaths.shopCatalog, ShopCatalog::class.java)
             load(AssetPaths.conditionLibrary, ConditionLibrary::class.java)
@@ -138,6 +146,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             load(AssetPaths.wallCatalog, WallCatalog::class.java)
             load(AssetPaths.sceneryStyleCatalog, SceneryStyleCatalog::class.java)
             load(AssetPaths.hintCatalog, HintCatalog::class.java)
+            load(AssetPaths.factoryMap, FactoryMap::class.java)
             finishLoadingAsset<ShopCatalog>(AssetPaths.shopCatalog)
             enqueueSkinDefinitions(fileHandleResolver)
         }
