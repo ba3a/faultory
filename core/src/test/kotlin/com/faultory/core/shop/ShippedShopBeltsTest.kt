@@ -1,0 +1,65 @@
+package com.faultory.core.shop
+
+import com.faultory.core.TestAssets
+import com.faultory.core.content.FileSystemContentSource
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The tiles of the shipped belts, in flow order. A deliberate change of a shipped shop updates them. */
+class ShippedShopBeltsTest {
+    private val content = FileSystemContentSource(TestAssets.root).load()
+
+    @Test
+    fun `each shipped belt covers its tiles in order`() {
+        val actual = content.levelCatalog.levels.associate { level ->
+            val blueprint = content.blueprintFor(level)
+            val beltIds = blueprint.conveyorBelts.map { it.id }
+            blueprint.id to beltIds.zip(ShopGrid(blueprint).orderedBeltPaths).toMap()
+        }
+
+        assertEquals(expected, actual)
+    }
+
+    private val expected: Map<String, Map<String, List<TileCoordinate>>> = mapOf(
+        "wheel-works" to mapOf(
+            "belt-a" to tiles(
+                "3,13 4,13 5,13 6,13 7,13 8,13 9,13 10,13 10,12 10,11 10,10 10,9",
+                "10,8 10,7 11,7 12,7 13,7 14,7 15,7 16,7 17,7 18,7 19,7 20,7",
+                "21,7 22,7 23,7 23,8 23,9 23,10 23,11 23,12 23,13 23,14 23,15 24,15",
+                "25,15 26,15 27,15 28,15 29,15 30,15 31,15 32,15 33,15 34,15 35,15 36,15",
+                "37,15 38,15 39,15"
+            )
+        ),
+        "spring-shop" to mapOf(
+            "belt-a" to tiles(
+                "26,8 27,8 28,8 29,8 30,8 31,8 32,8 33,8 34,8 35,8 36,8 37,8",
+                "38,8 39,8"
+            )
+        ),
+        "gear-hall" to mapOf(
+            "belt-a" to tiles(
+                "3,8 4,8 5,8 6,8 7,8 8,8 9,8 10,8 11,8 12,8 12,9 12,10",
+                "12,11 12,12 12,13 12,14 12,15 13,15 14,15 15,15 16,15 17,15 18,15 19,15",
+                "20,15 21,15 22,15 23,15 24,15 25,15 26,15 27,15 28,15 28,14 28,13 28,12",
+                "28,11 29,11 30,11 31,11 32,11 33,11 34,11 35,11 36,11 37,11 38,11 39,11"
+            )
+        ),
+        "servo-rush" to mapOf(
+            "feeder-a" to tiles(
+                "0,14 1,14 2,14 3,14 4,14 5,14 6,14 7,14 8,14 8,13 8,12 8,11",
+                "8,10 9,10 10,10 11,10 12,10 13,10 14,10 15,10 16,10 17,10 18,10"
+            ),
+            "belt-a" to tiles(
+                "20,10 21,10 22,10 23,10 24,10 25,10 26,10 27,10 28,10 28,11 28,12 28,13",
+                "28,14 28,15 28,16 29,16 30,16 31,16 32,16 33,16 34,16 35,16 36,16 37,16",
+                "38,16 39,16"
+            )
+        )
+    )
+
+    /** Reads "x,y" pairs separated by spaces. */
+    private fun tiles(vararg rows: String): List<TileCoordinate> = rows.flatMap { it.split(" ") }.map { pair ->
+        val (x, y) = pair.split(",").map(String::toInt)
+        TileCoordinate(x, y)
+    }
+}

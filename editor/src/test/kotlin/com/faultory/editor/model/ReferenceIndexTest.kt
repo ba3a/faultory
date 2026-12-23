@@ -92,26 +92,12 @@ class ReferenceIndexTest {
     }
 
     @Test
-    fun `machine is referenced from level availableMachineIds and blueprint slot`() {
+    fun `machine is referenced from level availableMachineIds`() {
         val machine = document.shopCatalog.machines.single()
-        val (path, blueprint) = document.blueprints.entries.single()
-        document = document.copy(blueprints = document.blueprints + (path to blueprint.copy(
-            machineSlots = listOf(
-                com.faultory.core.shop.MachineSlot(
-                    id = "slot-1",
-                    type = machine.type,
-                    installedMachineId = machine.id,
-                    x = 0f,
-                    y = 0f,
-                ),
-            ),
-        )))
 
         val refs = index.findReferencesTo(AssetSelection.Machine(machine.id))
 
-        val sources = refs.map { it.source }
-        assertTrue(AssetSelection.Level("wheel-works") in sources)
-        assertTrue(AssetSelection.Blueprint(path) in sources)
+        assertTrue(AssetSelection.Level("wheel-works") in refs.map { it.source })
     }
 
     @Test

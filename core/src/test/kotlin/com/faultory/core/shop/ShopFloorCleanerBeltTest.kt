@@ -185,17 +185,14 @@ class ShopFloorCleanerBeltTest {
     // A belt running EAST along y=12, wall to wall, so any northward roam from y<12 must meet it.
     private fun wallToWallBeltBlueprint(): ShopBlueprint = ShopBlueprint(
         id = "cleaner-belt-test",
-        displayName = "Cleaner Belt Test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 600f,
         conveyorBelts = listOf(
             ConveyorBelt(
                 id = "belt-1",
-                checkpoints = listOf(BeltNode(0f * 40f, 12f * 40f), BeltNode(39f * 40f, 12f * 40f))
+                checkpoints = listOf(TileCoordinate(0, 12), TileCoordinate(39, 12))
             )
-        ),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        )
     )
 
     private class CapturingBus(levelId: String = "test-level") {

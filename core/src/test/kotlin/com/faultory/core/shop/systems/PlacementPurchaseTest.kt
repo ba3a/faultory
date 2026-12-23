@@ -69,12 +69,9 @@ class PlacementPurchaseTest {
     ): ShopFloor = ShopFloor(
         blueprint = ShopBlueprint(
             id = "test-shop",
-            displayName = "Test",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
-            conveyorBelts = emptyList(),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            conveyorBelts = emptyList()
         ),
         machineSpecsById = machineSpecsById,
         snapshot = ShopFloorSnapshot(cash = cash),

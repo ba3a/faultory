@@ -17,12 +17,9 @@ import kotlin.test.assertEquals
 class ShopFloorStateWorkerReplanTest {
     private fun blueprint() = ShopBlueprint(
         id = "worker-replan-test",
-        displayName = "Worker Replan Test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
-        conveyorBelts = emptyList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = emptyList()
     )
 
     private fun state(placements: List<PlacedShopObject> = emptyList()) = ShopFloorState(

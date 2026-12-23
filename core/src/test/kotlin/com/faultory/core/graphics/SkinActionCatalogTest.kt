@@ -1,6 +1,5 @@
 package com.faultory.core.graphics
 
-import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.BeltRidePhase
 import com.faultory.core.shop.BeltTileShape
 import com.faultory.core.shop.ConveyorBelt
@@ -244,17 +243,14 @@ class SkinActionCatalogTest {
     ) = ShopFloor(
         blueprint = ShopBlueprint(
             id = "test",
-            displayName = "Test",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
                 ConveyorBelt(
                     id = "belt-1",
-                    checkpoints = listOf(BeltNode(5f * 40f, 5f * 40f), BeltNode(7f * 40f, 5f * 40f))
+                    checkpoints = listOf(TileCoordinate(5, 5), TileCoordinate(7, 5))
                 )
-            ),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            )
         ),
         machineSpecsById = emptyMap(),
         snapshot = ShopFloorSnapshot(

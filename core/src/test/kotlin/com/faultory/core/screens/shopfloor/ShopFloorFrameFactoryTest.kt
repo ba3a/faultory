@@ -3,7 +3,6 @@ package com.faultory.core.screens.shopfloor
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.Manuality
-import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
@@ -126,17 +125,14 @@ class ShopFloorFrameFactoryTest {
 
     private fun blueprint(): ShopBlueprint = ShopBlueprint(
         id = "frame-test",
-        displayName = "Frame Test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
         conveyorBelts = listOf(
             ConveyorBelt(
                 id = "belt-1",
-                checkpoints = listOf(BeltNode(5f * 40f, 10f * 40f), BeltNode(39f * 40f, 10f * 40f))
+                checkpoints = listOf(TileCoordinate(5, 10), TileCoordinate(39, 10))
             )
-        ),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        )
     )
 
     private val cameraSpec = MachineSpec(

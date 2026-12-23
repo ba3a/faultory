@@ -8,8 +8,6 @@ import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.i18n.CatalogMessageKey.MAP_TEXT
-import com.faultory.core.shop.MachineSlot
-import com.faultory.core.shop.ShopBlueprint
 import com.faultory.editor.ui.tree.AssetSelection
 
 sealed class DeleteResult {
@@ -157,7 +155,6 @@ class IdDeleter(private val document: EditorDocument) {
             document.copy(
                 shopCatalog = catalog.copy(machines = machines),
                 levelCatalog = document.levelCatalog.copy(levels = levels),
-                blueprints = document.blueprints.mapValues { stripMachineFromBlueprint(it.value, id) },
                 translations = document.translations.deleteId("machines", id),
             )
         )
@@ -241,13 +238,6 @@ class IdDeleter(private val document: EditorDocument) {
         val upgrades = level.availableUpgradeIds.filterNot { it == id }
         return if (ids == level.availableMachineIds && upgrades == level.availableUpgradeIds) level
         else level.copy(availableMachineIds = ids, availableUpgradeIds = upgrades)
-    }
-
-    private fun stripMachineFromBlueprint(blueprint: ShopBlueprint, id: String): ShopBlueprint {
-        val slots: List<MachineSlot> = blueprint.machineSlots.map { slot ->
-            if (slot.installedMachineId == id) slot.copy(installedMachineId = null) else slot
-        }
-        return if (slots == blueprint.machineSlots) blueprint else blueprint.copy(machineSlots = slots)
     }
 
     private fun stripLevelFromLevel(level: LevelDefinition, id: String): LevelDefinition {

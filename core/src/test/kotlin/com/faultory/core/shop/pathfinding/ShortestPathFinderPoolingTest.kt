@@ -20,12 +20,9 @@ class ShortestPathFinderPoolingTest {
     private val grid = ShopGrid(
         ShopBlueprint(
             id = "pooling-test",
-            displayName = "Pooling Test",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
-            conveyorBelts = emptyList(),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            conveyorBelts = emptyList()
         )
     )
 

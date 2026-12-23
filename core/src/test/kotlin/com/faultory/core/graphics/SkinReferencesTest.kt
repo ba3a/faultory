@@ -24,7 +24,6 @@ import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
 import com.faultory.core.scenery.SceneryContent
-import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.ShopBlueprint
@@ -167,18 +166,15 @@ class SkinReferencesTest {
 
     private fun belt(id: String, skin: String?): ConveyorBelt = ConveyorBelt(
         id = id,
-        checkpoints = listOf(BeltNode(200f, 200f), BeltNode(280f, 200f)),
+        checkpoints = listOf(TileCoordinate(5, 5), TileCoordinate(7, 5)),
         skin = skin
     )
 
     private fun blueprint(vararg belts: ConveyorBelt): ShopBlueprint = ShopBlueprint(
         id = "test",
-        displayName = "Test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
-        conveyorBelts = belts.toList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = belts.toList()
     )
 
     private fun product(id: String, skin: String): ProductDefinition = ProductDefinition(

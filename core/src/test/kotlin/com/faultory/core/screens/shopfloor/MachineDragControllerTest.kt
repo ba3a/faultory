@@ -33,12 +33,9 @@ class MachineDragControllerTest {
     )
     private val blueprint = ShopBlueprint(
         id = "shop",
-        displayName = "Shop",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
-        conveyorBelts = emptyList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = emptyList()
     )
     private val level = LevelDefinition(
         id = "lvl",

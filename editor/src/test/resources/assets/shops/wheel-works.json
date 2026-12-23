@@ -1,6 +1,5 @@
 {
   "id": "wheel-works",
-  "displayName": "Wheel Works",
   "qualityThresholdPercent": 92.0,
   "shiftLengthSeconds": 180.0,
   "floor": {
@@ -39,16 +38,14 @@
       "id": "belt-a",
       "checkpoints": [
         {
-          "x": 120.0,
-          "y": 520.0
+          "x": 3,
+          "y": 13
         },
         {
-          "x": 420.0,
-          "y": 520.0
+          "x": 10,
+          "y": 13
         }
       ]
     }
-  ],
-  "machineSlots": [],
-  "workerSpawnPoints": []
+  ]
 }

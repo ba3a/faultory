@@ -16,12 +16,9 @@ class MachineRecipeBuffersTest {
             grid = ShopGrid(
                 ShopBlueprint(
                     id = "recipe-buffers-test",
-                    displayName = "Recipe Buffers Test",
                     qualityThresholdPercent = 90f,
                     shiftLengthSeconds = 60f,
-                    conveyorBelts = emptyList(),
-                    machineSlots = emptyList(),
-                    workerSpawnPoints = emptyList()
+                    conveyorBelts = emptyList()
                 )
             ),
             machineSpecsById = emptyMap(),

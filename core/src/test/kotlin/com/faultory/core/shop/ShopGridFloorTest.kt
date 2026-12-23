@@ -16,13 +16,10 @@ class ShopGridFloorTest {
 
     private fun blueprint(floor: TileRect = ShopBlueprint.defaultFloor) = ShopBlueprint(
         id = "floor-test",
-        displayName = "Floor test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
         floor = floor,
-        conveyorBelts = emptyList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = emptyList()
     )
 
     @Test

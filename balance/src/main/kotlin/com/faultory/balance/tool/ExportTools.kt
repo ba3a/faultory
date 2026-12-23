@@ -82,7 +82,7 @@ fun handleScenarioExport(cm: ContentManager, store: ScenarioStore, args: JsonObj
     }
 }
 
-private val geometryFields = setOf("floor", "camera", "conveyorBelts", "machineSlots", "workerSpawnPoints", "scenery")
+private val geometryFields = setOf("floor", "camera", "conveyorBelts", "scenery")
 
 private fun diffJsonPaths(
     path: String,

@@ -7,7 +7,6 @@ import com.faultory.core.content.MachineType
 import com.faultory.core.content.Manuality
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.config.GameConfig
-import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
@@ -38,12 +37,9 @@ import kotlin.test.assertTrue
 class WorkerObjectiveSystemTest {
     private fun blueprint() = ShopBlueprint(
         id = "worker-objective-test",
-        displayName = "Worker Objective Test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
-        conveyorBelts = emptyList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = emptyList()
     )
 
     private fun state(
@@ -131,7 +127,7 @@ class WorkerObjectiveSystemTest {
             grid = ShopGrid(
                 blueprint().copy(
                     conveyorBelts = listOf(
-                        ConveyorBelt("belt", listOf(BeltNode(11f * 40f, 10f * 40f), BeltNode(14f * 40f, 10f * 40f)))
+                        ConveyorBelt("belt", listOf(TileCoordinate(11, 10), TileCoordinate(14, 10)))
                     )
                 )
             ),

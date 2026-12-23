@@ -160,17 +160,6 @@ class ReferenceIndex(private val document: EditorDocument) {
                 )
             }
         }
-        document.blueprints.forEach { (path, blueprint) ->
-            blueprint.machineSlots.forEachIndexed { index, slot ->
-                if (slot.installedMachineId == machineId) {
-                    out += Reference(
-                        source = AssetSelection.Blueprint(path),
-                        field = "machineSlots[$index].installedMachineId",
-                        description = "Blueprint '${blueprint.id}' installs this machine in slot '${slot.id}'",
-                    )
-                }
-            }
-        }
         return out + conditionReferences(ConditionIdKind.MACHINE, machineId)
     }
 

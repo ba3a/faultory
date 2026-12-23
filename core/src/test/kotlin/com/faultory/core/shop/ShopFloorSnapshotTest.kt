@@ -25,12 +25,9 @@ class ShopFloorSnapshotTest {
 
     private fun minimalBlueprint() = ShopBlueprint(
         id = "snapshot-test-shop",
-        displayName = "Snapshot Test Shop",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
-        conveyorBelts = emptyList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = emptyList()
     )
 
     @Test
@@ -135,17 +132,14 @@ class ShopFloorSnapshotTest {
     // A straight belt along y = 5 from x = 5 to x = 8, so the grid has walkable floor around it.
     private fun walkableBlueprint() = ShopBlueprint(
         id = "snapshot-walk-shop",
-        displayName = "Snapshot Walk Shop",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
         conveyorBelts = listOf(
             ConveyorBelt(
                 id = "belt-1",
-                checkpoints = listOf(BeltNode(5f * 40f, 5f * 40f), BeltNode(8f * 40f, 5f * 40f))
+                checkpoints = listOf(TileCoordinate(5, 5), TileCoordinate(8, 5))
             )
-        ),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        )
     )
 
     private val walkerProfile = WorkerProfile(

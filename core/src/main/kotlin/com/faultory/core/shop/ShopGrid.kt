@@ -9,7 +9,7 @@ class ShopGrid(
     /** The buildable floor - [ShopBlueprint.floor]. Every tile this grid treats as existing lies inside it. */
     val floor: TileRect = blueprint.floor
 
-    val orderedBeltPaths: List<List<TileCoordinate>> = blueprint.conveyorBelts.map(::tilesForBelt)
+    val orderedBeltPaths: List<List<TileCoordinate>> = blueprint.conveyorBelts.map { tilesThrough(it.checkpoints) }
     val beltTiles: Set<TileCoordinate> = orderedBeltPaths
         .flatten()
         .toSet()
@@ -66,9 +66,6 @@ class ShopGrid(
             tile.x >= floor.maxX ||
             tile.y <= floor.y ||
             tile.y >= floor.maxY
-
-    private fun tilesForBelt(belt: ConveyorBelt): List<TileCoordinate> =
-        tilesThrough(belt.checkpoints.map { tileFromWorld(it.x, it.y) })
 
     private fun tileFromWorld(worldX: Float, worldY: Float): TileCoordinate {
         return TileCoordinate(

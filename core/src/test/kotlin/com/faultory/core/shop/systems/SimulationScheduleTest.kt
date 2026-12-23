@@ -79,12 +79,9 @@ class SimulationScheduleTest {
 
     private fun blueprint(): ShopBlueprint = ShopBlueprint(
         id = "simulation-schedule-test",
-        displayName = "Simulation Schedule Test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
-        conveyorBelts = emptyList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = emptyList()
     )
 
     private class FakeSystem(

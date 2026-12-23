@@ -1,12 +1,9 @@
 package com.faultory.editor.validation
 
-import com.faultory.core.content.MachineType
-import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
-import com.faultory.core.shop.MachineSlot
 import com.faultory.core.shop.ShopBlueprint
+import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
-import com.faultory.core.shop.WorkerSpawnPoint
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
@@ -51,41 +48,9 @@ class BlueprintValidatorTest {
     }
 
     @Test
-    fun `duplicate machine slot positions are errors`() {
-        mutateBlueprint {
-            it.copy(
-                machineSlots = listOf(
-                    MachineSlot(id = "a", type = MachineType.PRODUCER, x = 100f, y = 200f),
-                    MachineSlot(id = "b", type = MachineType.PRODUCER, x = 100f, y = 200f),
-                ),
-            )
-        }
-
-        val issues = validate(AssetSelection.Blueprint(blueprintKey))
-
-        assertTrue(issues.any { it.fieldName == "machineSlots[1]" })
-    }
-
-    @Test
-    fun `distinct machine slot positions are accepted`() {
-        mutateBlueprint {
-            it.copy(
-                machineSlots = listOf(
-                    MachineSlot(id = "a", type = MachineType.PRODUCER, x = 100f, y = 200f),
-                    MachineSlot(id = "b", type = MachineType.PRODUCER, x = 100f, y = 300f),
-                ),
-            )
-        }
-
-        val issues = validate(AssetSelection.Blueprint(blueprintKey))
-
-        assertTrue(issues.none { it.fieldName?.startsWith("machineSlots") == true })
-    }
-
-    @Test
     fun `belt with fewer than two checkpoints is an error`() {
         mutateBlueprint {
-            it.copy(conveyorBelts = listOf(ConveyorBelt(id = "stub", checkpoints = listOf(BeltNode(0f, 0f)))))
+            it.copy(conveyorBelts = listOf(ConveyorBelt(id = "stub", checkpoints = listOf(TileCoordinate(0, 0)))))
         }
 
         val issues = validate(AssetSelection.Blueprint(blueprintKey))
@@ -101,8 +66,8 @@ class BlueprintValidatorTest {
                     ConveyorBelt(
                         id = "degenerate",
                         checkpoints = listOf(
-                            BeltNode(0f, 0f),
-                            BeltNode(0f, 0f),
+                            TileCoordinate(0, 0),
+                            TileCoordinate(0, 0),
                         ),
                     ),
                 ),
@@ -122,9 +87,9 @@ class BlueprintValidatorTest {
                     ConveyorBelt(
                         id = "good",
                         checkpoints = listOf(
-                            BeltNode(0f, 200f),
-                            BeltNode(200f, 200f),
-                            BeltNode(200f, 400f),
+                            TileCoordinate(0, 5),
+                            TileCoordinate(5, 5),
+                            TileCoordinate(5, 10),
                         ),
                     ),
                 ),
@@ -150,7 +115,7 @@ class BlueprintValidatorTest {
         mutateBlueprint {
             it.copy(
                 conveyorBelts = listOf(
-                    ConveyorBelt(id = "runaway", checkpoints = listOf(BeltNode(200f, 200f), BeltNode(200f, 40f))),
+                    ConveyorBelt(id = "runaway", checkpoints = listOf(TileCoordinate(5, 5), TileCoordinate(5, 1))),
                 ),
             )
         }
@@ -161,34 +126,12 @@ class BlueprintValidatorTest {
     }
 
     @Test
-    fun `machine slot outside the floor is an error`() {
-        mutateBlueprint {
-            it.copy(machineSlots = listOf(MachineSlot(id = "a", type = MachineType.PRODUCER, x = 100f, y = 20f)))
-        }
-
-        val issues = validate(AssetSelection.Blueprint(blueprintKey))
-
-        assertTrue(issues.any { it.severity == Severity.ERROR && it.fieldName == "machineSlots[0]" })
-    }
-
-    @Test
-    fun `worker spawn point outside the floor is an error`() {
-        mutateBlueprint {
-            it.copy(workerSpawnPoints = listOf(WorkerSpawnPoint(id = "s", x = 1700f, y = 300f)))
-        }
-
-        val issues = validate(AssetSelection.Blueprint(blueprintKey))
-
-        assertTrue(issues.any { it.severity == Severity.ERROR && it.fieldName == "workerSpawnPoints[0]" })
-    }
-
-    @Test
     fun `an offset floor accepts belts placed on it`() {
         mutateBlueprint {
             it.copy(
                 floor = TileRect(x = -10, y = -5, width = 12, height = 8),
                 conveyorBelts = listOf(
-                    ConveyorBelt(id = "west", checkpoints = listOf(BeltNode(-400f, -200f), BeltNode(40f, -200f))),
+                    ConveyorBelt(id = "west", checkpoints = listOf(TileCoordinate(-10, -5), TileCoordinate(1, -5))),
                 ),
             )
         }

@@ -36,7 +36,7 @@ class GameLoaderCompatTest {
             repo = repo.copy(levelCatalog = repo.levelCatalog.copy(levels = listOf(mutatedLevel)))
 
             val blueprintKey = repo.blueprints.keys.single()
-            val mutatedBlueprint = repo.blueprints.getValue(blueprintKey).copy(displayName = "Wheel Works (edited)")
+            val mutatedBlueprint = repo.blueprints.getValue(blueprintKey).copy(shiftLengthSeconds = 77f)
             repo = repo.copy(blueprints = repo.blueprints + (blueprintKey to mutatedBlueprint))
 
             repository.write(repo, original)

@@ -1,6 +1,5 @@
 {
   "id": "wheel-works",
-  "displayName": "Wheel Works",
   "qualityThresholdPercent": 65.0,
   "shiftLengthSeconds": 90.0,
   "floor": {
@@ -49,34 +48,32 @@
       "id": "belt-a",
       "checkpoints": [
         {
-          "x": 120.0,
-          "y": 520.0
+          "x": 3,
+          "y": 13
         },
         {
-          "x": 420.0,
-          "y": 520.0
+          "x": 10,
+          "y": 13
         },
         {
-          "x": 420.0,
-          "y": 280.0
+          "x": 10,
+          "y": 7
         },
         {
-          "x": 920.0,
-          "y": 280.0
+          "x": 23,
+          "y": 7
         },
         {
-          "x": 920.0,
-          "y": 620.0
+          "x": 23,
+          "y": 15
         },
         {
-          "x": 1560.0,
-          "y": 620.0
+          "x": 39,
+          "y": 15
         }
       ]
     }
   ],
-  "machineSlots": [],
-  "workerSpawnPoints": [],
   "floorTuning": {
     "conveyorSpeedTilesPerSecond": 2.5,
     "machineInputBufferCap": 5,

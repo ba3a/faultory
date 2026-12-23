@@ -1,6 +1,5 @@
 package com.faultory.core.shop.pathfinding
 
-import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopGrid
@@ -14,20 +13,17 @@ class StraightLineRoamerTest {
     private val grid = ShopGrid(
         ShopBlueprint(
             id = "test",
-            displayName = "Test",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
                 ConveyorBelt(
                     id = "belt-1",
                     checkpoints = listOf(
-                        BeltNode(5f * 40f, 5f * 40f),
-                        BeltNode(7f * 40f, 5f * 40f)
+                        TileCoordinate(5, 5),
+                        TileCoordinate(7, 5)
                     )
                 )
-            ),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            )
         )
     )
 

@@ -403,32 +403,26 @@ class ShopFloorAssignmentTest {
     private fun simpleBlueprint(): ShopBlueprint {
         return ShopBlueprint(
             id = "test-shop",
-            displayName = "Test Shop",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
-            conveyorBelts = emptyList(),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            conveyorBelts = emptyList()
         )
     }
 
     private fun qaBlueprint(): ShopBlueprint {
         return ShopBlueprint(
             id = "qa-shop",
-            displayName = "QA Shop",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
                 ConveyorBelt(
                     id = "belt-1",
                     checkpoints = listOf(
-                        BeltNode(5f * 40f, 5f * 40f),
-                        BeltNode(8f * 40f, 5f * 40f)
+                        TileCoordinate(5, 5),
+                        TileCoordinate(8, 5)
                     )
                 )
-            ),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            )
         )
     }
 }

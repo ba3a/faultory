@@ -351,20 +351,17 @@ class ShopFloorSecurityTest {
     private fun beltBlueprint(): ShopBlueprint {
         return ShopBlueprint(
             id = "security-test",
-            displayName = "Security Test",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
                 ConveyorBelt(
                     id = "belt-1",
                     checkpoints = listOf(
-                        BeltNode(5f * 40f, 10f * 40f),
-                        BeltNode(39f * 40f, 10f * 40f)
+                        TileCoordinate(5, 10),
+                        TileCoordinate(39, 10)
                     )
                 )
-            ),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            )
         )
     }
 }

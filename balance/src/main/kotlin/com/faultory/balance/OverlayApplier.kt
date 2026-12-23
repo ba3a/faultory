@@ -20,7 +20,7 @@ data class ApplyResult(val content: GameContent, val warnings: List<String>)
 object OverlayApplier {
 
     private val geometryFields = setOf(
-        "floor", "camera", "conveyorBelts", "machineSlots", "workerSpawnPoints", "scenery"
+        "floor", "camera", "conveyorBelts", "scenery"
     )
 
     // encodeDefaults = true so fields with default values (e.g. floorTuning on ShopBlueprint) are

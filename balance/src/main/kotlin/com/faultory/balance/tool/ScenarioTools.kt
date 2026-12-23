@@ -172,7 +172,7 @@ private fun parsePatchList(arr: JsonArray): List<PatchOperation> =
     FaultoryJson.instance.decodeFromJsonElement<List<PatchOperation>>(arr)
 
 private val geometryFieldsForDiff = setOf(
-    "floor", "camera", "conveyorBelts", "machineSlots", "workerSpawnPoints", "scenery"
+    "floor", "camera", "conveyorBelts", "scenery"
 )
 
 private fun diffJson(

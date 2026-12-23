@@ -1,12 +1,10 @@
 package com.faultory.core.shop
 
-import com.faultory.core.content.MachineType
 import kotlinx.serialization.Serializable
 
 @Serializable
 data class ShopBlueprint(
     val id: String,
-    val displayName: String,
     val qualityThresholdPercent: Float,
     val shiftLengthSeconds: Float,
     /**
@@ -20,8 +18,6 @@ data class ShopBlueprint(
     /** The ground in and around the shop and the walls that ring its floor; see [ScenerySpec]. */
     val scenery: ScenerySpec = ScenerySpec(),
     val conveyorBelts: List<ConveyorBelt>,
-    val machineSlots: List<MachineSlot>,
-    val workerSpawnPoints: List<WorkerSpawnPoint>,
     val floorTuning: FloorTuning = FloorTuning.default()
 ) {
     companion object {
@@ -69,29 +65,6 @@ data class FloorTuning(
 @Serializable
 data class ConveyorBelt(
     val id: String,
-    val checkpoints: List<BeltNode>,
+    val checkpoints: List<TileCoordinate>,
     val skin: String? = null
-)
-
-@Serializable
-data class BeltNode(
-    val x: Float,
-    val y: Float
-)
-
-@Serializable
-data class MachineSlot(
-    val id: String,
-    val type: MachineType,
-    val installedMachineId: String? = null,
-    val x: Float,
-    val y: Float,
-    val interactionRadius: Float = 28f
-)
-
-@Serializable
-data class WorkerSpawnPoint(
-    val id: String,
-    val x: Float,
-    val y: Float
 )

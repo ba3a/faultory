@@ -1,6 +1,5 @@
 {
   "id": "spring-shop",
-  "displayName": "Spring Shop",
   "qualityThresholdPercent": 92.0,
   "shiftLengthSeconds": 90.0,
   "floor": {
@@ -49,18 +48,16 @@
       "id": "belt-a",
       "checkpoints": [
         {
-          "x": 1040.0,
-          "y": 320.0
+          "x": 26,
+          "y": 8
         },
         {
-          "x": 1560.0,
-          "y": 320.0
+          "x": 39,
+          "y": 8
         }
       ]
     }
   ],
-  "machineSlots": [],
-  "workerSpawnPoints": [],
   "floorTuning": {
     "conveyorSpeedTilesPerSecond": 2.5,
     "machineInputBufferCap": 5,

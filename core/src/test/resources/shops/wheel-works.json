@@ -1,6 +1,5 @@
 {
   "id": "wheel-works",
-  "displayName": "Test Shop",
   "qualityThresholdPercent": 80.0,
   "shiftLengthSeconds": 180.0,
   "floor": {
@@ -34,7 +33,5 @@
     "wallPins": [],
     "seed": 0
   },
-  "conveyorBelts": [],
-  "machineSlots": [],
-  "workerSpawnPoints": []
+  "conveyorBelts": []
 }

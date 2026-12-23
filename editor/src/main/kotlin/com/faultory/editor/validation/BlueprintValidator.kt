@@ -16,27 +16,10 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
         val blueprint = context.document.blueprints[selection.shopAssetPath] ?: return emptyList()
 
         val issues = mutableListOf<ValidationIssue>()
-        issues += machineSlotIssues(blueprint)
         issues += beltIssues(blueprint)
         issues += floorIssues(blueprint)
         issues += cameraIssues(blueprint)
         issues += SceneryIssues.of(blueprint, context.document)
-        return issues
-    }
-
-    private fun machineSlotIssues(blueprint: ShopBlueprint): List<ValidationIssue> {
-        val issues = mutableListOf<ValidationIssue>()
-        val seen = mutableSetOf<Pair<Float, Float>>()
-        blueprint.machineSlots.forEachIndexed { index, slot ->
-            val position = slot.x to slot.y
-            if (!seen.add(position)) {
-                issues += ValidationIssue(
-                    Severity.ERROR,
-                    "Duplicate machine slot position (${slot.x}, ${slot.y})",
-                    fieldName = "machineSlots[$index]",
-                )
-            }
-        }
         return issues
     }
 
@@ -52,7 +35,7 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
                 return@forEachIndexed
             }
             belt.checkpoints.zipWithNext().forEachIndexed { segmentIndex, (a, b) ->
-                if (a.x == b.x && a.y == b.y) {
+                if (a == b) {
                     val nextIndex = segmentIndex + 1
                     issues += ValidationIssue(
                         Severity.ERROR,
@@ -66,7 +49,7 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
         return issues
     }
 
-    /** Everything placed on the floor must lie on it: the floor is the only extent [ShopGrid] knows. */
+    /** Every belt must lie on the floor: the floor is the only extent [ShopGrid] knows. */
     private fun floorIssues(blueprint: ShopBlueprint): List<ValidationIssue> {
         val floor = blueprint.floor
         if (floor.isEmpty) {
@@ -89,24 +72,6 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
                 "Conveyor belt '$beltId' leaves the floor at tile (${outside.x}, ${outside.y})",
                 fieldName = "conveyorBelts[$beltIndex]",
             )
-        }
-        blueprint.machineSlots.forEachIndexed { index, slot ->
-            if (grid.tileAt(slot.x, slot.y) == null) {
-                issues += ValidationIssue(
-                    Severity.ERROR,
-                    "Machine slot '${slot.id}' at (${slot.x}, ${slot.y}) is outside the floor",
-                    fieldName = "machineSlots[$index]",
-                )
-            }
-        }
-        blueprint.workerSpawnPoints.forEachIndexed { index, spawn ->
-            if (grid.tileAt(spawn.x, spawn.y) == null) {
-                issues += ValidationIssue(
-                    Severity.ERROR,
-                    "Worker spawn point '${spawn.id}' at (${spawn.x}, ${spawn.y}) is outside the floor",
-                    fieldName = "workerSpawnPoints[$index]",
-                )
-            }
         }
         return issues
     }

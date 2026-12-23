@@ -1,7 +1,6 @@
 package com.faultory.core.graphics
 
 import com.faultory.core.content.MachineType
-import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.FloorTuning
 import com.faultory.core.shop.MachineProductionState
@@ -13,7 +12,7 @@ import com.faultory.core.shop.QaInspectionState
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopFloor
 import com.faultory.core.shop.ShopFloorSnapshot
-import com.faultory.core.shop.WorkerSpawnPoint
+import com.faultory.core.shop.TileCoordinate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -191,27 +190,17 @@ class MachineActionResolverTest {
     private fun blueprint(): ShopBlueprint {
         return ShopBlueprint(
             id = "machine-action-test",
-            displayName = "Machine Action Test",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
                 ConveyorBelt(
                     id = "belt-1",
                     checkpoints = listOf(
-                        BeltNode(5f * 40f, 10f * 40f),
-                        BeltNode(39f * 40f, 10f * 40f)
+                        TileCoordinate(5, 10),
+                        TileCoordinate(39, 10)
                     )
                 )
-            ),
-            machineSlots = listOf(
-                com.faultory.core.shop.MachineSlot(
-                    id = "slot-1",
-                    type = MachineType.PRODUCER,
-                    x = 5f * 40f,
-                    y = 8f * 40f
-                )
-            ),
-            workerSpawnPoints = listOf(WorkerSpawnPoint(id = "spawn-1", x = 0f, y = 0f))
+            )
         )
     }
 }

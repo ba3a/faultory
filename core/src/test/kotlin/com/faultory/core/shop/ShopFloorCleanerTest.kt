@@ -425,12 +425,9 @@ class ShopFloorCleanerTest {
 
     private fun simpleBlueprint(): ShopBlueprint = ShopBlueprint(
         id = "cleaner-test",
-        displayName = "Cleaner Test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 600f,
-        conveyorBelts = emptyList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = emptyList()
     )
 
     private class CapturingBus(levelId: String = "wheel-works") {

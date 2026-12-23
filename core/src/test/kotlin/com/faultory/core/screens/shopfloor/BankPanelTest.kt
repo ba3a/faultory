@@ -151,12 +151,9 @@ class BankPanelTest {
         val shopFloor = ShopFloor(
             blueprint = ShopBlueprint(
                 id = "test-shop",
-                displayName = "Test Shop",
                 shiftLengthSeconds = 60f,
                 qualityThresholdPercent = 80f,
-                conveyorBelts = emptyList(),
-                machineSlots = emptyList(),
-                workerSpawnPoints = emptyList()
+                conveyorBelts = emptyList()
             ),
             machineSpecsById = catalog.machines.associateBy { it.id },
             snapshot = ShopFloorSnapshot(cash = cash)

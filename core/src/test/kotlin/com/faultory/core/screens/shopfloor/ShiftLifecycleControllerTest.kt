@@ -41,12 +41,9 @@ import kotlin.test.assertTrue
 class ShiftLifecycleControllerTest {
     private val blueprint = ShopBlueprint(
         id = "shop",
-        displayName = "Shop",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 10f,
-        conveyorBelts = emptyList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = emptyList()
     )
     private val level = LevelDefinition(
         id = "lvl",

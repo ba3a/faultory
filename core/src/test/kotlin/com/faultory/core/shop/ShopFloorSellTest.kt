@@ -385,18 +385,15 @@ class ShopFloorSellTest {
         belts: List<ConveyorBelt> = listOf(
             ConveyorBelt(
                 id = "belt",
-                checkpoints = listOf(BeltNode(8f * 40f, BELT_Y * 40f), BeltNode(20f * 40f, BELT_Y * 40f))
+                checkpoints = listOf(TileCoordinate(8, BELT_Y), TileCoordinate(20, BELT_Y))
             )
         )
     ): ShopFloor {
         val blueprint = ShopBlueprint(
             id = "sell",
-            displayName = "Sell",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 600f,
-            conveyorBelts = belts,
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            conveyorBelts = belts
         )
         return ShopFloor(
             blueprint = if (floorRect == null) blueprint else blueprint.copy(floor = floorRect),

@@ -67,12 +67,9 @@ class PlacementControllerTest {
     private fun shopFloor(cash: Int = 500): ShopFloor = ShopFloor(
         blueprint = ShopBlueprint(
             id = "test-shop",
-            displayName = "Test",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
-            conveyorBelts = emptyList(),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            conveyorBelts = emptyList()
         ),
         machineSpecsById = mapOf(machine.id to machine),
         snapshot = ShopFloorSnapshot(cash = cash)
@@ -172,12 +169,9 @@ class PlacementControllerTest {
         val qaFloor = ShopFloor(
             blueprint = ShopBlueprint(
                 id = "test-shop",
-                displayName = "Test",
                 qualityThresholdPercent = 90f,
                 shiftLengthSeconds = 60f,
-                conveyorBelts = emptyList(),
-                machineSlots = emptyList(),
-                workerSpawnPoints = emptyList()
+                conveyorBelts = emptyList()
             ),
             machineSpecsById = mapOf(qaSpec.id to qaSpec),
             snapshot = ShopFloorSnapshot(cash = 500)

@@ -297,7 +297,6 @@ class ReflectionFormTest {
     fun `a blueprint's scenery names terrains, styles and pieces through id-reference pickers`() {
         val blueprint = ShopBlueprint(
             id = "shop",
-            displayName = "Shop",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             scenery = ScenerySpec(
@@ -306,8 +305,6 @@ class ReflectionFormTest {
                 regions = listOf(TerrainRegion(TileRect(0, 0, 1, 1), "yard")),
             ),
             conveyorBelts = emptyList(),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList(),
         )
 
         val scenery = ReflectionForm.editorsFor(blueprint).single { it.fieldName == "scenery" } as ClassEditor

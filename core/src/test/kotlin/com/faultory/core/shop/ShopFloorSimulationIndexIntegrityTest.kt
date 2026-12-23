@@ -253,17 +253,14 @@ class ShopFloorSimulationIndexIntegrityTest {
     // and the inspector's post before reaching the shipping edge.
     private fun blueprint() = ShopBlueprint(
         id = "index-integrity",
-        displayName = "Index Integrity",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 600f,
         conveyorBelts = listOf(
             ConveyorBelt(
                 id = "belt-1",
-                checkpoints = listOf(BeltNode(5f * 40f, 5f * 40f), BeltNode(39f * 40f, 5f * 40f))
+                checkpoints = listOf(TileCoordinate(5, 5), TileCoordinate(39, 5))
             )
-        ),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        )
     )
 
     private companion object {

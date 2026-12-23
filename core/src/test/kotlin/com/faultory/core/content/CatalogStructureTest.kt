@@ -2,7 +2,6 @@ package com.faultory.core.content
 
 import com.faultory.core.config.FaultoryJson
 import com.faultory.core.encounters.Condition
-import com.faultory.core.shop.ShopBlueprint
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -82,15 +81,6 @@ class CatalogStructureTest {
         val servoRushCondition = assertIs<Condition.LevelCompleted>(servoRushLevel.unlockCondition)
         assertEquals("wheel-works", servoRushCondition.levelId)
         assertEquals(1, servoRushCondition.minStars)
-    }
-
-    @Test
-    fun `shop blueprint starts with an empty floor`() {
-        val rawJson = assetText("shops", "wheel-works.json")
-        val blueprint = FaultoryJson.instance.decodeFromString<ShopBlueprint>(rawJson)
-
-        assertTrue(blueprint.machineSlots.isEmpty())
-        assertTrue(blueprint.workerSpawnPoints.isEmpty())
     }
 
     private fun assetText(vararg segments: String): String {

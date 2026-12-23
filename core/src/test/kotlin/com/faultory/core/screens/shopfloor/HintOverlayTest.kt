@@ -31,8 +31,8 @@ import kotlin.test.assertTrue
 class HintOverlayTest {
     private val floor = ShopFloor(
         blueprint = ShopBlueprint(
-            id = "shop", displayName = "Shop", qualityThresholdPercent = 90f, shiftLengthSeconds = 60f,
-            conveyorBelts = emptyList(), machineSlots = emptyList(), workerSpawnPoints = emptyList()
+            id = "shop", qualityThresholdPercent = 90f, shiftLengthSeconds = 60f,
+            conveyorBelts = emptyList()
         ),
         machineSpecsById = emptyMap(),
         events = ShopFloorEvents(EventBus()),

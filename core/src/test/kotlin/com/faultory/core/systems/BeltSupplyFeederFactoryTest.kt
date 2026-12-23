@@ -6,7 +6,6 @@ import com.faultory.core.save.CompletedRunStats
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.save.ProductDeliveryStats
-import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TileCoordinate
@@ -51,20 +50,17 @@ class BeltSupplyFeederFactoryTest {
 
     private fun blueprint(vararg belts: ConveyorBelt) = ShopBlueprint(
         id = "downstream",
-        displayName = "Downstream",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 30f,
         floor = floor,
-        conveyorBelts = belts.toList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = belts.toList()
     )
 
-    private val interiorBelt = ConveyorBelt("interior", listOf(BeltNode(0f, 320f), BeltNode(200f, 320f)))
+    private val interiorBelt = ConveyorBelt("interior", listOf(TileCoordinate(0, 8), TileCoordinate(5, 8)))
 
     @Test
     fun `feeder belts start on the floor's left column, not world column zero`() {
-        val feederBelt = ConveyorBelt("feeder", listOf(BeltNode(-320f, 200f), BeltNode(0f, 200f)))
+        val feederBelt = ConveyorBelt("feeder", listOf(TileCoordinate(-8, 5), TileCoordinate(0, 5)))
 
         val feeder = assertNotNull(
             BeltSupplyFeederFactory.forLevel(level, blueprint(interiorBelt, feederBelt), saves, 0f)

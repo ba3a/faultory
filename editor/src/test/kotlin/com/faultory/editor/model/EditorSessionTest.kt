@@ -156,12 +156,12 @@ class EditorSessionTest {
     @Test
     fun `updateBlueprint marks dirty and replaces blueprint`() {
         val (path, blueprint) = document.blueprints.entries.single()
-        val updated = blueprint.copy(displayName = "Modified")
+        val updated = blueprint.copy(shiftLengthSeconds = 77f)
 
         session.updateBlueprint(path, updated)
 
         assertTrue(session.isDirty)
-        assertEquals("Modified", document.blueprints.getValue(path).displayName)
+        assertEquals(77f, document.blueprints.getValue(path).shiftLengthSeconds)
     }
 
     @Test

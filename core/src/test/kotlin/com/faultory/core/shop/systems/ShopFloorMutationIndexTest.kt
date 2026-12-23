@@ -7,7 +7,6 @@ import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.Manuality
 import com.faultory.core.content.WorkerRole
-import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
@@ -37,17 +36,14 @@ class ShopFloorMutationIndexTest {
     private fun grid() = ShopGrid(
         ShopBlueprint(
             id = "mutation-index-test",
-            displayName = "Mutation Index Test",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
                 ConveyorBelt(
                     id = "belt-1",
-                    checkpoints = listOf(BeltNode(5f * 40f, 5f * 40f), BeltNode(8f * 40f, 5f * 40f))
+                    checkpoints = listOf(TileCoordinate(5, 5), TileCoordinate(8, 5))
                 )
-            ),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            )
         )
     )
 

@@ -24,7 +24,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-private val geometryFields = setOf("floor", "camera", "conveyorBelts", "machineSlots", "workerSpawnPoints", "scenery")
+private val geometryFields = setOf("floor", "camera", "conveyorBelts", "scenery")
 
 fun handleDescribeContent(cm: ContentManager, store: ScenarioStore, args: JsonObject): JsonElement {
     val scenarioId = args["scenario"]?.jsonPrimitive?.contentOrNull ?: ScenarioStore.BASELINE_ID

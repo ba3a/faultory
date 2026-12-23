@@ -1,7 +1,5 @@
 package com.faultory.editor.backup
 
-import com.faultory.core.content.MachineType
-import com.faultory.core.shop.MachineSlot
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
@@ -103,10 +101,7 @@ class BackupServiceRestoreTest {
     @Test
     fun `restore deletes blueprint files not present in the bundle`() {
         val backupFile = BackupService(session).exportToDefaultDirectory()
-        val extraBlueprint = document.blueprints.values.first().copy(
-            id = "extra-blueprint",
-            machineSlots = listOf(MachineSlot(id = "m1", type = MachineType.PRODUCER, x = 0f, y = 0f)),
-        )
+        val extraBlueprint = document.blueprints.values.first().copy(id = "extra-blueprint")
         val extraPath = "shops/extra.json"
         document = document.copy(blueprints = document.blueprints + (extraPath to extraBlueprint))
         session.save()

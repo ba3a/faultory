@@ -5,8 +5,6 @@ import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.ProductDefinition
 import com.faultory.core.content.WorkerProfile
-import com.faultory.core.shop.MachineSlot
-import com.faultory.core.shop.ShopBlueprint
 import com.faultory.editor.repository.AssetPaths
 import com.faultory.editor.ui.tree.AssetSelection
 
@@ -171,11 +169,9 @@ class IdRenamer(private val document: EditorDocument) {
         machines[machines.indexOf(original)] = original.copy(id = newId)
         val withRefs = machines.map { renameMachineRefsInMachine(it, oldId, newId) }
         val levels = document.levelCatalog.levels.map { renameMachineRefsInLevel(it, oldId, newId) }
-        val blueprints = document.blueprints.mapValues { renameMachineRefsInBlueprint(it.value, oldId, newId) }
         val next = document.copy(
             shopCatalog = catalog.copy(machines = withRefs),
             levelCatalog = document.levelCatalog.copy(levels = levels),
-            blueprints = blueprints,
             translations = document.translations.renameId("machines", oldId, newId),
         )
         return renamed(
@@ -283,13 +279,6 @@ class IdRenamer(private val document: EditorDocument) {
         val upgrades = level.availableUpgradeIds.map { if (it == oldId) newId else it }
         return if (ids == level.availableMachineIds && upgrades == level.availableUpgradeIds) level
         else level.copy(availableMachineIds = ids, availableUpgradeIds = upgrades)
-    }
-
-    private fun renameMachineRefsInBlueprint(blueprint: ShopBlueprint, oldId: String, newId: String): ShopBlueprint {
-        val slots: List<MachineSlot> = blueprint.machineSlots.map { slot ->
-            if (slot.installedMachineId == oldId) slot.copy(installedMachineId = newId) else slot
-        }
-        return if (slots == blueprint.machineSlots) blueprint else blueprint.copy(machineSlots = slots)
     }
 
     private fun renameLevelRefsInLevel(level: LevelDefinition, oldId: String, newId: String): LevelDefinition {

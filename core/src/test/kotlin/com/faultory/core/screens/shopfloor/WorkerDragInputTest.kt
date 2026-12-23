@@ -36,7 +36,6 @@ import com.faultory.core.screens.worldview.CameraInput
 import com.faultory.core.screens.worldview.CameraRig
 import com.faultory.core.screens.worldview.PointerState
 import com.faultory.core.shop.AssignmentTarget
-import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
@@ -356,14 +355,13 @@ class WorkerDragInputTest {
 
         val floor = ShopFloor(
             blueprint = ShopBlueprint(
-                id = "shop", displayName = "Shop", qualityThresholdPercent = 90f, shiftLengthSeconds = 60f,
+                id = "shop", qualityThresholdPercent = 90f, shiftLengthSeconds = 60f,
                 conveyorBelts = if (beltPresent) {
-                    val ends = listOf(BeltNode(5f * 40f, 5f * 40f), BeltNode(8f * 40f, 5f * 40f))
+                    val ends = listOf(TileCoordinate(5, 5), TileCoordinate(8, 5))
                     listOf(ConveyorBelt("belt-1", ends))
                 } else {
                     emptyList()
-                },
-                machineSlots = emptyList(), workerSpawnPoints = emptyList()
+                }
             ),
             machineSpecsById = machines.associateBy { it.id },
             events = ShopFloorEvents(events),

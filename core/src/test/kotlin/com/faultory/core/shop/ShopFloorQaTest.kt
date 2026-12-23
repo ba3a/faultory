@@ -309,20 +309,17 @@ class ShopFloorQaTest {
     private fun qaBlueprint(): ShopBlueprint {
         return ShopBlueprint(
             id = "qa-test",
-            displayName = "QA Test",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
                 ConveyorBelt(
                     id = "belt-1",
                     checkpoints = listOf(
-                        BeltNode(5f * 40f, 5f * 40f),
-                        BeltNode(12f * 40f, 5f * 40f)
+                        TileCoordinate(5, 5),
+                        TileCoordinate(12, 5)
                     )
                 )
-            ),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            )
         )
     }
 }

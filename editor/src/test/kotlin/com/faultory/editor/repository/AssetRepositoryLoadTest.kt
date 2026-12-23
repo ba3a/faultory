@@ -74,7 +74,7 @@ class AssetRepositoryLoadTest {
             repo = repo.copy(levelCatalog = repo.levelCatalog.copy(levels = listOf(mutatedLevel)))
 
             val blueprintKey = repo.blueprints.keys.single()
-            val mutatedBlueprint = repo.blueprints.getValue(blueprintKey).copy(displayName = "Wheel Works (edited)")
+            val mutatedBlueprint = repo.blueprints.getValue(blueprintKey).copy(shiftLengthSeconds = 77f)
             repo = repo.copy(blueprints = repo.blueprints + (blueprintKey to mutatedBlueprint))
 
             repository.write(repo, original)
@@ -86,7 +86,7 @@ class AssetRepositoryLoadTest {
             assertEquals(repo.blueprints, reloaded.blueprints)
             assertEquals(99, reloaded.shopCatalog.products.single().saleValue)
             assertEquals("shops/edited.json", reloaded.levelCatalog.levels.single().shopAssetPath)
-            assertEquals("Wheel Works (edited)", reloaded.blueprints.getValue(blueprintKey).displayName)
+            assertEquals(77f, reloaded.blueprints.getValue(blueprintKey).shiftLengthSeconds)
         } finally {
             tempRoot.toFile().deleteRecursively()
         }

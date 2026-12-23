@@ -309,47 +309,41 @@ class ShopFloorRecipeTest {
     private fun chainedBeltBlueprint(): ShopBlueprint {
         return ShopBlueprint(
             id = "chained",
-            displayName = "Chained Belts",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
                 ConveyorBelt(
                     id = "in-belt",
                     checkpoints = listOf(
-                        BeltNode(0f * 40f, 10f * 40f),
-                        BeltNode(9f * 40f, 10f * 40f)
+                        TileCoordinate(0, 10),
+                        TileCoordinate(9, 10)
                     )
                 ),
                 ConveyorBelt(
                     id = "out-belt",
                     checkpoints = listOf(
-                        BeltNode(11f * 40f, 10f * 40f),
-                        BeltNode(39f * 40f, 10f * 40f)
+                        TileCoordinate(11, 10),
+                        TileCoordinate(39, 10)
                     )
                 )
-            ),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            )
         )
     }
 
     private fun deadEndBlueprint(): ShopBlueprint {
         return ShopBlueprint(
             id = "dead-end",
-            displayName = "Dead End",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
                 ConveyorBelt(
                     id = "stub",
                     checkpoints = listOf(
-                        BeltNode(5f * 40f, 10f * 40f),
-                        BeltNode(11f * 40f, 10f * 40f)
+                        TileCoordinate(5, 10),
+                        TileCoordinate(11, 10)
                     )
                 )
-            ),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            )
         )
     }
 }

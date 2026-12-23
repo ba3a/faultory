@@ -143,11 +143,10 @@ class AssignmentTargetsTest {
 
     private fun floor() = ShopFloor(
         blueprint = ShopBlueprint(
-            id = "shop", displayName = "Shop", qualityThresholdPercent = 90f, shiftLengthSeconds = 60f,
+            id = "shop", qualityThresholdPercent = 90f, shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
-                ConveyorBelt("belt-1", listOf(BeltNode(5f * 40f, 5f * 40f), BeltNode(8f * 40f, 5f * 40f)))
-            ),
-            machineSlots = emptyList(), workerSpawnPoints = emptyList()
+                ConveyorBelt("belt-1", listOf(TileCoordinate(5, 5), TileCoordinate(8, 5)))
+            )
         ),
         machineSpecsById = listOf(press("press", "all-round"), press("locked-press", "nobody")).associateBy { it.id },
         snapshot = ShopFloorSnapshot(placements = placements())

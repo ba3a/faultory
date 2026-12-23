@@ -244,12 +244,9 @@ class InteractionControllerTest {
 
     private fun blueprint(): ShopBlueprint = ShopBlueprint(
         id = "interaction-test",
-        displayName = "Interaction Test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 600f,
-        conveyorBelts = emptyList(),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        conveyorBelts = emptyList()
     )
 
     private companion object {

@@ -71,9 +71,8 @@ class WorkerAssignmentControllerTest {
         recipe = MachineRecipe(inputs = emptyList(), outputProductId = "p", durationSeconds = 1f, defectChance = 0f)
     )
     private val blueprint = ShopBlueprint(
-        id = "shop", displayName = "Shop", qualityThresholdPercent = 90f,
-        shiftLengthSeconds = 60f, conveyorBelts = emptyList(),
-        machineSlots = emptyList(), workerSpawnPoints = emptyList()
+        id = "shop", qualityThresholdPercent = 90f,
+        shiftLengthSeconds = 60f, conveyorBelts = emptyList()
     )
     private val level = LevelDefinition(
         id = "lvl", shopAssetPath = "s.json",

@@ -319,20 +319,17 @@ class ShopFloorRecipeFetchTest {
     private fun singleBeltBlueprint(): ShopBlueprint {
         return ShopBlueprint(
             id = "single",
-            displayName = "Single Belt",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 60f,
             conveyorBelts = listOf(
                 ConveyorBelt(
                     id = "in",
                     checkpoints = listOf(
-                        BeltNode(5f * 40f, 10f * 40f),
-                        BeltNode(15f * 40f, 10f * 40f)
+                        TileCoordinate(5, 10),
+                        TileCoordinate(15, 10)
                     )
                 )
-            ),
-            machineSlots = emptyList(),
-            workerSpawnPoints = emptyList()
+            )
         )
     }
 }

@@ -8,12 +8,12 @@ import kotlin.test.assertNull
 class BeltTopologyTest {
     // Same geometry as assets/shops/wheel-works.json: east, south, east, north, east.
     private val blueprint = blueprint(
-        BeltNode(120f, 520f),
-        BeltNode(420f, 520f),
-        BeltNode(420f, 280f),
-        BeltNode(920f, 280f),
-        BeltNode(920f, 620f),
-        BeltNode(1560f, 620f)
+        TileCoordinate(3, 13),
+        TileCoordinate(10, 13),
+        TileCoordinate(10, 7),
+        TileCoordinate(23, 7),
+        TileCoordinate(23, 15),
+        TileCoordinate(39, 15)
     )
     private val topology = BeltTopology(blueprint, ShopGrid(blueprint))
 
@@ -65,8 +65,8 @@ class BeltTopologyTest {
         assertEquals(AssetPaths.defaultBeltSkin, topology.at(TileCoordinate(3, 13))?.skinId)
 
         val skinned = blueprint(
-            BeltNode(200f, 200f),
-            BeltNode(280f, 200f),
+            TileCoordinate(5, 5),
+            TileCoordinate(7, 5),
             skin = "belt_brass"
         )
 
@@ -76,15 +76,12 @@ class BeltTopologyTest {
         )
     }
 
-    private fun blueprint(vararg checkpoints: BeltNode, skin: String? = null) = ShopBlueprint(
+    private fun blueprint(vararg checkpoints: TileCoordinate, skin: String? = null) = ShopBlueprint(
         id = "test",
-        displayName = "Test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
         conveyorBelts = listOf(
             ConveyorBelt(id = "belt-a", checkpoints = checkpoints.toList(), skin = skin)
-        ),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        )
     )
 }

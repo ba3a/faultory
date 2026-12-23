@@ -13,20 +13,17 @@ class ShopFloorBeltRideTest {
     // Blueprint with a 2-tile belt going EAST: (5,5) → (6,5)
     private fun beltBlueprint() = ShopBlueprint(
         id = "belt-ride-test",
-        displayName = "Belt Ride Test",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
         conveyorBelts = listOf(
             ConveyorBelt(
                 id = "belt-1",
                 checkpoints = listOf(
-                    BeltNode(5f * 40f, 5f * 40f),
-                    BeltNode(6f * 40f, 5f * 40f)
+                    TileCoordinate(5, 5),
+                    TileCoordinate(6, 5)
                 )
             )
-        ),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        )
     )
 
     // walkSpeed = 200f → tiles per second = 200/40 = 5 → one tile takes 0.2 s
@@ -148,20 +145,17 @@ class ShopFloorBeltRideTest {
     // Blueprint with a 3-tile belt going EAST: (5,5) → (6,5) → (7,5)
     private fun longBeltBlueprint() = ShopBlueprint(
         id = "belt-ride-test-long",
-        displayName = "Belt Ride Test Long",
         qualityThresholdPercent = 90f,
         shiftLengthSeconds = 60f,
         conveyorBelts = listOf(
             ConveyorBelt(
                 id = "belt-1",
                 checkpoints = listOf(
-                    BeltNode(5f * 40f, 5f * 40f),
-                    BeltNode(7f * 40f, 5f * 40f)
+                    TileCoordinate(5, 5),
+                    TileCoordinate(7, 5)
                 )
             )
-        ),
-        machineSlots = emptyList(),
-        workerSpawnPoints = emptyList()
+        )
     )
 
     private fun securityProfile() = WorkerProfile(
