@@ -71,7 +71,7 @@ class TutorialLevelsTest {
 
     @Test
     fun `Servo Rush turns supplied springs and milled gears into servos`() {
-        val session = openServoRush(springs = 10)
+        val session = openServoRush(springs = 20)
         buildServoLine(session)
 
         session.runToShiftEnd()
@@ -81,7 +81,7 @@ class TutorialLevelsTest {
 
     @Test
     fun `gears piling up during a long prep do not block the springs`() {
-        val session = openServoRush(springs = 10)
+        val session = openServoRush(springs = 20)
         buildServoLine(session)
         session.step(180f)
 

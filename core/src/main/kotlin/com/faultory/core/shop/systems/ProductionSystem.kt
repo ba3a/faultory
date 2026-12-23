@@ -41,6 +41,9 @@ internal class ProductionSystem(
     private val mutableMachineRecipeStates get() = access.mutableMachineRecipeStates
     private val machineSpecsById get() = access.machineSpecsById
 
+    /** The belts never move, and every automatic machine with output waiting asks each tick. */
+    private val beltDistanceByTile = HashMap<TileCoordinate, Int>()
+
     /**
      * The recipe tick. Belt intake ([ProductionBeltIntakeSystem]) runs before it and output drain
      * ([ProductionOutputSystem]) after it, both in [SimulationPhase.PRODUCTION]; recipe-state
@@ -390,8 +393,8 @@ internal class ProductionSystem(
             )
     }
 
-    private fun distanceToNearestBeltTile(tile: TileCoordinate): Int {
-        return grid.beltTiles.minOfOrNull { beltTile -> tile.manhattanDistanceTo(beltTile) } ?: Int.MAX_VALUE
+    private fun distanceToNearestBeltTile(tile: TileCoordinate): Int = beltDistanceByTile.getOrPut(tile) {
+        grid.beltTiles.minOfOrNull { beltTile -> tile.manhattanDistanceTo(beltTile) } ?: Int.MAX_VALUE
     }
 
     private fun rollFaultReason(

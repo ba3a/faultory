@@ -57,7 +57,7 @@ class HeadlessSessionTest {
         val workerPlacement = session.buyAndPlace(PlacedShopObjectKind.WORKER, "anywork-1", TileCoordinate(20, 5))
         val worker = assertIs<PurchaseResult.Success>(workerPlacement).placedObject
 
-        assertEquals(320 - 75 - 85, session.cash, "starting cash minus the machine's and worker's catalog cost")
+        assertEquals(450 - 60 - 60, session.cash, "starting cash minus the machine's and worker's catalog cost")
 
         val assignment = session.assignToMachine(worker.id, machine.id)
         assertIs<WorkerAssignmentResult.Success>(assignment)
@@ -65,7 +65,7 @@ class HeadlessSessionTest {
         session.runToShiftEnd()
 
         assertTrue(session.isShiftEnded)
-        assertEquals(180f, session.elapsedSeconds)
+        assertEquals(90f, session.elapsedSeconds)
 
         val report = session.report()
         assertEquals("wheel-works", report.levelId)
@@ -76,7 +76,7 @@ class HeadlessSessionTest {
         )
         assertTrue(
             report.goodProductsDelivered + report.faultyProductsDelivered > 0,
-            "a full 180s shift with an assigned producer should deliver at least one product"
+            "a full 90s shift with an assigned producer should deliver at least one product"
         )
         assertEquals(report.starsEarned > 0, report.passed)
         assertEquals(session.stars, report.starsEarned)

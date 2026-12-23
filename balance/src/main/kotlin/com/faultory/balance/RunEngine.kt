@@ -4,8 +4,12 @@ import com.faultory.balance.bot.BotRegistry
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.headless.HeadlessGame
+import com.faultory.core.save.CompletedRunStats
+import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemoryEncounterProgressRepository
 import com.faultory.core.save.InMemorySaveRepository
+import com.faultory.core.save.ProductDeliveryStats
+import com.faultory.core.save.SaveRepository
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
@@ -17,7 +21,15 @@ data class RunRequest(
     val seeds: List<Long>? = null,
     val baseSeed: Long = 1L,
     val metrics: List<String> = emptyList(),
-    val strict: Boolean = false
+    val strict: Boolean = false,
+    /** Finished runs of supplying levels, which the played level finds in the player's saves. */
+    val upstream: List<UpstreamResult> = emptyList()
+)
+
+/** What a finished run of [levelId] delivered. */
+data class UpstreamResult(
+    val levelId: String,
+    val productDeliveryStats: List<ProductDeliveryStats>
 )
 
 /**
@@ -34,7 +46,7 @@ class RunEngine(
 ) : AutoCloseable {
 
     private val cache = ConcurrentHashMap<String, SeedResult>()
-    private val executor = Executors.newFixedThreadPool(maxOf(1, Runtime.getRuntime().availableProcessors() - 1))
+    private val executor = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors())
 
     fun run(req: RunRequest): List<CellResult> {
         val seedList = req.seeds ?: (0 until req.seedCount).map { req.baseSeed + it }
@@ -60,10 +72,10 @@ class RunEngine(
 
                 val playerLabel = req.player.label()
 
-                val seedResults = runCell(content, contentHash, level, req.player, seedList)
+                val seedResults = runCell(content, contentHash, level, req.player, seedList, req.upstream)
 
                 val baselineResults = if (baselineContent != null && baselineHash != null) {
-                    runCell(baselineContent, baselineHash, level, req.player, seedList)
+                    runCell(baselineContent, baselineHash, level, req.player, seedList, req.upstream)
                 } else null
 
                 val key = CellKey(scenarioId, levelId, playerLabel)
@@ -79,15 +91,17 @@ class RunEngine(
         contentHash: String,
         level: LevelDefinition,
         playerSpec: PlayerSpec,
-        seeds: List<Long>
+        seeds: List<Long>,
+        upstream: List<UpstreamResult> = emptyList()
     ): List<SeedResult> {
         val playerLabel = playerSpec.label()
 
         val futures = seeds.map { seed ->
-            val cacheKey = "$contentHash:${level.id}:$playerLabel@${playerSpec.decisionIntervalSeconds}:$seed"
+            val cacheKey =
+                "$contentHash:${level.id}:$playerLabel@${playerSpec.decisionIntervalSeconds}:$seed:$upstream"
             executor.submit<SeedResult> {
                 cache.computeIfAbsent(cacheKey) {
-                    runOneSeed(content, level, playerSpec, seed)
+                    runOneSeed(content, level, playerSpec, seed, upstream)
                 }
             }
         }
@@ -99,12 +113,13 @@ class RunEngine(
         content: GameContent,
         level: LevelDefinition,
         playerSpec: PlayerSpec,
-        seed: Long
+        seed: Long,
+        upstream: List<UpstreamResult>
     ): SeedResult {
         val game = HeadlessGame(
             content = content,
             seed = seed,
-            saveRepository = InMemorySaveRepository(),
+            saveRepository = savesFor(content, level, upstream),
             encounterProgressRepository = InMemoryEncounterProgressRepository()
         )
 
@@ -130,6 +145,41 @@ class RunEngine(
         }
 
         return SeedResult(report = report, playerFailures = failures)
+    }
+
+    /**
+     * The saves of a player who reaches [level] for the first time: one star on every earlier level,
+     * which is what unlocks its items, and the [upstream] deliveries that feed its belts.
+     */
+    private fun savesFor(
+        content: GameContent,
+        level: LevelDefinition,
+        upstream: List<UpstreamResult>
+    ): SaveRepository {
+        val saves = InMemorySaveRepository()
+        fun save(levelId: String) = saves.load(levelId) ?: GameSave.forLevel(
+            slotId = levelId,
+            shopId = levelId,
+            unlockedWorkerIds = emptyList(),
+            unlockedMachineIds = emptyList(),
+            startingCash = 0
+        )
+        content.levelCatalog.levels
+            .takeWhile { it.id != level.id }
+            .forEach { saves.save(save(it.id).copy(bestStars = 1)) }
+        upstream.forEach { result ->
+            val good = result.productDeliveryStats.sumOf { it.goodCount }
+            val run = CompletedRunStats(
+                completedAtEpochMillis = 0,
+                goodProductsDelivered = good,
+                faultyProductsDelivered = result.productDeliveryStats.sumOf { it.totalCount } - good,
+                starsEarned = 1,
+                passed = true,
+                productDeliveryStats = result.productDeliveryStats
+            )
+            saves.save(save(result.levelId).copy(bestStars = 1, lastCompletedRun = run))
+        }
+        return saves
     }
 
     private fun buildPlayer(spec: PlayerSpec, content: GameContent, seed: Long): ShiftPlayer = when (spec) {

@@ -10,8 +10,8 @@
         {
           "role": "PRODUCER_OPERATOR",
           "taskDurationSeconds": 10.0,
-          "defectChance": 0.2,
-          "sabotageChance": 0.03,
+          "defectChance": 0.3,
+          "sabotageChance": 0.25,
           "inspectionDurationSeconds": null,
           "detectionAccuracy": null,
           "falsePositiveChance": 0.0,
@@ -73,15 +73,15 @@
     {
       "id": "anywork-1",
       "level": 1,
-      "hireCost": 85,
+      "hireCost": 60,
       "walkSpeed": 100.0,
       "skin": "worker_float_tech",
       "roleProfiles": [
         {
           "role": "PRODUCER_OPERATOR",
           "taskDurationSeconds": 10.0,
-          "defectChance": 0.2,
-          "sabotageChance": 0.1,
+          "defectChance": 0.4,
+          "sabotageChance": 0.5,
           "inspectionDurationSeconds": null,
           "detectionAccuracy": null,
           "falsePositiveChance": 0.0,
@@ -122,8 +122,8 @@
         {
           "role": "PRODUCER_OPERATOR",
           "taskDurationSeconds": 1.5,
-          "defectChance": 0.1,
-          "sabotageChance": 0.04,
+          "defectChance": 0.2,
+          "sabotageChance": 0.12,
           "inspectionDurationSeconds": null,
           "detectionAccuracy": null,
           "falsePositiveChance": 0.0,
@@ -144,8 +144,8 @@
         {
           "role": "PRODUCER_OPERATOR",
           "taskDurationSeconds": 8.0,
-          "defectChance": 0.15,
-          "sabotageChance": 0.08,
+          "defectChance": 0.3,
+          "sabotageChance": 0.25,
           "inspectionDurationSeconds": null,
           "detectionAccuracy": null,
           "falsePositiveChance": 0.0,
@@ -186,8 +186,8 @@
         {
           "role": "PRODUCER_OPERATOR",
           "taskDurationSeconds": 6.0,
-          "defectChance": 0.1,
-          "sabotageChance": 0.05,
+          "defectChance": 0.2,
+          "sabotageChance": 0.18,
           "inspectionDurationSeconds": null,
           "detectionAccuracy": null,
           "falsePositiveChance": 0.0,
@@ -219,8 +219,8 @@
     {
       "id": "shop-guard",
       "level": 1,
-      "hireCost": 110,
-      "walkSpeed": 132.0,
+      "hireCost": 70,
+      "walkSpeed": 200.0,
       "skin": "worker_shop_guard",
       "roleProfiles": [
         {
@@ -236,7 +236,7 @@
           "eyesightRadius": 4.5,
           "roamMinSteps": 3,
           "roamMaxSteps": 10,
-          "beltTripChance": 0.12
+          "beltTripChance": 0.0
         }
       ],
       "upgradeTree": {
@@ -247,8 +247,8 @@
     {
       "id": "shop-guard-watcher",
       "level": 2,
-      "hireCost": 168,
-      "walkSpeed": 138.0,
+      "hireCost": 107,
+      "walkSpeed": 210.0,
       "skin": "worker_shop_guard_watcher",
       "roleProfiles": [
         {
@@ -264,7 +264,7 @@
           "eyesightRadius": 6.0,
           "roamMinSteps": 3,
           "roamMaxSteps": 10,
-          "beltTripChance": 0.12
+          "beltTripChance": 0.0
         }
       ],
       "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
@@ -273,8 +273,8 @@
     {
       "id": "shop-guard-radio",
       "level": 2,
-      "hireCost": 184,
-      "walkSpeed": 144.0,
+      "hireCost": 117,
+      "walkSpeed": 220.0,
       "skin": "worker_shop_guard_radio",
       "roleProfiles": [
         {
@@ -290,7 +290,7 @@
           "eyesightRadius": 5.5,
           "roamMinSteps": 3,
           "roamMaxSteps": 10,
-          "beltTripChance": 0.12
+          "beltTripChance": 0.0
         }
       ],
       "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
@@ -349,8 +349,8 @@
         "target-intern",
         "anywork-1"
       ],
-      "installCost": 75,
-      "operationDurationSeconds": 1.8,
+      "installCost": 60,
+      "operationDurationSeconds": 4.0,
       "upgradeTree": {
         "leftUpgradeId": "auto-wheel-press",
         "rightUpgradeId": null
@@ -359,8 +359,8 @@
       "recipe": {
         "inputs": [],
         "outputProductId": "wheel",
-        "durationSeconds": 1.8,
-        "defectChance": 0.18,
+        "durationSeconds": 4.0,
+        "defectChance": 0.5,
         "faultyProductCapacity": 0
       }
     },
@@ -389,15 +389,15 @@
         "target-intern",
         "anywork-1"
       ],
-      "installCost": 75,
-      "operationDurationSeconds": 1.8,
+      "installCost": 60,
+      "operationDurationSeconds": 10.0,
       "upgradeTree": null,
       "qaProfile": null,
       "recipe": {
         "inputs": [],
         "outputProductId": "spring",
-        "durationSeconds": 1.8,
-        "defectChance": 0.18,
+        "durationSeconds": 10.0,
+        "defectChance": 0.2,
         "faultyProductCapacity": 0
       }
     },
@@ -488,13 +488,13 @@
       ],
       "minimumOperatorWorkerIds": [],
       "installCost": 90,
-      "operationDurationSeconds": 0.8,
+      "operationDurationSeconds": 0.35,
       "upgradeTree": {
         "leftUpgradeId": "spectral-camera-gate",
         "rightUpgradeId": "multi-angle-camera-gate"
       },
       "qaProfile": {
-        "inspectionDurationSeconds": 0.8,
+        "inspectionDurationSeconds": 0.35,
         "detectionAccuracy": 0.86,
         "falsePositiveChance": 0.03,
         "faultyProductStrategy": "DESTROY"
@@ -533,10 +533,10 @@
       ],
       "minimumOperatorWorkerIds": [],
       "installCost": 148,
-      "operationDurationSeconds": 0.7,
+      "operationDurationSeconds": 0.3,
       "upgradeTree": null,
       "qaProfile": {
-        "inspectionDurationSeconds": 0.7,
+        "inspectionDurationSeconds": 0.3,
         "detectionAccuracy": 0.92,
         "falsePositiveChance": 0.02,
         "faultyProductStrategy": "DESTROY"
@@ -575,10 +575,10 @@
       ],
       "minimumOperatorWorkerIds": [],
       "installCost": 146,
-      "operationDurationSeconds": 0.65,
+      "operationDurationSeconds": 0.3,
       "upgradeTree": null,
       "qaProfile": {
-        "inspectionDurationSeconds": 0.65,
+        "inspectionDurationSeconds": 0.3,
         "detectionAccuracy": 0.9,
         "falsePositiveChance": 0.04,
         "faultyProductStrategy": "PUT_ON_FREE_TILE"
@@ -664,10 +664,10 @@
       ],
       "minimumOperatorWorkerIds": [],
       "installCost": 72,
-      "operationDurationSeconds": 0.9,
+      "operationDurationSeconds": 0.35,
       "upgradeTree": null,
       "qaProfile": {
-        "inspectionDurationSeconds": 0.9,
+        "inspectionDurationSeconds": 0.35,
         "detectionAccuracy": 0.79,
         "falsePositiveChance": 0.03,
         "faultyProductStrategy": "PUT_ON_FREE_TILE"
@@ -698,7 +698,7 @@
       "minimumOperatorWorkerIds": [
         "shop-guard"
       ],
-      "installCost": 140,
+      "installCost": 60,
       "operationDurationSeconds": 1.0,
       "upgradeTree": null,
       "qaProfile": null,
@@ -708,12 +708,12 @@
   "products": [
     {
       "id": "wheel",
-      "saleValue": 22,
+      "saleValue": 30,
       "skin": "product_wheel"
     },
     {
       "id": "spring",
-      "saleValue": 20,
+      "saleValue": 30,
       "skin": "product_spring"
     },
     {

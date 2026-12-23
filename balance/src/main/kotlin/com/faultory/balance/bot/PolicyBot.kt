@@ -2,6 +2,7 @@ package com.faultory.balance.bot
 
 import com.faultory.balance.ShiftPlayer
 import com.faultory.core.content.GameContent
+import com.faultory.core.content.MachineSlotType
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.PurchaseOffer
@@ -77,10 +78,16 @@ abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPl
             .mapNotNull { machinesById[it.catalogId] }
             .filter { it.type == type && (type != MachineType.PRODUCER || isRawProducer(it)) }
 
-    private fun workerOffers(session: HeadlessLevelSession): List<WorkerProfile> =
+    protected fun workerOffers(session: HeadlessLevelSession): List<WorkerProfile> =
         session.offers()
             .filter(PurchaseOffer::isWorker)
             .mapNotNull { workersById[it.catalogId] }
+
+    /** Every offered machine, whatever its type or inputs. */
+    protected fun allMachineOffers(session: HeadlessLevelSession): List<MachineSpec> =
+        session.offers()
+            .filter { it.kind == PlacedShopObjectKind.MACHINE }
+            .mapNotNull { machinesById[it.catalogId] }
 
     /** Coins of good product per second a producer yields, ignoring its operator. */
     protected fun goodCoinRate(spec: MachineSpec): Double {
@@ -96,7 +103,7 @@ abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPl
         val staffed = workers(session).mapNotNull { it.assignedMachineId }.toSet()
         return machines(session).filter { m ->
             val spec = specOf(m)
-            spec != null && spec.requiresOperator() && spec.type != MachineType.SECURITY_CAMERA && m.id !in staffed
+            spec != null && spec.requiresOperator() && m.id !in staffed
         }
     }
 
@@ -142,7 +149,12 @@ abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPl
      */
     protected fun ensureStaffed(session: HeadlessLevelSession): Staffing {
         val needy = unstaffedMachines(session)
-        if (needy.size <= idleWorkers(session).size) return Staffing.OK
+        val needySpecs = needy.mapNotNull(::specOf)
+        val available = idleWorkers(session).count { worker ->
+            val profile = workersById[worker.catalogId] ?: return@count false
+            needySpecs.any { it.canAcceptOperator(profile, workersById) }
+        }
+        if (needy.size <= available) return Staffing.OK
         val hire = needy.mapNotNull { m -> specOf(m)?.let { cheapestOperatorFor(session, it) } }
             .minByOrNull { it.hireCost } ?: return Staffing.OK
         if (session.cash < hire.hireCost) return Staffing.WAITING
@@ -155,17 +167,28 @@ abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPl
 
     // --- commands ---
 
-    /** Buys [catalogId] on the best free tile. False when nothing fits or the purchase failed. */
-    protected fun buy(session: HeadlessLevelSession, kind: PlacedShopObjectKind, catalogId: String): Boolean {
+    /**
+     * Buys [catalogId] on the first free tile of [preferred]. Without it, machines go near the belt
+     * and workers far from it. False when nothing fits or the purchase failed.
+     */
+    protected fun buy(
+        session: HeadlessLevelSession,
+        kind: PlacedShopObjectKind,
+        catalogId: String,
+        preferred: List<TileCoordinate>? = null
+    ): Boolean {
         val signature = session.placedObjects.size
         if (placementFailedAt[catalogId] == signature) return false
         val floor = session.shopFloor
-        val nearBelt = tilesNearestBeltFirst(session)
         // Workers go far from the belt so they do not crowd the operator and QA slots machines need.
-        val tiles = if (kind == PlacedShopObjectKind.MACHINE) nearBelt else nearBelt.asReversed()
+        val tiles = preferred ?: tilesNearestBeltFirst(session)
+            .let { if (kind == PlacedShopObjectKind.MACHINE) it else it.asReversed() }
         for (tile in tiles) {
             val candidates = floor.placementCandidates(kind, catalogId, tile, PROBE_ID, workersById)
-            if (candidates.none(floor::canPlaceObject)) continue
+            val placed = candidates.firstOrNull(floor::canPlaceObject) ?: continue
+            // An operator standing on the belt would stop everything behind them.
+            val operatorSlots = floor.slotPositionsFor(placed, MachineSlotType.OPERATOR)
+            if (operatorSlots.any { it.accessTile in floor.grid.beltTiles }) continue
             return session.buyAndPlace(kind, catalogId, tile) is PurchaseResult.Success
         }
         placementFailedAt[catalogId] = signature
@@ -186,7 +209,7 @@ abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPl
      * Floor tiles ordered nearest-belt first (machines work the belt), ties broken by the seeded
      * shuffle so the layout varies with the seed but never within it. Computed once per level.
      */
-    private fun tilesNearestBeltFirst(session: HeadlessLevelSession): List<TileCoordinate> {
+    protected fun tilesNearestBeltFirst(session: HeadlessLevelSession): List<TileCoordinate> {
         orderedTiles?.let { return it }
         val grid = session.shopFloor.grid
         val belts = grid.beltTiles
@@ -201,7 +224,7 @@ abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPl
         return ordered
     }
 
-    private fun beltDistance(belts: Set<TileCoordinate>, tile: TileCoordinate): Int =
+    protected fun beltDistance(belts: Set<TileCoordinate>, tile: TileCoordinate): Int =
         belts.minOfOrNull { abs(it.x - tile.x) + abs(it.y - tile.y) } ?: 0
 
     private companion object {

@@ -21,3 +21,8 @@ tasks.named<JavaExec>("run") {
     standardInput = System.`in`
     workingDir = rootProject.file(".")
 }
+
+tasks.test {
+    // LevelBalanceTest measures the shipped content, so a content edit must run it again.
+    inputs.dir(rootProject.file("assets"))
+}

@@ -4,6 +4,10 @@ import com.faultory.balance.bot.BotRegistry
 import com.faultory.balance.tool.handleBotList
 import com.faultory.balance.tool.parsePlayerSpec
 import com.faultory.core.content.FileSystemContentSource
+import com.faultory.core.headless.HeadlessGame
+import com.faultory.core.headless.HeadlessLevelSession
+import com.faultory.core.save.GameSave
+import com.faultory.core.save.InMemorySaveRepository
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -45,8 +49,9 @@ class BotPlayerTest {
     @Test
     fun `bot_list lists exactly the implemented bots`() {
         val listed = handleBotList().jsonArray.map { it.jsonObject }
-        assertEquals(listOf("naive", "competent"), listed.map { it["name"]!!.jsonPrimitive.content })
-        assertEquals(listOf("naive", "competent"), BotRegistry.list().map { it.name })
+        val bots = listOf("naive", "competent", "lesson", "lesson-blind")
+        assertEquals(bots, listed.map { it["name"]!!.jsonPrimitive.content })
+        assertEquals(bots, BotRegistry.list().map { it.name })
         listed.forEach {
             assertTrue(it["description"]!!.jsonPrimitive.content.isNotBlank())
             assertTrue(it["tier"]!!.jsonPrimitive.content.toInt() >= 1)
@@ -84,11 +89,16 @@ class BotPlayerTest {
     }
 
     @Test
+    fun `lesson and lesson-blind run on every level without error`() {
+        listOf("lesson", "lesson-blind").forEach { bot ->
+            assertEquals(levelIds.size, engine().run(request(bot, listOf(1L, 2L))).size)
+        }
+    }
+
+    @Test
     fun `bots actually build something`() {
         for (bot in BotRegistry.list().map { it.name }) {
-            val level = content.levelCatalog.levels.first()
-            val game = com.faultory.core.headless.HeadlessGame(content = content, seed = 1L)
-            val session = game.openLevel(level.id)
+            val session = openLevel(content.levelCatalog.levels.first().id, seed = 1L)
             val player = BotRegistry.create(bot, content, 1L)
             player.act(session)
             assertTrue(session.placedObjects.isNotEmpty(), "$bot placed nothing at t=0")
@@ -110,8 +120,7 @@ class BotPlayerTest {
     private fun singleThreaded(bot: String, seeds: List<Long>): List<CellResult> {
         val cells = levelIds.map { levelId ->
             val perSeed = seeds.map { seed ->
-                val game = com.faultory.core.headless.HeadlessGame(content = content, seed = seed)
-                val session = game.openLevel(levelId)
+                val session = openLevel(levelId, seed)
                 val player = BotRegistry.create(bot, content, seed)
                 while (!session.isShiftEnded) { player.act(session); session.step(1.0f) }
                 SeedResult(report = session.report(), playerFailures = emptyList())
@@ -119,6 +128,18 @@ class BotPlayerTest {
             CellResult(CellKey(ScenarioStore.BASELINE_ID, levelId, "bot:$bot"), JsonObject(emptyMap()), perSeed)
         }
         return cells
+    }
+
+    /** As the engine opens it: the earlier levels passed, which unlocks this one's items. */
+    private fun openLevel(levelId: String, seed: Long): HeadlessLevelSession {
+        val saves = InMemorySaveRepository()
+        content.levelCatalog.levels.takeWhile { it.id != levelId }.forEach { earlier ->
+            saves.save(
+                GameSave.forLevel(earlier.id, earlier.id, emptyList(), emptyList(), startingCash = 0)
+                    .copy(bestStars = 1)
+            )
+        }
+        return HeadlessGame(content = content, seed = seed, saveRepository = saves).openLevel(levelId)
     }
 
     @Test

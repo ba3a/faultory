@@ -1,6 +1,7 @@
 package com.faultory.balance
 
 import com.faultory.core.content.FileSystemContentSource
+import com.faultory.core.save.ProductDeliveryStats
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
@@ -173,6 +174,23 @@ class RunEngineTest {
         assertEquals(2, results.size)
         assertTrue(results.any { it.key.scenarioId == ScenarioStore.BASELINE_ID })
         assertTrue(results.any { it.key.scenarioId == "s1" })
+    }
+
+    @Test
+    fun `a cached run is not reused for a different supply`() {
+        val supply = UpstreamResult(
+            levelId = "spring-shop",
+            productDeliveryStats = listOf(ProductDeliveryStats(productId = "spring", goodCount = 40))
+        )
+        val req = RunRequest(levels = listOf("servo-rush"), player = PlayerSpec.BotSpec("lesson"), seeds = listOf(1L))
+
+        engine().use { e ->
+            val unsupplied = e.run(req).single().seedResults.single().report
+            val supplied = e.run(req.copy(upstream = listOf(supply))).single().seedResults.single().report
+
+            assertEquals(0, unsupplied.goodProductsDelivered)
+            assertTrue(supplied.goodProductsDelivered > 0, "no servo was shipped from the supply")
+        }
     }
 
     @Test

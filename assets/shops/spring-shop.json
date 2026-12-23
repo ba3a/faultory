@@ -1,8 +1,8 @@
 {
   "id": "spring-shop",
   "displayName": "Spring Shop",
-  "qualityThresholdPercent": 75.0,
-  "shiftLengthSeconds": 180.0,
+  "qualityThresholdPercent": 92.0,
+  "shiftLengthSeconds": 90.0,
   "floor": {
     "x": 0,
     "y": 4,
@@ -48,22 +48,6 @@
     {
       "id": "belt-a",
       "checkpoints": [
-        {
-          "x": 80.0,
-          "y": 480.0
-        },
-        {
-          "x": 560.0,
-          "y": 480.0
-        },
-        {
-          "x": 560.0,
-          "y": 640.0
-        },
-        {
-          "x": 1040.0,
-          "y": 640.0
-        },
         {
           "x": 1040.0,
           "y": 320.0

@@ -13,7 +13,13 @@ object BotRegistry {
 
     private val entries: List<Entry> = listOf(
         Entry(BotInfo("naive", 1, "Cheapest-first buyer, minimal optimisation"), ::NaiveBot),
-        Entry(BotInfo("competent", 2, "Heuristic cost-value buyer, balances QA"), ::CompetentBot)
+        Entry(BotInfo("competent", 2, "Heuristic cost-value buyer, balances QA"), ::CompetentBot),
+        Entry(BotInfo("lesson", 3, "Plays well and uses the level's lesson")) { content, seed ->
+            LessonBot(content, seed, usesLesson = true)
+        },
+        Entry(BotInfo("lesson-blind", 3, "Plays like 'lesson' but ignores the level's lesson")) { content, seed ->
+            LessonBot(content, seed, usesLesson = false)
+        }
     )
 
     fun list(): List<BotInfo> = entries.map { it.info }

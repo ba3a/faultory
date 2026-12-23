@@ -1,6 +1,8 @@
 package com.faultory.core.content
 
 import com.faultory.core.TestAssets
+import com.faultory.core.shop.ProductFaultReason
+import com.faultory.core.systems.ProductionDayDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -35,6 +37,37 @@ class LevelContentTest {
         val problems = levels.flatMap { LevelContentCheck.problems(it, levels, content.shopCatalog) }
 
         assertEquals(emptyList(), problems)
+    }
+
+    @Test
+    fun `one faulty product at the one-star volume fails no level`() {
+        content.levelCatalog.levels.forEach { level ->
+            val director = ProductionDayDirector(
+                shiftLengthSeconds = 1f,
+                starThresholds = level.starThresholds,
+                qualityThresholdPercent = content.blueprintFor(level).qualityThresholdPercent,
+                targetProductIds = level.targetProductIds
+            )
+            val product = level.targetProductIds.firstOrNull() ?: "wheel"
+
+            repeat(level.starThresholds.oneStar) { director.recordShipment(product, faultReason = null) }
+            director.recordShipment(product, ProductFaultReason.PRODUCTION_DEFECT)
+
+            assertTrue(director.hasPassed, "${level.id}: ${director.failureCauses}")
+        }
+    }
+
+    @Test
+    fun `a worker upgrade costs less than two of the worker it upgrades`() {
+        val workers = content.shopCatalog.workers.associateBy { it.id }
+        val tooExpensive = workers.values.flatMap { worker ->
+            listOfNotNull(worker.upgradeTree?.leftUpgradeId, worker.upgradeTree?.rightUpgradeId)
+                .filter { it.isNotEmpty() }
+                .filter { workers.getValue(it).hireCost >= 2 * worker.hireCost }
+                .map { "${worker.id} -> $it" }
+        }
+
+        assertEquals(emptyList(), tooExpensive)
     }
 
     @Test

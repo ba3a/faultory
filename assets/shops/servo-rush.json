@@ -1,8 +1,8 @@
 {
   "id": "servo-rush",
   "displayName": "Servo Rush",
-  "qualityThresholdPercent": 75.0,
-  "shiftLengthSeconds": 150.0,
+  "qualityThresholdPercent": 90.0,
+  "shiftLengthSeconds": 90.0,
   "floor": {
     "x": 0,
     "y": 4,

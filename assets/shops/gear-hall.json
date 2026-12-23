@@ -1,8 +1,8 @@
 {
   "id": "gear-hall",
   "displayName": "Gear Hall",
-  "qualityThresholdPercent": 75.0,
-  "shiftLengthSeconds": 180.0,
+  "qualityThresholdPercent": 90.0,
+  "shiftLengthSeconds": 90.0,
   "floor": {
     "x": 0,
     "y": 4,

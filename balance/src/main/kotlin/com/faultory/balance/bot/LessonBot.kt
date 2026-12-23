@@ -1,0 +1,210 @@
+package com.faultory.balance.bot
+
+import com.faultory.core.content.GameContent
+import com.faultory.core.content.MachineSlotType
+import com.faultory.core.content.MachineSpec
+import com.faultory.core.content.MachineType
+import com.faultory.core.content.Manuality
+import com.faultory.core.content.WorkerRole
+import com.faultory.core.headless.HeadlessLevelSession
+import com.faultory.core.shop.PlacedShopObject
+import com.faultory.core.shop.PlacedShopObjectKind
+import com.faultory.core.shop.TileCoordinate
+import kotlin.math.abs
+
+/** What a level teaches: the newest mechanic among the things it offers. */
+private enum class Lesson { QUALITY, SECURITY, AUTOMATION, ASSEMBLY }
+
+/**
+ * Tier 3. A fixed, sensible build order: the parts chain, then quality gates, guards and cameras,
+ * and producers for the rest of the money. Without [usesLesson] it plays the same way and leaves out
+ * only what the level teaches:
+ *
+ * - quality: no QA;
+ * - security: no guards and no cameras;
+ * - automation: no automatic producers and no upgrades;
+ * - assembly: no machine that consumes parts, so only simple producers.
+ */
+class LessonBot(content: GameContent, seed: Long, private val usesLesson: Boolean) : PolicyBot(content, seed) {
+
+    private class Purchase(val cost: Int, val buy: () -> Boolean)
+
+    private var lesson: Lesson? = null
+    private var clusteredTiles: List<TileCoordinate>? = null
+    private var shippingTiles: List<TileCoordinate>? = null
+
+    override fun decide(session: HeadlessLevelSession): Boolean = when (ensureStaffed(session)) {
+        Staffing.HIRED -> true
+        Staffing.WAITING -> false
+        Staffing.OK -> session.shiftProgress <= BUY_CUTOFF && build(session)
+    }
+
+    /** The next step of the build order. False while saving for it, or when nothing is left. */
+    private fun build(session: HeadlessLevelSession): Boolean {
+        val lesson = lesson ?: lessonOf(session).also { lesson = it }
+        val fixture = fixturePurchase(session, lesson)
+        return when {
+            fixture != null -> afford(session, fixture)
+            practises(lesson, Lesson.AUTOMATION) && upgradeOne(session) -> true
+            practises(lesson, Lesson.ASSEMBLY) -> false
+            else -> producerPurchase(session, allowAutomatic = uses(lesson, Lesson.AUTOMATION))
+                ?.let { afford(session, it) } == true
+        }
+    }
+
+    /** What must stand before the money goes to plain producers: the parts chain, gates, security. */
+    private fun fixturePurchase(session: HeadlessLevelSession, lesson: Lesson): Purchase? =
+        (if (practises(lesson, Lesson.ASSEMBLY)) assemblyPurchase(session) else null)
+            ?: (if (uses(lesson, Lesson.QUALITY)) gatePurchase(session) else null)
+            ?: (if (uses(lesson, Lesson.SECURITY)) securityPurchase(session) else null)
+
+    /** Both styles use what the level does not teach; only 'lesson' uses what it does. */
+    private fun uses(lesson: Lesson, topic: Lesson) = usesLesson || lesson != topic
+
+    private fun practises(lesson: Lesson, topic: Lesson) = usesLesson && lesson == topic
+
+    private fun afford(session: HeadlessLevelSession, purchase: Purchase): Boolean =
+        session.cash >= purchase.cost && purchase.buy()
+
+    private fun lessonOf(session: HeadlessLevelSession): Lesson {
+        val offered = allMachineOffers(session)
+        return when {
+            offered.any { !it.recipe?.inputs.isNullOrEmpty() } -> Lesson.ASSEMBLY
+            offered.any { it.type == MachineType.PRODUCER && it.manuality == Manuality.AUTOMATIC } ->
+                Lesson.AUTOMATION
+            offered.any { it.type == MachineType.SECURITY_CAMERA } -> Lesson.SECURITY
+            else -> Lesson.QUALITY
+        }
+    }
+
+    private fun owned(session: HeadlessLevelSession, type: MachineType): List<PlacedShopObject.Machine> =
+        machines(session).filter { specOf(it)?.type == type }
+
+    private fun purchase(
+        session: HeadlessLevelSession,
+        spec: MachineSpec,
+        preferred: List<TileCoordinate>? = null
+    ): Purchase = Purchase(spec.installCost + operatorReserve(session, spec)) {
+        buy(session, PlacedShopObjectKind.MACHINE, spec.id, preferred)
+    }
+
+    /** The assembler first, then the makers of the parts it lacks, beside the belt that feeds it. */
+    private fun assemblyPurchase(session: HeadlessLevelSession): Purchase? {
+        val offered = allMachineOffers(session)
+        val assembler = offered.firstOrNull { !it.recipe?.inputs.isNullOrEmpty() } ?: return null
+        val built = machines(session).firstOrNull { it.catalogId == assembler.id }
+            ?: return purchase(session, assembler)
+        val madeHere = offered.filter { isRawProducer(it) }
+        val needed = assembler.recipe?.inputs.orEmpty().map { it.productId }
+        for (productId in needed) {
+            val maker = madeHere.firstOrNull { it.recipe?.outputProductId == productId } ?: continue
+            if (machines(session).count { it.catalogId == maker.id } >= PART_MAKERS) continue
+            return purchase(session, maker, tilesBesideFeeder(session, built))
+        }
+        return null
+    }
+
+    /** Free tiles along the belt that ends at [assembler]'s input, nearest the input first. */
+    private fun tilesBesideFeeder(
+        session: HeadlessLevelSession,
+        assembler: PlacedShopObject.Machine
+    ): List<TileCoordinate> {
+        val inputs = session.shopFloor.slotPositionsFor(assembler, MachineSlotType.BELT_INPUT).map { it.accessTile }
+        val grid = session.shopFloor.grid
+        val feeder = grid.orderedBeltPaths.firstOrNull { it.lastOrNull() in inputs }.orEmpty()
+        return feeder.asReversed()
+            .flatMap(grid::orthogonalNeighbors)
+            .filter { it !in grid.beltTiles }
+    }
+
+    private fun gatePurchase(session: HeadlessLevelSession): Purchase? {
+        val producers = owned(session, MachineType.PRODUCER)
+        if (producers.isEmpty()) return null
+        val gates = owned(session, MachineType.QA).size
+        if (gates >= MAX_GATES || (gates > 0 && producers.size < gates * PRODUCERS_PER_GATE)) return null
+        val products = allMachineOffers(session).mapNotNull { it.producedProductId() }.toSet()
+        val gate = allMachineOffers(session)
+            .filter { spec -> spec.type == MachineType.QA && products.all(spec::acceptsProduct) }
+            .maxByOrNull { it.qaProfile?.detectionAccuracy ?: 0f }
+            ?: return null
+        return purchase(session, gate, tilesNearShippingFirst(session))
+    }
+
+    /**
+     * A gate near the exit sees every product, wherever it joined the belt. It stands a few tiles
+     * back, so a guard the belt carries to the end can still step off.
+     */
+    private fun tilesNearShippingFirst(session: HeadlessLevelSession): List<TileCoordinate> = shippingTiles ?: run {
+        val grid = session.shopFloor.grid
+        val exits = grid.orderedBeltPaths.mapNotNull { it.lastOrNull() }.filter(grid::isShippingEdge)
+        tilesNearestBeltFirst(session)
+            .sortedBy { tile -> exits.minOfOrNull { abs(it.x - GATE_SETBACK - tile.x) + abs(it.y - tile.y) } ?: 0 }
+            .also { shippingTiles = it }
+    }
+
+    /** A camera and guards, once there are human operators to watch. */
+    private fun securityPurchase(session: HeadlessLevelSession): Purchase? {
+        val operated = owned(session, MachineType.PRODUCER).count { specOf(it)?.requiresOperator() == true }
+        if (operated < OPERATORS_BEFORE_SECURITY) return null
+        val guard = workerOffers(session)
+            .filter { it.profileFor(WorkerRole.SECURITY) != null }
+            .minByOrNull { it.hireCost }
+            ?: return null
+        val camera = allMachineOffers(session).firstOrNull { it.type == MachineType.SECURITY_CAMERA }
+        if (camera != null && owned(session, MachineType.SECURITY_CAMERA).isEmpty()) {
+            return purchase(session, camera)
+        }
+        val roaming = workers(session).count {
+            it.assignedMachineId == null && workersById[it.catalogId]?.profileFor(WorkerRole.SECURITY) != null
+        }
+        if (roaming >= ROAMING_GUARDS) return null
+        return Purchase(guard.hireCost) {
+            // Away from the belt: a guard it carries off cannot walk back against it.
+            val clearOfBelt = clusteredTiles(session)
+                .filter { beltDistance(session.shopFloor.grid.beltTiles, it) >= GUARD_BELT_CLEARANCE }
+            buy(session, PlacedShopObjectKind.WORKER, guard.id, clearOfBelt)
+        }
+    }
+
+    private fun producerPurchase(session: HeadlessLevelSession, allowAutomatic: Boolean): Purchase? {
+        if (owned(session, MachineType.PRODUCER).size >= MAX_PRODUCERS) return null
+        return machineOffers(session, MachineType.PRODUCER)
+            .filter { allowAutomatic || it.requiresOperator() }
+            .map { it to purchase(session, it, clusteredTiles(session)) }
+            .maxByOrNull { (spec, purchase) -> goodCoinRate(spec) / purchase.cost }
+            ?.second
+    }
+
+    /**
+     * Beside the middle of the belts, every other column: producers close together are quick to
+     * guard, and the gaps between them leave the operators a way out.
+     */
+    private fun clusteredTiles(session: HeadlessLevelSession): List<TileCoordinate> = clusteredTiles ?: run {
+        val grid = session.shopFloor.grid
+        val middle = grid.floor.x + grid.floor.width / 2
+        tilesNearestBeltFirst(session)
+            .filter { it.x % 2 == 0 }
+            .sortedWith(compareBy({ beltDistance(grid.beltTiles, it) }, { abs(it.x - middle) }))
+            .also { clusteredTiles = it }
+    }
+
+    private fun upgradeOne(session: HeadlessLevelSession): Boolean =
+        machines(session).any { machine ->
+            session.upgradeOptions(machine.id)
+                .filter { it.cost <= session.cash }
+                .any { upgrade(session, machine.id, it.targetCatalogId) }
+        }
+
+    private companion object {
+        /** Nothing is bought in the last stretch: it could not earn its price back. */
+        const val BUY_CUTOFF = 0.7f
+        const val MAX_PRODUCERS = 8
+        const val MAX_GATES = 1
+        const val PRODUCERS_PER_GATE = 4
+        const val PART_MAKERS = 1
+        const val GATE_SETBACK = 4
+        const val OPERATORS_BEFORE_SECURITY = 2
+        const val ROAMING_GUARDS = 5
+        const val GUARD_BELT_CLEARANCE = 3
+    }
+}

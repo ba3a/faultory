@@ -4,9 +4,9 @@
       "id": "wheel-works",
       "shopAssetPath": "shops/wheel-works.json",
       "starThresholds": {
-        "oneStar": 3,
-        "twoStar": 6,
-        "threeStar": 9
+        "oneStar": 10,
+        "twoStar": 20,
+        "threeStar": 28
       },
       "recommendedNextLevelId": "spring-shop",
       "supplyingLevelIds": [],
@@ -18,15 +18,15 @@
         "wheel-press",
         "camera-gate"
       ],
-      "startingCash": 320
+      "startingCash": 450
     },
     {
       "id": "spring-shop",
       "shopAssetPath": "shops/spring-shop.json",
       "starThresholds": {
-        "oneStar": 3,
-        "twoStar": 6,
-        "threeStar": 9
+        "oneStar": 12,
+        "twoStar": 18,
+        "threeStar": 23
       },
       "recommendedNextLevelId": "gear-hall",
       "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
@@ -41,15 +41,15 @@
         "camera-gate",
         "security-camera"
       ],
-      "startingCash": 420
+      "startingCash": 1700
     },
     {
       "id": "gear-hall",
       "shopAssetPath": "shops/gear-hall.json",
       "starThresholds": {
-        "oneStar": 4,
-        "twoStar": 8,
-        "threeStar": 12
+        "oneStar": 60,
+        "twoStar": 110,
+        "threeStar": 160
       },
       "recommendedNextLevelId": "servo-rush",
       "unlockCondition": { "type": "level.completed", "levelId": "spring-shop", "minStars": 1 },
@@ -78,16 +78,16 @@
         "spectral-camera-gate",
         "multi-angle-camera-gate"
       ],
-      "startingCash": 500,
+      "startingCash": 900,
       "cleanerSpawnCondition": { "type": "always" }
     },
     {
       "id": "servo-rush",
       "shopAssetPath": "shops/servo-rush.json",
       "starThresholds": {
-        "oneStar": 3,
-        "twoStar": 6,
-        "threeStar": 9
+        "oneStar": 12,
+        "twoStar": 17,
+        "threeStar": 22
       },
       "recommendedNextLevelId": null,
       "unlockCondition": { "type": "level.completed", "levelId": "gear-hall", "minStars": 1 },
@@ -116,7 +116,7 @@
         "spectral-camera-gate",
         "multi-angle-camera-gate"
       ],
-      "startingCash": 550,
+      "startingCash": 900,
       "cleanerSpawnCondition": { "type": "always" },
       "targetProductIds": [
         "servo"
