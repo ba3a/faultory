@@ -60,7 +60,28 @@ class SkinStateService(private val assetsRoot: Path) {
         return current.copy(actions = current.actions + (action to updatedClip))
     }
 
-    /** Places one named socket for an action and orientation, leaving every other point alone. */
+    /** An action without a clip has nothing to time, so [current] comes back unchanged. */
+    fun setLoop(current: SkinDefinition, action: String, loop: Boolean): SkinDefinition {
+        val clip = current.actions[action] ?: return current
+        return current.copy(actions = current.actions + (action to clip.copy(loop = loop)))
+    }
+
+    /** A null [seconds] is the game's default frame duration. */
+    fun setFrameDuration(current: SkinDefinition, action: String, seconds: Float?): SkinDefinition {
+        val clip = current.actions[action] ?: return current
+        return current.copy(actions = current.actions + (action to clip.copy(frameDurationSeconds = seconds)))
+    }
+
+    /** Sets, or with a null [point] removes, the fallback every action without this socket uses. */
+    fun setSkinSocket(current: SkinDefinition, socketName: String, point: SocketPoint?): SkinDefinition {
+        val sockets = if (point == null) current.sockets - socketName else current.sockets + (socketName to point)
+        return current.copy(sockets = sockets)
+    }
+
+    /**
+     * Places one named socket for an action and orientation, leaving every other point alone. A null
+     * [point] removes the socket from that orientation, per-frame points included.
+     */
     fun setSocket(
         current: SkinDefinition,
         action: String,
@@ -70,14 +91,14 @@ class SkinStateService(private val assetsRoot: Path) {
     ): SkinDefinition {
         val existing = current.actions[action] ?: ActionClip(frames = emptyMap())
         val socket = existing.sockets[socketName] ?: SocketClip()
-        val byOrientation = socket.byOrientation.toMutableMap()
-        if (point == null) {
-            byOrientation.remove(orientation)
+        val updatedSocket = if (point == null) {
+            socket.copy(
+                byOrientation = socket.byOrientation - orientation,
+                byFrame = socket.byFrame - orientation,
+            )
         } else {
-            byOrientation[orientation] = point
+            socket.copy(byOrientation = socket.byOrientation + (orientation to point))
         }
-
-        val updatedSocket = socket.copy(byOrientation = byOrientation)
         val sockets = if (updatedSocket.byOrientation.isEmpty() && updatedSocket.byFrame.isEmpty()) {
             existing.sockets - socketName
         } else {
@@ -204,11 +225,4 @@ class SkinStateService(private val assetsRoot: Path) {
      */
     private fun reflect(point: SocketPoint, width: Int): SocketPoint =
         point.copy(x = width - point.x)
-
-    fun socketFor(
-        current: SkinDefinition,
-        action: String,
-        orientation: Orientation,
-        socketName: String,
-    ): SocketPoint? = current.actions[action]?.sockets?.get(socketName)?.byOrientation?.get(orientation)
 }

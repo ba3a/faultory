@@ -64,6 +64,7 @@ class AnimationsPanel(
     private val partNameField = VisTextField("near_arm")
     private val partDepthField = VisTextField("2.0")
     private var placingSockets = false
+    private var socketScope = SocketScope.ACTION
 
     private var atlas: TextureAtlas? = null
     private var skin: SkinDefinition? = null
@@ -72,6 +73,9 @@ class AnimationsPanel(
     init {
         actor.top().left()
         actor.add(statusLabel).growX().colspan(5).pad(2f).row()
+        socketNameField.addListener(object : ChangeListener() {
+            override fun changed(event: ChangeEvent?, actor: Actor?) = renderCells()
+        })
         buildToolbar()
         actor.add(toolbar).growX().colspan(5).pad(2f).row()
         actor.add(gridTable).growX().colspan(5).pad(2f).row()
@@ -98,11 +102,22 @@ class AnimationsPanel(
             })
         }
 
+        val scopeToggle = VisTextButton("Scope: ${socketScope.label}").apply {
+            addListener(object : ChangeListener() {
+                override fun changed(event: ChangeEvent?, actor: Actor?) {
+                    socketScope = SocketScope.entries.first { it != socketScope }
+                    buildToolbar()
+                    rebuildGrid()
+                }
+            })
+        }
+
         toolbar.add(VisLabel("Socket")).pad(2f)
         toolbar.add(socketNameField).width(FIELD_WIDTH).pad(2f)
         toolbar.add(VisLabel("depth")).pad(2f)
         toolbar.add(socketDepthField).width(DEPTH_FIELD_WIDTH).pad(2f)
         toolbar.add(placeToggle).pad(2f)
+        toolbar.add(scopeToggle).pad(2f)
         toolbar.row()
 
         toolbar.add(VisLabel("Part")).pad(2f)
@@ -152,7 +167,7 @@ class AnimationsPanel(
         gridTable.row()
 
         for (action in actions) {
-            gridTable.add(VisLabel(action)).left().pad(4f)
+            gridTable.add(rowHeader(action)).left().top().pad(4f)
             for (orientation in Orientation.entries) {
                 val cell = AnimationCell(
                     action = action,
@@ -164,9 +179,9 @@ class AnimationsPanel(
                     } else {
                         null
                     },
-                    socketPoint = skin?.let {
-                        skinStateService.socketFor(it, action, orientation, socketNameField.text.trim())
-                    },
+                    socketName = { socketNameField.text.trim() },
+                    socketScope = socketScope,
+                    onSocketRemoved = { name -> removeSocket(action, orientation, name) },
                     onContextMenu = { showCellMenu(action, orientation) },
                 )
                 cell.render(atlas, skin)
@@ -179,6 +194,59 @@ class AnimationsPanel(
         reportValidation()
     }
 
+    private fun rowHeader(action: String): VisTable {
+        val clip = skin?.actions?.get(action)
+        return timingControls(
+            action = action,
+            clip = clip,
+            access = timingAccess(clip, defaultRawArtRoot(assetsRoot), skinId, action),
+            onLoop = { loop ->
+                saveTiming(action) { skinStateService.setLoop(it, action, loop) }
+            },
+            onDuration = { input ->
+                when (input) {
+                    is DurationInput.Valid ->
+                        saveTiming(action) { skinStateService.setFrameDuration(it, action, input.seconds) }
+                    DurationInput.Invalid ->
+                        statusLabel.setText("Frame duration of $action must be empty or a number above 0.")
+                }
+            },
+        )
+    }
+
+    /** Re-renders only the cells, so the row's duration field keeps the focus while it is typed in. */
+    private fun saveTiming(action: String, mutate: (SkinDefinition) -> SkinDefinition) {
+        val current = skin ?: return
+        save(mutate(current))
+        statusLabel.setText("Saved the timing of $action.")
+        renderCells()
+        reportValidation()
+    }
+
+    private fun save(updated: SkinDefinition) {
+        skinStateService.save(skinId, updated)
+        skin = updated
+    }
+
+    private fun renderCells() = cells.values.forEach { it.render(atlas, skin) }
+
+    private fun removeSocket(action: String, orientation: Orientation, socketName: String) {
+        val current = skin ?: return
+        save(
+            when (socketScope) {
+                SocketScope.ACTION -> skinStateService.setSocket(current, action, orientation, socketName, null)
+                SocketScope.SKIN -> skinStateService.setSkinSocket(current, socketName, null)
+            },
+        )
+        statusLabel.setText("Removed '$socketName' from ${socketTarget(action, orientation)}.")
+        rebuildGrid()
+    }
+
+    private fun socketTarget(action: String, orientation: Orientation): String = when (socketScope) {
+        SocketScope.ACTION -> "$action/${orientation.name}"
+        SocketScope.SKIN -> "the whole skin"
+    }
+
     private fun placeSocket(action: String, orientation: Orientation, spriteX: Float, spriteY: Float) {
         val socketName = socketNameField.text.trim()
         if (socketName.isEmpty()) {
@@ -188,18 +256,17 @@ class AnimationsPanel(
         val depth = socketDepthField.text.trim().toFloatOrNull() ?: SocketPoint.DEFAULT_DEPTH
         val base = skinStateService.ensureExists(skinId)
 
-        val updated = skinStateService.setSocket(
-            current = skin ?: base,
-            action = action,
-            orientation = orientation,
-            socketName = socketName,
-            point = SocketPoint(x = spriteX, y = spriteY, depth = depth),
+        val current = skin ?: base
+        val point = SocketPoint(x = spriteX, y = spriteY, depth = depth)
+        save(
+            when (socketScope) {
+                SocketScope.ACTION -> skinStateService.setSocket(current, action, orientation, socketName, point)
+                SocketScope.SKIN -> skinStateService.setSkinSocket(current, socketName, point)
+            },
         )
-        skinStateService.save(skinId, updated)
-        skin = updated
         statusLabel.setText(
             "Placed '$socketName' at (${spriteX.toInt()}, ${spriteY.toInt()}) depth $depth " +
-                "on $action/${orientation.name}.",
+                "on ${socketTarget(action, orientation)}.",
         )
         rebuildGrid()
     }

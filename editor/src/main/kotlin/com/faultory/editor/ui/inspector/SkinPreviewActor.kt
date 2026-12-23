@@ -28,7 +28,7 @@ class SkinPreviewActor(
     private var lastFit: SpritePreviewFit? = null
 
     /** Drawn as a crosshair so a socket can be positioned against the pose it belongs to. */
-    var socketMarker: SocketPoint? = null
+    var socketMarker: ((frameIndex: Int) -> SocketPoint?)? = null
 
     override fun act(delta: Float) {
         super.act(delta)
@@ -60,7 +60,7 @@ class SkinPreviewActor(
         batch.draw(region, drawX, drawY, fit.drawWidth, fit.drawHeight)
         inFront.forEach { drawPart(batch, it.regionName, fit, drawX, drawY) }
 
-        socketMarker?.let { drawSocketMarker(batch, it, fit) }
+        socketMarker?.invoke(frameIndex)?.let { drawSocketMarker(batch, it, fit) }
     }
 
     private fun drawPart(batch: Batch, regionName: String, fit: SpritePreviewFit, drawX: Float, drawY: Float) {

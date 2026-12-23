@@ -13,7 +13,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SkinStateServiceSocketTest {
@@ -86,19 +85,6 @@ class SkinStateServiceSocketTest {
     }
 
     @Test
-    fun `socketFor reads back exactly what was placed`() {
-        val placed = service.setSocket(
-            skinWith(), carried, Orientation.EAST, SocketNames.HANDS, SocketPoint(7f, 8f, depth = 1.5f)
-        )
-
-        assertEquals(
-            SocketPoint(7f, 8f, depth = 1.5f),
-            service.socketFor(placed, carried, Orientation.EAST, SocketNames.HANDS)
-        )
-        assertNull(service.socketFor(placed, carried, Orientation.NORTH, SocketNames.HANDS))
-    }
-
-    @Test
     fun `setPart updates depth on an existing part rather than adding a second`() {
         val first = service.setPart(skinWith(), carried, Orientation.EAST, "near_arm", 2f, listOf("a_000"))
 
@@ -130,7 +116,8 @@ class SkinStateServiceSocketTest {
             SocketPoint(1f, 2f),
         )
 
-        assertNotNull(service.socketFor(placed, carried, Orientation.EAST, SocketNames.HANDS))
+        val socket = placed.actions.getValue(carried).sockets.getValue(SocketNames.HANDS)
+        assertEquals(SocketPoint(1f, 2f), socket.byOrientation[Orientation.EAST])
     }
 
     private fun skinWith(clip: ActionClip = ActionClip(frames = east("carry_east_000"))): SkinDefinition =

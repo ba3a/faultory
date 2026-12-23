@@ -20,7 +20,9 @@ class AnimationCell(
     private val onPartUpload: () -> Unit = {},
     /** Sprite-local pixels for a click on the preview; null while socket placing is off. */
     private val onSocketPlaced: ((Float, Float) -> Unit)? = null,
-    private val socketPoint: SocketPoint? = null,
+    private val socketName: () -> String = { "" },
+    private val socketScope: SocketScope = SocketScope.ACTION,
+    private val onSocketRemoved: (String) -> Unit = {},
     /** Opens the cell's context menu; the cell itself is the mirror source. */
     private val onContextMenu: (() -> Unit)? = null,
 ) {
@@ -43,6 +45,7 @@ class AnimationCell(
         val clip = skin?.actions?.get(action)
         val frames = clip?.frames?.get(orientation).orEmpty()
 
+        val name = socketName()
         val previewContainer = VisTable()
         if (atlas != null && skin != null && frames.isNotEmpty()) {
             val preview = SkinPreviewActor(
@@ -52,7 +55,9 @@ class AnimationCell(
                 orientation = orientation,
                 previewId = "preview-${action}-${orientation.name}",
             )
-            preview.socketMarker = socketPoint
+            preview.socketMarker = { frameIndex ->
+                socketMarker(skin, action, orientation, name, frameIndex)?.point
+            }
             onSocketPlaced?.let { placed -> preview.addClickToPlace(placed) }
             previewContainer.add(preview).size(PREVIEW_SIZE, PREVIEW_SIZE)
         } else {
@@ -74,8 +79,18 @@ class AnimationCell(
         if (partCount > 0) {
             actor.add(VisLabel("$partCount part(s)")).pad(2f).row()
         }
-        socketPoint?.let {
-            actor.add(VisLabel("(${it.x.toInt()}, ${it.y.toInt()}) d${it.depth}")).pad(2f).row()
+        if (skin != null) addSocketRows(skin, name)
+    }
+
+    private fun addSocketRows(skin: SkinDefinition, name: String) {
+        socketMarker(skin, action, orientation, name, frameIndex = 0)?.let { (point, source) ->
+            val position = "(${point.x.toInt()}, ${point.y.toInt()}) d${point.depth}"
+            actor.add(VisLabel(position)).pad(2f).row()
+            actor.add(VisLabel(source.label)).pad(2f).row()
+        }
+        if (holdsSocket(skin, socketScope, action, orientation, name)) {
+            val label = if (socketScope == SocketScope.SKIN) "Remove from skin" else "Remove socket"
+            actor.add(button(label) { onSocketRemoved(name) }).growX().pad(2f).row()
         }
     }
 
