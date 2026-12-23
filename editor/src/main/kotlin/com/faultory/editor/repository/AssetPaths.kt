@@ -18,5 +18,7 @@ object AssetPaths {
     const val shopsDir = "shops"
     const val blueprintExtension = "json"
 
+    fun blueprint(id: String): String = "$shopsDir/$id.$blueprintExtension"
+
     fun interfaceTexts(localeTag: String): String = CoreAssetPaths.interfaceTexts(localeTag)
 }

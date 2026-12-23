@@ -1,13 +1,13 @@
 package com.faultory.editor.ui.tree
 
 import com.faultory.core.content.BinaryUpgradeTree
-import com.faultory.core.content.LevelCatalog
 import com.faultory.editor.i18n.InterfaceTextsPage
 import com.faultory.editor.model.CatalogCollection
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.EncounterCollection
 import com.faultory.editor.model.HintCollection
 import com.faultory.editor.model.InteractionCollection
+import com.faultory.editor.model.LevelCollection
 import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.MachineCollection
 import com.faultory.editor.model.MapElementKind
@@ -32,24 +32,34 @@ object TreeNodeFactories {
         return itemsNode
     }
 
-    fun buildScenesNode(levelCatalog: LevelCatalog): AssetTreeNode {
+    /** The levels, each with its blueprint, then the blueprints that no level names. */
+    fun buildScenesNode(document: EditorDocument): AssetTreeNode {
         val scenesNode = AssetTreeNode(label = "Scenes", selection = null)
-        levelCatalog.levels
-            .sortedBy { it.id }
-            .forEach { level ->
-                val levelNode = AssetTreeNode(
-                    label = level.id,
-                    selection = AssetSelection.Level(level.id),
-                )
-                levelNode.add(
+        catalogRows(document, LevelCollection).forEach { row ->
+            val node = rowNode(row)
+            val level = (row as? CatalogRow.Entry)?.let { LevelCollection.find(document, it.id) }
+            if (level != null) {
+                node.add(
                     AssetTreeNode(
                         label = "Blueprint: ${level.shopAssetPath}",
                         selection = AssetSelection.Blueprint(level.shopAssetPath),
                     )
                 )
-                scenesNode.add(levelNode)
             }
+            scenesNode.add(node)
+        }
+        val unusedNode = AssetTreeNode(label = "Unused blueprints", selection = null)
+        unusedBlueprints(document).forEach {
+            unusedNode.add(AssetTreeNode(label = it, selection = AssetSelection.Blueprint(it)))
+        }
+        scenesNode.add(unusedNode)
         return scenesNode
+    }
+
+    /** The paths of the blueprints that no level names. */
+    fun unusedBlueprints(document: EditorDocument): List<String> {
+        val used = document.levelCatalog.levels.map { it.shopAssetPath }.toSet()
+        return document.blueprints.keys.filterNot { it in used }.sorted()
     }
 
     /** One group per scenery catalog. */
@@ -127,19 +137,19 @@ object TreeNodeFactories {
         upgradeTreeOf: (String) -> BinaryUpgradeTree? = { null },
     ) {
         catalogRows(document, collection).forEach { row ->
-            node.add(
-                when (row) {
-                    is CatalogRow.Entry -> AssetTreeNode(label = row.id, selection = row.selection).also {
-                        addUpgradeLinks(it, upgradeTreeOf(row.id), collection::selectionOf)
-                    }
-                    is CatalogRow.Create -> AssetTreeNode(
-                        label = "+ New ${row.collection.label}…",
-                        selection = null,
-                        createIn = row.collection,
-                    )
-                }
-            )
+            val child = rowNode(row)
+            if (row is CatalogRow.Entry) addUpgradeLinks(child, upgradeTreeOf(row.id), collection::selectionOf)
+            node.add(child)
         }
+    }
+
+    private fun rowNode(row: CatalogRow): AssetTreeNode = when (row) {
+        is CatalogRow.Entry -> AssetTreeNode(label = row.id, selection = row.selection)
+        is CatalogRow.Create -> AssetTreeNode(
+            label = "+ New ${row.collection.label}…",
+            selection = null,
+            createIn = row.collection,
+        )
     }
 
     private fun addUpgradeLinks(

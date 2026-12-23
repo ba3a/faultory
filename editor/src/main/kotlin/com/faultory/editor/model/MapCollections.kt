@@ -52,18 +52,18 @@ object BuildingCollection : MapCollection<MapBuilding>(MapElementKind.BUILDING, 
 
     override fun withId(entry: MapBuilding, id: String) = entry.copy(id = id)
 
-    /** For the first level without a building, in the first free place along the grounds. */
+    override fun refusal(document: EditorDocument, id: String): CreateResult? =
+        CreateResult.Refused(GROUNDS_FULL)
+            .takeIf { document.factoryMap.freeBuildingArea(BUILDING_WIDTH, BUILDING_HEIGHT) == null }
+
+    /** For the first level without a building, on free ground. */
     override fun blank(document: EditorDocument, id: String): MapBuilding {
         val built = document.factoryMap.buildings.map { it.levelId }.toSet()
         val levelIds = document.levelCatalog.levels.map { it.id }
-        val grounds = document.factoryMap.grounds
-        val first = TileRect(grounds.x + 1, grounds.y + BUILDING_ROW, BUILDING_WIDTH, BUILDING_HEIGHT)
-        val area = generateSequence(first) { it.copy(x = it.x + BUILDING_WIDTH + 1) }
-            .first { candidate -> document.factoryMap.buildings.none { it.area.overlaps(candidate) } }
         return MapBuilding(
             id = id,
             levelId = levelIds.firstOrNull { it !in built } ?: levelIds.firstOrNull().orEmpty(),
-            area = area,
+            area = checkNotNull(document.factoryMap.freeBuildingArea(BUILDING_WIDTH, BUILDING_HEIGHT)),
             skin = "building_$id",
         )
     }
@@ -179,9 +179,9 @@ object PropCollection : MapCollection<MapProp>(MapElementKind.PROP, MapProp.seri
     }
 }
 
-private const val BUILDING_ROW = 8
-private const val BUILDING_WIDTH = 9
-private const val BUILDING_HEIGHT = 7
+internal const val BUILDING_WIDTH = 9
+internal const val BUILDING_HEIGHT = 7
+internal const val GROUNDS_FULL = "The grounds have no free place for a building"
 private const val BLANK_PATH_TILES = 4
 private const val BLANK_COLOR = "#808080"
 private const val BLANK_MEETING_SECONDS = 5f

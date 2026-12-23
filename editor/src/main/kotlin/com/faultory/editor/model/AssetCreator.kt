@@ -6,6 +6,7 @@ sealed class CreateResult {
     data class Success(val newSelection: AssetSelection) : CreateResult()
     data class Collision(val message: String) : CreateResult()
     data class InvalidId(val message: String) : CreateResult()
+    data class Refused(val message: String) : CreateResult()
 }
 
 /**
@@ -20,9 +21,7 @@ class AssetCreator(private val document: EditorDocument) {
             val label = collection.label.replaceFirstChar(Char::uppercase)
             return DocumentEdit(CreateResult.Collision("$label id '$id' already exists"), document)
         }
-        return DocumentEdit(CreateResult.Success(collection.selectionOf(id)), add(collection, id))
+        collection.refusal(document, id)?.let { return DocumentEdit(it, document) }
+        return DocumentEdit(CreateResult.Success(collection.selectionOf(id)), collection.create(document, id))
     }
-
-    private fun <T : Any> add(collection: CatalogCollection<T>, id: String): EditorDocument =
-        collection.add(document, collection.blank(document, id))
 }

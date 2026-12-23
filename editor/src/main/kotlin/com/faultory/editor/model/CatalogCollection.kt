@@ -19,6 +19,12 @@ abstract class CatalogCollection<T : Any>(val label: String, val pluralLabel: St
     /** A fresh entry named [id], filled with defaults that need the least fixing to be valid. */
     abstract fun blank(document: EditorDocument, id: String): T
 
+    /** Why no new entry can take [id], besides an entry of that name; null when it can. */
+    open fun refusal(document: EditorDocument, id: String): CreateResult? = null
+
+    /** [document] with a new entry named [id] and everything that it cannot do without. */
+    open fun create(document: EditorDocument, id: String): EditorDocument = add(document, blank(document, id))
+
     /** What the tree and inspector select to show the entry named [id]. */
     abstract fun selectionOf(id: String): AssetSelection
 
@@ -44,7 +50,7 @@ abstract class CatalogCollection<T : Any>(val label: String, val pluralLabel: St
     companion object {
         /** Every catalog an author can add an entry to, in the order the editor offers them. */
         val creatable: List<CatalogCollection<*>>
-            get() = listOf(ProductCollection, WorkerCollection, MachineCollection) +
+            get() = listOf(ProductCollection, WorkerCollection, MachineCollection, LevelCollection) +
                 SceneryKind.entries.map { it.collection } +
                 MapElementKind.entries.map { it.collection } +
                 listOf(EncounterCollection, NamedConditionCollection, HintCollection, InteractionCollection)

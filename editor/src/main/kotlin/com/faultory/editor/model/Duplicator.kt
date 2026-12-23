@@ -8,6 +8,7 @@ sealed class DuplicateResult {
     data class Collision(val message: String) : DuplicateResult()
     data class NotFound(val message: String) : DuplicateResult()
     data class InvalidId(val message: String) : DuplicateResult()
+    data class Refused(val message: String) : DuplicateResult()
 }
 
 class Duplicator(private val document: EditorDocument) {
@@ -50,24 +51,42 @@ class Duplicator(private val document: EditorDocument) {
         )
     }
 
+    /** The copy gets its own shop and building, and no supply link: each link needs its own map belt. */
     private fun duplicateLevel(originalId: String, newId: String): DocumentEdit<DuplicateResult> {
-        val catalog = document.levelCatalog
-        val original = catalog.levels.firstOrNull { it.id == originalId }
+        val original = LevelCollection.find(document, originalId)
             ?: return refused(DuplicateResult.NotFound("Level '$originalId' not found"))
-        if (catalog.levels.any { it.id == newId }) {
+        if (LevelCollection.contains(document, newId)) {
             return refused(DuplicateResult.Collision("Level id '$newId' already exists"))
         }
-        val levels = catalog.levels + original.copy(id = newId)
+        val shop = document.blueprints[original.shopAssetPath]
+            ?: return refused(DuplicateResult.NotFound("Level '$originalId' has no blueprint to copy"))
+        val size = document.factoryMap.buildings.firstOrNull { it.levelId == originalId }?.area
+        val width = size?.width ?: BUILDING_WIDTH
+        val height = size?.height ?: BUILDING_HEIGHT
+        LevelCollection.refusal(document, newId, width, height)?.let { return refused(duplicateRefusal(it)) }
+        val copy = original.copy(
+            id = newId,
+            shopAssetPath = AssetPaths.blueprint(newId),
+            supplyingLevelIds = emptyList(),
+        )
+        val area = checkNotNull(document.factoryMap.freeBuildingArea(width, height))
         return DocumentEdit(
             DuplicateResult.Success(AssetSelection.Level(newId)),
-            document.copy(levelCatalog = catalog.copy(levels = levels)),
+            LevelCollection.addWithShop(document, copy, shop.copy(id = newId), area),
         )
+    }
+
+    private fun duplicateRefusal(refusal: CreateResult): DuplicateResult = when (refusal) {
+        is CreateResult.Collision -> DuplicateResult.Collision(refusal.message)
+        is CreateResult.InvalidId -> DuplicateResult.InvalidId(refusal.message)
+        is CreateResult.Refused -> DuplicateResult.Refused(refusal.message)
+        is CreateResult.Success -> error("A success refuses nothing")
     }
 
     private fun duplicateBlueprint(shopAssetPath: String, newId: String): DocumentEdit<DuplicateResult> {
         val original = document.blueprints[shopAssetPath]
             ?: return refused(DuplicateResult.NotFound("Blueprint '$shopAssetPath' not found"))
-        val newPath = "${AssetPaths.shopsDir}/$newId.${AssetPaths.blueprintExtension}"
+        val newPath = AssetPaths.blueprint(newId)
         if (newPath in document.blueprints) {
             return refused(DuplicateResult.Collision("Blueprint at '$newPath' already exists"))
         }

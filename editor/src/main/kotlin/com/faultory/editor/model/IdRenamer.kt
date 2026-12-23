@@ -227,7 +227,7 @@ class IdRenamer(private val document: EditorDocument) {
     private fun renameBlueprint(oldPath: String, newId: String): DocumentEdit<RenameResult> {
         val original = document.blueprints[oldPath]
             ?: return refused(RenameResult.NotFound("Blueprint at '$oldPath' not found"))
-        val newPath = "${AssetPaths.shopsDir}/$newId.${AssetPaths.blueprintExtension}"
+        val newPath = AssetPaths.blueprint(newId)
         if (original.id == newId && oldPath == newPath) return renamed(AssetSelection.Blueprint(newPath))
         if (newPath != oldPath && newPath in document.blueprints) {
             return refused(RenameResult.Collision("Blueprint at '$newPath' already exists"))

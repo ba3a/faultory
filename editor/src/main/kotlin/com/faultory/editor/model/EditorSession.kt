@@ -84,11 +84,14 @@ class EditorSession(
         edit { collection.replace(it, originalId, updated) }
     }
 
+    /** Tells the tree when the level's shop changes, which moves a blueprint in or out of use. */
     fun updateLevel(originalId: String, updated: LevelDefinition) {
-        edit { document ->
+        val shopBefore = LevelCollection.find(document, originalId)?.shopAssetPath
+        val isChanged = edit { document ->
             val levels = document.levelCatalog.levels.map { if (it.id == originalId) updated else it }
             document.copy(levelCatalog = document.levelCatalog.copy(levels = levels))
         }
+        if (isChanged && updated.shopAssetPath != shopBefore) fireStructureChanged()
     }
 
     fun updateBlueprint(shopAssetPath: String, updated: ShopBlueprint) {
@@ -109,6 +112,12 @@ class EditorSession(
         applyStructural(AssetCreator(document).create(collection, id)) {
             (it as? CreateResult.Success)?.newSelection
         }
+
+    /** Adds [entry] to [collection] as one step and tells the tree. */
+    fun <T : Any> add(collection: CatalogCollection<T>, entry: T) {
+        val selection = collection.selectionOf(collection.idOf(entry))
+        applyStructural(DocumentEdit(Unit, collection.add(document, entry))) { selection }
+    }
 
     /** Adds a language with an empty text file. A file that is already there is not overwritten. */
     fun addLanguage(tag: String, displayName: String): AddLanguageResult {

@@ -7,6 +7,7 @@ import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
 import com.faultory.editor.model.BeltCollection
 import com.faultory.editor.model.BuildingCollection
+import com.faultory.editor.model.LevelCollection
 import com.faultory.editor.model.CatalogCollection
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.MapElementKind
@@ -315,15 +316,18 @@ class MapCanvasController(
         return Drag({ to ->
             val moved = hit.area.movedBy(from, to)
             if (created != null || moved != hit.area) {
-                val id = created ?: freeId(BuildingCollection, "${hit.levelId}-building").also {
-                    create(BuildingCollection, it)
-                    created = it
+                val id = created ?: freeId(BuildingCollection, LevelCollection.buildingIdOf(hit.levelId))
+                val building = LevelCollection.building(id, hit.levelId, moved)
+                if (created == null) {
+                    // Added where the drag puts it, so full grounds do not stop the author.
+                    announcing { session.add(BuildingCollection, building) }
+                    bus.select(BuildingCollection.selectionOf(id))
+                    created = id
                     message = null
+                } else {
+                    // Undo or Delete can remove the building while the button is held.
+                    store(BuildingCollection, id, building)
                 }
-                // Undo or Delete can remove the building while the button is held.
-                val building = BuildingCollection.find(document, id) ?: return@Drag
-                val skin = "building_${hit.levelId.replace('-', '_')}"
-                store(BuildingCollection, id, building.copy(levelId = hit.levelId, area = moved, skin = skin))
             }
         })
     }

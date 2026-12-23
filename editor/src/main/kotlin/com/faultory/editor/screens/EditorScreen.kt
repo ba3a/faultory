@@ -315,6 +315,7 @@ class EditorScreen(
                     is CreateResult.Success -> SelectionBus.select(result.newSelection)
                     is CreateResult.Collision -> ConfirmDialog.info(stage, "Create failed", result.message)
                     is CreateResult.InvalidId -> ConfirmDialog.info(stage, "Create failed", result.message)
+                    is CreateResult.Refused -> ConfirmDialog.info(stage, "Create failed", result.message)
                 }
             },
         )

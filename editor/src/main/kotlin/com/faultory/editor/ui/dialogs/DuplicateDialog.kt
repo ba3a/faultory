@@ -35,6 +35,8 @@ object DuplicateDialog {
                         ConfirmDialog.info(stage, "Duplicate failed", result.message)
                     is DuplicateResult.InvalidId ->
                         ConfirmDialog.info(stage, "Duplicate failed", result.message)
+                    is DuplicateResult.Refused ->
+                        ConfirmDialog.info(stage, "Duplicate failed", result.message)
                 }
             },
         ).showOn(stage)

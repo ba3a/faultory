@@ -1,5 +1,6 @@
 package com.faultory.editor.ui.tree
 
+import com.faultory.core.content.LevelCatalog
 import com.faultory.core.content.SceneryStyleCatalog
 import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.TerrainCatalog
@@ -35,7 +36,7 @@ class CatalogRowsTest {
     @Test
     fun `an empty catalog still offers a create row`() {
         val empty = ShopCatalog(workers = emptyList(), machines = emptyList(), products = emptyList())
-        document = document.copy(shopCatalog = empty)
+        document = document.copy(shopCatalog = empty, levelCatalog = LevelCatalog(emptyList()))
         document = document.copy(terrainCatalog = TerrainCatalog())
         document = document.copy(tileCatalog = TileCatalog())
         document = document.copy(wallCatalog = WallCatalog())

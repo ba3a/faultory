@@ -86,6 +86,10 @@ gates follow hired workers, and replacing people with automatic producers brings
 The map is content, in `assets/content/factory-map.json`. Edit it in the asset editor under
 **Factory map**: a canvas with drawing tools, a preview of the live scene, validation and undo.
 
+**New level** (in **Scenes** or the **Edit** menu) adds the level, its shop blueprint and its map
+building. Duplicating a level copies its shop, without the supply links. A blueprint that no level
+names is under **Unused blueprints**.
+
 ## Texts and languages
 
 | File | Content |

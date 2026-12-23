@@ -26,7 +26,7 @@ class AssetTree(
 
     init {
         val itemsNode = TreeNodeFactories.buildItemsNode(document)
-        val scenesNode = TreeNodeFactories.buildScenesNode(document.levelCatalog)
+        val scenesNode = TreeNodeFactories.buildScenesNode(document)
         val sceneryNode = TreeNodeFactories.buildSceneryNode(document)
         val mapNode = TreeNodeFactories.buildMapNode(document)
         add(itemsNode)
