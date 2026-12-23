@@ -7,5 +7,16 @@
         "command": "./gradlew.bat test --console plain"
       }
     }
+  },
+  "quality": {
+    "gates": {
+      "detekt": {
+        "command": "./gradlew.bat detekt -q",
+        "hint": "Fix the finding. Do not suppress it, widen a baseline or change the detekt configuration.",
+        "protect": [
+          "config/detekt/detekt.yml"
+        ]
+      }
+    }
   }
 }
