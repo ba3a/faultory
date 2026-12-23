@@ -13,6 +13,7 @@ object AssetPaths {
     const val factoryMap = CoreAssetPaths.factoryMap
     const val encounterCatalog = CoreAssetPaths.encounterCatalog
     const val conditionLibrary = CoreAssetPaths.conditionLibrary
+    const val hintCatalog = CoreAssetPaths.hintCatalog
     const val locales = CoreAssetPaths.locales
     const val shopsDir = "shops"
     const val blueprintExtension = "json"

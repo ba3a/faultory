@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 /** Whatever the game reads as content, the editor can edit. */
 class EditorCoverageTest {
     /** Content the editor cannot write yet. Take a file off when it can; never add one. */
-    private val uneditable = setOf("hints.json", "interactions.json")
+    private val uneditable = setOf("interactions.json")
 
     @Test
     fun `the editor writes every content file of the game`() {

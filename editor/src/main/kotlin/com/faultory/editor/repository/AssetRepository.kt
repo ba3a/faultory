@@ -49,6 +49,7 @@ class AssetRepository(val rootPath: Path) {
         factoryMap = readOptional(AssetPaths.factoryMap) ?: factoryMap,
         encounterCatalog = readOptional(AssetPaths.encounterCatalog) ?: encounterCatalog,
         conditionLibrary = readOptional(AssetPaths.conditionLibrary) ?: conditionLibrary,
+        hintCatalog = readOptional(AssetPaths.hintCatalog) ?: hintCatalog,
     )
 
     /**
@@ -74,6 +75,7 @@ class AssetRepository(val rootPath: Path) {
         writeJson(AssetPaths.factoryMap, document.factoryMap)
         writeJson(AssetPaths.encounterCatalog, document.encounterCatalog)
         writeJson(AssetPaths.conditionLibrary, document.conditionLibrary)
+        writeJson(AssetPaths.hintCatalog, document.hintCatalog)
         translationStore.write(document.translations, previous.translations)
     }
 

@@ -18,11 +18,11 @@ import com.faultory.core.shop.PlacedShopObject
  * Picks the one hint to show on a level. It follows the event feed, asks the floor and the screen,
  * and never writes to the simulation; nothing in the simulation knows it exists.
  *
- * A hint appears after [QUIET_SECONDS] without useful progress and escalates every
- * [STEP_SECONDS]. With [isEnabled] off nothing shows, but skills are still learned.
+ * A hint appears after [HintCatalog.quietSeconds] without useful progress and escalates every
+ * [HintCatalog.stepSeconds]. With [isEnabled] off nothing shows, but skills are still learned.
  */
 class HintEngine(
-    catalog: HintCatalog,
+    private val catalog: HintCatalog,
     private val world: HintWorld,
     private val ui: HintUiState,
     private val progressRepository: TutorialProgressRepository,
@@ -73,7 +73,7 @@ class HintEngine(
         secondsSinceEvaluation += deltaSeconds
         if (isStale || secondsSinceEvaluation >= EVALUATION_SECONDS) evaluate()
 
-        val due = candidate?.takeIf { quietSeconds > QUIET_SECONDS }
+        val due = candidate?.takeIf { quietSeconds > catalog.quietSeconds }
         if (due == null) {
             activeHint = null
             return
@@ -90,7 +90,7 @@ class HintEngine(
     private fun stepFor(hint: HintDefinition): HintStep {
         // A drag already makes its targets glow, so its hint starts one step later.
         val first = if (hint.gesture == HintGesture.DRAG) HintStep.PULSE else HintStep.GLOW
-        val index = first.ordinal + (shownSeconds / STEP_SECONDS).toInt()
+        val index = first.ordinal + (shownSeconds / catalog.stepSeconds).toInt()
         return HintStep.entries[index.coerceAtMost(HintStep.entries.lastIndex)]
     }
 
@@ -105,7 +105,7 @@ class HintEngine(
     private fun isOpen(hint: HintDefinition): Boolean =
         hint.id !in progress.silencedHintIds &&
             hint.skill !in progress.learnedSkills &&
-            hint.skill.prerequisite?.let { it in progress.learnedSkills } != false
+            hint.requiredSkill?.let { it in progress.learnedSkills } != false
 
     /** Learns from the worker menu, and counts a step towards the hinted action as progress. */
     private fun observeUi() {
@@ -173,9 +173,6 @@ class HintEngine(
     )
 
     private companion object {
-        const val QUIET_SECONDS = 8f
-        const val STEP_SECONDS = 6f
-
         /** Situations search paths, so they are not asked every frame. */
         const val EVALUATION_SECONDS = 0.25f
     }

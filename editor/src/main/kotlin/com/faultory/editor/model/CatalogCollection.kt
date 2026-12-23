@@ -47,6 +47,6 @@ abstract class CatalogCollection<T : Any>(val label: String, val pluralLabel: St
             get() = listOf(ProductCollection, WorkerCollection, MachineCollection) +
                 SceneryKind.entries.map { it.collection } +
                 MapElementKind.entries.map { it.collection } +
-                listOf(EncounterCollection, NamedConditionCollection)
+                listOf(EncounterCollection, NamedConditionCollection, HintCollection)
     }
 }

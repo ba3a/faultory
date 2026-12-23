@@ -12,6 +12,8 @@ object ValidatorRegistry {
         AssetSelection.Scenery::class.java to SceneryValidator,
         AssetSelection.Encounter::class.java to EncounterValidator,
         AssetSelection.NamedCondition::class.java to NamedConditionValidator,
+        AssetSelection.Hint::class.java to HintValidator,
+        AssetSelection.TutorialRoot::class.java to TutorialValidator,
         AssetSelection.MapRoot::class.java to FactoryMapValidator,
         AssetSelection.MapElement::class.java to MapElementValidator,
         AssetSelection.InterfaceTexts::class.java to InterfaceTextsValidator,

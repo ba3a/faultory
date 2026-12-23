@@ -1,5 +1,7 @@
 package com.faultory.core.tutorial
 
+import com.badlogic.gdx.assets.AssetManager
+import com.badlogic.gdx.files.FileHandle
 import com.faultory.core.TestAssets
 import com.faultory.core.assets.AssetPaths
 import com.faultory.core.config.FaultoryJson
@@ -7,6 +9,9 @@ import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.i18n.SupportedLocale
 import com.faultory.core.i18n.useShippedLocales
 import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encodeToString
+import java.nio.file.Files
+import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,11 +35,10 @@ class HintCatalogAssetTest {
         useShippedLocales()
         SupportedLocale.all.forEach { locale ->
             val tag = locale.toLanguageTag()
-            val texts = textsOf(tag)
             catalog.hints.forEach { hint ->
-                val line = assertNotNull(texts[hint.textKey], "$tag lacks ${hint.textKey}")
+                val line = assertNotNull(textOf(hint.id, tag), "$tag lacks ${hint.id}")
                 val words = line.split(' ').count { word -> word.any(Char::isLetter) }
-                assertTrue(words in 1..8, "$tag ${hint.textKey} has $words words")
+                assertTrue(words in 1..8, "$tag ${hint.id} has $words words")
             }
         }
     }
@@ -42,7 +46,7 @@ class HintCatalogAssetTest {
     @Test
     fun `an unknown situation, target, gesture or skill does not load`() {
         val known = """{"hints":[{"id":"a","skill":"ADD_QA","levels":[],"situation":"CARD_SELECTED",
-            "target":"UNIT","gesture":"NONE","priority":1,"textKey":"hint.upgrade"}]}"""
+            "target":"UNIT","gesture":"NONE","priority":1}]}"""
         FaultoryJson.instance.decodeFromString<HintCatalog>(known)
 
         listOf("ADD_QA", "CARD_SELECTED", "UNIT", "NONE").forEach { value ->
@@ -52,10 +56,42 @@ class HintCatalogAssetTest {
         }
     }
 
-    /** The file itself: [com.faultory.core.i18n.InterfaceTexts] would fall back for a missing line. */
-    private fun textsOf(tag: String): Map<String, String> = FaultoryJson.instance.decodeFromString(
-        TestAssets.root.resolve(AssetPaths.interfaceTexts(tag)).readText()
-    )
+    @Test
+    fun `the shipped timing and required skills are written in the file`() {
+        val text = TestAssets.root.resolve(AssetPaths.hintCatalog).readText()
+
+        assertTrue("\"quietSeconds\": 8" in text && "\"stepSeconds\": 6" in text)
+        assertEquals(
+            mapOf("worker-menu" to HintSkill.ASSIGN_BY_DRAG),
+            catalog.hints.mapNotNull { hint -> hint.requiredSkill?.let { hint.id to it } }.toMap()
+        )
+    }
+
+    @Test
+    fun `the game does not load a catalog that repeats a hint id`() {
+        val file = Files.createTempFile("hints", ".json").toFile()
+        try {
+            val first = catalog.hints.first()
+            file.writeText(FaultoryJson.instance.encodeToString(HintCatalog(listOf(first, first))))
+            val loader = HintCatalogAssetLoader { FileHandle(file) }
+            val handle = FileHandle(file)
+            loader.loadAsync(AssetManager(), file.name, handle, null)
+
+            val failure = assertFailsWith<IllegalStateException> {
+                loader.loadSync(AssetManager(), file.name, handle, null)
+            }
+            assertTrue(first.id in failure.message.orEmpty())
+        } finally {
+            file.delete()
+        }
+    }
+
+    /** The file itself: [com.faultory.core.i18n.CatalogTranslations] would fall back for a missing line. */
+    private fun textOf(id: String, tag: String): String? {
+        val file = TestAssets.root.resolve("i18n/hints/$id.$tag.json")
+        if (!file.exists()) return null
+        return FaultoryJson.instance.decodeFromString<Map<String, String>>(file.readText())["text"]
+    }
 }
 
 internal fun shippedHints(): HintCatalog =

@@ -84,6 +84,8 @@ class FindReferencesDialog(
             is AssetSelection.MapElement -> "References to ${selection.kind.label} '${selection.id}'"
             is AssetSelection.Encounter -> "References to encounter '${selection.id}'"
             is AssetSelection.NamedCondition -> "References to named condition '${selection.id}'"
+            is AssetSelection.Hint -> "References to hint '${selection.id}'"
+            AssetSelection.TutorialRoot -> "References to the tutorial"
             AssetSelection.MapRoot -> "References to the factory map"
             is AssetSelection.InterfaceTexts -> "References to the interface texts '${selection.group}'"
         }

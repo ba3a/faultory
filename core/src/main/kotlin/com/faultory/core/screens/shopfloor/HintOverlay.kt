@@ -3,6 +3,7 @@ package com.faultory.core.screens.shopfloor
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.utils.UIUtils
 import com.faultory.core.config.GameConfig
+import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.Messages
 import com.faultory.core.screens.worldview.CameraRig
 import com.faultory.core.screens.worldview.ChromeElement
@@ -64,7 +65,7 @@ class HintOverlay(
     }
 
     private fun layoutOf(active: ActiveHint): HintLayout? {
-        val text = Messages.text(active.hint.messageKey)
+        val text = Messages.catalog(CatalogMessageKey.HINT_TEXT, active.hint.id)
         val gesture = active.hint.gesture
         val content = HintLayout.Content(
             hintId = active.hint.id,

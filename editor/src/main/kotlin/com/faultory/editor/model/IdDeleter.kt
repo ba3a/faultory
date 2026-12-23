@@ -7,6 +7,7 @@ import com.faultory.core.content.WorkerProfile
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.i18n.CatalogMessageKey.HINT_TEXT
 import com.faultory.core.i18n.CatalogMessageKey.MAP_TEXT
 import com.faultory.editor.ui.tree.AssetSelection
 
@@ -31,6 +32,8 @@ class IdDeleter(private val document: EditorDocument) {
             is AssetSelection.MapElement -> deleteMapElement(selection.kind, selection.id)
             is AssetSelection.Encounter -> deleteEncounter(selection.id)
             is AssetSelection.NamedCondition -> deleteNamedCondition(selection.id)
+            is AssetSelection.Hint -> deleteHint(selection.id)
+            AssetSelection.TutorialRoot -> refused(DeleteResult.Refused("The tutorial cannot be deleted"))
             AssetSelection.MapRoot -> refused(DeleteResult.Refused("The factory map cannot be deleted"))
             is AssetSelection.InterfaceTexts -> refused(DeleteResult.Refused("Interface texts cannot be deleted"))
         }
@@ -89,6 +92,14 @@ class IdDeleter(private val document: EditorDocument) {
                 condition.rewriteLeaves { if (it == Condition.Ref(id)) body else it }
             }
         )
+    }
+
+    private fun deleteHint(id: String): DocumentEdit<DeleteResult> {
+        if (!HintCollection.contains(document, id)) {
+            return refused(DeleteResult.NotFound("Hint '$id' not found"))
+        }
+        val removed = HintCollection.remove(document, id)
+        return deleted(removed.copy(translations = removed.translations.deleteId(HINT_TEXT.category, id)))
     }
 
     /** Drops the translations of the texts that only the deleted elements showed. */
@@ -173,7 +184,7 @@ class IdDeleter(private val document: EditorDocument) {
                 levelCatalog = catalog.copy(levels = levels),
                 translations = document.translations.deleteId("levels", id),
                 factoryMap = MapReferences(document.factoryMap).deleteLevel(id),
-            )
+            ).withHintLevel(id, null)
         )
     }
 

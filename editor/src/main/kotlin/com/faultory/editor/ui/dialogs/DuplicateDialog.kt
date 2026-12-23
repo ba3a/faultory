@@ -11,12 +11,9 @@ object DuplicateDialog {
         duplicate: (AssetSelection, String) -> DuplicateResult,
         onSuccess: (AssetSelection) -> Unit,
     ) {
-        if (selection == AssetSelection.MapRoot) {
-            ConfirmDialog.info(stage, "Duplicate failed", "The factory map cannot be duplicated")
-            return
-        }
-        if (selection is AssetSelection.InterfaceTexts) {
-            ConfirmDialog.info(stage, "Duplicate failed", "Interface texts cannot be duplicated")
+        val isSingle = selection == AssetSelection.MapRoot || selection == AssetSelection.TutorialRoot
+        if (isSingle || selection is AssetSelection.InterfaceTexts) {
+            ConfirmDialog.info(stage, "Duplicate failed", "Only an entry of a list can be duplicated")
             return
         }
         val (title, prompt, initial) = labelsFor(selection)
@@ -88,8 +85,13 @@ object DuplicateDialog {
                 "New named condition id:",
                 suggest(selection.id),
             )
-            AssetSelection.MapRoot -> error("The factory map cannot be duplicated")
-            is AssetSelection.InterfaceTexts -> error("Interface texts cannot be duplicated")
+            is AssetSelection.Hint -> Triple(
+                "Duplicate Hint",
+                "New hint id:",
+                suggest(selection.id),
+            )
+            AssetSelection.MapRoot, AssetSelection.TutorialRoot, is AssetSelection.InterfaceTexts ->
+                error("Only an entry of a list can be duplicated")
         }
     }
 

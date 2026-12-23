@@ -17,6 +17,7 @@ import com.faultory.editor.model.CreateResult
 import com.faultory.editor.model.DeleteResult
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.EncounterCollection
+import com.faultory.editor.model.HintCollection
 import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.ReferenceIndex
 import com.faultory.editor.model.RenameResult
@@ -206,7 +207,7 @@ class EditorScreen(
 
     private fun showTreeContextMenu(selection: AssetSelection) {
         // The texts are fixed by the game's code: there is nothing to copy, rename, remove or look up.
-        if (selection is AssetSelection.InterfaceTexts) return
+        if (selection is AssetSelection.InterfaceTexts || selection == AssetSelection.TutorialRoot) return
         val menu = PopupMenu()
         // The map is one object, not an entry of a list: it has no id to copy, rename or remove.
         if (selection != AssetSelection.MapRoot) {
@@ -265,7 +266,8 @@ class EditorScreen(
         is AssetSelection.MapElement -> selection.id
         is AssetSelection.Encounter -> selection.id
         is AssetSelection.NamedCondition -> selection.id
-        is AssetSelection.InterfaceTexts, AssetSelection.MapRoot -> null
+        is AssetSelection.Hint -> selection.id
+        is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot -> null
     }
 
     private fun openDeleteDialog(selection: AssetSelection) {
@@ -301,6 +303,8 @@ class EditorScreen(
         is AssetSelection.Encounter -> EncounterCollection.label
         is AssetSelection.NamedCondition -> NamedConditionCollection.label
         is AssetSelection.InterfaceTexts -> "interface texts"
+        is AssetSelection.Hint -> HintCollection.label
+        AssetSelection.TutorialRoot -> "tutorial"
         AssetSelection.MapRoot -> "factory map"
     }
 

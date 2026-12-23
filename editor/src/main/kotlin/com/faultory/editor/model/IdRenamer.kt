@@ -5,6 +5,7 @@ import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.ProductDefinition
 import com.faultory.core.content.WorkerProfile
+import com.faultory.core.i18n.CatalogMessageKey.HINT_TEXT
 import com.faultory.editor.repository.AssetPaths
 import com.faultory.editor.ui.tree.AssetSelection
 
@@ -29,8 +30,9 @@ class IdRenamer(private val document: EditorDocument) {
             is AssetSelection.MapElement -> renameMapElement(selection.kind.collection, selection.id, newId)
             is AssetSelection.Encounter -> renameEncounter(selection.id, newId)
             is AssetSelection.NamedCondition -> renameNamedCondition(selection.id, newId)
-            AssetSelection.MapRoot -> refused(RenameResult.InvalidId("The factory map has no id"))
-            is AssetSelection.InterfaceTexts -> refused(RenameResult.InvalidId("Interface texts have no id"))
+            is AssetSelection.Hint -> renameHint(selection.id, newId)
+            AssetSelection.MapRoot, AssetSelection.TutorialRoot, is AssetSelection.InterfaceTexts ->
+                refused(RenameResult.InvalidId("Only an entry of a list has an id"))
         }
     }
 
@@ -83,18 +85,24 @@ class IdRenamer(private val document: EditorDocument) {
 
     /** Renames an encounter, the conditions that wait for it and the effects that fire it. */
     private fun renameEncounter(oldId: String, newId: String): DocumentEdit<RenameResult> =
-        renamePlotEntry(EncounterCollection, oldId, newId) { next ->
+        renameEntry(EncounterCollection, oldId, newId) { next ->
             next.rewriteFiredEncounters { if (it.eventId == oldId) it.copy(eventId = newId) else it }
                 .rewriteConditions { it.renameId(ConditionIdKind.ENCOUNTER, oldId, newId) }
         }
 
     private fun renameNamedCondition(oldId: String, newId: String): DocumentEdit<RenameResult> =
-        renamePlotEntry(NamedConditionCollection, oldId, newId) { next ->
+        renameEntry(NamedConditionCollection, oldId, newId) { next ->
             next.rewriteConditions { it.renameId(ConditionIdKind.CONDITION, oldId, newId) }
         }
 
-    private fun <T : Any> renamePlotEntry(
-        collection: PlotCollection<T>,
+    private fun renameHint(oldId: String, newId: String): DocumentEdit<RenameResult> =
+        renameEntry(HintCollection, oldId, newId) { next ->
+            next.copy(translations = next.translations.renameId(HINT_TEXT.category, oldId, newId))
+        }
+
+    /** Renames an entry of a flat catalog; [cascade] carries what names it. */
+    private fun <T : Any> renameEntry(
+        collection: CatalogCollection<T>,
         oldId: String,
         newId: String,
         cascade: (EditorDocument) -> EditorDocument,
@@ -196,7 +204,7 @@ class IdRenamer(private val document: EditorDocument) {
             levelCatalog = catalog.copy(levels = withRefs),
             factoryMap = MapReferences(document.factoryMap).renameLevel(oldId, newId),
             translations = document.translations.renameId("levels", oldId, newId),
-        )
+        ).withHintLevel(oldId, newId)
         return renamed(
             AssetSelection.Level(newId),
             next.rewriteConditions { it.renameId(ConditionIdKind.LEVEL, oldId, newId) },

@@ -16,6 +16,11 @@ sealed class AssetSelection {
     data class Encounter(val id: String) : AssetSelection()
     data class NamedCondition(val id: String) : AssetSelection()
 
+    data class Hint(val id: String) : AssetSelection()
+
+    /** The timing that all tutorial hints share. */
+    data object TutorialRoot : AssetSelection()
+
     /** The interface texts whose keys start with [group]. */
     data class InterfaceTexts(val group: String) : AssetSelection()
 

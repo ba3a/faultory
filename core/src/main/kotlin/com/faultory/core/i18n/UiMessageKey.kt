@@ -95,17 +95,4 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     CONTEXT_ASSIGN_QA("context.assign_qa"),
     CONTEXT_SELL("context.sell"),
     CONTEXT_UPGRADE("context.upgrade"),
-
-    HINT_MACHINES_MAKE("hint.machines_make_products"),
-    HINT_PLACE_CARD("hint.place_on_free_tile"),
-    HINT_NEEDS_WORKER("hint.machine_needs_worker"),
-    HINT_DRAG_WORKER("hint.drag_worker"),
-    HINT_WORKER_MENU("hint.worker_menu"),
-    HINT_FAULTY_PRODUCT("hint.faulty_product"),
-    HINT_AUTO_ASSIGN("hint.auto_assign"),
-    HINT_QUALITY_LOW("hint.quality_low"),
-    HINT_HIRE_GUARD("hint.hire_guard"),
-    HINT_CAMERA_GUARD("hint.camera_guard"),
-    HINT_UPGRADE("hint.upgrade"),
-    HINT_SERVO_INPUTS("hint.servo_inputs"),
 }

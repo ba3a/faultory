@@ -70,8 +70,7 @@ class HintOverlayTest {
         gesture: HintGesture = HintGesture.CLICK
     ) = ActiveHint(
         HintDefinition(
-            "id", HintSkill.ADD_QA, emptyList(), HintSituation.CARD_SELECTED, HintTarget.UNIT, gesture, 1,
-            "hint.quality_low"
+            "quality-low", HintSkill.ADD_QA, emptyList(), HintSituation.CARD_SELECTED, HintTarget.UNIT, gesture, 1
         ),
         marks.toList(),
         step
@@ -168,7 +167,7 @@ class HintOverlayTest {
         assertFalse(overlay.closeAt(target.x + 1f, target.y + 1f))
         assertEquals(emptyList(), closed)
         assertTrue(overlay.closeAt(line.close.x + 1f, line.close.y + 1f))
-        assertEquals(listOf("id"), closed)
+        assertEquals(listOf("quality-low"), closed)
     }
 
     @Test

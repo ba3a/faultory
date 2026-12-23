@@ -14,6 +14,7 @@ import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TileRect
+import com.faultory.core.tutorial.HintCatalog
 import com.faultory.editor.i18n.Translations
 import kotlinx.serialization.Serializable
 
@@ -39,6 +40,7 @@ data class EditorDocument(
     val factoryMap: FactoryMap = emptyFactoryMap(),
     val encounterCatalog: EncounterCatalog = EncounterCatalog(),
     val conditionLibrary: ConditionLibrary = ConditionLibrary(),
+    val hintCatalog: HintCatalog = HintCatalog(),
 ) {
     /** The scenery catalogs as the game reads them, for laying out a blueprint's scenery. */
     fun sceneryContent(): SceneryContent = SceneryContent(terrainCatalog, tileCatalog, wallCatalog, sceneryStyleCatalog)

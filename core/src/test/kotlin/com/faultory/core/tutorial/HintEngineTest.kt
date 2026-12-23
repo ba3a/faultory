@@ -149,10 +149,10 @@ class HintEngineTest {
 
     /** Every other hint is silenced, so that priority does not decide the outcome. */
     private fun only(hintId: String, learned: Set<HintSkill> = emptySet()): Level {
-        val prerequisites = listOfNotNull(catalog.hints.single { it.id == hintId }.skill.prerequisite)
+        val required = listOfNotNull(catalog.hints.single { it.id == hintId }.requiredSkill)
         val progress = InMemoryTutorialProgressRepository(
             TutorialProgress(
-                learnedSkills = learned + prerequisites,
+                learnedSkills = learned + required,
                 silencedHintIds = catalog.hints.map { it.id }.toSet() - hintId
             )
         )
@@ -308,6 +308,30 @@ class HintEngineTest {
         val drag = only("drag-worker")
         drag.wait(8.5f)
         assertEquals(HintStep.PULSE, drag.engine.activeHint?.step)
+    }
+
+    @Test
+    fun `the wait and the steps take their lengths from the catalog`() {
+        val level = Level("wheel-works", hints = catalog.copy(quietSeconds = 2f, stepSeconds = 1f))
+        level.wait(1.5f)
+        assertNull(level.shown)
+
+        level.wait(1f)
+        assertEquals(HintStep.GLOW, level.engine.activeHint?.step)
+        level.wait(1f)
+        assertEquals(HintStep.PULSE, level.engine.activeHint?.step)
+    }
+
+    @Test
+    fun `a hint waits for the skill it requires`() {
+        val hint = catalog.hints.single { it.id == "machines-make-products" }
+        val level = Level("wheel-works", hints = HintCatalog(listOf(hint.copy(requiredSkill = HintSkill.ADD_QA))))
+        level.wait(9f)
+        assertNull(level.shown)
+
+        level.machine("camera-gate", 4, 14)
+        level.wait(9f)
+        assertEquals(hint.id, level.shown)
     }
 
     @Test

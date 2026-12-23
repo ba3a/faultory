@@ -24,7 +24,8 @@ class ReferenceIndex(private val document: EditorDocument) {
             is AssetSelection.Encounter ->
                 conditionReferences(ConditionIdKind.ENCOUNTER, target.id) + firingReferences(target.id)
             is AssetSelection.NamedCondition -> conditionReferences(ConditionIdKind.CONDITION, target.id)
-            is AssetSelection.InterfaceTexts, AssetSelection.MapRoot -> emptyList()
+            is AssetSelection.InterfaceTexts, is AssetSelection.Hint,
+            AssetSelection.TutorialRoot, AssetSelection.MapRoot -> emptyList()
         }
     }
 
@@ -193,9 +194,21 @@ class ReferenceIndex(private val document: EditorDocument) {
                 }
             }
         }
-        return out + conditionReferences(ConditionIdKind.LEVEL, levelId) +
+        return out + hintReferences(levelId) + conditionReferences(ConditionIdKind.LEVEL, levelId) +
             MapReferences(document.factoryMap).toLevel(levelId)
     }
+
+    private fun hintReferences(levelId: String): List<Reference> =
+        document.hintCatalog.hints.flatMap { hint ->
+            hint.levels.mapIndexedNotNull { index, id ->
+                if (id != levelId) return@mapIndexedNotNull null
+                Reference(
+                    source = AssetSelection.Hint(hint.id),
+                    field = "levels[$index]",
+                    description = "Hint '${hint.id}' shows on this level",
+                )
+            }
+        }
 
     private fun referencesToMapElement(kind: MapElementKind, id: String): List<Reference> = when (kind) {
         MapElementKind.ACTOR -> MapReferences(document.factoryMap).toActor(id)

@@ -92,7 +92,10 @@ The map is content, in `assets/content/factory-map.json`. Edit it in the asset e
 |---|---|
 | `assets/i18n/locales.json` | the languages in the order the language button cycles them, each with `tag` and `displayName`, and the `fallback` tag |
 | `assets/i18n/ui/<tag>.json` | interface texts, one flat key-to-text object per language; the keys are `UiMessageKey` |
-| `assets/i18n/<category>/<id>.<tag>.json` | names and descriptions of catalog entries |
+| `assets/i18n/<category>/<id>.<tag>.json` | names, descriptions and tutorial hint lines of catalog entries |
+
+Tutorial hints are content, in `assets/content/hints.json`. Edit them in the asset editor under
+**Tutorial**.
 
 To add a language, use **Add language** in the asset editor (in the **Interface texts** group or the
 **Edit** menu), enter its tag and display name, fill in the texts and save. The game offers it after

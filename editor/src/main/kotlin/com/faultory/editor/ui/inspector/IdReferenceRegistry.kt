@@ -24,6 +24,7 @@ import com.faultory.core.shop.TerrainPatch
 import com.faultory.core.shop.TerrainRegion
 import com.faultory.core.shop.TilePin
 import com.faultory.core.shop.WallPin
+import com.faultory.core.tutorial.HintDefinition
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.serializer
 import kotlin.reflect.KClass
@@ -89,6 +90,7 @@ object IdReferenceRegistry {
             put(key(owner, ScenerySpec::class, TilePin::class, field = "tileId"), CatalogType.TILE)
             put(key(owner, ScenerySpec::class, WallPin::class, field = "wallId"), CatalogType.WALL)
         }
+        put(key(HintDefinition::class, field = "levels"), CatalogType.LEVEL)
         put(key(MapBuilding::class, field = "levelId"), CatalogType.LEVEL)
         put(key(MapBelt::class, field = "fromLevelId"), CatalogType.LEVEL)
         put(key(MapBelt::class, field = "toLevelId"), CatalogType.LEVEL)

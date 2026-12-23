@@ -10,10 +10,13 @@ import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.MessageKey
 import com.faultory.core.i18n.UiMessageKey
 import com.faultory.core.shop.ShopBlueprint
+import com.faultory.core.tutorial.HintCatalog
+import com.faultory.core.tutorial.HintDefinition
 import com.faultory.editor.i18n.InterfaceTextsPage
 import com.faultory.editor.i18n.TranslationStore
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.EncounterCollection
+import com.faultory.editor.model.HintCollection
 import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.PlotCollection
 import com.faultory.editor.model.MachineCollection
@@ -273,7 +276,8 @@ class Inspector(
         is AssetSelection.MapElement -> CatalogMessageKey.MAP_TEXT.category
         is AssetSelection.Encounter -> null
         is AssetSelection.NamedCondition -> null
-        is AssetSelection.InterfaceTexts, AssetSelection.MapRoot -> null
+        is AssetSelection.Hint -> CatalogMessageKey.HINT_TEXT.category
+        is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot -> null
     }
 
     private fun idFor(selection: AssetSelection): String? = when (selection) {
@@ -287,7 +291,8 @@ class Inspector(
         is AssetSelection.MapElement -> textIdOf(selection)
         is AssetSelection.Encounter -> null
         is AssetSelection.NamedCondition -> null
-        is AssetSelection.InterfaceTexts, AssetSelection.MapRoot -> null
+        is AssetSelection.Hint -> selection.id
+        is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot -> null
     }
 
     private fun textIdOf(selection: AssetSelection.MapElement): String? = when (selection.kind) {
@@ -442,8 +447,6 @@ class Inspector(
     )
 
     private fun buildEditors(selection: AssetSelection): EditorsBundle? = when (selection) {
-        // A page of its own, not a form.
-        is AssetSelection.InterfaceTexts -> null
         is AssetSelection.Product -> bundleFor(findProduct(selection.id), ProductDefinition.serializer()) {
             session.update(ProductCollection, selection.id, it)
         }
@@ -470,12 +473,28 @@ class Inspector(
         is AssetSelection.MapElement -> mapElementBundle(selection.kind.collection, selection.id)
         is AssetSelection.Encounter -> plotBundle(EncounterCollection, selection.id)
         is AssetSelection.NamedCondition -> plotBundle(NamedConditionCollection, selection.id)
+        is AssetSelection.Hint -> bundleFor(
+            instance = HintCollection.find(document, selection.id),
+            serializer = HintDefinition.serializer(),
+        ) { session.update(HintCollection, selection.id, it) }
+        is AssetSelection.InterfaceTexts, AssetSelection.MapRoot, AssetSelection.TutorialRoot ->
+            wholeBundle(selection)
+    }
+
+    /** A form of one whole part of the document; its lists have their own tree entries. */
+    private fun wholeBundle(selection: AssetSelection): EditorsBundle? = when (selection) {
         AssetSelection.MapRoot -> bundleFor(
             instance = document.factoryMap,
             serializer = FactoryMap.serializer(),
-            // The lists have their own tree entries.
             customize = { editors, _ -> editors.filterNot { it.fieldName in MAP_LIST_FIELDS } },
         ) { updated -> session.edit { it.copy(factoryMap = updated) } }
+        AssetSelection.TutorialRoot -> bundleFor(
+            instance = document.hintCatalog,
+            serializer = HintCatalog.serializer(),
+            customize = { editors, _ -> editors.filterNot { it.fieldName == "hints" } },
+        ) { updated -> session.edit { it.copy(hintCatalog = updated) } }
+        // The interface texts have a page of their own, not a form.
+        else -> null
     }
 
     private fun <T : Any> mapElementBundle(collection: MapCollection<T>, id: String): EditorsBundle? =
@@ -534,6 +553,8 @@ class Inspector(
         is AssetSelection.MapElement -> "${selection.kind.label.replaceFirstChar(Char::uppercase)}: ${selection.id}"
         is AssetSelection.Encounter -> "Encounter: ${selection.id}"
         is AssetSelection.NamedCondition -> "Named condition: ${selection.id}"
+        is AssetSelection.Hint -> "Hint: ${selection.id}"
+        AssetSelection.TutorialRoot -> "Tutorial"
         AssetSelection.MapRoot -> "Factory map"
         is AssetSelection.InterfaceTexts -> "Interface texts: ${selection.group}"
     }

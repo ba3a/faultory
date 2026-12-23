@@ -1,18 +1,18 @@
 package com.faultory.core.tutorial
 
-import com.faultory.core.i18n.UiMessageKey
 import kotlinx.serialization.Serializable
 
 /** Every authored hint (`content/hints.json`). */
 @Serializable
 data class HintCatalog(
-    val hints: List<HintDefinition> = emptyList()
-) {
-    init {
-        require(hints.distinctBy { it.id }.size == hints.size) { "Hint ids must be unique" }
-    }
-}
+    val hints: List<HintDefinition> = emptyList(),
+    /** Seconds without useful progress before a hint appears. */
+    val quietSeconds: Float = 8f,
+    /** Seconds between two escalations of a shown hint. */
+    val stepSeconds: Float = 6f
+)
 
+/** Its line is the catalog text `hints/<id>`. */
 @Serializable
 data class HintDefinition(
     val id: String,
@@ -24,16 +24,9 @@ data class HintDefinition(
     val gesture: HintGesture,
     /** The eligible hint with the highest priority is the one shown. */
     val priority: Int,
-    /** A [UiMessageKey.path]. */
-    val textKey: String
-) {
-    init {
-        require(UiMessageKey.entries.any { it.path == textKey }) { "Hint '$id' has an unknown text key '$textKey'" }
-    }
-
-    val messageKey: UiMessageKey
-        get() = UiMessageKey.entries.first { it.path == textKey }
-}
+    /** The hint waits until this skill is learned. */
+    val requiredSkill: HintSkill? = null
+)
 
 /** Something the player learns by doing it once, with or without a hint. Persisted by name. */
 @Serializable
@@ -49,11 +42,7 @@ enum class HintSkill {
     HIRE_GUARD,
     STAFF_CAMERA,
     UPGRADE_UNIT,
-    FEED_SERVO;
-
-    /** A hint for this skill waits until this other one is learned. */
-    val prerequisite: HintSkill?
-        get() = if (this == OPEN_WORKER_MENU) ASSIGN_BY_DRAG else null
+    FEED_SERVO
 }
 
 /** What on the floor calls for a hint; [HintSituations] decides each one. */

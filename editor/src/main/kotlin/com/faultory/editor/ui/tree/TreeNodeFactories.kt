@@ -6,6 +6,7 @@ import com.faultory.editor.i18n.InterfaceTextsPage
 import com.faultory.editor.model.CatalogCollection
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.EncounterCollection
+import com.faultory.editor.model.HintCollection
 import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.MachineCollection
 import com.faultory.editor.model.MapElementKind
@@ -65,6 +66,13 @@ object TreeNodeFactories {
         return plotNode
     }
 
+    /** The tutorial hints, under a root that holds their shared timing. */
+    fun buildTutorialNode(document: EditorDocument): AssetTreeNode {
+        val tutorialNode = AssetTreeNode(label = HintCollection.pluralLabel, selection = AssetSelection.TutorialRoot)
+        addCatalogRows(tutorialNode, document, HintCollection)
+        return tutorialNode
+    }
+
     /** One entry per key prefix, then a row that adds a language. */
     fun buildInterfaceTextsNode(): AssetTreeNode {
         val textsNode = AssetTreeNode(label = "Interface texts", selection = null)
@@ -97,6 +105,16 @@ object TreeNodeFactories {
         upgradeTreeOf: (String) -> BinaryUpgradeTree? = { null },
     ): AssetTreeNode {
         val node = AssetTreeNode(label = collection.pluralLabel, selection = null)
+        addCatalogRows(node, document, collection, upgradeTreeOf)
+        return node
+    }
+
+    private fun addCatalogRows(
+        node: AssetTreeNode,
+        document: EditorDocument,
+        collection: CatalogCollection<*>,
+        upgradeTreeOf: (String) -> BinaryUpgradeTree? = { null },
+    ) {
         catalogRows(document, collection).forEach { row ->
             node.add(
                 when (row) {
@@ -111,7 +129,6 @@ object TreeNodeFactories {
                 }
             )
         }
-        return node
     }
 
     private fun addUpgradeLinks(

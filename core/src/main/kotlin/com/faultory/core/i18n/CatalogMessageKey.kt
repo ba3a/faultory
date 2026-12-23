@@ -18,7 +18,8 @@ enum class CatalogMessageKey(
     WORKER_FLAVOUR("workers", "flavour"),
     MACHINE_FLAVOUR("machines", "flavour"),
     /** A text the factory map shows, filed under the `textId` of a route or prop. */
-    MAP_TEXT("map", "text");
+    MAP_TEXT("map", "text"),
+    HINT_TEXT("hints", "text");
 
     override val path: String = "catalog.$category.$field"
 }
