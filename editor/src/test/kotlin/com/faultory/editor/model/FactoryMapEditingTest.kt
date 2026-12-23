@@ -18,8 +18,10 @@ import com.faultory.core.factorymap.RouteStop
 import com.faultory.core.factorymap.Stage
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.SupportedLocale
+import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.TerrainPatch
+import com.faultory.core.shop.TileRect
 import com.faultory.editor.EditorFixtures
 import com.faultory.editor.backup.BackupService
 import com.faultory.editor.repository.AssetPaths
@@ -261,6 +263,26 @@ class FactoryMapEditingTest {
         assertEquals(renamed, map.routes.single().stages.single().condition)
         assertEquals(renamed, document.conditionLibrary.namedConditions.single().body)
         assertEquals(renamed, document.encounterCatalog.encounters.single().condition)
+        session.undo()
+        assertEquals(before, document)
+    }
+
+    @Test
+    fun `a proposed belt is one undo step`() {
+        change {
+            val buildings = listOf(
+                MapBuilding("a", "maker", TileRect(1, 4, 3, 3), "s"),
+                MapBuilding("b", "user", TileRect(12, 4, 3, 3), "s"),
+            )
+            val grounds = TileRect(0, 0, 20, 12)
+            val camera = CameraFraming(grounds, grounds)
+            it.copy(factoryMap = FactoryMap(grounds = grounds, camera = camera, buildings = buildings))
+        }
+        val before = document
+
+        assertIs<BeltRoute.Found>(session.proposeBelt("maker", "user"))
+
+        assertEquals("maker", map.belts.single().fromLevelId)
         session.undo()
         assertEquals(before, document)
     }

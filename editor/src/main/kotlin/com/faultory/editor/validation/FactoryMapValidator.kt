@@ -91,7 +91,8 @@ object FactoryMapIssues {
                 "Supply link '$from' to '$to' has ${own.size} belts"
             }
             val levels = listOf(AssetSelection.Level(from), AssetSelection.Level(to))
-            add(issue(message, levels + own.map { element(MapElementKind.BELT, it.id) }))
+            val fix = IssueFix.ProposeBeltRoute(from, to).takeIf { own.isEmpty() }
+            add(issue(message, levels + own.map { element(MapElementKind.BELT, it.id) }, fix = fix))
         }
         belts.filter { it.fromLevelId to it.toLevelId !in links }.forEach {
             val message = "Belt '${it.id}' has no supply link from '${it.fromLevelId}' to '${it.toLevelId}'"
@@ -215,7 +216,8 @@ object FactoryMapIssues {
         about: List<AssetSelection>,
         field: String? = null,
         severity: Severity = Severity.ERROR,
-    ) = MapIssue(about.toSet(), ValidationIssue(severity, message, fieldName = field))
+        fix: IssueFix? = null,
+    ) = MapIssue(about.toSet(), ValidationIssue(severity, message, fieldName = field, fix = fix))
 
     private fun <T> List<T>.pairs(): List<Pair<T, T>> =
         flatMapIndexed { index, first -> drop(index + 1).map { first to it } }

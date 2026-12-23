@@ -121,6 +121,14 @@ class EditorSession(
     fun delete(selection: AssetSelection): DeleteResult =
         applyStructural(IdDeleter(document).delete(selection)) { null }
 
+    /** Adds the belt of a supply link along the proposed route, as one step, and tells the tree. */
+    fun proposeBelt(fromLevelId: String, toLevelId: String): BeltRoute {
+        val outcome = BeltRouteProposer.addBelt(document, fromLevelId, toLevelId)
+        return applyStructural(outcome) {
+            (it as? BeltRoute.Found)?.let { BeltCollection.selectionOf(outcome.document.factoryMap.belts.last().id) }
+        }
+    }
+
     private fun <R> applyStructural(outcome: DocumentEdit<R>, selectionAfter: (R) -> AssetSelection?): R {
         history.endEdit()
         if (edit(selectionAfter(outcome.result)) { outcome.document }) fireStructureChanged()

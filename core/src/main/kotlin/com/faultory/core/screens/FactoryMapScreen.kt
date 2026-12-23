@@ -15,7 +15,9 @@ import com.faultory.core.assets.AssetPaths
 import com.faultory.core.capture.CaptureRuntime
 import com.faultory.core.config.GameConfig
 import com.faultory.core.content.LevelCatalog
+import com.faultory.core.content.ShopCatalog
 import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.factorymap.FactoryMapScene
 import com.faultory.core.factorymap.LevelStatusResolver
 import com.faultory.core.factorymap.wallOpenings
 import com.faultory.core.graphics.SkinFrameLookup
@@ -110,11 +112,13 @@ class FactoryMapScreen(
 
     private val controller: FactoryMapController
     private val focusLevelId: String?
+    private val scene: FactoryMapScene
 
     init {
         val context = game.buildEvaluationContext(levelId = null)
         val status = LevelStatusResolver.resolve(levels, context)
         focusLevelId = status.recommendedLevelId ?: status.lastFinishedLevelId
+        scene = FactoryMapScene(map, levels, context::levelSave)
         controller = FactoryMapController(
             layout = layout,
             cards = levelCards(status, context::levelSave),
@@ -172,7 +176,17 @@ class FactoryMapScreen(
     private val groundView = LayerView(listOf(TerrainRenderer(sceneryLayout, sceneryContent.tiles.tiles)))
     private val wallView = LayerView(listOf(WallRenderer(sceneryLayout, sceneryContent.walls.walls)))
     private val sceneView = LayerView(
-        listOf(MapSceneLayer(layout, map.belts.flatMap { tilesThrough(it.checkpoints) }, controller, chromeVisibility))
+        listOf(
+            MapSceneLayer(
+                layout = layout,
+                beltTiles = map.belts.flatMap { tilesThrough(it.checkpoints) },
+                scene = scene,
+                productSkins = game.assetManager.get(AssetPaths.shopCatalog, ShopCatalog::class.java)
+                    .products.associate { it.id to it.skin },
+                controller = controller,
+                visibility = chromeVisibility
+            )
+        )
     )
     private val signView = LayerView(
         listOf(
@@ -239,6 +253,7 @@ class FactoryMapScreen(
         val context = renderContext ?: return
         val effectiveDelta = captureRuntime.fixedDeltaSeconds ?: delta.coerceAtMost(MAX_FRAME_DELTA_SECONDS)
         controller.update(effectiveDelta)
+        scene.update(effectiveDelta)
         replayedMessageSeconds = (replayedMessageSeconds - effectiveDelta).coerceAtLeast(0f)
         camera.update(effectiveDelta)
         applyCameraPose()

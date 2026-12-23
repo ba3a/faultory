@@ -13,6 +13,9 @@ import com.faultory.editor.i18n.TranslationStore
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.MachineCollection
 import com.faultory.editor.model.ActorCollection
+import com.faultory.editor.model.BeltCollection
+import com.faultory.editor.model.BeltRoute
+import com.faultory.editor.validation.IssueFix
 import com.faultory.editor.model.MapCollection
 import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.model.MeetingCollection
@@ -57,7 +60,7 @@ class Inspector(
         setFadeScrollBars(false)
         setScrollingDisabled(true, false)
     }.scrollWhileHovered()
-    private val issuePanel = IssuePanel()
+    private val issuePanel = IssuePanel(::applyFix)
     private val validationListeners = mutableListOf<(List<com.faultory.editor.validation.ValidationIssue>) -> Unit>()
     var currentIssues: List<com.faultory.editor.validation.ValidationIssue> = emptyList()
         private set
@@ -319,6 +322,27 @@ class Inspector(
         currentAnimations.clear()
         currentPreview?.dispose()
         currentPreview = null
+    }
+
+    private fun applyFix(fix: IssueFix) {
+        when (fix) {
+            is IssueFix.ProposeBeltRoute -> proposeBeltRoute(fix)
+        }
+    }
+
+    private fun proposeBeltRoute(fix: IssueFix.ProposeBeltRoute) {
+        val message = when (val route = session.proposeBelt(fix.fromLevelId, fix.toLevelId)) {
+            is BeltRoute.Found -> {
+                val belt = document.factoryMap.belts.last()
+                SelectionBus.select(BeltCollection.selectionOf(belt.id))
+                return
+            }
+            is BeltRoute.Unplaced -> "Level '${route.levelId}' has no building, so no belt can reach it."
+            BeltRoute.NoRoute -> "No route from '${fix.fromLevelId}' to '${fix.toLevelId}' is free of " +
+                "buildings and belts."
+        }
+        val stage = actor.stage ?: return
+        com.faultory.editor.ui.dialogs.ConfirmDialog.info(stage, "Propose route", message)
     }
 
     private fun republishIssues() {

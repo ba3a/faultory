@@ -129,6 +129,17 @@ class FactoryMapValidatorTest {
     }
 
     @Test
+    fun `only a link without any belt offers a route proposal`() {
+        val twin = belt.copy(id = "twin", checkpoints = listOf(TileCoordinate(7, 16), TileCoordinate(11, 16)))
+
+        assertEquals(
+            listOf<IssueFix?>(IssueFix.ProposeBeltRoute("wheel-works", "spring-shop")),
+            issues(valid.copy(belts = emptyList())).map { it.fix }
+        )
+        assertTrue(issues(valid.copy(belts = listOf(belt, twin))).all { it.fix == null })
+    }
+
+    @Test
     fun `overlapping buildings are an error`() {
         assertError("overlap", valid.copy(buildings = listOf(press, coil.copy(area = TileRect(6, 13, 5, 4)))))
     }

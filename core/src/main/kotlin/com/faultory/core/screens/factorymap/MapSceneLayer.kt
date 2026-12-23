@@ -5,25 +5,32 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
+import com.faultory.core.factorymap.BeltCargo
+import com.faultory.core.factorymap.FactoryMapScene
 import com.faultory.core.graphics.SpriteAction
 import com.faultory.core.scenery.SceneryColor
 import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.screens.worldview.ChromeVisibility
+import com.faultory.core.screens.shopfloor.ShopFloorPalette
+import com.faultory.core.screens.shopfloor.SpritePlacement
 import com.faultory.core.screens.worldview.RenderLayer
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.TileCoordinate
 
 /**
- * The belts and then the buildings and props, far to near, all through the sprite batch so shapes
- * and art sort together. A locked building draws in greyscale; the one pointed at is brightened.
+ * The belts, then the cargo, buildings and props, far to near, all through the sprite batch so
+ * shapes and art sort together. A locked building draws in greyscale; the one pointed at is brightened.
  */
 class MapSceneLayer(
     private val layout: MapLayout,
     private val beltTiles: List<TileCoordinate>,
+    private val scene: FactoryMapScene,
+    private val productSkins: Map<String, String>,
     private val controller: FactoryMapController,
     private val visibility: ChromeVisibility
 ) : RenderLayer<MapRenderContext> {
     private val color = Color()
+    private val cargoPlacement = SpritePlacement()
 
     /** While true every part adds the same light instead of its own colour. */
     private var isBrightening = false
@@ -34,7 +41,11 @@ class MapSceneLayer(
     override fun drawSprite(ctx: MapRenderContext) {
         this.ctx = ctx
         drawBelts()
-        for (item in layout.drawOrder) {
+        layout.forEachFarToNear(
+            others = scene.cargo,
+            bottomOf = { (it.y - HALF) * TILE },
+            onOther = { drawCargo(ctx, it) }
+        ) { item ->
             when (item) {
                 is MapDrawItem.Building -> drawBuilding(ctx, item)
                 is MapDrawItem.Prop -> drawProp(ctx, item.box)
@@ -48,6 +59,51 @@ class MapSceneLayer(
             fill(MapPalette.belt, tile.x * TILE, tile.y * TILE, TILE, TILE)
             fill(MapPalette.beltEdge, tile.x * TILE + BELT_INSET, tile.y * TILE + BELT_INSET, BELT_MARK, BELT_MARK)
         }
+    }
+
+    /** Art with its fault mask, or tinted where there is none, as on the shop floor; else a square. */
+    private fun drawCargo(ctx: MapRenderContext, cargo: BeltCargo) {
+        val x = (cargo.x - HALF) * TILE
+        val y = (cargo.y - HALF) * TILE
+        val definition = productSkins[cargo.productId]?.let { ctx.skinRegistry?.get(it) }
+        val region = definition?.let {
+            ctx.frameLookup.region(it, cargo.animationId, SpriteAction.ON_BELT.id, cargo.heading, ctx.delta)
+        }
+        if (definition == null || region == null) {
+            val size = TILE - 2 * CARGO_INSET
+            fill(ShopFloorPalette.productFill(cargo.faultReason), x + CARGO_INSET, y + CARGO_INSET, size, size)
+            return
+        }
+        val mask = SpriteAction.faultOverlayFor(cargo.faultReason)?.let { overlay ->
+            ctx.frameLookup.overlayRegion(
+                definition,
+                "${cargo.animationId}#fault",
+                overlay.id,
+                cargo.heading,
+                ctx.delta
+            )
+        }
+        val tint = if (mask == null) ShopFloorPalette.productFaultTint(cargo.faultReason) else null
+        drawStanding(ctx, region, x, y, tint ?: Color.WHITE)
+        if (mask != null) drawStanding(ctx, mask, x, y, Color.WHITE)
+    }
+
+    private fun drawStanding(ctx: MapRenderContext, region: TextureRegion, x: Float, y: Float, own: Color) {
+        cargoPlacement.setStandingOnTile(
+            regionWidth = region.regionWidth.toFloat(),
+            regionHeight = region.regionHeight.toFloat(),
+            tileWorldX = x,
+            tileWorldY = y,
+            tileSize = TILE
+        )
+        tint(ctx, own)
+        ctx.spriteBatch.draw(
+            region,
+            cargoPlacement.worldX,
+            cargoPlacement.worldY,
+            cargoPlacement.width,
+            cargoPlacement.height
+        )
     }
 
     private fun drawBuilding(ctx: MapRenderContext, item: MapDrawItem.Building) {
@@ -140,6 +196,8 @@ class MapSceneLayer(
 
     private companion object {
         const val TILE = GameConfig.tileSize
+        const val HALF = 0.5f
+        const val CARGO_INSET = 12f
         const val BELT_INSET = TILE * 0.35f
         const val BELT_MARK = TILE * 0.3f
         const val WALL_SHARE = 0.4f

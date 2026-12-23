@@ -10,7 +10,17 @@ data class ValidationIssue(
     val severity: Severity,
     val message: String,
     val fieldName: String? = null,
+    val fix: IssueFix? = null,
 )
+
+/** A repair the editor offers beside a finding. */
+sealed interface IssueFix {
+    val label: String
+
+    data class ProposeBeltRoute(val fromLevelId: String, val toLevelId: String) : IssueFix {
+        override val label: String get() = "Propose route"
+    }
+}
 
 data class ValidationContext(
     val document: EditorDocument,

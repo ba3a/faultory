@@ -65,6 +65,27 @@ class MapLayout private constructor(
 
     fun building(levelId: String): MapBuildingBox? = buildingsById[levelId]
 
+    /**
+     * Walks [drawOrder] with [others] sorted into it by their bottom edge. [others] must come far
+     * to near; all of them stay below an unplaced level's rectangle.
+     */
+    inline fun <T> forEachFarToNear(
+        others: List<T>,
+        bottomOf: (T) -> Float,
+        onOther: (T) -> Unit,
+        onItem: (MapDrawItem) -> Unit
+    ) {
+        var next = 0
+        for (item in drawOrder) {
+            val isOnTop = item is MapDrawItem.Building && item.box.isUnplaced
+            while (next < others.size && (isOnTop || bottomOf(others[next]) >= item.bounds.y)) {
+                onOther(others[next++])
+            }
+            onItem(item)
+        }
+        while (next < others.size) onOther(others[next++])
+    }
+
     /** The topmost clickable thing at world point ([x], [y]); null over empty ground. */
     fun hitTest(x: Float, y: Float): MapTarget? {
         for (index in drawOrder.indices.reversed()) {

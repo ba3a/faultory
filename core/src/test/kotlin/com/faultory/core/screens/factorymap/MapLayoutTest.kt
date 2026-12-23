@@ -44,4 +44,23 @@ class MapLayoutTest {
         assertEquals("a", layout.neighbour("unplaced", MapDirection.UP))
         assertNull(layout.neighbour("unplaced", MapDirection.LEFT))
     }
+
+    @Test
+    fun `things riding the ground sort in by their bottom edge, below every unplaced rectangle`() {
+        val layout = MapHarness().layout
+        val bottom = requireNotNull(layout.building("a")).bounds.y
+        val drawn = mutableListOf<String>()
+
+        layout.forEachFarToNear(
+            others = listOf("behind" to bottom + 1f, "before" to bottom - 1f, "nearest" to -1000f),
+            bottomOf = { it.second },
+            onOther = { drawn += it.first }
+        ) { item ->
+            if (item is MapDrawItem.Building) drawn += item.box.levelId
+        }
+
+        assertTrue(drawn.indexOf("behind") < drawn.indexOf("a"))
+        assertTrue(drawn.indexOf("before") > drawn.indexOf("started"))
+        assertEquals(listOf("before", "nearest", "unplaced"), drawn.takeLast(3))
+    }
 }
