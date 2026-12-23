@@ -11,6 +11,9 @@ import com.faultory.core.i18n.MessageKey
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.editor.i18n.TranslationStore
 import com.faultory.editor.model.EditorSession
+import com.faultory.editor.model.EncounterCollection
+import com.faultory.editor.model.NamedConditionCollection
+import com.faultory.editor.model.PlotCollection
 import com.faultory.editor.model.MachineCollection
 import com.faultory.editor.model.ActorCollection
 import com.faultory.editor.model.BeltCollection
@@ -152,7 +155,7 @@ class Inspector(
                     content.add(VisLabel("id")).left().pad(4f)
                     content.add(rootIdActor(selection, editor.value)).growX().pad(4f).row()
                 }
-                editor is WorkerRoleProfilesEditor || editor is ClassListEditor -> {
+                editor.spansRow() -> {
                     content.add(VisLabel(editor.fieldName)).colspan(2).left().pad(4f).row()
                     content.add(actorFor(editor, onChangeWithValidation)).colspan(2).growX().pad(4f).row()
                 }
@@ -207,6 +210,8 @@ class Inspector(
         is AssetSelection.Blueprint -> null
         is AssetSelection.Scenery -> null
         is AssetSelection.MapElement -> CatalogMessageKey.MAP_TEXT.category
+        is AssetSelection.Encounter -> null
+        is AssetSelection.NamedCondition -> null
         AssetSelection.MapRoot -> null
     }
 
@@ -219,6 +224,8 @@ class Inspector(
         is AssetSelection.Scenery -> selection.id
         // Map texts are filed under a route's or prop's textId, not under the element's own id.
         is AssetSelection.MapElement -> textIdOf(selection)
+        is AssetSelection.Encounter -> null
+        is AssetSelection.NamedCondition -> null
         AssetSelection.MapRoot -> null
     }
 
@@ -392,6 +399,8 @@ class Inspector(
         }
         is AssetSelection.Scenery -> sceneryBundle(selection.kind.collection, selection.id)
         is AssetSelection.MapElement -> mapElementBundle(selection.kind.collection, selection.id)
+        is AssetSelection.Encounter -> plotBundle(EncounterCollection, selection.id)
+        is AssetSelection.NamedCondition -> plotBundle(NamedConditionCollection, selection.id)
         AssetSelection.MapRoot -> bundleFor(
             instance = document.factoryMap,
             serializer = FactoryMap.serializer(),
@@ -401,6 +410,11 @@ class Inspector(
     }
 
     private fun <T : Any> mapElementBundle(collection: MapCollection<T>, id: String): EditorsBundle? =
+        bundleFor(collection.find(document, id), collection.serializer) {
+            session.update(collection, id, it)
+        }
+
+    private fun <T : Any> plotBundle(collection: PlotCollection<T>, id: String): EditorsBundle? =
         bundleFor(collection.find(document, id), collection.serializer) {
             session.update(collection, id, it)
         }
@@ -451,8 +465,13 @@ class Inspector(
         is AssetSelection.Blueprint -> "Blueprint: ${selection.shopAssetPath}"
         is AssetSelection.Scenery -> "${selection.kind.label.replaceFirstChar(Char::uppercase)}: ${selection.id}"
         is AssetSelection.MapElement -> "${selection.kind.label.replaceFirstChar(Char::uppercase)}: ${selection.id}"
+        is AssetSelection.Encounter -> "Encounter: ${selection.id}"
+        is AssetSelection.NamedCondition -> "Named condition: ${selection.id}"
         AssetSelection.MapRoot -> "Factory map"
     }
+
+    private fun PropertyEditor.spansRow(): Boolean = this is WorkerRoleProfilesEditor ||
+        this is ClassListEditor || this is SealedEditor || this is SealedListEditor
 
     private fun actorFor(editor: PropertyEditor, onChange: () -> Unit): com.badlogic.gdx.scenes.scene2d.Actor {
         return when (editor) {
@@ -508,6 +527,9 @@ class Inspector(
             is ClassListEditor -> VisTable().apply { classListActor(this, editor, onChange) }
             is WorkerRoleProfilesEditor -> VisTable().apply { workerRoleProfilesActor(this, editor, onChange) }
             is LocalizableEditor -> localizableActor(editor, onChange)
+            is DateEditor -> typingField(editor.value, onChange) { editor.apply(it) }
+            is SealedEditor -> VisTable().apply { sealedActor(this, editor, onChange) }
+            is SealedListEditor -> VisTable().apply { sealedListActor(this, editor, onChange) }
         }
     }
 
@@ -606,6 +628,66 @@ class Inspector(
         rebuild()
     }
 
+    /** The type box, and under it the fields of the chosen type. */
+    private fun sealedActor(table: VisTable, editor: SealedEditor, onChange: () -> Unit) {
+        fun rebuild() {
+            table.clear()
+            table.top().left()
+            val select = VisSelectBox<String>().apply {
+                items = GdxArray(editor.options.toTypedArray())
+                selected = editor.type
+                addListener(object : ChangeListener() {
+                    override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
+                        val choice = selected ?: return
+                        if (!editor.select(choice)) return
+                        onChange()
+                        rebuild()
+                    }
+                })
+            }
+            table.add(select).colspan(2).left().pad(2f).row()
+            for (child in editor.children) {
+                if (child.spansRow()) {
+                    table.add(VisLabel(child.fieldName)).colspan(2).left().pad(2f).row()
+                    table.add(actorFor(child, onChange)).colspan(2).growX().padLeft(NESTED_INDENT).row()
+                } else {
+                    table.add(VisLabel(child.fieldName)).left().pad(2f)
+                    table.add(actorFor(child, onChange)).growX().pad(2f).row()
+                }
+            }
+        }
+        rebuild()
+    }
+
+    private fun sealedListActor(table: VisTable, editor: SealedListEditor, onChange: () -> Unit) {
+        fun rebuild() {
+            table.clear()
+            table.top().left()
+            fun button(text: String, enabled: Boolean, change: () -> Unit) = VisTextButton(text).apply {
+                isDisabled = !enabled
+                addListener(object : ChangeListener() {
+                    override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
+                        change()
+                        onChange()
+                        rebuild()
+                    }
+                })
+            }
+            editor.items.forEachIndexed { index, item ->
+                table.add(VisLabel("[$index]")).left().top().pad(2f)
+                table.add(actorFor(item, onChange)).growX().pad(2f)
+                val controls = VisTable()
+                controls.add(button("\u2191", index > 0) { editor.move(index, index - 1) }).pad(2f)
+                controls.add(button("\u2193", index < editor.items.lastIndex) { editor.move(index, index + 1) })
+                    .pad(2f)
+                controls.add(button("-", true) { editor.removeAt(index) }).pad(2f)
+                table.add(controls).top().pad(2f).row()
+            }
+            table.add(button("+ add", true) { editor.add() }).colspan(3).left().pad(2f).row()
+        }
+        rebuild()
+    }
+
     private fun workerRoleProfilesActor(table: VisTable, editor: WorkerRoleProfilesEditor, onChange: () -> Unit) {
         fun rebuild() {
             table.clear()
@@ -661,6 +743,8 @@ class Inspector(
             CatalogType.STYLE -> SceneryKind.STYLE.collection.ids(document)
             CatalogType.ACTOR -> ActorCollection.ids(document)
             CatalogType.MEETING -> MeetingCollection.ids(document)
+            CatalogType.ENCOUNTER -> EncounterCollection.ids(document)
+            CatalogType.CONDITION -> NamedConditionCollection.ids(document)
         }
     }
 
@@ -670,17 +754,13 @@ class Inspector(
     ): com.badlogic.gdx.scenes.scene2d.Actor {
         val catalogIds = idsFor(editor.catalogType)
         val options = buildList {
-            if (editor.isNullable) add(NONE_OPTION)
+            if (editor.isNullable || editor.value.isEmpty()) add(NONE_OPTION)
             addAll(catalogIds)
             if (editor.value.isNotEmpty() && editor.value !in catalogIds) add(editor.value)
         }
         val select = VisSelectBox<String>()
         select.items = GdxArray(options.toTypedArray())
-        select.selected = when {
-            editor.value.isEmpty() && editor.isNullable -> NONE_OPTION
-            editor.value.isEmpty() -> options.firstOrNull() ?: ""
-            else -> editor.value
-        }
+        select.selected = editor.value.ifEmpty { NONE_OPTION }
         select.addListener(object : ChangeListener() {
             override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
                 val selected = select.selected ?: return
@@ -770,6 +850,7 @@ class Inspector(
 
     companion object {
         private const val NONE_OPTION = "(none)"
+        private const val NESTED_INDENT = 16f
         internal val MAP_LIST_FIELDS = setOf("buildings", "belts", "actors", "routes", "meetings", "props")
     }
 

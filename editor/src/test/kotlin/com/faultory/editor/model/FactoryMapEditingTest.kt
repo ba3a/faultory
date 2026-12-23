@@ -318,15 +318,17 @@ class FactoryMapEditingTest {
             )
         }
 
-        val outcome = IdRenamer(document).renameEncounter("beat", "protest")
+        val outcome = IdRenamer(document).rename(AssetSelection.Encounter("beat"), "protest")
 
-        assertTrue(outcome.result)
+        assertIs<RenameResult.Success>(outcome.result)
         assertEquals("protest", outcome.document.encounterCatalog.encounters.single().id)
         assertEquals(
             Condition.And(listOf(Condition.EncounterTriggered("protest"))),
             outcome.document.factoryMap.buildings.single().stages.single().condition,
         )
-        assertEquals(false, IdRenamer(document).renameEncounter("nobody", "protest").result)
+        assertIs<RenameResult.NotFound>(
+            IdRenamer(document).rename(AssetSelection.Encounter("nobody"), "protest").result,
+        )
     }
 
     private fun building(): MapBuilding = BuildingCollection.blank(document, "hall")

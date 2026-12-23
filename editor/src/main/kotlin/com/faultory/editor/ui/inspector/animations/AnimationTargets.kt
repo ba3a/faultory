@@ -53,7 +53,8 @@ object AnimationTargets {
 
         is AssetSelection.Level -> emptyList()
 
-        AssetSelection.MapRoot, is AssetSelection.MapElement -> emptyList()
+        AssetSelection.MapRoot, is AssetSelection.MapElement,
+        is AssetSelection.Encounter, is AssetSelection.NamedCondition -> emptyList()
 
         // Ground tiles and wall pieces are one static frame each; terrains and styles have no art.
         is AssetSelection.Scenery -> when (selection.kind) {

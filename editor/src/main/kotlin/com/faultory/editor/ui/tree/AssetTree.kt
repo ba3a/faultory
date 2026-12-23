@@ -30,10 +30,13 @@ class AssetTree(
         add(scenesNode)
         add(sceneryNode)
         add(mapNode)
+        val plotNode = TreeNodeFactories.buildPlotNode(document)
+        add(plotNode)
         itemsNode.expandAll()
         scenesNode.expandAll()
         sceneryNode.expandAll()
         mapNode.expandAll()
+        plotNode.expandAll()
 
         primaryIndex = buildPrimaryIndex()
         highlight(selectionBus.current)

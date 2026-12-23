@@ -74,6 +74,16 @@ object DuplicateDialog {
                 "New ${selection.kind.label} id:",
                 suggest(selection.id),
             )
+            is AssetSelection.Encounter -> Triple(
+                "Duplicate Encounter",
+                "New encounter id:",
+                suggest(selection.id),
+            )
+            is AssetSelection.NamedCondition -> Triple(
+                "Duplicate Named condition",
+                "New named condition id:",
+                suggest(selection.id),
+            )
             AssetSelection.MapRoot -> error("The factory map cannot be duplicated")
         }
     }

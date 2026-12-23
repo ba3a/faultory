@@ -1,5 +1,6 @@
 package com.faultory.editor.ui.inspector
 
+import com.faultory.core.encounters.MonthDaySerializer
 import com.faultory.core.i18n.MessageKey
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -77,6 +78,69 @@ data class OptionalEditor(
             Kind.FLAG -> JsonPrimitive(text.toBoolean())
             Kind.TEXT -> JsonPrimitive(text)
         }
+    }
+}
+
+/** A day written `MM-dd`. A half-typed one is not taken, so the value always decodes. */
+data class DateEditor(
+    override val fieldName: String,
+    var value: String,
+) : PropertyEditor {
+    fun apply(text: String): Boolean {
+        if (text == value || MonthDaySerializer.parseOrNull(text) == null) return false
+        value = text
+        return true
+    }
+}
+
+/**
+ * A sealed value: its [type], picked from [options], and the editors of that type's fields. [open]
+ * turns the value into another type.
+ */
+class SealedEditor(
+    override val fieldName: String,
+    val options: List<String>,
+    initial: Form,
+    private val open: (type: String, current: JsonObject) -> Form,
+) : PropertyEditor {
+    /** One type of the value: its JSON, which holds what the editors do not, and the editors. */
+    data class Form(val type: String, val template: JsonObject, val children: List<PropertyEditor>)
+
+    private var form = initial
+
+    val type: String get() = form.type
+    val children: List<PropertyEditor> get() = form.children
+
+    fun select(type: String): Boolean {
+        if (type == this.type) return false
+        form = open(type, toJson())
+        return true
+    }
+
+    fun toJson(): JsonObject = EditorCommitter.commit(form.children, form.template)
+}
+
+class SealedListEditor(
+    override val fieldName: String,
+    private val newItem: () -> SealedEditor,
+    initialItems: List<SealedEditor>,
+) : PropertyEditor {
+    private val mutableItems = initialItems.toMutableList()
+
+    val items: List<SealedEditor> get() = mutableItems
+
+    fun add() {
+        mutableItems += newItem()
+    }
+
+    fun removeAt(index: Int) {
+        if (index in mutableItems.indices) mutableItems.removeAt(index)
+    }
+
+    fun move(from: Int, to: Int) {
+        if (from == to || from !in mutableItems.indices || to !in mutableItems.indices) return
+        val item = mutableItems.removeAt(from)
+        mutableItems.add(to, item)
     }
 }
 

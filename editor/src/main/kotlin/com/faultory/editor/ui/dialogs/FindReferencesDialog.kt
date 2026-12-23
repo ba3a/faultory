@@ -82,6 +82,8 @@ class FindReferencesDialog(
             is AssetSelection.Blueprint -> "References to blueprint '${selection.shopAssetPath}'"
             is AssetSelection.Scenery -> "References to ${selection.kind.label} '${selection.id}'"
             is AssetSelection.MapElement -> "References to ${selection.kind.label} '${selection.id}'"
+            is AssetSelection.Encounter -> "References to encounter '${selection.id}'"
+            is AssetSelection.NamedCondition -> "References to named condition '${selection.id}'"
             AssetSelection.MapRoot -> "References to the factory map"
         }
     }

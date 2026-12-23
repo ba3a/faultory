@@ -29,6 +29,8 @@ class IdRenamer(private val document: EditorDocument) {
             is AssetSelection.Blueprint -> renameBlueprint(selection.shopAssetPath, newId)
             is AssetSelection.Scenery -> renameScenery(selection.kind.collection, selection.id, newId)
             is AssetSelection.MapElement -> renameMapElement(selection.kind.collection, selection.id, newId)
+            is AssetSelection.Encounter -> renameEncounter(selection.id, newId)
+            is AssetSelection.NamedCondition -> renameNamedCondition(selection.id, newId)
             AssetSelection.MapRoot -> refused(RenameResult.InvalidId("The factory map has no id"))
         }
     }
@@ -80,18 +82,33 @@ class IdRenamer(private val document: EditorDocument) {
         )
     }
 
-    /**
-     * Renames an encounter and every `encounter.triggered` condition that names it, in one
-     * document. False when there is no such encounter or [newId] is blank or taken.
-     */
-    fun renameEncounter(oldId: String, newId: String): DocumentEdit<Boolean> {
-        val encounters = document.encounterCatalog.encounters
-        if (newId.isBlank() || encounters.none { it.id == oldId } || encounters.any { it.id == newId }) {
-            return DocumentEdit(false, document)
+    /** Renames an encounter, the conditions that wait for it and the effects that fire it. */
+    private fun renameEncounter(oldId: String, newId: String): DocumentEdit<RenameResult> =
+        renamePlotEntry(EncounterCollection, oldId, newId) { next ->
+            next.rewriteFiredEncounters { if (it.eventId == oldId) it.copy(eventId = newId) else it }
+                .rewriteConditions { it.renameId(ConditionIdKind.ENCOUNTER, oldId, newId) }
         }
-        val renamed = encounters.map { if (it.id == oldId) it.copy(id = newId) else it }
-        val next = document.copy(encounterCatalog = document.encounterCatalog.copy(encounters = renamed))
-        return DocumentEdit(true, next.rewriteConditions { it.renameEncounterId(oldId, newId) })
+
+    private fun renameNamedCondition(oldId: String, newId: String): DocumentEdit<RenameResult> =
+        renamePlotEntry(NamedConditionCollection, oldId, newId) { next ->
+            next.rewriteConditions { it.renameId(ConditionIdKind.CONDITION, oldId, newId) }
+        }
+
+    private fun <T : Any> renamePlotEntry(
+        collection: PlotCollection<T>,
+        oldId: String,
+        newId: String,
+        cascade: (EditorDocument) -> EditorDocument,
+    ): DocumentEdit<RenameResult> {
+        val selection = collection.selectionOf(newId)
+        if (oldId == newId) return renamed(selection)
+        val label = collection.label.replaceFirstChar(Char::uppercase)
+        val original = collection.find(document, oldId)
+            ?: return refused(RenameResult.NotFound("$label '$oldId' not found"))
+        if (collection.contains(document, newId)) {
+            return refused(RenameResult.Collision("$label id '$newId' already exists"))
+        }
+        return renamed(selection, cascade(collection.replace(document, oldId, collection.withId(original, newId))))
     }
 
     private fun renameProduct(oldId: String, newId: String): DocumentEdit<RenameResult> {
@@ -107,13 +124,14 @@ class IdRenamer(private val document: EditorDocument) {
         val machines = catalog.machines.map { renameProductRefsInMachine(it, oldId, newId) }
         val workers = catalog.workers.map { renameProductRefsInWorker(it, oldId, newId) }
         val levels = document.levelCatalog.levels.map { renameProductRefsInLevel(it, oldId, newId) }
+        val next = document.copy(
+            shopCatalog = catalog.copy(products = products, machines = machines, workers = workers),
+            levelCatalog = document.levelCatalog.copy(levels = levels),
+            translations = document.translations.renameId("products", oldId, newId),
+        )
         return renamed(
             AssetSelection.Product(newId),
-            document.copy(
-                shopCatalog = catalog.copy(products = products, machines = machines, workers = workers),
-                levelCatalog = document.levelCatalog.copy(levels = levels),
-                translations = document.translations.renameId("products", oldId, newId),
-            ),
+            next.rewriteConditions { it.renameId(ConditionIdKind.PRODUCT, oldId, newId) },
         )
     }
 
@@ -130,13 +148,14 @@ class IdRenamer(private val document: EditorDocument) {
         val withRefs = workers.map { renameWorkerRefsInWorker(it, oldId, newId) }
         val machines = catalog.machines.map { renameWorkerRefsInMachine(it, oldId, newId) }
         val levels = document.levelCatalog.levels.map { renameWorkerRefsInLevel(it, oldId, newId) }
+        val next = document.copy(
+            shopCatalog = catalog.copy(workers = withRefs, machines = machines),
+            levelCatalog = document.levelCatalog.copy(levels = levels),
+            translations = document.translations.renameId("workers", oldId, newId),
+        )
         return renamed(
             AssetSelection.Worker(newId),
-            document.copy(
-                shopCatalog = catalog.copy(workers = withRefs, machines = machines),
-                levelCatalog = document.levelCatalog.copy(levels = levels),
-                translations = document.translations.renameId("workers", oldId, newId),
-            ),
+            next.rewriteConditions { it.renameId(ConditionIdKind.WORKER, oldId, newId) },
         )
     }
 
@@ -153,14 +172,15 @@ class IdRenamer(private val document: EditorDocument) {
         val withRefs = machines.map { renameMachineRefsInMachine(it, oldId, newId) }
         val levels = document.levelCatalog.levels.map { renameMachineRefsInLevel(it, oldId, newId) }
         val blueprints = document.blueprints.mapValues { renameMachineRefsInBlueprint(it.value, oldId, newId) }
+        val next = document.copy(
+            shopCatalog = catalog.copy(machines = withRefs),
+            levelCatalog = document.levelCatalog.copy(levels = levels),
+            blueprints = blueprints,
+            translations = document.translations.renameId("machines", oldId, newId),
+        )
         return renamed(
             AssetSelection.Machine(newId),
-            document.copy(
-                shopCatalog = catalog.copy(machines = withRefs),
-                levelCatalog = document.levelCatalog.copy(levels = levels),
-                blueprints = blueprints,
-                translations = document.translations.renameId("machines", oldId, newId),
-            ),
+            next.rewriteConditions { it.renameId(ConditionIdKind.MACHINE, oldId, newId) },
         )
     }
 
@@ -180,7 +200,10 @@ class IdRenamer(private val document: EditorDocument) {
             factoryMap = MapReferences(document.factoryMap).renameLevel(oldId, newId),
             translations = document.translations.renameId("levels", oldId, newId),
         )
-        return renamed(AssetSelection.Level(newId), next.rewriteConditions { it.renameLevelId(oldId, newId) })
+        return renamed(
+            AssetSelection.Level(newId),
+            next.rewriteConditions { it.renameId(ConditionIdKind.LEVEL, oldId, newId) },
+        )
     }
 
     private fun renameBlueprint(oldPath: String, newId: String): DocumentEdit<RenameResult> {

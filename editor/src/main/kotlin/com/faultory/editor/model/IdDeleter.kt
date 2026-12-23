@@ -4,6 +4,8 @@ import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.WorkerProfile
+import com.faultory.core.encounters.Condition
+import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.i18n.CatalogMessageKey.MAP_TEXT
 import com.faultory.core.shop.MachineSlot
@@ -29,6 +31,8 @@ class IdDeleter(private val document: EditorDocument) {
             is AssetSelection.Blueprint -> deleteBlueprint(selection.shopAssetPath)
             is AssetSelection.Scenery -> deleteScenery(selection.kind, selection.id)
             is AssetSelection.MapElement -> deleteMapElement(selection.kind, selection.id)
+            is AssetSelection.Encounter -> deleteEncounter(selection.id)
+            is AssetSelection.NamedCondition -> deleteNamedCondition(selection.id)
             AssetSelection.MapRoot -> refused(DeleteResult.Refused("The factory map cannot be deleted"))
         }
     }
@@ -58,6 +62,34 @@ class IdDeleter(private val document: EditorDocument) {
             else -> removed
         }
         return deleted(cascaded.withoutUnusedMapTexts(document))
+    }
+
+    /**
+     * What named the encounter keeps behaving as if it never triggered: its conditions no longer
+     * hold, and an effect that fired it only marks its own encounter.
+     */
+    private fun deleteEncounter(id: String): DocumentEdit<DeleteResult> {
+        if (!EncounterCollection.contains(document, id)) {
+            return refused(DeleteResult.NotFound("Encounter '$id' not found"))
+        }
+        return deleted(
+            EncounterCollection.remove(document, id)
+                .rewriteFiredEncounters { if (it.eventId == id) EncounterEffect.MarkTriggered else it }
+                .rewriteConditions { condition ->
+                    condition.rewriteLeaves { if (it == Condition.EncounterTriggered(id)) Condition.Never else it }
+                }
+        )
+    }
+
+    /** Each reference to the condition takes its body, so that everything behaves as before. */
+    private fun deleteNamedCondition(id: String): DocumentEdit<DeleteResult> {
+        val body = NamedConditionCollection.find(document, id)?.body
+            ?: return refused(DeleteResult.NotFound("Named condition '$id' not found"))
+        return deleted(
+            NamedConditionCollection.remove(document, id).rewriteConditions { condition ->
+                condition.rewriteLeaves { if (it == Condition.Ref(id)) body else it }
+            }
+        )
     }
 
     /** Drops the translations of the texts that only the deleted elements showed. */

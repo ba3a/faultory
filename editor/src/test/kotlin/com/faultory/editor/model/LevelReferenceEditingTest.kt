@@ -83,7 +83,7 @@ class LevelReferenceEditingTest {
 
         session.rename(AssetSelection.Level(oldId), "moved")
 
-        assertEquals(setOf("moved"), level.cleanerSpawnCondition.levelIds())
+        assertEquals(setOf(ConditionId(ConditionIdKind.LEVEL, "moved")), level.cleanerSpawnCondition.ids())
         assertEquals(
             Condition.FactoryMetricAtLeast(FactoryMetric.WORKERS, "moved", 1),
             level.unlockCondition

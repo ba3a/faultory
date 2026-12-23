@@ -15,6 +15,8 @@ import com.faultory.editor.backup.BackupService
 import com.faultory.editor.model.CreateResult
 import com.faultory.editor.model.DeleteResult
 import com.faultory.editor.model.EditorSession
+import com.faultory.editor.model.EncounterCollection
+import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.ReferenceIndex
 import com.faultory.editor.model.RenameResult
 import com.faultory.editor.model.CatalogCollection
@@ -254,6 +256,8 @@ class EditorScreen(
         is AssetSelection.Blueprint -> session.document.blueprints[selection.shopAssetPath]?.id
         is AssetSelection.Scenery -> selection.id
         is AssetSelection.MapElement -> selection.id
+        is AssetSelection.Encounter -> selection.id
+        is AssetSelection.NamedCondition -> selection.id
         AssetSelection.MapRoot -> null
     }
 
@@ -286,6 +290,8 @@ class EditorScreen(
         is AssetSelection.Blueprint -> "blueprint"
         is AssetSelection.Scenery -> selection.kind.label
         is AssetSelection.MapElement -> selection.kind.label
+        is AssetSelection.Encounter -> EncounterCollection.label
+        is AssetSelection.NamedCondition -> NamedConditionCollection.label
         AssetSelection.MapRoot -> "factory map"
     }
 

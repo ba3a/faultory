@@ -148,7 +148,14 @@ class ReflectionFormTest {
 
         val recipe = editors.filterIsInstance<ClassEditor>().single { it.fieldName == "recipe" }
         assertEquals(
-            listOf("inputs", "outputProductId", "durationSeconds", "defectChance", "faultyProductCapacity"),
+            listOf(
+                "inputs",
+                "outputProductId",
+                "durationSeconds",
+                "defectChance",
+                "faultyProductCapacity",
+                "unlockCondition",
+            ),
             recipe.children.map { it.fieldName },
         )
         val inputs = recipe.children.filterIsInstance<ClassListEditor>().single { it.fieldName == "inputs" }
@@ -323,7 +330,7 @@ class ReflectionFormTest {
     }
 
     @Test
-    fun `a stage keeps its hidden condition, and a new stage gets one`() {
+    fun `a stage keeps its condition, and a new stage gets one`() {
         val building = MapBuilding(
             id = "hall",
             levelId = "wheel-works",

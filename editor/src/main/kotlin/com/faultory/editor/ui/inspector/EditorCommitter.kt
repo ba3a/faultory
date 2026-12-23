@@ -40,6 +40,9 @@ object EditorCommitter {
                     editor.items.map { commit(it.editors, it.original) }
                 )
                 is WorkerRoleProfilesEditor -> merged[name] = editor.toJsonArray()
+                is DateEditor -> merged[name] = JsonPrimitive(editor.value)
+                is SealedEditor -> merged[name] = editor.toJson()
+                is SealedListEditor -> merged[name] = JsonArray(editor.items.map { it.toJson() })
                 is LocalizableEditor -> { /* persisted via TranslationStore, not via the catalog JSON */ }
             }
         }

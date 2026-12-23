@@ -7,6 +7,8 @@ import com.faultory.core.content.TileCorners
 import com.faultory.core.content.TileDefinition
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.encounters.Condition
+import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.factorymap.MapBelt
 import com.faultory.core.factorymap.MapBuilding
@@ -37,6 +39,8 @@ enum class CatalogType {
     STYLE,
     ACTOR,
     MEETING,
+    ENCOUNTER,
+    CONDITION,
 }
 
 object IdReferenceRegistry {
@@ -75,6 +79,15 @@ object IdReferenceRegistry {
             put(key(owner, Stage::class, field = "actorIds"), CatalogType.ACTOR)
         }
         put(key(MapRoute::class, RouteStop::class, field = "meetingId"), CatalogType.MEETING)
+        // A sealed subtype starts a new owner chain, so these hold at any depth of any condition.
+        put(key(Condition.LevelCompleted::class, field = "levelId"), CatalogType.LEVEL)
+        put(key(Condition.LevelNotCompleted::class, field = "levelId"), CatalogType.LEVEL)
+        put(key(Condition.FactoryMetricAtLeast::class, field = "levelId"), CatalogType.LEVEL)
+        put(key(Condition.ProductsShipped::class, field = "productId"), CatalogType.PRODUCT)
+        put(key(Condition.ObjectPlaced::class, field = "catalogId"), CatalogType.UPGRADE_TARGET)
+        put(key(Condition.EncounterTriggered::class, field = "encounterId"), CatalogType.ENCOUNTER)
+        put(key(Condition.Ref::class, field = "refId"), CatalogType.CONDITION)
+        put(key(EncounterEffect.FireEvent::class, field = "eventId"), CatalogType.ENCOUNTER)
     }
 
     fun lookup(ownerSerialNames: List<String>, fieldName: String): CatalogType? {

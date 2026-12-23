@@ -1,7 +1,10 @@
 package com.faultory.editor.ui.inspector
 
+import com.faultory.core.encounters.MonthDaySerializer
 import com.faultory.editor.repository.EditorJson
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.SerialKind
@@ -15,6 +18,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.float
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.serializer
 
@@ -76,7 +80,8 @@ object ReflectionForm {
         }
         val primitive = value as? JsonPrimitive
         return when (descriptor.kind) {
-            PrimitiveKind.STRING -> StringEditor(name, primitive?.content ?: "")
+            PolymorphicKind.SEALED -> (value as? JsonObject)?.let { sealedEditorFor(name, descriptor, it) }
+            PrimitiveKind.STRING -> stringEditorFor(name, descriptor, primitive?.content.orEmpty())
             PrimitiveKind.INT -> IntEditor(name, primitive?.intOrZero() ?: 0)
             PrimitiveKind.LONG -> LongEditor(name, primitive?.longOrZero() ?: 0L)
             PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> FloatEditor(name, primitive?.floatOrZero() ?: 0f)
@@ -93,6 +98,7 @@ object ReflectionForm {
             StructureKind.LIST -> {
                 val elementDescriptor = descriptor.getElementDescriptor(0)
                 when (elementDescriptor.kind) {
+                    PolymorphicKind.SEALED -> sealedListEditorFor(name, elementDescriptor, value)
                     PrimitiveKind.STRING -> {
                         val array = value as? JsonArray
                         val values = array
@@ -125,6 +131,53 @@ object ReflectionForm {
             }
             else -> null
         }
+    }
+
+    private fun stringEditorFor(name: String, descriptor: SerialDescriptor, value: String): PropertyEditor =
+        if (descriptor.serialName == MonthDaySerializer.descriptor.serialName) {
+            DateEditor(name, value)
+        } else {
+            StringEditor(name, value)
+        }
+
+    private fun sealedListEditorFor(
+        name: String,
+        elementDescriptor: SerialDescriptor,
+        value: JsonElement?,
+    ): SealedListEditor {
+        fun item(json: JsonObject) = sealedEditorFor("", elementDescriptor, json)
+        return SealedListEditor(
+            fieldName = name,
+            newItem = { item(Defaults.fallback(elementDescriptor)) },
+            initialItems = (value as? JsonArray).orEmpty().map { item(it.jsonObject) },
+        )
+    }
+
+    /** The type box and fields of the sealed [value]; its subtype starts a new owner chain. */
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun sealedEditorFor(name: String, descriptor: SerialDescriptor, value: JsonObject): SealedEditor {
+        val subtypes = Defaults.subtypes(descriptor)
+        fun form(json: JsonObject): SealedEditor.Form {
+            val type = json.getValue(Defaults.TYPE).jsonPrimitive.content
+            return SealedEditor.Form(type, json, editorsFrom(subtypes.getValue(type), json))
+        }
+        return SealedEditor(name, subtypes.keys.toList(), form(value)) { type, current ->
+            form(retype(subtypes, current, Defaults.blank(descriptor, type)))
+        }
+    }
+
+    /** [blank] with the fields of [current] that its type has too, so that `and` keeps its operands as `or`. */
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun retype(subtypes: Map<String, SerialDescriptor>, current: JsonObject, blank: JsonObject): JsonObject {
+        fun fields(json: JsonObject): Map<String, String> {
+            val descriptor = subtypes.getValue(json.getValue(Defaults.TYPE).jsonPrimitive.content)
+            return (0 until descriptor.elementsCount).associate {
+                descriptor.getElementName(it) to descriptor.getElementDescriptor(it).serialName
+            }
+        }
+        val before = fields(current)
+        val kept = fields(blank).filter { before[it.key] == it.value }.keys
+        return JsonObject(blank + current.filterKeys { it in kept })
     }
 
     private fun optionalEditorFor(

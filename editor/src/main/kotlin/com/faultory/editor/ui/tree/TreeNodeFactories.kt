@@ -4,6 +4,8 @@ import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.LevelCatalog
 import com.faultory.editor.model.CatalogCollection
 import com.faultory.editor.model.EditorDocument
+import com.faultory.editor.model.EncounterCollection
+import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.MachineCollection
 import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.model.ProductCollection
@@ -52,6 +54,14 @@ object TreeNodeFactories {
         val sceneryNode = AssetTreeNode(label = "Scenery", selection = null)
         SceneryKind.entries.forEach { kind -> sceneryNode.add(buildCatalogNode(document, kind.collection)) }
         return sceneryNode
+    }
+
+    /** What the plot is made of. */
+    fun buildPlotNode(document: EditorDocument): AssetTreeNode {
+        val plotNode = AssetTreeNode(label = "Plot", selection = null)
+        plotNode.add(buildCatalogNode(document, EncounterCollection))
+        plotNode.add(buildCatalogNode(document, NamedConditionCollection))
+        return plotNode
     }
 
     /** The factory map, with one group per list of its elements. */

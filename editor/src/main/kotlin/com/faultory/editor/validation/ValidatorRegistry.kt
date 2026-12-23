@@ -10,6 +10,8 @@ object ValidatorRegistry {
         AssetSelection.Level::class.java to LevelValidator,
         AssetSelection.Blueprint::class.java to BlueprintValidator,
         AssetSelection.Scenery::class.java to SceneryValidator,
+        AssetSelection.Encounter::class.java to EncounterValidator,
+        AssetSelection.NamedCondition::class.java to NamedConditionValidator,
         AssetSelection.MapRoot::class.java to FactoryMapValidator,
         AssetSelection.MapElement::class.java to MapElementValidator,
     )

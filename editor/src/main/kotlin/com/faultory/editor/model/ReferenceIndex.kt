@@ -1,6 +1,7 @@
 package com.faultory.editor.model
 
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.encounters.EncounterEffect
 import com.faultory.editor.ui.tree.AssetSelection
 
 data class Reference(
@@ -20,6 +21,9 @@ class ReferenceIndex(private val document: EditorDocument) {
             is AssetSelection.Blueprint -> referencesToBlueprint(target.shopAssetPath)
             is AssetSelection.Scenery -> SceneryReferences(document).referencesTo(target.kind, target.id)
             is AssetSelection.MapElement -> referencesToMapElement(target.kind, target.id)
+            is AssetSelection.Encounter ->
+                conditionReferences(ConditionIdKind.ENCOUNTER, target.id) + firingReferences(target.id)
+            is AssetSelection.NamedCondition -> conditionReferences(ConditionIdKind.CONDITION, target.id)
             AssetSelection.MapRoot -> emptyList()
         }
     }
@@ -77,7 +81,7 @@ class ReferenceIndex(private val document: EditorDocument) {
                 }
             }
         }
-        return out
+        return out + conditionReferences(ConditionIdKind.PRODUCT, productId)
     }
 
     private fun referencesToWorker(workerId: String): List<Reference> {
@@ -122,7 +126,7 @@ class ReferenceIndex(private val document: EditorDocument) {
                 )
             }
         }
-        return out
+        return out + conditionReferences(ConditionIdKind.WORKER, workerId)
     }
 
     private fun referencesToMachine(machineId: String): List<Reference> {
@@ -167,7 +171,7 @@ class ReferenceIndex(private val document: EditorDocument) {
                 }
             }
         }
-        return out
+        return out + conditionReferences(ConditionIdKind.MACHINE, machineId)
     }
 
     private fun upgradeListReferences(level: LevelDefinition, targetId: String): List<Reference> =
@@ -200,7 +204,8 @@ class ReferenceIndex(private val document: EditorDocument) {
                 }
             }
         }
-        return out + conditionReferences(levelId) + MapReferences(document.factoryMap).toLevel(levelId)
+        return out + conditionReferences(ConditionIdKind.LEVEL, levelId) +
+            MapReferences(document.factoryMap).toLevel(levelId)
     }
 
     private fun referencesToMapElement(kind: MapElementKind, id: String): List<Reference> = when (kind) {
@@ -209,30 +214,18 @@ class ReferenceIndex(private val document: EditorDocument) {
         else -> emptyList()
     }
 
-    /** Deleting a level leaves these conditions as authored; validation then reports them. */
-    private fun conditionReferences(levelId: String): List<Reference> {
-        val levels = document.levelCatalog.levels.flatMap { level ->
-            listOf(
-                Triple(AssetSelection.Level(level.id), "unlockCondition", level.unlockCondition),
-                Triple(AssetSelection.Level(level.id), "cleanerSpawnCondition", level.cleanerSpawnCondition),
-            )
-        }
-        val workers = document.shopCatalog.workers.map {
-            Triple(AssetSelection.Worker(it.id), "unlockCondition", it.unlockCondition)
-        }
-        val machines = document.shopCatalog.machines.flatMap { machine ->
-            listOfNotNull(
-                Triple(AssetSelection.Machine(machine.id), "unlockCondition", machine.unlockCondition),
-                machine.recipe?.let {
-                    Triple(AssetSelection.Machine(machine.id), "recipe.unlockCondition", it.unlockCondition)
-                },
-            )
-        }
-        val stages = document.factoryMap.stages().map { Triple(it.owner, it.field, it.stage.condition) }
-        return (levels + workers + machines + stages)
-            .filter { (_, _, condition) -> levelId in condition.levelIds() }
-            .map { (source, field, _) -> Reference(source, field, "A condition of $field names this level") }
-    }
+    /** Deleting a level, product, worker or machine leaves these as authored; validation reports them. */
+    private fun conditionReferences(kind: ConditionIdKind, id: String): List<Reference> =
+        document.conditions()
+            .filter { it.condition.names(kind, id) }
+            .map { Reference(it.owner, it.field, "A condition of ${it.field} names this ${kind.label}") }
+
+    private fun firingReferences(encounterId: String): List<Reference> =
+        document.encounterCatalog.encounters
+            .filter { it.effect == EncounterEffect.FireEvent(encounterId) }
+            .map {
+                Reference(AssetSelection.Encounter(it.id), "effect.eventId", "Encounter '${it.id}' fires this one")
+            }
 
     private fun referencesToBlueprint(shopAssetPath: String): List<Reference> {
         val out = mutableListOf<Reference>()

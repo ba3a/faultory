@@ -13,6 +13,9 @@ sealed class AssetSelection {
     /** An entry of one of the scenery catalogs - a terrain, ground tile, wall piece or style. */
     data class Scenery(val kind: SceneryKind, val id: String) : AssetSelection()
 
+    data class Encounter(val id: String) : AssetSelection()
+    data class NamedCondition(val id: String) : AssetSelection()
+
     /** The factory map itself: its grounds, camera, scenery and seed. */
     data object MapRoot : AssetSelection()
 
