@@ -394,7 +394,7 @@ class WorkerDragInputTest {
                 override val tutorialProgressRepository = InMemoryTutorialProgressRepository()
                 override val saveRepository: SaveRepository = InMemorySaveRepository()
                 override fun openLevel(level: LevelDefinition) {}
-                override fun openLevelSelection() {
+                override fun openFactoryMap() {
                     leftLevel = true
                 }
             },

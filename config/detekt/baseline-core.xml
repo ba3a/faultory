@@ -66,24 +66,6 @@
     <ID>MagicNumber:HudRenderer.kt$HudRenderer$32f</ID>
     <ID>MagicNumber:HudRenderer.kt$HudRenderer$52f</ID>
     <ID>MagicNumber:HudRenderer.kt$HudRenderer$76f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$0.05f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$0.06f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$0.08f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$118f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$144f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$146f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$14f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$180f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$2.5f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$220f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$26f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$28f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$320f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$40f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$42f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$72f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$74f</ID>
-    <ID>MagicNumber:LevelSelectionScreen.kt$LevelSelectionScreen$96f</ID>
     <ID>MagicNumber:ObjectContextMenuRenderer.kt$ObjectContextMenuRenderer$12f</ID>
     <ID>MagicNumber:PlacedObjectRenderer.kt$PlacedObjectRenderer$10f</ID>
     <ID>MagicNumber:PlacedObjectRenderer.kt$PlacedObjectRenderer$12f</ID>
@@ -130,10 +112,7 @@
     <ID>MaxLineLength:HudRenderer.kt$HudRenderer$renderer.rect(languageButtonBounds.x, languageButtonBounds.y, languageButtonBounds.width, languageButtonBounds.height)</ID>
     <ID>MaxLineLength:JsonAsynchronousAssetLoader.kt$JsonAsynchronousAssetLoader$override</ID>
     <ID>MaxLineLength:JsonAsynchronousAssetLoader.kt$JsonAsynchronousAssetLoader$override fun getDependencies(fileName: String, file: FileHandle, parameter: AssetLoaderParameters&lt;T&gt;?): Array&lt;AssetDescriptor&lt;Any&gt;&gt;?</ID>
-    <ID>MaxLineLength:LevelSelectionScreen.kt$LevelSelectionScreen$private val languageButtonBounds = Rectangle(GameConfig.virtualWidth - 132f, GameConfig.virtualHeight - 80f, 96f, 40f)</ID>
-    <ID>MaxLineLength:LevelSelectionScreen.kt$LevelSelectionScreen$renderer.rect(languageButtonBounds.x, languageButtonBounds.y, languageButtonBounds.width, languageButtonBounds.height)</ID>
     <ID>MaxLineLength:LocalSaveRepositoryTest.kt$LocalSaveRepositoryTest$assertEquals(ProductFaultReason.SABOTAGE, loadedMorningShift.activeShift.activeProducts.single().faultReason)</ID>
-    <ID>MaxLineLength:MessagesTest.kt$MessagesTest$assertEquals("\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0443\u0440\u043E\u0432\u0435\u043D\u044C", Messages.text(UiMessageKey.LEVEL_SELECT_OPEN))</ID>
     <ID>MaxLineLength:ObjectContextMenuRenderer.kt$ObjectContextMenuRenderer$font.color = if (workerAssignment.hoveredContextAction == option.action) ShopFloorPalette.TEXT_HIGHLIGHT_GOLD else OPTION_TEXT</ID>
     <ID>MaxLineLength:ObjectContextMenuRenderer.kt$ObjectContextMenuRenderer$renderer.color = if (workerAssignment.hoveredContextAction == option.action) OPTION_FILL_HOVERED else OPTION_FILL_DEFAULT</ID>
     <ID>MaxLineLength:ObjectContextMenuRenderer.kt$ObjectContextMenuRenderer$renderer.color = if (workerAssignment.hoveredContextAction == option.action) ShopFloorPalette.HIGHLIGHT_GOLD else OPTION_BORDER_DEFAULT</ID>

@@ -214,5 +214,5 @@ private class StubShiftLifecycleHost : ShiftLifecycleHost {
         override fun save(save: GameSave) {}
     }
     override fun openLevel(level: LevelDefinition) {}
-    override fun openLevelSelection() {}
+    override fun openFactoryMap() {}
 }

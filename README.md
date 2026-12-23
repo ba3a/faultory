@@ -14,7 +14,7 @@ Source published for portfolio review. Not open source: all rights reserved — 
 ## Current shape
 
 - `FaultoryGame` bootstraps the runtime and creates a starter save slot.
-- `BootScreen` drives a LibGDX `AssetManager` to load prototype content asynchronously, rendering a progress bar until assets are resident, then switches into the level selection or shop-floor screen.
+- `BootScreen` drives a LibGDX `AssetManager` to load prototype content asynchronously, rendering a progress bar until assets are resident, then switches into the factory map or shop-floor screen.
 - `ShopFloor` is a thin facade over six focused simulation systems (`ConveyorSystem`, `ProductionSystem`, `QaSystem`, `WorkerObjectiveSystem`, `WorkerMovementSystem`, `SecuritySystem`) that live in `core.shop.systems`. Shared mutable state is held by `ShopFloorState`.
 - Save files are encoded as JSON and written outside the repo:
   - Windows: `%APPDATA%\Faultory\saves`
@@ -65,7 +65,7 @@ and the clock; building, assigning, rotating, upgrading, selling and the camera 
 | Right-click a worker > assign | pick a target with a click instead, or take the nearest QA post |
 | **Auto-assign** button in the bank | send each idle worker to a free machine, if only one machine type is within reach |
 | Right-click a unit > **Sell $N** | sell a hired worker or a machine: full refund in prep, half after |
-| `Esc` | cancel a worker drag, close an item card or the upgrade window, or return to level selection |
+| `Esc` | cancel a worker drag, close an item card or the upgrade window, or return to the factory map |
 | Rest the pointer on a bank card for 0.6 s | show its item card: price, stats, upgrades; it closes when the pointer leaves |
 | Right-click a bank card | keep its item card open until `Esc` or a click elsewhere (that click only closes it) |
 | **x** on a hint | never show that hint again |
@@ -73,7 +73,7 @@ and the clock; building, assigning, rotating, upgrading, selling and the camera 
 
 A bank card says **New** until you first buy that unit.
 
-The level selection screen has **Hints: on/off** and **Replay tutorial**.
+The factory map has **Hints: on/off** and **Replay tutorial**.
 
 ## Shop-floor camera
 
@@ -117,7 +117,7 @@ for a later iteration and behave exactly like `OFF` in the meantime.
 | Property | Meaning | Default |
 |---|---|---|
 | `faultory.capture` | tier name, or `true` as shorthand for `DEVELOPER` | `OFF` |
-| `faultory.capture.level` | level id to open straight into, skipping level selection | none |
+| `faultory.capture.level` | level id to open straight into, skipping the factory map | none |
 | `faultory.capture.seed` | simulation seed | `0` |
 | `faultory.capture.preset` | starting chrome preset — `NORMAL`, `CLEAN`, `TECHNICAL` | `NORMAL` |
 | `faultory.capture.timeline` | absolute path to an authored shot script (JSON) | none |

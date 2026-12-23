@@ -33,7 +33,7 @@ import kotlin.random.Random
  *
  * Implements [ShiftLifecycleHost] because [com.faultory.core.screens.shopfloor.ShiftLifecycleController]
  * needs one; there is no screen to switch, so [openLevel] (the `LevelDefinition` overload) and
- * [openLevelSelection] are no-ops. Call the `String` overload of [openLevel] to actually start a
+ * [openFactoryMap] are no-ops. Call the `String` overload of [openLevel] to actually start a
  * level.
  */
 class HeadlessGame(
@@ -63,8 +63,8 @@ class HeadlessGame(
         // No screen to switch to headless - call openLevel(levelId) for a fresh HeadlessLevelSession.
     }
 
-    override fun openLevelSelection() {
-        // No level-selection screen headless.
+    override fun openFactoryMap() {
+        // No map screen headless.
     }
 
     /**

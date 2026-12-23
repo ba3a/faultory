@@ -226,9 +226,9 @@ class ShiftLifecycleController(
         host.openLevel(recommendedLevel)
     }
 
-    fun returnToLevelSelection() {
+    fun returnToFactoryMap() {
         persist()
-        host.openLevelSelection()
+        host.openFactoryMap()
     }
 
     private companion object {

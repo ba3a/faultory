@@ -8,5 +8,5 @@ interface ShiftLifecycleHost {
     val saveRepository: SaveRepository
     val tutorialProgressRepository: TutorialProgressRepository
     fun openLevel(level: LevelDefinition)
-    fun openLevelSelection()
+    fun openFactoryMap()
 }

@@ -20,6 +20,9 @@ enum class ChromeElement {
     ITEM_CARD,
     CONTEXT_MENU,
     MODALS,
+    MAP_LABELS,
+    MAP_CARD,
+    MAP_CONTROLS,
     DEBUG_OVERLAY
 }
 

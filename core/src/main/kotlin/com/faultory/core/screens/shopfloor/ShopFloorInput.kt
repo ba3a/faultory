@@ -62,7 +62,7 @@ class ShopFloorInput(
                 upgradeFlow.closeModal()
                 return true
             }
-            shiftLifecycle.returnToLevelSelection()
+            shiftLifecycle.returnToFactoryMap()
             return true
         }
         return false
@@ -208,7 +208,7 @@ class ShopFloorInput(
     private fun pressHoveredHudButton(): Boolean {
         when (hoverState.hoveredHudButton) {
             null -> return false
-            HudButton.BACK -> shiftLifecycle.returnToLevelSelection()
+            HudButton.BACK -> shiftLifecycle.returnToFactoryMap()
             HudButton.LANGUAGE -> LocaleManager.cycleLocale()
             HudButton.PAUSE -> shiftLifecycle.togglePause()
             HudButton.START_SHIFT -> shiftLifecycle.startShift()
@@ -262,8 +262,8 @@ class ShopFloorInput(
                 true
             }
 
-            CompletionAction.BACK_TO_LEVEL_SELECTION -> {
-                shiftLifecycle.returnToLevelSelection()
+            CompletionAction.BACK_TO_FACTORY_MAP -> {
+                shiftLifecycle.returnToFactoryMap()
                 true
             }
 

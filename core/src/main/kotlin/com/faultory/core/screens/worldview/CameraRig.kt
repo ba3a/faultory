@@ -98,6 +98,9 @@ class CameraRig(
     var isGrabbing: Boolean = false
         private set
 
+    /** True while a [glideTo] is under way, so the pose on screen is not yet where it will end. */
+    val isGliding: Boolean get() = glide != null
+
     /** True when the last [update] changed the pose - the cue to re-resolve what the pointer is over. */
     var moved: Boolean = false
         private set

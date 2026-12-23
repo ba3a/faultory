@@ -428,7 +428,7 @@ class ShiftLifecycleControllerTest {
 private class RecordingHost : ShiftLifecycleHost {
     val savedGames = mutableListOf<GameSave>()
     val openedLevels = mutableListOf<LevelDefinition>()
-    var openedLevelSelection = false
+    var openedFactoryMap = false
 
     override val tutorialProgressRepository = InMemoryTutorialProgressRepository()
     override val saveRepository: SaveRepository = object : SaveRepository {
@@ -441,7 +441,7 @@ private class RecordingHost : ShiftLifecycleHost {
         openedLevels += level
     }
 
-    override fun openLevelSelection() {
-        openedLevelSelection = true
+    override fun openFactoryMap() {
+        openedFactoryMap = true
     }
 }

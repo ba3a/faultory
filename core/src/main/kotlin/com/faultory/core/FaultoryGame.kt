@@ -58,8 +58,8 @@ import com.faultory.core.save.SaveRepository
 import com.faultory.core.save.TutorialProgressRepository
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.screens.BootScreen
+import com.faultory.core.screens.FactoryMapScreen
 import com.faultory.core.screens.shopfloor.ShiftLifecycleHost
-import com.faultory.core.screens.LevelSelectionScreen
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopBlueprintAssetLoader
@@ -162,12 +162,12 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         assetManager.dispose()
     }
 
-    override fun openLevelSelection() {
+    override fun openFactoryMap() {
         ensureEncounterEngineReady()
         encounterEngine?.flush()
         encounterEngine?.currentLevelId = null
         encounterEngine?.currentPlacedObjects = null
-        setScreen(LevelSelectionScreen(this))
+        setScreen(FactoryMapScreen(this))
     }
 
     override fun openLevel(level: LevelDefinition) {

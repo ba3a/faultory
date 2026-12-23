@@ -152,7 +152,7 @@ class HudRenderer(
     }
 
     private fun buttonLabel(button: HudButton): String = when (button) {
-        HudButton.BACK -> Messages.text(UiMessageKey.HUD_BACK_TO_LEVELS)
+        HudButton.BACK -> Messages.text(UiMessageKey.HUD_BACK_TO_FACTORY_MAP)
         HudButton.LANGUAGE -> LocaleManager.currentLocale.toLanguageTag().uppercase()
         HudButton.PAUSE ->
             Messages.text(if (shiftLifecycle.isPaused) UiMessageKey.HUD_RESUME else UiMessageKey.HUD_PAUSE)

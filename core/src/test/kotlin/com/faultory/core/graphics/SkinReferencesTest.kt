@@ -101,7 +101,7 @@ class SkinReferencesTest {
 
         assertEquals(
             listOf("tile_floor_full", "tile_floor_grass", "tile_pinned_lava", "wall_brick"),
-            SkinReferences.referencedScenerySkinIds(blueprint, scenery)
+            SkinReferences.referencedScenerySkinIds(blueprint.scenery, scenery)
         )
         assertEquals(
             listOf(AssetPaths.defaultBeltSkin, "tile_floor_full", "tile_floor_grass", "tile_pinned_lava", "wall_brick"),

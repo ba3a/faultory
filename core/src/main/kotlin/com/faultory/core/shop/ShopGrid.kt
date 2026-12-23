@@ -67,42 +67,8 @@ class ShopGrid(
             tile.y <= floor.y ||
             tile.y >= floor.maxY
 
-    private fun tilesForBelt(belt: ConveyorBelt): List<TileCoordinate> {
-        val tiles = mutableListOf<TileCoordinate>()
-        for (index in 0 until belt.checkpoints.lastIndex) {
-            val segmentTiles = tilesForSegment(belt.checkpoints[index], belt.checkpoints[index + 1])
-            if (tiles.isNotEmpty() && segmentTiles.isNotEmpty() && tiles.last() == segmentTiles.first()) {
-                tiles += segmentTiles.drop(1)
-            } else {
-                tiles += segmentTiles
-            }
-        }
-        return tiles
-    }
-
-    private fun tilesForSegment(start: BeltNode, end: BeltNode): List<TileCoordinate> {
-        val startTile = tileFromWorld(start.x, start.y)
-        val endTile = tileFromWorld(end.x, end.y)
-        val tiles = mutableListOf<TileCoordinate>()
-
-        var currentX = startTile.x
-        var currentY = startTile.y
-        val stepX = endTile.x.compareTo(startTile.x)
-        val stepY = endTile.y.compareTo(startTile.y)
-        tiles += TileCoordinate(currentX, currentY)
-
-        while (currentX != endTile.x || currentY != endTile.y) {
-            if (currentX != endTile.x) {
-                currentX += stepX
-            }
-            if (currentY != endTile.y) {
-                currentY += stepY
-            }
-            tiles += TileCoordinate(currentX, currentY)
-        }
-
-        return tiles
-    }
+    private fun tilesForBelt(belt: ConveyorBelt): List<TileCoordinate> =
+        tilesThrough(belt.checkpoints.map { tileFromWorld(it.x, it.y) })
 
     private fun tileFromWorld(worldX: Float, worldY: Float): TileCoordinate {
         return TileCoordinate(
@@ -110,7 +76,6 @@ class ShopGrid(
             y = kotlin.math.floor(worldY / GameConfig.tileSize).toInt()
         )
     }
-
 }
 
 @Serializable
@@ -118,3 +83,25 @@ data class TileCoordinate(
     val x: Int,
     val y: Int
 )
+
+/**
+ * Every tile a path through [checkpoints] covers, in order: each segment steps one tile at a time
+ * towards the next checkpoint, and a shared corner is listed once. Fewer than two checkpoints make
+ * no segment and so no path.
+ */
+fun tilesThrough(checkpoints: List<TileCoordinate>): List<TileCoordinate> {
+    val tiles = mutableListOf<TileCoordinate>()
+    for (index in 0 until checkpoints.lastIndex) {
+        val end = checkpoints[index + 1]
+        var current = checkpoints[index]
+        if (tiles.isEmpty()) tiles += current
+        while (current != end) {
+            current = TileCoordinate(
+                current.x + end.x.compareTo(current.x).coerceIn(-1, 1),
+                current.y + end.y.compareTo(current.y).coerceIn(-1, 1)
+            )
+            tiles += current
+        }
+    }
+    return tiles
+}

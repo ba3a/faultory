@@ -2,7 +2,9 @@ package com.faultory.core.graphics
 
 import com.faultory.core.assets.AssetPaths
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.scenery.SceneryContent
+import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.ShopBlueprint
 
 object SkinReferences {
@@ -30,8 +32,7 @@ object SkinReferences {
      * piece. A little more than is drawn - styles and noise decide the rest at layout time - but
      * never less.
      */
-    fun referencedScenerySkinIds(blueprint: ShopBlueprint, scenery: SceneryContent): List<String> {
-        val spec = blueprint.scenery
+    fun referencedScenerySkinIds(spec: ScenerySpec, scenery: SceneryContent): List<String> {
         val terrains = buildSet {
             add(spec.floorTerrain)
             add(spec.outsideTerrain)
@@ -50,7 +51,20 @@ object SkinReferences {
 
     /** Every skin a level adds on top of the shop catalog's: its belts and its scenery. */
     fun referencedLevelSkinIds(blueprint: ShopBlueprint, scenery: SceneryContent): List<String> =
-        (referencedBeltSkinIds(blueprint) + referencedScenerySkinIds(blueprint, scenery)).distinct().sorted()
+        (referencedBeltSkinIds(blueprint) + referencedScenerySkinIds(blueprint.scenery, scenery)).distinct().sorted()
+
+    /** Everything the factory map draws with art: its scenery, buildings and props. */
+    fun referencedMapSkinIds(map: FactoryMap, scenery: SceneryContent): List<String> =
+        (referencedScenerySkinIds(map.scenery, scenery) + map.buildings.map { it.skin } + map.props.map { it.skin })
+            .filter { it.isNotBlank() }
+            .distinct()
+            .sorted()
+
+    fun referencedAtlasPaths(
+        map: FactoryMap,
+        scenery: SceneryContent,
+        definitionLookup: (String) -> SkinDefinition?
+    ): List<String> = atlasPathsFor(referencedMapSkinIds(map, scenery), definitionLookup)
 
     fun referencedAtlasPaths(
         blueprint: ShopBlueprint,

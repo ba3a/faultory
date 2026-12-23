@@ -17,6 +17,7 @@ import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.ShopCatalog
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.ShopFloorEvents
+import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.graphics.SkinDefinition
 import com.faultory.core.graphics.SkinReferences
 import com.faultory.core.i18n.Messages
@@ -80,7 +81,7 @@ class BootScreen(
     }
 
     /**
-     * The normal boot's destination is level selection, unless `-Dfaultory.capture.level` names a
+     * The normal boot's destination is the factory map, unless `-Dfaultory.capture.level` names a
      * level to jump straight into - see the "Capture mode" section of CLAUDE.md. Level-lock checks
      * are bypassed here: a tainted run's progress does not count towards unlocking anything anyway.
      */
@@ -88,7 +89,7 @@ class BootScreen(
         val settings = CaptureMode.settings
         val captureLevelId = settings.levelId?.takeIf { settings.isActive }
         if (captureLevelId == null) {
-            game.openLevelSelection()
+            game.openFactoryMap()
             return
         }
         val captureLevel = game.assetManager.get(AssetPaths.levelCatalog, LevelCatalog::class.java)
@@ -96,9 +97,9 @@ class BootScreen(
         if (captureLevel == null) {
             Gdx.app?.error(
                 LOG_TAG,
-                "Capture level '$captureLevelId' not found in level catalog; opening level selection."
+                "Capture level '$captureLevelId' not found in level catalog; opening the factory map."
             )
-            game.openLevelSelection()
+            game.openFactoryMap()
             return
         }
         game.openLevel(captureLevel)
@@ -106,14 +107,18 @@ class BootScreen(
 
     private fun enqueueLevelSkinDefinitions() {
         val assetManager = game.assetManager
-        val blueprint = levelBlueprint() ?: return
-        SkinReferences.referencedLevelSkinIds(blueprint, game.sceneryContent()).forEach { skinId ->
+        val scenery = game.sceneryContent()
+        val mapSkinIds = SkinReferences.referencedMapSkinIds(factoryMap(), scenery)
+        val levelSkinIds = levelBlueprint()?.let { SkinReferences.referencedLevelSkinIds(it, scenery) }.orEmpty()
+        (mapSkinIds + levelSkinIds).distinct().forEach { skinId ->
             val path = AssetPaths.skinPath(skinId)
             if (assetManager.isLoaded(path)) return@forEach
             if (!Gdx.files.internal(path).exists()) return@forEach
             assetManager.load(path, SkinDefinition::class.java)
         }
     }
+
+    private fun factoryMap(): FactoryMap = game.assetManager.get(AssetPaths.factoryMap, FactoryMap::class.java)
 
     private fun levelBlueprint(): ShopBlueprint? {
         val assetPath = level?.shopAssetPath ?: return null
@@ -136,6 +141,7 @@ class BootScreen(
                 val catalog = assetManager.get(AssetPaths.shopCatalog, ShopCatalog::class.java)
                 addAll(SkinReferences.referencedAtlasPaths(catalog, definitionLookup))
             }
+            addAll(SkinReferences.referencedAtlasPaths(factoryMap(), game.sceneryContent(), definitionLookup))
             levelBlueprint()?.let { blueprint ->
                 addAll(SkinReferences.referencedAtlasPaths(blueprint, game.sceneryContent(), definitionLookup))
             }
