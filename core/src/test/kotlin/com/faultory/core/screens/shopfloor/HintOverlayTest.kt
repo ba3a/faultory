@@ -5,6 +5,8 @@ import com.faultory.core.config.GameConfig
 import com.faultory.core.content.ShopCatalog
 import com.faultory.core.encounters.EventBus
 import com.faultory.core.encounters.ShopFloorEvents
+import com.faultory.core.screens.worldview.CameraBounds
+import com.faultory.core.screens.worldview.CameraRig
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopBlueprint
@@ -42,7 +44,7 @@ class HintOverlayTest {
             )
         )
     )
-    private val camera = CameraRig(CameraBounds.of(floor.blueprint.camera))
+    private val camera = CameraRig(CameraBounds.of(floor.blueprint.camera, SHOP_PLAY_WINDOW))
     private val closed = mutableListOf<String>()
     private var isVisible = true
 

@@ -24,7 +24,7 @@ enum class WallFallback {
     /** A solid block of [SceneryPalette.WALL]: the wall is there even without art. */
     COLOR,
 
-    /** Nothing - an opening with no art is a plain gap, never a solid wall across a belt. */
+    /** Nothing - an opening with no art is a plain gap, never a solid wall across a path. */
     NOTHING
 }
 
@@ -32,9 +32,8 @@ enum class WallFallback {
  * The shop's walls: the ring of cells one tile outside the floor, each given a [WallSegment] by
  * where it sits and a piece by a weighted [PositionHash] pick among the pieces for that segment.
  *
- * A side cell a conveyor belt passes through becomes an opening: the cell just before a belt's
- * first tile, against its flow, and the cell just after its last tile, along it. Corners never
- * open, and a belt running along the floor's edge passes no wall at all.
+ * A side cell listed in the ring's openings becomes an opening; corners never open. Which cells a
+ * set of paths opens is decided by [openingsThrough] alone, for shop belts and any other path.
  *
  * Fallbacks never bring back a piece the level's style excluded: a corner with no piece of its own
  * borrows its far/near side's pieces, a side with none shows [WallFallback.COLOR], an opening with
@@ -43,7 +42,7 @@ enum class WallFallback {
  */
 class WallRing(
     floor: TileRect,
-    beltPaths: List<List<TileCoordinate>>,
+    openings: Set<TileCoordinate>,
     walls: List<WallDefinition>,
     pins: List<WallPin>,
     weights: StyleWeights,
@@ -62,8 +61,6 @@ class WallRing(
         val pinned = buildMap {
             pins.forEach { pin -> indexById[pin.wallId]?.let { put(TileCoordinate(pin.x, pin.y), it) } }
         }
-        val openings = openingsThrough(floor, beltPaths)
-
         cells = ringCells(floor).map { tile ->
             val segment = requireNotNull(roleAt(floor, openings, tile))
             val choice = choices[segment] ?: segment.cornerSide()?.let(choices::get)
@@ -81,7 +78,7 @@ class WallRing(
     companion object {
         private const val WALL_SALT = 0x5741_4c4c
 
-        /** The segment of the ring cell ([x], [y]) around [floor], ignoring belts; null off the ring. */
+        /** The segment of the ring cell ([x], [y]) around [floor], ignoring openings; null off the ring. */
         fun segmentAt(floor: TileRect, x: Int, y: Int): WallSegment? {
             if (floor.isEmpty) return null
             val column = bandOf(x, floor.x, floor.maxX) ?: return null
@@ -105,8 +102,8 @@ class WallRing(
         )
 
         /**
-         * The segment of [tile] given the belt [openings] through the ring (see [openingsThrough]):
-         * what [segmentAt] says, turned into an opening where a belt passes. Null off the ring.
+         * The segment of [tile] given the [openings] through the ring: what [segmentAt] says,
+         * turned into an opening at a listed side cell. Null off the ring.
          */
         fun roleAt(floor: TileRect, openings: Set<TileCoordinate>, tile: TileCoordinate): WallSegment? {
             val segment = segmentAt(floor, tile.x, tile.y) ?: return null
@@ -124,10 +121,16 @@ class WallRing(
             for (x in floor.x - 1..floor.maxX + 1) add(TileCoordinate(x, floor.y - 1))
         }
 
-        /** The side cells conveyor belts pass through on their way onto or off the floor. */
-        fun openingsThrough(floor: TileRect, beltPaths: List<List<TileCoordinate>>): Set<TileCoordinate> =
+        /**
+         * The side cells [paths] pass through: every tile of a path that lies on the ring, plus the
+         * cell just before its first tile, against its flow, and just after its last tile, along
+         * it - so a path that stops at the edge of the floor still leaves through the wall. A path
+         * running along the inside of the floor's edge passes no wall at all.
+         */
+        fun openingsThrough(floor: TileRect, paths: List<List<TileCoordinate>>): Set<TileCoordinate> =
             buildSet {
-                for (path in beltPaths) {
+                for (path in paths) {
+                    addAll(path)
                     if (path.size < 2) continue
                     Orientation.between(path[0], path[1])?.let { flow ->
                         add(path[0] + flow.opposite().step())

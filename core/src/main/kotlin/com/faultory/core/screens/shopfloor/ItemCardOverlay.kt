@@ -4,6 +4,8 @@ import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
 import com.faultory.core.content.PurchaseOffer
+import com.faultory.core.screens.worldview.ChromeElement
+import com.faultory.core.screens.worldview.ChromeVisibility
 
 /** One paragraph in its place: [x] and [top] are its top-left corner, wrapped at [width]. */
 data class ItemCardRow(val line: ItemCardLine, val x: Float, val top: Float, val width: Float)

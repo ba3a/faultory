@@ -3,7 +3,7 @@ package com.faultory.core.capture
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
-import com.faultory.core.screens.shopfloor.ChromeElement
+import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.shop.systems.ChanceKind
 
 /**

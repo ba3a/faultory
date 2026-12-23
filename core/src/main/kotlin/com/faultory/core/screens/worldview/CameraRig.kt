@@ -1,4 +1,4 @@
-package com.faultory.core.screens.shopfloor
+package com.faultory.core.screens.worldview
 
 import com.badlogic.gdx.math.Interpolation
 import com.badlogic.gdx.math.MathUtils
@@ -55,9 +55,9 @@ data class CameraTuning(
 }
 
 /**
- * The shop floor's camera as a pure model: pan by grabbing, pan by keys, stepped zoom toward the
+ * A world screen's camera as a pure model: pan by grabbing, pan by keys, stepped zoom toward the
  * cursor, inertia after a fling, a rubber band past the rest edge, and scripted glides for capture
- * mode. It knows nothing of LibGDX's cameras - `ShopFloorScreen` copies
+ * mode. It knows nothing of LibGDX's cameras - the screen copies
  * [renderCenterX]/[renderCenterY]/[zoom] onto the world camera each frame - so every behaviour here
  * is unit-testable without a GL context.
  *

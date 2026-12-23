@@ -18,29 +18,25 @@ import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.PurchaseOffer
+import com.faultory.core.content.ShopCatalog
+import com.faultory.core.encounters.ShiftStartedEvent
+import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.graphics.ProductOrientationMemory
 import com.faultory.core.graphics.SkinFrameLookup
-import com.faultory.core.content.ShopCatalog
-import com.faultory.core.tutorial.HintEngine
-import com.faultory.core.tutorial.HintUiState
-import com.faultory.core.tutorial.HintWorld
+import com.faultory.core.save.GameSave
 import com.faultory.core.scenery.SceneryLayout
+import com.faultory.core.scenery.WallRing
 import com.faultory.core.screens.shopfloor.AssignmentCommands
 import com.faultory.core.screens.shopfloor.AssignmentGlow
 import com.faultory.core.screens.shopfloor.AssignmentGlowRenderer
 import com.faultory.core.screens.shopfloor.BankPanel
-import com.faultory.core.screens.shopfloor.BeltSpriteRenderer
 import com.faultory.core.screens.shopfloor.BankPanelRenderer
-import com.faultory.core.screens.shopfloor.CameraBounds
-import com.faultory.core.screens.shopfloor.CameraInput
-import com.faultory.core.screens.shopfloor.CameraRig
+import com.faultory.core.screens.shopfloor.BeltSpriteRenderer
 import com.faultory.core.screens.shopfloor.CaptureDebugLayer
 import com.faultory.core.screens.shopfloor.CatalogLookup
-import com.faultory.core.screens.shopfloor.ChromeElement
 import com.faultory.core.screens.shopfloor.CompletionModalRenderer
 import com.faultory.core.screens.shopfloor.EntitySpriteLayer
 import com.faultory.core.screens.shopfloor.FailureBlinkController
-import com.faultory.core.screens.shopfloor.GatedLayer
 import com.faultory.core.screens.shopfloor.GridBackgroundRenderer
 import com.faultory.core.screens.shopfloor.HintOverlay
 import com.faultory.core.screens.shopfloor.HintRenderer
@@ -50,30 +46,37 @@ import com.faultory.core.screens.shopfloor.ItemCardContent
 import com.faultory.core.screens.shopfloor.ItemCardOverlay
 import com.faultory.core.screens.shopfloor.ItemCardRenderer
 import com.faultory.core.screens.shopfloor.MachineDragController
+import com.faultory.core.screens.shopfloor.ObjectContextMenuRenderer
 import com.faultory.core.screens.shopfloor.PlacedObjectRenderer
 import com.faultory.core.screens.shopfloor.PlacementController
 import com.faultory.core.screens.shopfloor.PlacementPreviewRenderer
-import com.faultory.core.screens.shopfloor.PointerState
+import com.faultory.core.screens.shopfloor.SHOP_PLAY_WINDOW
 import com.faultory.core.screens.shopfloor.ShiftFrameDriver
 import com.faultory.core.screens.shopfloor.ShiftLifecycleController
+import com.faultory.core.screens.shopfloor.ShopCameraGate
+import com.faultory.core.screens.shopfloor.ShopFloorControllers
 import com.faultory.core.screens.shopfloor.ShopFloorFrameFactory
 import com.faultory.core.screens.shopfloor.ShopFloorGeometry
-import com.faultory.core.screens.shopfloor.ShopFloorControllers
 import com.faultory.core.screens.shopfloor.ShopFloorInput
 import com.faultory.core.screens.shopfloor.ShopFloorRenderContext
 import com.faultory.core.screens.shopfloor.ShopFloorView
-import com.faultory.core.screens.shopfloor.ObjectContextMenuRenderer
-import com.faultory.core.screens.shopfloor.TerrainRenderer
 import com.faultory.core.screens.shopfloor.UpgradeFlowController
 import com.faultory.core.screens.shopfloor.UpgradeModalRenderer
-import com.faultory.core.screens.shopfloor.WallRenderer
 import com.faultory.core.screens.shopfloor.WorkerAssignmentController
 import com.faultory.core.screens.shopfloor.WorkerDragController
-import com.faultory.core.save.GameSave
-import com.faultory.core.encounters.ShiftStartedEvent
-import com.faultory.core.encounters.ShopFloorEvents
+import com.faultory.core.screens.worldview.CameraBounds
+import com.faultory.core.screens.worldview.CameraInput
+import com.faultory.core.screens.worldview.CameraRig
+import com.faultory.core.screens.worldview.ChromeElement
+import com.faultory.core.screens.worldview.GatedLayer
+import com.faultory.core.screens.worldview.PointerState
+import com.faultory.core.screens.worldview.TerrainRenderer
+import com.faultory.core.screens.worldview.WallRenderer
 import com.faultory.core.shop.ShopFloor
 import com.faultory.core.shop.TileCoordinate
+import com.faultory.core.tutorial.HintEngine
+import com.faultory.core.tutorial.HintUiState
+import com.faultory.core.tutorial.HintWorld
 
 class ShopFloorScreen(
     private val game: FaultoryGame,
@@ -89,7 +92,7 @@ class ShopFloorScreen(
     private val uiViewport = FitViewport(GameConfig.virtualWidth, GameConfig.virtualHeight)
     private val worldCamera = OrthographicCamera()
     private val worldViewport = FitViewport(GameConfig.virtualWidth, GameConfig.virtualHeight, worldCamera)
-    private val camera = CameraRig(CameraBounds.of(shopFloor.blueprint.camera))
+    private val camera = CameraRig(CameraBounds.of(shopFloor.blueprint.camera, SHOP_PLAY_WINDOW))
     private val pointerState = PointerState(uiViewport, worldViewport, camera.bounds)
     private val catalogLookup = CatalogLookup(shopCatalog)
     private val titleLayout = GlyphLayout()
@@ -159,7 +162,7 @@ class ShopFloorScreen(
     private val sceneryLayout = SceneryLayout.build(
         spec = shopFloor.blueprint.scenery,
         floor = shopFloor.grid.floor,
-        beltPaths = shopFloor.grid.orderedBeltPaths,
+        openings = WallRing.openingsThrough(shopFloor.grid.floor, shopFloor.grid.orderedBeltPaths),
         content = sceneryContent,
         extent = camera.bounds.sceneryExtent(camera.zoomLadder)
     )
@@ -277,10 +280,7 @@ class ShopFloorScreen(
     private val cameraInput = CameraInput(
         camera = camera,
         pointerState = pointerState,
-        bankPanel = bankPanel,
-        workerAssignment = workerAssignment,
-        shiftLifecycle = shiftLifecycle,
-        upgradeFlow = upgradeFlow
+        gate = ShopCameraGate(bankPanel, workerAssignment, shiftLifecycle, upgradeFlow)
     )
 
     private val hintUiState = object : HintUiState {

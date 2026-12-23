@@ -1,5 +1,6 @@
-package com.faultory.core.screens.shopfloor
+package com.faultory.core.screens.worldview
 
+import com.faultory.core.screens.shopfloor.SHOP_PLAY_WINDOW
 import com.faultory.core.shop.ShopBlueprint
 import kotlin.math.abs
 import kotlin.math.round
@@ -10,7 +11,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class CameraRigTest {
-    private val bounds = CameraBounds.of(ShopBlueprint.defaultCamera)
+    private val bounds = CameraBounds.of(ShopBlueprint.defaultCamera, SHOP_PLAY_WINDOW)
 
     @Test
     fun `at zoom 1 a drag bounces back to the framing the game always had`() {

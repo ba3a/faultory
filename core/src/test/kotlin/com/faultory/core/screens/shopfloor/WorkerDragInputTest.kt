@@ -27,10 +27,14 @@ import com.faultory.core.encounters.EventBus
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.encounters.WorkerAssignedEvent
 import com.faultory.core.save.EncounterProgress
-import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemorySaveRepository
+import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.SaveRepository
+import com.faultory.core.screens.worldview.CameraBounds
+import com.faultory.core.screens.worldview.CameraInput
+import com.faultory.core.screens.worldview.CameraRig
+import com.faultory.core.screens.worldview.PointerState
 import com.faultory.core.shop.AssignmentTarget
 import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
@@ -381,7 +385,7 @@ class WorkerDragInputTest {
                 products = emptyList()
             )
         )
-        val camera = CameraRig(CameraBounds.of(floor.blueprint.camera))
+        val camera = CameraRig(CameraBounds.of(floor.blueprint.camera, SHOP_PLAY_WINDOW))
         private val uiViewport = WindowViewport({ width / 2f }, { height / 2f })
         private val worldViewport = WindowViewport(camera::renderCenterX, camera::renderCenterY)
         private val pointer = PointerState(uiViewport, worldViewport, camera.bounds)
@@ -429,7 +433,7 @@ class WorkerDragInputTest {
         )
         val input = InputMultiplexer(
             shopInput,
-            CameraInput(camera, pointer, bankPanel, assignment, lifecycle, upgradeFlow)
+            CameraInput(camera, pointer, ShopCameraGate(bankPanel, assignment, lifecycle, upgradeFlow))
         )
 
         val worker: PlacedShopObject.Worker get() = floor.findObjectById("worker-1") as PlacedShopObject.Worker

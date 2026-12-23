@@ -3,6 +3,9 @@ package com.faultory.core.screens.shopfloor
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.faultory.core.config.GameConfig
+import com.faultory.core.screens.worldview.AllVisible
+import com.faultory.core.screens.worldview.ChromeElement
+import com.faultory.core.screens.worldview.ChromeVisibility
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopFloor

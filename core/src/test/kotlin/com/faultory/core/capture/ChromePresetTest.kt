@@ -1,6 +1,6 @@
 package com.faultory.core.capture
 
-import com.faultory.core.screens.shopfloor.ChromeElement
+import com.faultory.core.screens.worldview.ChromeElement
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

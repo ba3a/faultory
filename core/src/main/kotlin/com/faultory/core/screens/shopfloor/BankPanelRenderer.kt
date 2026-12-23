@@ -7,6 +7,9 @@ import com.faultory.core.config.UiMetrics
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
+import com.faultory.core.screens.worldview.AllVisible
+import com.faultory.core.screens.worldview.ChromeElement
+import com.faultory.core.screens.worldview.ChromeVisibility
 import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.ShopFloor
 

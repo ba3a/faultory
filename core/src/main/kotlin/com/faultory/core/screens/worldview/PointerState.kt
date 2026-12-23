@@ -1,11 +1,11 @@
-package com.faultory.core.screens.shopfloor
+package com.faultory.core.screens.worldview
 
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.Viewport
 
 /**
- * Where the pointer is, in both of the shop floor's spaces. [uiX]/[uiY] are virtual-screen units -
- * every chrome hit-test (HUD, bank, menus, modals) and every drag measured on screen reads these.
+ * Where the pointer is, in both of a world screen's spaces. [uiX]/[uiY] are virtual-screen units -
+ * every chrome hit-test and every drag measured on screen reads these.
  * [worldX]/[worldY] go through the movable world camera and are only for picking the tile under the
  * pointer, and only while [isOverPlayWindow] - elsewhere a band covers the world. The last screen
  * position is kept so [refresh] can re-resolve both after the camera moves under a still pointer.

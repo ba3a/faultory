@@ -15,8 +15,9 @@ import com.faultory.core.scenery.SceneryLayout
 import com.faultory.core.scenery.SceneryPalette
 import com.faultory.core.scenery.WallFallback
 import com.faultory.core.scenery.WallRing
-import com.faultory.core.screens.shopfloor.CameraBounds
-import com.faultory.core.screens.shopfloor.CameraTuning
+import com.faultory.core.screens.shopfloor.SHOP_PLAY_WINDOW
+import com.faultory.core.screens.worldview.CameraBounds
+import com.faultory.core.screens.worldview.CameraTuning
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopGrid
@@ -44,15 +45,17 @@ class SceneryPreviewActor(private val assetsRoot: Path) : Widget(), Disposable {
         val content: SceneryContent,
         val layout: SceneryLayout,
         val area: TileRect,
-        val beltPaths: List<List<TileCoordinate>>
+        val beltPaths: List<List<TileCoordinate>>,
+        val openings: Set<TileCoordinate>
     )
 
     /** Lays the scenery out afresh from [blueprint] and [content]. */
     fun show(blueprint: ShopBlueprint, content: SceneryContent) {
         val grid = ShopGrid(blueprint)
-        val extent = CameraBounds.of(blueprint.camera).sceneryExtent(CameraTuning.ZOOM_LADDER)
-        val layout = SceneryLayout.build(blueprint.scenery, grid.floor, grid.orderedBeltPaths, content, extent)
-        model = Model(blueprint, content, layout, extent, grid.orderedBeltPaths)
+        val extent = CameraBounds.of(blueprint.camera, SHOP_PLAY_WINDOW).sceneryExtent(CameraTuning.ZOOM_LADDER)
+        val openings = WallRing.openingsThrough(grid.floor, grid.orderedBeltPaths)
+        val layout = SceneryLayout.build(blueprint.scenery, grid.floor, openings, content, extent)
+        model = Model(blueprint, content, layout, extent, grid.orderedBeltPaths, openings)
         regionsBySkin.clear()
         invalidateHierarchy()
     }
@@ -135,7 +138,7 @@ class SceneryPreviewActor(private val assetsRoot: Path) : Widget(), Disposable {
         model.beltPaths.flatten().forEach { tile ->
             fillTiles(batch, fit, tile.x + BELT_INSET, tile.y + BELT_INSET, BELT_SIZE, BELT_SIZE, BELT_COLOR)
         }
-        WallRing.openingsThrough(blueprint.floor, model.beltPaths).forEach { tile ->
+        model.openings.forEach { tile ->
             outline(batch, fit, TileRect(tile.x, tile.y, 1, 1), OPENING_COLOR)
         }
         // A tile pin sits on a vertex, a wall pin in the middle of its cell.

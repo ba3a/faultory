@@ -7,18 +7,20 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.faultory.core.graphics.ProductOrientationMemory
 import com.faultory.core.graphics.SkinFrameLookup
 import com.faultory.core.graphics.SkinRegistry
+import com.faultory.core.screens.worldview.SceneryRenderContext
+import com.faultory.core.screens.worldview.VisibleWorldRect
 
 class ShopFloorRenderContext(
-    val shapeRenderer: ShapeRenderer,
-    val spriteBatch: SpriteBatch,
+    override val shapeRenderer: ShapeRenderer,
+    override val spriteBatch: SpriteBatch,
     val font: BitmapFont,
     val titleLayout: GlyphLayout,
     val hintLayout: GlyphLayout,
-    val frameLookup: SkinFrameLookup,
-    val skinRegistry: SkinRegistry? = null,
+    override val frameLookup: SkinFrameLookup,
+    override val skinRegistry: SkinRegistry? = null,
     val productOrientations: ProductOrientationMemory = ProductOrientationMemory(),
-    var delta: Float = 0f
-) {
+    override var delta: Float = 0f
+) : SceneryRenderContext {
     /**
      * This frame's resolved snapshot of the shop floor. Set at the top of
      * [com.faultory.core.screens.ShopFloorScreen] render, before any layer runs, exactly as [delta]
@@ -30,5 +32,5 @@ class ShopFloorRenderContext(
      * The world rectangle the whole virtual screen shows this frame, refreshed from the camera's
      * render pose before any layer runs. World layers cull to it and paint backgrounds over it.
      */
-    val visibleWorld: VisibleWorldRect = VisibleWorldRect()
+    override val visibleWorld: VisibleWorldRect = VisibleWorldRect()
 }

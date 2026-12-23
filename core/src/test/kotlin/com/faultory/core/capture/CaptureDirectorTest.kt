@@ -1,6 +1,6 @@
 package com.faultory.core.capture
 
-import com.faultory.core.screens.shopfloor.CameraShot
+import com.faultory.core.screens.worldview.CameraShot
 import com.faultory.core.shop.systems.ChanceKind
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -4,6 +4,7 @@ import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 import com.faultory.core.config.DebugFlags
 import com.faultory.core.i18n.LocaleManager
+import com.faultory.core.screens.worldview.PointerState
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopFloor
 

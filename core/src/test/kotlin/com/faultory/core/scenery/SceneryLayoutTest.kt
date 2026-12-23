@@ -4,8 +4,9 @@ import com.faultory.core.content.WallSegment
 import com.faultory.core.scenery.SceneryFixtures.full
 import com.faultory.core.scenery.SceneryFixtures.tile
 import com.faultory.core.scenery.SceneryFixtures.wall
-import com.faultory.core.screens.shopfloor.CameraBounds
-import com.faultory.core.screens.shopfloor.CameraTuning
+import com.faultory.core.screens.shopfloor.SHOP_PLAY_WINDOW
+import com.faultory.core.screens.worldview.CameraBounds
+import com.faultory.core.screens.worldview.CameraTuning
 import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TilePin
@@ -30,7 +31,7 @@ class SceneryLayoutTest {
         scenery: ScenerySpec = spec,
         sceneryContent: SceneryContent = content,
         extent: TileRect = TileRect(-3, -3, 10, 9)
-    ) = SceneryLayout.build(scenery, floor, emptyList(), sceneryContent, extent)
+    ) = SceneryLayout.build(scenery, floor, emptySet(), sceneryContent, extent)
 
     @Test
     fun `tiles cover the whole requested extent edge to edge`() {
@@ -114,9 +115,9 @@ class SceneryLayoutTest {
 
     @Test
     fun `the default framing's scenery extent covers every cell the camera can show`() {
-        val bounds = CameraBounds.of(ShopBlueprint.defaultCamera)
+        val bounds = CameraBounds.of(ShopBlueprint.defaultCamera, SHOP_PLAY_WINDOW)
         val extent = bounds.sceneryExtent(CameraTuning.ZOOM_LADDER)
-        val layout = SceneryLayout.build(spec, ShopBlueprint.defaultFloor, emptyList(), content, extent)
+        val layout = SceneryLayout.build(spec, ShopBlueprint.defaultFloor, emptySet(), content, extent)
 
         for (zoom in CameraTuning.ZOOM_LADDER) {
             for (centerX in listOf(bounds.x.hardLow(zoom), bounds.x.hardHigh(zoom))) {

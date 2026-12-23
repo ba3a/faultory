@@ -1,4 +1,4 @@
-package com.faultory.core.screens.shopfloor
+package com.faultory.core.screens.worldview
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
@@ -28,7 +28,7 @@ import kotlin.math.min
 class TerrainRenderer(
     private val layout: SceneryLayout,
     private val tiles: List<TileDefinition>
-) : ShopFloorLayer {
+) : RenderLayer<SceneryRenderContext> {
     private val ground = layout.ground
     private val regions = arrayOfNulls<TextureRegion>(tiles.size)
     private val animationIds = Array(tiles.size) { "$ANIMATION_PREFIX${tiles[it].id}" }
@@ -40,7 +40,7 @@ class TerrainRenderer(
     private var minVy = 0
     private var maxVy = 0
 
-    override fun prepare(ctx: ShopFloorRenderContext) {
+    override fun prepare(ctx: SceneryRenderContext) {
         regions.fill(null)
         if (DebugFlags.forceShapeRendering) return
         val skinRegistry = ctx.skinRegistry ?: return
@@ -57,7 +57,7 @@ class TerrainRenderer(
         }
     }
 
-    override fun drawFill(ctx: ShopFloorRenderContext) {
+    override fun drawFill(ctx: SceneryRenderContext) {
         val cells = layout.cells
         if (cells.isEmpty) return
         val visible = ctx.visibleWorld
@@ -80,7 +80,7 @@ class TerrainRenderer(
         }
     }
 
-    override fun drawSprite(ctx: ShopFloorRenderContext) {
+    override fun drawSprite(ctx: SceneryRenderContext) {
         if (ground.vertices.isEmpty) return
         val batch = ctx.spriteBatch
         val visible = ctx.visibleWorld

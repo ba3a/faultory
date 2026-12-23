@@ -4,8 +4,9 @@ import com.faultory.core.content.WallSegment
 import com.faultory.core.scenery.StyleWeights
 import com.faultory.core.scenery.TerrainMap
 import com.faultory.core.scenery.WallRing
-import com.faultory.core.screens.shopfloor.CameraBounds
-import com.faultory.core.screens.shopfloor.CameraTuning
+import com.faultory.core.screens.shopfloor.SHOP_PLAY_WINDOW
+import com.faultory.core.screens.worldview.CameraBounds
+import com.faultory.core.screens.worldview.CameraTuning
 import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopGrid
@@ -35,7 +36,7 @@ object SceneryIssues {
      */
     private fun tilePinIssues(blueprint: ShopBlueprint, repository: AssetRepository): List<ValidationIssue> {
         val map = TerrainMap(blueprint.scenery, blueprint.floor, repository.terrainCatalog)
-        val extent = CameraBounds.of(blueprint.camera).sceneryExtent(CameraTuning.ZOOM_LADDER)
+        val extent = CameraBounds.of(blueprint.camera, SHOP_PLAY_WINDOW).sceneryExtent(CameraTuning.ZOOM_LADDER)
         val tiles = repository.tileCatalog.tiles.associateBy { it.id }
         return blueprint.scenery.tilePins.mapIndexedNotNull { index, pin ->
             val tile = tiles[pin.tileId] ?: return@mapIndexedNotNull null

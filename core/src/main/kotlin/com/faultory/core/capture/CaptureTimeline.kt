@@ -1,6 +1,6 @@
 package com.faultory.core.capture
 
-import com.faultory.core.screens.shopfloor.CameraTuning
+import com.faultory.core.screens.worldview.CameraTuning
 import com.faultory.core.shop.systems.ChanceKind
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

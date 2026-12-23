@@ -1,4 +1,4 @@
-package com.faultory.core.screens.shopfloor
+package com.faultory.core.screens.worldview
 
 import com.faultory.core.config.GameConfig
 import com.faultory.core.shop.CameraFraming
@@ -9,11 +9,11 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * One axis of the shop-floor camera's geometry.
+ * One axis of a world camera's geometry.
  *
  * Screen-side, in virtual-screen units: the whole virtual screen spans `0`..[screenMax] with the
  * camera's centre projecting to [screenCenter], and [windowMin]..[windowMax] is the play window -
- * the stretch of it the world shows through, between the bank and HUD bands.
+ * the stretch of it the world shows through, between whatever chrome frames it.
  *
  * World-side, in world units: [restMin]..[restMax] is where the window comes to rest and
  * [limitMin]..[limitMax] the furthest it may ever show (see [CameraFraming]).
@@ -72,8 +72,11 @@ data class CameraAxisBounds(
     fun windowContains(ui: Float): Boolean = ui >= windowMin && ui < windowMax
 }
 
+/** The stretch of the virtual screen the world shows through: everything the chrome leaves free. */
+data class PlayWindow(val minX: Float, val maxX: Float, val minY: Float, val maxY: Float)
+
 /**
- * Both axes of the shop-floor camera's geometry, built from a blueprint's [CameraFraming] with
+ * Both axes of a world camera's geometry, built from a [CameraFraming] and a [PlayWindow] with
  * [of]. Holds the conversion between authored tiles and the camera's world units in one place,
  * and answers the two coverage questions the rest of the game asks of a framing: how large its
  * limit must be ([requiredLimit]) and how much world any pose can put on screen ([sceneryExtent]).
@@ -106,15 +109,15 @@ data class CameraBounds(val x: CameraAxisBounds, val y: CameraAxisBounds) {
     )
 
     companion object {
-        /** The bounds for [framing], seen through the band between the bank panel and the HUD. */
-        fun of(framing: CameraFraming): CameraBounds {
+        /** The bounds for [framing], seen through [window]. */
+        fun of(framing: CameraFraming, window: PlayWindow): CameraBounds {
             val tile = GameConfig.tileSize
             return CameraBounds(
                 x = CameraAxisBounds(
                     screenCenter = GameConfig.virtualWidth / 2f,
                     screenMax = GameConfig.virtualWidth,
-                    windowMin = 0f,
-                    windowMax = GameConfig.virtualWidth,
+                    windowMin = window.minX,
+                    windowMax = window.maxX,
                     restMin = framing.rest.x * tile,
                     restMax = (framing.rest.maxX + 1) * tile,
                     limitMin = framing.limit.x * tile,
@@ -123,8 +126,8 @@ data class CameraBounds(val x: CameraAxisBounds, val y: CameraAxisBounds) {
                 y = CameraAxisBounds(
                     screenCenter = GameConfig.virtualHeight / 2f,
                     screenMax = GameConfig.virtualHeight,
-                    windowMin = GameConfig.bankHeight,
-                    windowMax = GameConfig.virtualHeight - GameConfig.hudHeight,
+                    windowMin = window.minY,
+                    windowMax = window.maxY,
                     restMin = framing.rest.y * tile,
                     restMax = (framing.rest.maxY + 1) * tile,
                     limitMin = framing.limit.y * tile,

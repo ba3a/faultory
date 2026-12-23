@@ -1,6 +1,6 @@
 package com.faultory.core.capture
 
-import com.faultory.core.screens.shopfloor.ChromeElement
+import com.faultory.core.screens.worldview.ChromeElement
 
 /**
  * A named starting point for [CaptureSession]'s chrome visibility, cycled with a hotkey and

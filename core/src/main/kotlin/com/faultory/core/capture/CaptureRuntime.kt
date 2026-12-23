@@ -3,7 +3,7 @@ package com.faultory.core.capture
 import com.faultory.core.config.CaptureMode
 import com.faultory.core.config.CaptureSettings
 import com.faultory.core.config.CaptureTier
-import com.faultory.core.screens.shopfloor.ChromeVisibility
+import com.faultory.core.screens.worldview.ChromeVisibility
 import com.faultory.core.shop.systems.ChanceOracle
 import com.faultory.core.shop.systems.CleanerSpawnGate
 import com.faultory.core.shop.systems.RandomChanceOracle

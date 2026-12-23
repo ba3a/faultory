@@ -1,8 +1,8 @@
 package com.faultory.core.capture
 
-import com.faultory.core.screens.shopfloor.CameraShot
-import com.faultory.core.screens.shopfloor.ChromeElement
-import com.faultory.core.screens.shopfloor.ChromeVisibility
+import com.faultory.core.screens.worldview.CameraShot
+import com.faultory.core.screens.worldview.ChromeElement
+import com.faultory.core.screens.worldview.ChromeVisibility
 
 /**
  * Capture mode's live chrome state: the current [ChromePreset] plus any per-element override, and

@@ -1,4 +1,4 @@
-package com.faultory.core.screens.shopfloor
+package com.faultory.core.screens.worldview
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.TextureRegion
@@ -13,7 +13,7 @@ import com.faultory.core.scenery.WallFallback
 import com.faultory.core.shop.Orientation
 
 /**
- * The shop's walls, from a precomputed [SceneryLayout]. Each piece is drawn at its authored size,
+ * A walled area's walls, from a precomputed [SceneryLayout]. Each piece is drawn at its authored size,
  * anchored on the side of its cell that faces the floor (see
  * [com.faultory.core.content.WallSegment]) so any extra height or width overhangs away from the
  * floor and never covers anything on it; pieces paint far row first. A cell with no piece to draw
@@ -22,12 +22,12 @@ import com.faultory.core.shop.Orientation
 class WallRenderer(
     private val layout: SceneryLayout,
     private val walls: List<WallDefinition>
-) : ShopFloorLayer {
+) : RenderLayer<SceneryRenderContext> {
     private val regions = arrayOfNulls<TextureRegion>(walls.size)
     private val animationIds = Array(walls.size) { "$ANIMATION_PREFIX${walls[it].id}" }
     private val fallbackColor = Color(SceneryPalette.WALL)
 
-    override fun prepare(ctx: ShopFloorRenderContext) {
+    override fun prepare(ctx: SceneryRenderContext) {
         regions.fill(null)
         if (DebugFlags.forceShapeRendering) return
         val skinRegistry = ctx.skinRegistry ?: return
@@ -44,7 +44,7 @@ class WallRenderer(
         }
     }
 
-    override fun drawFill(ctx: ShopFloorRenderContext) {
+    override fun drawFill(ctx: SceneryRenderContext) {
         ctx.shapeRenderer.color = fallbackColor
         for (cell in layout.walls) {
             if (cell.fallback != WallFallback.COLOR || regionFor(cell) != null) continue
@@ -52,7 +52,7 @@ class WallRenderer(
         }
     }
 
-    override fun drawSprite(ctx: ShopFloorRenderContext) {
+    override fun drawSprite(ctx: SceneryRenderContext) {
         for (cell in layout.walls) {
             val region = regionFor(cell) ?: continue
             val width = region.regionWidth.toFloat()

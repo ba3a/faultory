@@ -4,6 +4,9 @@ import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.utils.UIUtils
 import com.faultory.core.config.GameConfig
 import com.faultory.core.i18n.Messages
+import com.faultory.core.screens.worldview.CameraRig
+import com.faultory.core.screens.worldview.ChromeElement
+import com.faultory.core.screens.worldview.ChromeVisibility
 import com.faultory.core.shop.ShopFloor
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.tutorial.ActiveHint

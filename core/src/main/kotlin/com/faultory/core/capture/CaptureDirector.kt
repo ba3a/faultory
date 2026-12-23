@@ -1,6 +1,6 @@
 package com.faultory.core.capture
 
-import com.faultory.core.screens.shopfloor.CameraShot
+import com.faultory.core.screens.worldview.CameraShot
 
 /**
  * Owns the capture clock and fires each of [timeline]'s cues exactly once, in order, when the

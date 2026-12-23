@@ -1,5 +1,6 @@
-package com.faultory.core.screens.shopfloor
+package com.faultory.core.screens.worldview
 
+import com.faultory.core.screens.shopfloor.SHOP_PLAY_WINDOW
 import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TileRect
@@ -9,7 +10,7 @@ import kotlin.test.assertTrue
 
 class CameraBoundsTest {
     private val ladder = CameraTuning.ZOOM_LADDER
-    private val defaults = CameraBounds.of(ShopBlueprint.defaultCamera)
+    private val defaults = CameraBounds.of(ShopBlueprint.defaultCamera, SHOP_PLAY_WINDOW)
 
     @Test
     fun `the default framing rests at zoom 1 on the pose the game always had`() {
@@ -33,7 +34,10 @@ class CameraBoundsTest {
 
     @Test
     fun `the hard range always contains the rest range, even with no room to overscroll`() {
-        val cramped = CameraBounds.of(CameraFraming(rest = TileRect(0, 4, 60, 30), limit = TileRect(0, 4, 60, 30)))
+        val cramped = CameraBounds.of(
+            CameraFraming(rest = TileRect(0, 4, 60, 30), limit = TileRect(0, 4, 60, 30)),
+            SHOP_PLAY_WINDOW
+        )
         for (bounds in listOf(defaults, cramped)) {
             for (axis in listOf(bounds.x, bounds.y)) {
                 for (zoom in ladder) {

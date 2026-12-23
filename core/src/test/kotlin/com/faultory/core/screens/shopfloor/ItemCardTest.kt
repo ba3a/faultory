@@ -13,6 +13,7 @@ import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.SupportedLocale
 import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.InMemorySaveRepository
+import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.shop.PlacedShopObjectKind
 import kotlin.io.path.exists
 import kotlin.io.path.readText

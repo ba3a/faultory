@@ -1,4 +1,4 @@
-package com.faultory.core.screens.shopfloor
+package com.faultory.core.screens.worldview
 
 /**
  * One switchable piece of on-screen chrome. Capture mode gates whole layers and a few draw calls

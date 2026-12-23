@@ -5,7 +5,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.faultory.core.config.CaptureSettings
-import com.faultory.core.screens.shopfloor.CameraShot
+import com.faultory.core.screens.worldview.CameraShot
 import kotlin.math.roundToInt
 
 /**

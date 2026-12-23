@@ -20,7 +20,7 @@ class WallRingTest {
         belts: List<List<TileCoordinate>> = emptyList(),
         pins: List<WallPin> = emptyList(),
         weights: StyleWeights = StyleWeights.NEUTRAL
-    ) = WallRing(floor, belts, walls, pins, weights, seed = 5L)
+    ) = WallRing(floor, WallRing.openingsThrough(floor, belts), walls, pins, weights, seed = 5L)
 
     private fun WallRing.at(x: Int, y: Int): WallCell = cells.single { it.x == x && it.y == y }
 
@@ -76,6 +76,18 @@ class WallRingTest {
         val ring = ring(belts = listOf(path(5 to 2, 5 to 3)))
 
         assertEquals(WallSegment.FAR_OPENING, ring.at(5, 4).segment)
+    }
+
+    @Test
+    fun `a path that passes through the wall mid-way opens it there`() {
+        val crossing = path(3 to -3, 3 to -2, 3 to -1, 3 to 0, 3 to 1, 3 to 2)
+        val throughBothSides = path(-3 to 2, -2 to 2, -1 to 2, 0 to 2, 5 to 2, 6 to 2, 7 to 2, 8 to 2)
+        val ring = ring(belts = listOf(crossing, throughBothSides))
+
+        assertEquals(WallSegment.NEAR_OPENING, ring.at(3, -1).segment)
+        assertEquals(WallSegment.LEFT_OPENING, ring.at(-1, 2).segment)
+        assertEquals(WallSegment.RIGHT_OPENING, ring.at(6, 2).segment)
+        assertEquals(3, ring.cells.count { it.segment.name.endsWith("OPENING") })
     }
 
     @Test

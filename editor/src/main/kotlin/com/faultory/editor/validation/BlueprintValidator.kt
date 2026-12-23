@@ -1,7 +1,8 @@
 package com.faultory.editor.validation
 
-import com.faultory.core.screens.shopfloor.CameraBounds
-import com.faultory.core.screens.shopfloor.CameraTuning
+import com.faultory.core.screens.shopfloor.SHOP_PLAY_WINDOW
+import com.faultory.core.screens.worldview.CameraBounds
+import com.faultory.core.screens.worldview.CameraTuning
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopGrid
 import com.faultory.core.shop.TileRect
@@ -131,7 +132,7 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
                 fieldName = "camera.limit",
             )
         }
-        val required = CameraBounds.of(framing).requiredLimit(CameraTuning.ZOOM_LADDER)
+        val required = CameraBounds.of(framing, SHOP_PLAY_WINDOW).requiredLimit(CameraTuning.ZOOM_LADDER)
         if (!framing.limit.encloses(required)) {
             issues += ValidationIssue(
                 Severity.ERROR,

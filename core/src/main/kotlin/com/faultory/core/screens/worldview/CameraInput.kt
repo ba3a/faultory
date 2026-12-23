@@ -1,36 +1,62 @@
-package com.faultory.core.screens.shopfloor
+package com.faultory.core.screens.worldview
 
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 
+/** What the screen under a [CameraInput] says about when the camera may move. */
+interface CameraGate {
+    /** False while nothing may move the camera, such as under a modal. */
+    val acceptsInput: Boolean
+
+    /** True while a left press on the world means something else and must not grab it. */
+    val isPressReserved: Boolean
+
+    /** The player is moving the camera: close whatever is anchored to the current view. */
+    fun onCameraInput()
+}
+
+/** The keys that pan each way. */
+data class PanKeys(val left: Set<Int>, val right: Set<Int>, val up: Set<Int>, val down: Set<Int>) {
+    val all: Set<Int> = left + right + up + down
+
+    companion object {
+        val WASD = PanKeys(
+            left = setOf(Input.Keys.A),
+            right = setOf(Input.Keys.D),
+            up = setOf(Input.Keys.W),
+            down = setOf(Input.Keys.S)
+        )
+        val WASD_AND_ARROWS = PanKeys(
+            left = WASD.left + Input.Keys.LEFT,
+            right = WASD.right + Input.Keys.RIGHT,
+            up = WASD.up + Input.Keys.UP,
+            down = WASD.down + Input.Keys.DOWN
+        )
+    }
+}
+
 /**
- * The camera's share of shop-floor input: a left press grabs the floor, the wheel zooms, WASD and
- * the arrow keys pan. It sits after [ShopFloorInput] in the screen's multiplexer, so it only ever
- * receives what the game itself declined - a press on a machine, a bank card, a menu or a pending
- * assignment target is consumed upstream and never becomes a pan.
+ * The camera's share of a world screen's input: a left press grabs the world, the wheel zooms and
+ * [panKeys] pan. It sits after the screen's own input in the multiplexer, so it only ever receives
+ * what the screen itself declined - a press consumed upstream never becomes a pan.
  */
 class CameraInput(
     private val camera: CameraRig,
     private val pointerState: PointerState,
-    private val bankPanel: BankPanel,
-    private val workerAssignment: WorkerAssignmentController,
-    private val shiftLifecycle: ShiftLifecycleController,
-    private val upgradeFlow: UpgradeFlowController
+    private val gate: CameraGate,
+    private val panKeys: PanKeys = PanKeys.WASD_AND_ARROWS
 ) : InputAdapter() {
     private val heldPanKeys: MutableSet<Int> = mutableSetOf()
 
     /** Wheel travel not yet turned into a zoom step - touchpads report fractions of a notch. */
     private var pendingScroll: Float = 0f
 
-    private val acceptsInput: Boolean
-        get() = !shiftLifecycle.isShiftEnded && !upgradeFlow.isModalOpen
-
     override fun keyDown(keycode: Int): Boolean {
-        if (keycode !in PAN_KEYS || !acceptsInput) {
+        if (keycode !in panKeys.all || !gate.acceptsInput) {
             return false
         }
         heldPanKeys += keycode
-        workerAssignment.closeContextMenuIfOpen()
+        gate.onCameraInput()
         applyPanIntent()
         return true
     }
@@ -45,33 +71,30 @@ class CameraInput(
     }
 
     override fun scrolled(amountX: Float, amountY: Float): Boolean {
-        if (!acceptsInput) {
+        if (!gate.acceptsInput) {
             return false
         }
         pendingScroll += amountY
         val notches = pendingScroll.toInt()
         if (notches != 0) {
             pendingScroll -= notches
-            workerAssignment.closeContextMenuIfOpen()
+            gate.onCameraInput()
             // Wheel toward the player (positive amountY) zooms out.
             camera.stepZoom(-notches, pointerState.uiX, pointerState.uiY)
         }
         return true
     }
 
-    /**
-     * A left press nothing upstream wanted grabs the floor - unless a bank item is selected: then
-     * every tile is a placement target, and a placement that failed must not turn into a pan.
-     */
+    /** A left press nothing upstream wanted grabs the world, unless the screen reserves it. */
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
-        if (button != Input.Buttons.LEFT || !acceptsInput || bankPanel.selectedKey != null) {
+        if (button != Input.Buttons.LEFT || !gate.acceptsInput || gate.isPressReserved) {
             return false
         }
         pointerState.update(screenX, screenY)
         if (!pointerState.isOverPlayWindow) {
             return false
         }
-        workerAssignment.closeContextMenuIfOpen()
+        gate.onCameraInput()
         camera.beginGrab(pointerState.uiX, pointerState.uiY)
         return true
     }
@@ -95,7 +118,7 @@ class CameraInput(
         return true
     }
 
-    /** Drops held pan keys, partial wheel travel and any grab - for a shift ending or the screen hiding. */
+    /** Drops held pan keys, partial wheel travel and any grab - for input being cut off or the screen hiding. */
     fun clear() {
         heldPanKeys.clear()
         pendingScroll = 0f
@@ -104,18 +127,10 @@ class CameraInput(
 
     private fun applyPanIntent() {
         camera.setPanIntent(
-            directionX = heldDirection(Input.Keys.D, Input.Keys.RIGHT) - heldDirection(Input.Keys.A, Input.Keys.LEFT),
-            directionY = heldDirection(Input.Keys.W, Input.Keys.UP) - heldDirection(Input.Keys.S, Input.Keys.DOWN)
+            directionX = heldDirection(panKeys.right) - heldDirection(panKeys.left),
+            directionY = heldDirection(panKeys.up) - heldDirection(panKeys.down)
         )
     }
 
-    private fun heldDirection(letter: Int, arrow: Int): Int =
-        if (letter in heldPanKeys || arrow in heldPanKeys) 1 else 0
-
-    private companion object {
-        val PAN_KEYS: Set<Int> = setOf(
-            Input.Keys.W, Input.Keys.A, Input.Keys.S, Input.Keys.D,
-            Input.Keys.UP, Input.Keys.LEFT, Input.Keys.DOWN, Input.Keys.RIGHT
-        )
-    }
+    private fun heldDirection(keys: Set<Int>): Int = if (keys.any { it in heldPanKeys }) 1 else 0
 }

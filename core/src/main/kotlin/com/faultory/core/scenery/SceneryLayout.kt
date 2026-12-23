@@ -35,14 +35,14 @@ class SceneryLayout private constructor(
         const val QUADRANTS = 4
 
         /**
-         * Lays out [spec]'s scenery over [extent] for a shop whose floor is [floor] and whose belts
-         * run along [beltPaths]. Never throws: an unknown terrain, tile or piece degrades to the
+         * Lays out [spec]'s scenery over [extent] around the walled area [floor], with the wall
+         * open at [openings] (see [WallRing.openingsThrough]). Never throws: an unknown terrain, tile or piece degrades to the
          * fallbacks described on [TerrainMap], [TerrainAutotiler] and [WallRing].
          */
         fun build(
             spec: ScenerySpec,
             floor: TileRect,
-            beltPaths: List<List<TileCoordinate>>,
+            openings: Set<TileCoordinate>,
             content: SceneryContent,
             extent: TileRect
         ): SceneryLayout {
@@ -55,7 +55,7 @@ class SceneryLayout private constructor(
             val tiles = content.tiles.tiles
             val ground = GroundPass(cells, cellTerrains, TerrainAutotiler(tiles, map, weights, spec.seed), tiles.size)
             ground.run(spec)
-            val ring = WallRing(floor, beltPaths, content.walls.walls, spec.wallPins, weights, spec.seed)
+            val ring = WallRing(floor, openings, content.walls.walls, spec.wallPins, weights, spec.seed)
             return SceneryLayout(
                 cells = cells,
                 cellTerrains = cellTerrains,
