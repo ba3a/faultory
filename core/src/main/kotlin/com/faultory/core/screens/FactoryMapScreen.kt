@@ -17,10 +17,10 @@ import com.faultory.core.config.GameConfig
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.factorymap.LevelStatusResolver
+import com.faultory.core.factorymap.wallOpenings
 import com.faultory.core.graphics.SkinFrameLookup
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.scenery.SceneryLayout
-import com.faultory.core.scenery.WallRing
 import com.faultory.core.screens.factorymap.FactoryMapController
 import com.faultory.core.screens.factorymap.FactoryMapInput
 import com.faultory.core.screens.factorymap.MapActions
@@ -161,10 +161,7 @@ class FactoryMapScreen(
     private val sceneryLayout = SceneryLayout.build(
         spec = map.scenery,
         floor = map.grounds,
-        openings = WallRing.openingsThrough(
-            map.grounds,
-            map.belts.map { tilesThrough(it.checkpoints) } + map.routes.map { tilesThrough(it.path) }
-        ),
+        openings = map.wallOpenings(),
         content = sceneryContent,
         extent = camera.bounds.sceneryExtent(camera.zoomLadder)
     )

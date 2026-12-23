@@ -3,6 +3,7 @@ package com.faultory.core.screens.factorymap
 import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
 import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.factorymap.unplacedAreas
 import com.faultory.core.shop.TileRect
 import kotlin.math.abs
 
@@ -103,9 +104,6 @@ class MapLayout private constructor(
     companion object {
         private const val TILE = GameConfig.tileSize
         private const val SIDEWAYS_COST = 2f
-        private const val UNPLACED_WIDTH = 5
-        private const val UNPLACED_HEIGHT = 3
-        private const val UNPLACED_GAP = 1
 
         fun of(map: FactoryMap, levelIds: List<String>): MapLayout {
             val authored = map.buildings.associateBy { it.levelId }
@@ -114,11 +112,8 @@ class MapLayout private constructor(
                     MapDrawItem.Building(MapBuildingBox(id, world(building.area)), building.skin)
                 }
             }
-            val unplaced = levelIds.filterNot { it in authored }.mapIndexed { index, id ->
-                MapDrawItem.Building(
-                    MapBuildingBox(id, unplacedBounds(map.grounds, index), isUnplaced = true),
-                    skin = null
-                )
+            val unplaced = map.unplacedAreas(levelIds).map { (id, area) ->
+                MapDrawItem.Building(MapBuildingBox(id, world(area), isUnplaced = true), skin = null)
             }
             val props = map.props.map { prop ->
                 MapDrawItem.Prop(
@@ -145,15 +140,6 @@ class MapLayout private constructor(
 
         private fun world(area: TileRect) =
             Rectangle(area.x * TILE, area.y * TILE, area.width * TILE, area.height * TILE)
-
-        /** Left to right along the lower edge, wrapping to a row above when the grounds run out. */
-        private fun unplacedBounds(grounds: TileRect, index: Int): Rectangle {
-            val step = UNPLACED_WIDTH + UNPLACED_GAP
-            val perRow = ((grounds.width - UNPLACED_GAP) / step).coerceAtLeast(1)
-            val x = grounds.x + UNPLACED_GAP + index % perRow * step
-            val y = grounds.y + UNPLACED_GAP + index / perRow * (UNPLACED_HEIGHT + UNPLACED_GAP)
-            return world(TileRect(x, y, UNPLACED_WIDTH, UNPLACED_HEIGHT))
-        }
     }
 }
 

@@ -76,8 +76,8 @@ class AssetTree(
         })
     }
 
-    /** Shows [current] as selected in a rebuilt tree, without selecting it anew. */
-    private fun highlight(current: AssetSelection?) {
+    /** Shows [current] as selected, without selecting it anew: after a rebuild or a canvas pick. */
+    fun highlight(current: AssetSelection?) {
         val node = current?.let { primaryIndex[it] } ?: return
         node.expandTo()
         selection.setProgrammaticChangeEvents(false)

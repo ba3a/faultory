@@ -13,9 +13,9 @@ class SceneryPreviewFit(
     private val area: TileRect,
     private val width: Float,
     private val height: Float
-) {
+) : TileProjection {
     /** Preview pixels per tile; 0 when there is nothing to fit or nowhere to fit it. */
-    val pixelsPerTile: Float = when {
+    override val pixelsPerTile: Float = when {
         area.isEmpty || width <= 0f || height <= 0f -> 0f
         else -> minOf(width / area.width, height / area.height)
     }
@@ -23,9 +23,9 @@ class SceneryPreviewFit(
     private val offsetX = (width - area.width * pixelsPerTile) / 2f
     private val offsetY = (height - area.height * pixelsPerTile) / 2f
 
-    fun x(tileX: Float): Float = offsetX + (tileX - area.x) * pixelsPerTile
+    override fun x(tileX: Float): Float = offsetX + (tileX - area.x) * pixelsPerTile
 
-    fun y(tileY: Float): Float = offsetY + (tileY - area.y) * pixelsPerTile
+    override fun y(tileY: Float): Float = offsetY + (tileY - area.y) * pixelsPerTile
 
     companion object {
         /** The preview height that shows [area] at [width] without letterboxing. */

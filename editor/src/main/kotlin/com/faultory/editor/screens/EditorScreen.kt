@@ -25,6 +25,7 @@ import com.faultory.editor.ui.dialogs.FindReferencesDialog
 import com.faultory.editor.ui.dialogs.NewIdDialog
 import com.faultory.editor.ui.dialogs.RenameDialog
 import com.faultory.editor.ui.inspector.Inspector
+import com.faultory.editor.ui.map.MapCanvasPanel
 import com.faultory.editor.ui.tree.AssetSelection
 import com.faultory.editor.ui.tree.AssetTree
 import com.faultory.editor.ui.tree.SelectionBus
@@ -53,6 +54,9 @@ class EditorScreen(
     private val leftPanel = VisTable()
     private val rightPanel = VisTable()
     private val inspector: Inspector? = session?.let { Inspector(it) }
+    private val mapCanvas: MapCanvasPanel? = session?.let { MapCanvasPanel(it) }
+    private var assetTree: AssetTree? = null
+    private var isCanvasShown = false
     private val splitPane = VisSplitPane(leftPanel, rightPanel, false).apply {
         setSplitAmount(0.25f)
         setMinSplitAmount(0.1f)
@@ -67,11 +71,18 @@ class EditorScreen(
     }
     private val structureListener: () -> Unit = { rebuildLeftPanel() }
 
+    private val selectionListener: (AssetSelection?) -> Unit = { selection ->
+        assetTree?.highlight(selection)
+        val isMap = selection == AssetSelection.MapRoot || selection is AssetSelection.MapElement
+        if (isMap != isCanvasShown) showRightPanel(isMap)
+    }
+
     init {
         buildMenuBar()
         buildToolbar()
         buildLeftPanel()
-        buildRightPanel()
+        showRightPanel(withCanvas = false)
+        SelectionBus.addListener(selectionListener)
 
         root.setFillParent(true)
         root.top()
@@ -384,15 +395,25 @@ class EditorScreen(
             setScrollingDisabled(true, false)
         }.scrollWhileHovered()
         leftPanel.add(scroll).grow().pad(4f)
+        assetTree = tree
     }
 
-    private fun buildRightPanel() {
+    /** The inspector, with the map canvas between it and the tree while the map is selected. */
+    private fun showRightPanel(withCanvas: Boolean) {
+        isCanvasShown = withCanvas
+        rightPanel.clear()
         rightPanel.top()
         if (inspector == null) {
             rightPanel.add(VisLabel("Inspector")).pad(8f)
             return
         }
-        rightPanel.add(inspector.actor).grow().pad(4f)
+        if (withCanvas && mapCanvas != null) {
+            val split = VisSplitPane(mapCanvas, inspector.actor, false)
+            split.setSplitAmount(CANVAS_SHARE)
+            rightPanel.add(split).grow().pad(4f)
+        } else {
+            rightPanel.add(inspector.actor).grow().pad(4f)
+        }
     }
 
     private fun menuItem(text: String, onClick: () -> Unit): MenuItem {
@@ -432,6 +453,12 @@ class EditorScreen(
         session?.removeStructureListener(structureListener)
         inspector?.removeValidationListener(validationListener)
         inspector?.dispose()
+        SelectionBus.removeListener(selectionListener)
+        mapCanvas?.dispose()
         stage.dispose()
+    }
+
+    private companion object {
+        const val CANVAS_SHARE = 0.65f
     }
 }
