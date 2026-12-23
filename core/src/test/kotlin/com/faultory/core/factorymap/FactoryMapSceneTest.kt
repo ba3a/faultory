@@ -12,6 +12,7 @@ import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
@@ -34,6 +35,15 @@ class FactoryMapSceneTest {
         scene.update(3f)
 
         assertEquals(emptyList(), scene.cargo)
+    }
+
+    @Test
+    fun `only a belt whose supplier delivered is running`() {
+        val delivered = sceneOf(save(ProductDeliveryStats("wheel", goodCount = 5)))
+        val nothing = sceneOf(save(ProductDeliveryStats("wheel")))
+
+        assertTrue(delivered.isRunning("supply"))
+        assertFalse(nothing.isRunning("supply"))
     }
 
     @Test

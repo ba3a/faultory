@@ -302,8 +302,8 @@ class Inspector(
             blueprints = document.blueprints,
             interactions = session.repository.interactionCatalog,
             scenery = document.sceneryContent(),
+            map = document.factoryMap,
         )
-        if (targets.isEmpty()) return
 
         val skinIssues = mutableMapOf<String, List<com.faultory.editor.validation.ValidationIssue>>()
         targets.forEach { target ->

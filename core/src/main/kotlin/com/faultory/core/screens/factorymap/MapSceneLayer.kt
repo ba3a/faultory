@@ -14,21 +14,22 @@ import com.faultory.core.screens.worldview.ChromeVisibility
 import com.faultory.core.screens.shopfloor.ShopFloorPalette
 import com.faultory.core.screens.shopfloor.SpritePlacement
 import com.faultory.core.screens.worldview.RenderLayer
-import com.faultory.core.shop.Orientation
-import com.faultory.core.shop.TileCoordinate
 
 /**
  * The belts, then the cargo, buildings and props, far to near, all through the sprite batch so
- * shapes and art sort together. A locked building draws in greyscale; the one pointed at is brightened.
+ * shapes and art sort together. Art replaces a shape wherever the skin has some. A locked building
+ * draws in greyscale and does not animate, nor does a belt that is not running; the thing pointed at is
+ * brightened.
  */
 class MapSceneLayer(
     private val layout: MapLayout,
-    private val beltTiles: List<TileCoordinate>,
+    beltTiles: List<MapBeltTile>,
     private val scene: FactoryMapScene,
-    private val productSkins: Map<String, String>,
     private val controller: FactoryMapController,
-    private val visibility: ChromeVisibility
+    private val visibility: ChromeVisibility,
+    private val art: MapArt
 ) : RenderLayer<MapRenderContext> {
+    private val belts = beltTiles.map(::MapBeltArt)
     private val color = Color()
     private val cargoPlacement = SpritePlacement()
 
@@ -55,9 +56,18 @@ class MapSceneLayer(
     }
 
     private fun drawBelts() {
-        for (tile in beltTiles) {
-            fill(MapPalette.belt, tile.x * TILE, tile.y * TILE, TILE, TILE)
-            fill(MapPalette.beltEdge, tile.x * TILE + BELT_INSET, tile.y * TILE + BELT_INSET, BELT_MARK, BELT_MARK)
+        for (drawn in belts) {
+            val x = drawn.belt.tile.x * TILE
+            val y = drawn.belt.tile.y * TILE
+            val region = art.belt(drawn, scene.isRunning(drawn.belt.beltId), ctx.delta)
+            if (region != null) {
+                // Belts are ground art, so a frame is stretched to cover its tile.
+                tint(ctx, Color.WHITE)
+                ctx.spriteBatch.draw(region, x, y, TILE, TILE)
+            } else {
+                fill(MapPalette.belt, x, y, TILE, TILE)
+                fill(MapPalette.beltEdge, x + BELT_INSET, y + BELT_INSET, BELT_MARK, BELT_MARK)
+            }
         }
     }
 
@@ -65,7 +75,7 @@ class MapSceneLayer(
     private fun drawCargo(ctx: MapRenderContext, cargo: BeltCargo) {
         val x = (cargo.x - HALF) * TILE
         val y = (cargo.y - HALF) * TILE
-        val definition = productSkins[cargo.productId]?.let { ctx.skinRegistry?.get(it) }
+        val definition = art.product(cargo.productId)
         val region = definition?.let {
             ctx.frameLookup.region(it, cargo.animationId, SpriteAction.ON_BELT.id, cargo.heading, ctx.delta)
         }
@@ -108,11 +118,14 @@ class MapSceneLayer(
 
     private fun drawBuilding(ctx: MapRenderContext, item: MapDrawItem.Building) {
         val levelId = item.box.levelId
-        val isLocked = controller.levelCard(levelId)?.isLocked == true
+        val card = controller.levelCard(levelId)
+        val isLocked = card?.isLocked == true
         val isHighlighted = isPointedAt(
             controller.selectedLevelId == levelId || controller.hovered == MapTarget.Level(levelId)
         )
-        val region = item.skin?.let { region(ctx, it, "map:building:$levelId") }
+        val region = item.skin?.let {
+            art.building(levelId, it, isLocked, isWorking = card?.isWorking == true, ctx.delta)
+        }
         if (isLocked) ctx.spriteBatch.shader = ctx.graphics.greyscale
         paintBuilding(ctx, item, region)
         if (isHighlighted) brighten(ctx) { paintBuilding(ctx, item, region) }
@@ -146,7 +159,7 @@ class MapSceneLayer(
     }
 
     private fun drawProp(ctx: MapRenderContext, prop: MapPropBox) {
-        val region = region(ctx, prop.skin, "map:prop:${prop.propId}")
+        val region = art.prop(prop.propId, prop.skin, ctx.delta)
         fun paint() {
             if (region != null) {
                 paintArt(ctx, region, prop.bounds)
@@ -162,11 +175,6 @@ class MapSceneLayer(
     /** Brightening is a hover highlight, so it hides with the outline. */
     private fun isPointedAt(isTarget: Boolean): Boolean =
         isTarget && visibility.isVisible(ChromeElement.HOVER_HIGHLIGHTS)
-
-    private fun region(ctx: MapRenderContext, skinId: String, animationId: String): TextureRegion? {
-        val definition = ctx.skinRegistry?.get(skinId) ?: return null
-        return ctx.frameLookup.region(definition, animationId, SpriteAction.IDLE.id, Orientation.SOUTH, ctx.delta)
-    }
 
     /** Art spans the footprint's width and keeps its shape, so height overhangs away from the viewer. */
     private fun paintArt(ctx: MapRenderContext, region: TextureRegion, bounds: Rectangle) {

@@ -28,7 +28,9 @@ data class LevelCard(
     val lastRun: LastRun?,
     val hasUnfinishedShift: Boolean,
     /** The saved shift has ended, so playing it again starts a new run. */
-    val isShiftFinished: Boolean
+    val isShiftFinished: Boolean,
+    /** The level has a completed run, so its building works. */
+    val isWorking: Boolean
 )
 
 data class LastRun(val goodProducts: Int, val qualityPercent: Float?)

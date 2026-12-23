@@ -24,6 +24,12 @@ object SkinActionCatalog {
     /** Ground tiles and wall pieces: one static frame, so only `idle`. */
     val tile: List<String> = SpriteAction.idsFor(SpriteKind.TILE)
 
+    val building: List<String> = SpriteAction.idsFor(SpriteKind.BUILDING)
+
+    val vehicle: List<String> = SpriteAction.idsFor(SpriteKind.VEHICLE)
+
+    val prop: List<String> = SpriteAction.idsFor(SpriteKind.PROP)
+
     /**
      * Worker actions including both halves of every authored interaction, since a worker can be
      * asked to play either side and each side comes off its own skin.

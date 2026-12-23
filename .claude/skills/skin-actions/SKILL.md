@@ -5,8 +5,8 @@ description: How sprites resolve in Faultory — SkinDefinition, the *ActionReso
 
 # Sprites, actions and skins
 
-Workers, machines, products, belt tiles and scenery pieces (ground tiles and shop walls) are all
-drawn the same way: a skin id resolves to a
+Workers, machines, products, belt tiles, scenery pieces (ground tiles and shop walls) and the
+factory map's buildings, actors, belts and props are all drawn the same way: a skin id resolves to a
 `SkinDefinition` (`assets/skins/<id>.json`), an `*ActionResolver` maps entity state to an action
 name and an orientation, and `SkinFrameResolver` picks the clip to draw.
 
@@ -24,10 +24,11 @@ name and an orientation, and `SkinFrameResolver` picks the clip to draw.
 
 Stand-ins exist because idle is the wrong substitute for anything that plays while the entity is
 moving or off its feet — an unauthored `pursue` borrows `walk` rather than freezing a guard
-mid-stride.
+mid-stride. Stand-ins chain: `load` borrows `carry`, then `walk`.
 
 Only when nothing resolves does the entity fall through to the `ShapeRenderer` primitives in
-`PlacedObjectRenderer` / `GridBackgroundRenderer`. Set `DebugFlags.forceShapeRendering` (F9 on the
+`PlacedObjectRenderer` / `GridBackgroundRenderer` (on the factory map, the shapes in
+`MapSceneLayer`). Set `DebugFlags.forceShapeRendering` (F9 on the
 shop floor, or `-Dfaultory.debug.shapes=true`) to force that fallback everywhere.
 
 ## Action names come from SpriteAction
@@ -47,13 +48,29 @@ requested facing `SOUTH`. A ground tile (`content/tiles.json`) or wall piece (`c
 names its skin; what decides *where* it goes is the piece's own rule (corner terrains, wall
 segment), not an action.
 
+## The factory map
+
+| Element | `SpriteKind` | Actions |
+|---|---|---|
+| Building | `BUILDING` | `idle`, `locked`, `working`, `unlocking` (`BuildingActionResolver`) |
+| Vehicle actor | `VEHICLE` | `idle`, `drive`, `loading`, `unloading` |
+| Person actor | `WORKER` | the worker actions, with `load` and `protest` for the map |
+| Prop | `PROP` | `idle` |
+| Belt | `BELT` | the shop's belt actions, by `BeltTopology.alongPath` |
+
+A locked building and a belt that is not running do not animate: they are drawn with a delta of 0.
+`SkinReferences.referencedMapSkinIds` lists what boot loads for the map; a new map element with a
+skin goes there, and in `AnimationTargets` so the editor can author it.
+
 ## When a resolver learns a new action, add a SpriteAction entry
 
-`SkinActionCatalog`'s per-kind lists (`worker` / `machine` / `product` / `belt` / `tile`) and
+`SkinActionCatalog`'s per-kind lists (`worker` / `machine` / `product` / `belt` / `tile` /
+`building` / `vehicle` / `prop`) and
 `SkinFrameResolver`'s stand-in chain both **derive** from `SpriteAction`, so one entry catalogues
 the action and gives it its fallback — nothing to keep in sync by hand. `SkinActionCatalog` is what
 the editor turns into animation grid rows (`AnimationTargets` maps a selected asset to its grids;
-belts hang off the blueprint selection, and `SkinActionCatalog.workerActions` merges in both halves
+shop belts hang off the blueprint selection, map elements and a level's building off
+`factory-map.json`, and `SkinActionCatalog.workerActions` merges in both halves
 of every interaction in `content/interactions.json`).
 
 An action the runtime asks for but the enum does not list is an animation that never plays.

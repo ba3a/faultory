@@ -26,6 +26,7 @@ import com.faultory.core.scenery.SceneryLayout
 import com.faultory.core.screens.factorymap.FactoryMapController
 import com.faultory.core.screens.factorymap.FactoryMapInput
 import com.faultory.core.screens.factorymap.MapActions
+import com.faultory.core.screens.factorymap.MapArt
 import com.faultory.core.screens.factorymap.MapCardLayer
 import com.faultory.core.screens.factorymap.MapConfirmationLayer
 import com.faultory.core.screens.factorymap.MapControl
@@ -43,6 +44,7 @@ import com.faultory.core.screens.factorymap.cardTextOf
 import com.faultory.core.screens.factorymap.centerX
 import com.faultory.core.screens.factorymap.centerY
 import com.faultory.core.screens.factorymap.levelCards
+import com.faultory.core.screens.factorymap.mapBeltTiles
 import com.faultory.core.screens.factorymap.startNewRun
 import com.faultory.core.screens.worldview.AllVisible
 import com.faultory.core.screens.worldview.CameraBounds
@@ -58,7 +60,6 @@ import com.faultory.core.screens.worldview.PlayWindow
 import com.faultory.core.screens.worldview.PointerState
 import com.faultory.core.screens.worldview.TerrainRenderer
 import com.faultory.core.screens.worldview.WallRenderer
-import com.faultory.core.shop.tilesThrough
 import com.faultory.core.tutorial.TutorialSettings
 
 /**
@@ -179,12 +180,16 @@ class FactoryMapScreen(
         listOf(
             MapSceneLayer(
                 layout = layout,
-                beltTiles = map.belts.flatMap { tilesThrough(it.checkpoints) },
+                beltTiles = mapBeltTiles(map.belts),
                 scene = scene,
-                productSkins = game.assetManager.get(AssetPaths.shopCatalog, ShopCatalog::class.java)
-                    .products.associate { it.id to it.skin },
                 controller = controller,
-                visibility = chromeVisibility
+                visibility = chromeVisibility,
+                art = MapArt(
+                    definitionLookup = game.skinRegistry::get,
+                    frameLookup = frameLookup,
+                    productSkins = game.assetManager.get(AssetPaths.shopCatalog, ShopCatalog::class.java)
+                        .products.associate { it.id to it.skin }
+                )
             )
         )
     )

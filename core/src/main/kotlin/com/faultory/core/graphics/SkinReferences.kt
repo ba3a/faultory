@@ -14,10 +14,13 @@ object SkinReferences {
             .distinct()
             .sorted()
 
+    /** The skin a belt draws: its own, or the shared default. */
+    fun beltSkinId(skin: String?): String = skin?.takeIf(String::isNotBlank) ?: AssetPaths.defaultBeltSkin
+
     /** Belt skins are authored per blueprint, so they are discovered when a level loads. */
     fun referencedBeltSkinIds(blueprint: ShopBlueprint): List<String> =
         blueprint.conveyorBelts
-            .map { it.skin?.takeIf(String::isNotBlank) ?: AssetPaths.defaultBeltSkin }
+            .map { beltSkinId(it.skin) }
             .distinct()
             .sorted()
 
@@ -53,12 +56,15 @@ object SkinReferences {
     fun referencedLevelSkinIds(blueprint: ShopBlueprint, scenery: SceneryContent): List<String> =
         (referencedBeltSkinIds(blueprint) + referencedScenerySkinIds(blueprint.scenery, scenery)).distinct().sorted()
 
-    /** Everything the factory map draws with art: its scenery, buildings and props. */
-    fun referencedMapSkinIds(map: FactoryMap, scenery: SceneryContent): List<String> =
-        (referencedScenerySkinIds(map.scenery, scenery) + map.buildings.map { it.skin } + map.props.map { it.skin })
+    /** Everything the factory map draws with art: its scenery, buildings, actors, belts and props. */
+    fun referencedMapSkinIds(map: FactoryMap, scenery: SceneryContent): List<String> {
+        val elements = map.buildings.map { it.skin } + map.actors.map { it.skin } +
+            map.belts.map { beltSkinId(it.skin) } + map.props.map { it.skin }
+        return (referencedScenerySkinIds(map.scenery, scenery) + elements)
             .filter { it.isNotBlank() }
             .distinct()
             .sorted()
+    }
 
     fun referencedAtlasPaths(
         map: FactoryMap,

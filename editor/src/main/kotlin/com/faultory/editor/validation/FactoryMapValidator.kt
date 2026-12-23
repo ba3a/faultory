@@ -53,6 +53,7 @@ object FactoryMapIssues {
             beltPathIssues(document) +
             cameraLimitIssues(document) +
             routeIssues(document) +
+            skinIssues(document) +
             meetingIssues(document) +
             stageConditionIssues(document)
 
@@ -130,6 +131,18 @@ object FactoryMapIssues {
                 it.position.x + it.size.width <= limit.x + limit.width &&
                 it.position.y + it.size.height <= limit.y + limit.height
             check(MapElementKind.PROP, it.id, "position", inside)
+        }
+    }
+
+    /** A belt without a skin takes the shared default; everything else must name its own. */
+    private fun skinIssues(document: EditorDocument): List<MapIssue> {
+        val map = document.factoryMap
+        val skins = map.buildings.map { Triple(MapElementKind.BUILDING, it.id, it.skin) } +
+            map.actors.map { Triple(MapElementKind.ACTOR, it.id, it.skin) } +
+            map.props.map { Triple(MapElementKind.PROP, it.id, it.skin) }
+        return skins.filter { (_, _, skin) -> skin.isBlank() }.map { (kind, id) ->
+            val name = kind.label.replaceFirstChar(Char::uppercase)
+            issue("$name '$id' has a blank skin", listOf(element(kind, id)), "skin")
         }
     }
 

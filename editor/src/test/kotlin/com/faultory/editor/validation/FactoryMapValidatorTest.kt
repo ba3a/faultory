@@ -108,6 +108,27 @@ class FactoryMapValidatorTest {
     }
 
     @Test
+    fun `a building, actor or prop with a blank skin is an error, a belt takes the default`() {
+        val prop = MapProp("tree", TileCoordinate(1, 1), MapSize(1f, 1f), " ", "#000000")
+        val map = valid.copy(
+            buildings = listOf(press.copy(skin = ""), coil),
+            actors = valid.actors.map { it.copy(skin = "") },
+            props = listOf(prop),
+            belts = listOf(belt.copy(skin = null)),
+        )
+
+        assertEquals(
+            listOf(
+                "Building 'press' has a blank skin",
+                "Actor 'porter' has a blank skin",
+                "Prop 'tree' has a blank skin",
+            ),
+            issues(map).map { it.message },
+        )
+        assertTrue(issues(map).all { it.severity == Severity.ERROR && it.fieldName == "skin" })
+    }
+
+    @Test
     fun `a level with two buildings is an error`() {
         val second = press.copy(id = "press-2", area = TileRect(20, 2, 4, 4))
         assertError("has 2 buildings", valid.copy(buildings = valid.buildings + second))

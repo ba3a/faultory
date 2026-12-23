@@ -35,7 +35,7 @@ internal fun card(
     isLocked: Boolean = false,
     hasUnfinishedShift: Boolean = false,
     isShiftFinished: Boolean = false
-) = LevelCard(levelId, isLocked, false, 0, null, hasUnfinishedShift, isShiftFinished)
+) = LevelCard(levelId, isLocked, false, 0, null, hasUnfinishedShift, isShiftFinished, isWorking = false)
 
 internal val CARDS = listOf(
     card("a"),

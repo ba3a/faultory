@@ -1,11 +1,14 @@
 package com.faultory.editor.ui.inspector.animations
 
-import com.faultory.core.assets.AssetPaths
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.factorymap.MapActorKind
 import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.graphics.SkinActionCatalog
+import com.faultory.core.graphics.SkinReferences
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.shop.ShopBlueprint
+import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.model.SceneryKind
 import com.faultory.editor.ui.tree.AssetSelection
 
@@ -31,6 +34,7 @@ object AnimationTargets {
         blueprints: Map<String, ShopBlueprint>,
         interactions: InteractionCatalog = InteractionCatalog(),
         scenery: SceneryContent = SceneryContent(),
+        map: FactoryMap? = null,
     ): List<AnimationTarget> = when (selection) {
         // Interaction halves are authored per interaction rather than as fixed constants, so the
         // rows a worker offers depend on what the interaction catalog currently defines.
@@ -51,10 +55,14 @@ object AnimationTargets {
 
         is AssetSelection.Blueprint -> beltTargets(blueprints[selection.shopAssetPath])
 
-        is AssetSelection.Level -> emptyList()
+        is AssetSelection.Level -> map?.buildings
+            ?.firstOrNull { it.levelId == selection.id }
+            ?.skin
+            .toTargets(SkinActionCatalog.building)
 
-        AssetSelection.MapRoot, is AssetSelection.MapElement,
-        is AssetSelection.Encounter, is AssetSelection.NamedCondition -> emptyList()
+        is AssetSelection.MapElement -> map?.let { mapTargets(it, selection) }.orEmpty()
+
+        AssetSelection.MapRoot, is AssetSelection.Encounter, is AssetSelection.NamedCondition -> emptyList()
 
         // Ground tiles and wall pieces are one static frame each; terrains and styles have no art.
         is AssetSelection.Scenery -> when (selection.kind) {
@@ -64,6 +72,32 @@ object AnimationTargets {
         }.toTargets(SkinActionCatalog.tile)
     }
 
+    /** A map person is drawn like a shop worker; routes and meetings have no skin of their own. */
+    private fun mapTargets(map: FactoryMap, selection: AssetSelection.MapElement): List<AnimationTarget> {
+        val id = selection.id
+        return when (selection.kind) {
+            MapElementKind.BUILDING -> map.buildings.firstOrNull { it.id == id }?.skin
+                .toTargets(SkinActionCatalog.building)
+
+            MapElementKind.BELT -> map.belts.firstOrNull { it.id == id }
+                ?.let { SkinReferences.beltSkinId(it.skin) }
+                .toTargets(SkinActionCatalog.belt)
+
+            MapElementKind.ACTOR -> map.actors.firstOrNull { it.id == id }?.let { actor ->
+                val actions = when (actor.kind) {
+                    MapActorKind.PERSON -> SkinActionCatalog.worker
+                    MapActorKind.VEHICLE -> SkinActionCatalog.vehicle
+                }
+                actor.skin.toTargets(actions)
+            }.orEmpty()
+
+            MapElementKind.PROP -> map.props.firstOrNull { it.id == id }?.skin
+                .toTargets(SkinActionCatalog.prop)
+
+            MapElementKind.ROUTE, MapElementKind.MEETING -> emptyList()
+        }
+    }
+
     /**
      * Belts fall back to the shared default skin rather than dropping out of the inspector the way
      * a skinless worker does, because a belt always renders and so always needs somewhere to author
@@ -71,7 +105,7 @@ object AnimationTargets {
      */
     private fun beltTargets(blueprint: ShopBlueprint?): List<AnimationTarget> =
         blueprint?.conveyorBelts
-            ?.map { belt -> (belt.skin?.takeIf(String::isNotBlank) ?: AssetPaths.defaultBeltSkin) to belt.id }
+            ?.map { belt -> SkinReferences.beltSkinId(belt.skin) to belt.id }
             ?.groupBy({ it.first }, { it.second })
             ?.map { (skinId, beltIds) ->
                 AnimationTarget(

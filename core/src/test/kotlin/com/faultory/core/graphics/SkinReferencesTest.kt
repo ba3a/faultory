@@ -13,6 +13,16 @@ import com.faultory.core.content.WallDefinition
 import com.faultory.core.content.WallSegment
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.assets.AssetPaths
+import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.factorymap.MapActor
+import com.faultory.core.factorymap.MapActorKind
+import com.faultory.core.factorymap.MapBelt
+import com.faultory.core.factorymap.MapBuilding
+import com.faultory.core.factorymap.MapProp
+import com.faultory.core.factorymap.MapSize
+import com.faultory.core.shop.CameraFraming
+import com.faultory.core.shop.TileCoordinate
+import com.faultory.core.shop.TileRect
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.shop.BeltNode
 import com.faultory.core.shop.ConveyorBelt
@@ -106,6 +116,49 @@ class SkinReferencesTest {
         assertEquals(
             listOf(AssetPaths.defaultBeltSkin, "tile_floor_full", "tile_floor_grass", "tile_pinned_lava", "wall_brick"),
             SkinReferences.referencedLevelSkinIds(blueprint, scenery)
+        )
+    }
+
+    @Test
+    fun `the map's skins cover buildings, actors, belts with their default, and props`() {
+        val map = FactoryMap(
+            grounds = TileRect(0, 0, 10, 10),
+            camera = CameraFraming(rest = TileRect(0, 0, 10, 10), limit = TileRect(0, 0, 10, 10)),
+            buildings = listOf(MapBuilding("b", "a", TileRect(1, 1, 2, 2), "building_a")),
+            belts = listOf(
+                MapBelt("plain", "a", "b", emptyList()),
+                MapBelt("brass", "a", "c", emptyList(), skin = "belt_brass")
+            ),
+            actors = listOf(
+                MapActor("van", MapActorKind.VEHICLE, "actor_van", 1f, MapSize(1f, 1f), "#808080")
+            ),
+            props = listOf(MapProp("tree", TileCoordinate(5, 5), MapSize(1f, 1f), "prop_tree", "#808080"))
+        )
+
+        assertEquals(
+            listOf("actor_van", "belt_brass", "building_a", AssetPaths.defaultBeltSkin, "prop_tree").sorted(),
+            SkinReferences.referencedMapSkinIds(map, SceneryContent())
+        )
+    }
+
+    @Test
+    fun `the map's atlases are those of its buildings, actors, belts and props`() {
+        val map = FactoryMap(
+            grounds = TileRect(0, 0, 10, 10),
+            camera = CameraFraming(rest = TileRect(0, 0, 10, 10), limit = TileRect(0, 0, 10, 10)),
+            buildings = listOf(MapBuilding("b", "a", TileRect(1, 1, 2, 2), "building_a")),
+            belts = listOf(MapBelt("brass", "a", "c", emptyList(), skin = "belt_brass")),
+            actors = listOf(
+                MapActor("van", MapActorKind.VEHICLE, "actor_van", 1f, MapSize(1f, 1f), "#808080")
+            ),
+            props = listOf(MapProp("tree", TileCoordinate(5, 5), MapSize(1f, 1f), "prop_tree", "#808080"))
+        )
+        val definitions = listOf("building_a", "belt_brass", "actor_van", "prop_tree")
+            .associateWith { SkinDefinition(atlas = "$it.atlas", actions = emptyMap()) }
+
+        assertEquals(
+            listOf("actor_van.atlas", "belt_brass.atlas", "building_a.atlas", "prop_tree.atlas"),
+            SkinReferences.referencedAtlasPaths(map, SceneryContent(), definitions::get)
         )
     }
 

@@ -17,7 +17,8 @@ fun levelCards(status: FactoryStatus, saveOf: (String) -> GameSave?): Map<String
             stars = level.stars,
             lastRun = save?.lastCompletedRun?.let { LastRun(it.goodProductsDelivered, it.qualityPercent) },
             hasUnfinishedShift = level.hasUnfinishedShift,
-            isShiftFinished = save?.activeShift?.day?.isCompletionReported == true
+            isShiftFinished = save?.activeShift?.day?.isCompletionReported == true,
+            isWorking = level.isWorking
         )
     }
 

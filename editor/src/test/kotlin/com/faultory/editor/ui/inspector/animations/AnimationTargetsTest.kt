@@ -13,13 +13,24 @@ import com.faultory.core.content.WallCatalog
 import com.faultory.core.content.WallDefinition
 import com.faultory.core.content.WallSegment
 import com.faultory.core.content.WorkerProfile
+import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.factorymap.MapActor
+import com.faultory.core.factorymap.MapActorKind
+import com.faultory.core.factorymap.MapBelt
+import com.faultory.core.factorymap.MapBuilding
+import com.faultory.core.factorymap.MapProp
+import com.faultory.core.factorymap.MapSize
 import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.graphics.InteractionDefinition
 import com.faultory.core.graphics.SkinActionCatalog
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.shop.BeltNode
+import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.ShopBlueprint
+import com.faultory.core.shop.TileCoordinate
+import com.faultory.core.shop.TileRect
+import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.model.SceneryKind
 import com.faultory.editor.ui.tree.AssetSelection
 import kotlin.test.Test
@@ -43,6 +54,18 @@ class AnimationTargetsTest {
             belt("belt-b", "belt_brass"),
             belt("belt-c", "  "),
         ),
+    )
+
+    private val map = FactoryMap(
+        grounds = TileRect(0, 0, 10, 10),
+        camera = CameraFraming(rest = TileRect(0, 0, 10, 10), limit = TileRect(0, 0, 10, 10)),
+        buildings = listOf(MapBuilding("wheels-building", "wheel-works", TileRect(1, 1, 2, 2), "building_wheels")),
+        belts = listOf(MapBelt("supply", "wheel-works", "unplaced", emptyList())),
+        actors = listOf(
+            MapActor("guard", MapActorKind.PERSON, "actor_guard", 1f, MapSize(1f, 1f), "#808080"),
+            MapActor("van", MapActorKind.VEHICLE, "actor_van", 1f, MapSize(2f, 1f), "#808080"),
+        ),
+        props = listOf(MapProp("tree", TileCoordinate(5, 5), MapSize(1f, 1f), "prop_tree", "#808080")),
     )
 
     @Test
@@ -126,6 +149,38 @@ class AnimationTargetsTest {
     }
 
     @Test
+    fun `map elements offer the grid of their kind`() {
+        fun target(kind: MapElementKind, id: String) = mapTargets(AssetSelection.MapElement(kind, id)).single()
+
+        assertEquals(
+            AnimationTarget("building_wheels", SkinActionCatalog.building),
+            target(MapElementKind.BUILDING, "wheels-building")
+        )
+        assertEquals(AnimationTarget("actor_guard", SkinActionCatalog.worker), target(MapElementKind.ACTOR, "guard"))
+        assertEquals(AnimationTarget("actor_van", SkinActionCatalog.vehicle), target(MapElementKind.ACTOR, "van"))
+        assertEquals(AnimationTarget("prop_tree", SkinActionCatalog.prop), target(MapElementKind.PROP, "tree"))
+        val belt = target(MapElementKind.BELT, "supply")
+        assertEquals(AssetPaths.defaultBeltSkin, belt.skinId)
+        assertEquals(SkinActionCatalog.belt, belt.actions)
+    }
+
+    @Test
+    fun `a level offers its building's grid`() {
+        assertEquals(
+            listOf(AnimationTarget("building_wheels", SkinActionCatalog.building)),
+            mapTargets(AssetSelection.Level("wheel-works"))
+        )
+        assertTrue(mapTargets(AssetSelection.Level("unplaced")).isEmpty())
+    }
+
+    @Test
+    fun `routes meetings and the map itself have no grid`() {
+        assertTrue(mapTargets(AssetSelection.MapRoot).isEmpty())
+        assertTrue(mapTargets(AssetSelection.MapElement(MapElementKind.ROUTE, "supply")).isEmpty())
+        assertTrue(mapTargets(AssetSelection.MapElement(MapElementKind.MEETING, "supply")).isEmpty())
+    }
+
+    @Test
     fun `unknown assets and levels offer nothing`() {
         assertTrue(targetsFor(AssetSelection.Product("missing")).isEmpty())
         assertTrue(targetsFor(AssetSelection.Blueprint("shops/missing.json")).isEmpty())
@@ -146,6 +201,9 @@ class AnimationTargetsTest {
         assertTrue(targets(SceneryKind.TERRAIN, "g").isEmpty())
         assertTrue(targets(SceneryKind.STYLE, "plain").isEmpty())
     }
+
+    private fun mapTargets(selection: AssetSelection) =
+        AnimationTargets.forSelection(selection, catalog, blueprints, map = map)
 
     private fun targetsFor(selection: AssetSelection) =
         AnimationTargets.forSelection(selection, catalog, blueprints)

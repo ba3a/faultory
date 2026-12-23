@@ -46,7 +46,7 @@ class SpriteActionTest {
         assertEquals(
             listOf(
                 "idle", "walk", "carry", "belt_enter", "belt_ride", "belt_exit",
-                "pursue", "fall", "lie", "stand_up", "destroy"
+                "pursue", "fall", "lie", "stand_up", "destroy", "load", "protest"
             ),
             SpriteAction.idsFor(SpriteKind.WORKER)
         )
@@ -66,6 +66,9 @@ class SpriteActionTest {
             SpriteAction.idsFor(SpriteKind.BELT)
         )
         assertEquals(listOf("idle"), SpriteAction.idsFor(SpriteKind.TILE))
+        assertEquals(listOf("idle", "locked", "working", "unlocking"), SpriteAction.idsFor(SpriteKind.BUILDING))
+        assertEquals(listOf("idle", "drive", "loading", "unloading"), SpriteAction.idsFor(SpriteKind.VEHICLE))
+        assertEquals(listOf("idle"), SpriteAction.idsFor(SpriteKind.PROP))
     }
 
     @Test
@@ -73,13 +76,18 @@ class SpriteActionTest {
         assertEquals(SpriteAction.idsFor(SpriteKind.WORKER), SkinActionCatalog.worker)
         assertEquals(SpriteAction.idsFor(SpriteKind.BELT), SkinActionCatalog.belt)
         assertEquals(SpriteAction.idsFor(SpriteKind.TILE), SkinActionCatalog.tile)
+        assertEquals(SpriteAction.idsFor(SpriteKind.BUILDING), SkinActionCatalog.building)
+        assertEquals(SpriteAction.idsFor(SpriteKind.VEHICLE), SkinActionCatalog.vehicle)
+        assertEquals(SpriteAction.idsFor(SpriteKind.PROP), SkinActionCatalog.prop)
         assertEquals(
             mapOf(
                 "carry" to listOf("walk"),
                 "belt_enter" to listOf("belt_ride"),
                 "belt_exit" to listOf("belt_ride"),
                 "pursue" to listOf("walk"),
-                "fall" to listOf("lie")
+                "fall" to listOf("lie"),
+                // A stand-in's own stand-in follows it, so an unauthored load still walks.
+                "load" to listOf("carry", "walk")
             ),
             SpriteAction.standIns
         )

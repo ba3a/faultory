@@ -49,9 +49,9 @@ class MapLevelsTest {
 
         assertEquals(
             listOf(
-                LevelCard("finished", false, false, 2, lastRun, false, true),
-                LevelCard("started", false, true, 0, null, true, false),
-                LevelCard("locked", true, false, 0, null, false, false)
+                LevelCard("finished", false, false, 2, lastRun, false, true, isWorking = true),
+                LevelCard("started", false, true, 0, null, true, false, isWorking = false),
+                LevelCard("locked", true, false, 0, null, false, false, isWorking = false)
             ),
             status.levels.map { cards.getValue(it.levelId) }
         )

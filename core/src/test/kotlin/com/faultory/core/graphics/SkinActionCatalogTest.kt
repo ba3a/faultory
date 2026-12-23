@@ -174,6 +174,22 @@ class SkinActionCatalogTest {
     }
 
     @Test
+    fun `every building action a resolver can return is authorable`() {
+        listOf(true, false).forEach { isLocked ->
+            listOf(true, false).forEach { isWorking ->
+                assertContains(SkinActionCatalog.building, BuildingActionResolver.actionFor(isLocked, isWorking))
+            }
+        }
+    }
+
+    @Test
+    fun `a building works or idles by status, and a locked one is locked`() {
+        assertEquals(SpriteAction.IDLE.id, BuildingActionResolver.actionFor(isLocked = false, isWorking = false))
+        assertEquals(SpriteAction.WORKING.id, BuildingActionResolver.actionFor(isLocked = false, isWorking = true))
+        assertEquals(SpriteAction.LOCKED.id, BuildingActionResolver.actionFor(isLocked = true, isWorking = true))
+    }
+
+    @Test
     fun `the product catalog covers both fault overlays`() {
         assertContains(SkinActionCatalog.product, SpriteAction.FAULT_DEFECT.id)
         assertContains(SkinActionCatalog.product, SpriteAction.FAULT_SABOTAGE.id)
@@ -185,7 +201,10 @@ class SkinActionCatalogTest {
             SkinActionCatalog.worker,
             SkinActionCatalog.machine,
             SkinActionCatalog.product,
-            SkinActionCatalog.belt
+            SkinActionCatalog.belt,
+            SkinActionCatalog.building,
+            SkinActionCatalog.vehicle,
+            SkinActionCatalog.prop
         ).forEach { actions ->
             assertTrue(actions.first() == SpriteAction.IDLE.id, "expected idle first in $actions")
             assertTrue(actions.distinct() == actions, "expected no duplicates in $actions")

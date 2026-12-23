@@ -1,9 +1,12 @@
 package com.faultory.core.graphics
 
 import com.faultory.core.graphics.SpriteKind.BELT
+import com.faultory.core.graphics.SpriteKind.BUILDING
 import com.faultory.core.graphics.SpriteKind.MACHINE
 import com.faultory.core.graphics.SpriteKind.PRODUCT
+import com.faultory.core.graphics.SpriteKind.PROP
 import com.faultory.core.graphics.SpriteKind.TILE
+import com.faultory.core.graphics.SpriteKind.VEHICLE
 import com.faultory.core.graphics.SpriteKind.WORKER
 import com.faultory.core.shop.BeltTileShape
 import com.faultory.core.shop.ProductFaultReason
@@ -11,8 +14,9 @@ import com.faultory.core.shop.ProductFaultReason
 /**
  * What a skin is drawn for, which decides the actions it may author. [TILE] is a static grid piece
  * of the scenery - a ground tile or a shop wall piece - drawn with nothing but [SpriteAction.IDLE].
+ * [BUILDING], [VEHICLE] and [PROP] stand on the factory map only; its people are [WORKER]s.
  */
-enum class SpriteKind { WORKER, MACHINE, PRODUCT, BELT, TILE }
+enum class SpriteKind { WORKER, MACHINE, PRODUCT, BELT, TILE, BUILDING, VEHICLE, PROP }
 
 /**
  * Every animation action the runtime can request, declared once.
@@ -35,7 +39,7 @@ enum class SpriteAction(
     /** Action id to borrow when this one is unauthored, tried before `idle`; see [SkinFrameResolver]. */
     val standInId: String? = null
 ) {
-    IDLE("idle", setOf(WORKER, MACHINE, PRODUCT, BELT, TILE)),
+    IDLE("idle", setOf(WORKER, MACHINE, PRODUCT, BELT, TILE, BUILDING, VEHICLE, PROP)),
     WALK("walk", setOf(WORKER)),
     CARRY("carry", setOf(WORKER), standInId = "walk"),
     BELT_ENTER("belt_enter", setOf(WORKER), standInId = "belt_ride"),
@@ -46,7 +50,13 @@ enum class SpriteAction(
     LIE("lie", setOf(WORKER)),
     STAND_UP("stand_up", setOf(WORKER)),
     DESTROY("destroy", setOf(WORKER)),
-    WORKING("working", setOf(MACHINE)),
+
+    /** Carrying a crate to or from a vehicle on the factory map. */
+    LOAD("load", setOf(WORKER), standInId = "carry"),
+    PROTEST("protest", setOf(WORKER)),
+    LOCKED("locked", setOf(BUILDING)),
+    WORKING("working", setOf(MACHINE, BUILDING)),
+    UNLOCKING("unlocking", setOf(BUILDING)),
     INSPECT("inspect", setOf(MACHINE)),
     BLOCKED("blocked", setOf(MACHINE)),
     PRODUCING("producing", setOf(PRODUCT)),
@@ -63,16 +73,27 @@ enum class SpriteAction(
     BELT_TURN_CW("turn_cw", setOf(BELT)),
     BELT_TURN_CCW("turn_ccw", setOf(BELT)),
     BELT_START("start", setOf(BELT)),
-    BELT_END("end", setOf(BELT));
+    BELT_END("end", setOf(BELT)),
+
+    DRIVE("drive", setOf(VEHICLE)),
+    LOADING("loading", setOf(VEHICLE)),
+    UNLOADING("unloading", setOf(VEHICLE));
 
     companion object {
         /** The ids a [kind] can request, in declaration (authoring) order, leading with `idle`. */
         fun idsFor(kind: SpriteKind): List<String> =
             entries.filter { kind in it.kinds }.map { it.id }
 
-        /** `id -> [stand-in id]`, the shape [SkinFrameResolver.actionCandidates] consumes. */
-        val standIns: Map<String, List<String>> =
-            entries.mapNotNull { action -> action.standInId?.let { action.id to listOf(it) } }.toMap()
+        /**
+         * `id -> [stand-in id, its stand-in id, ...]`, nearest first: the shape
+         * [SkinFrameResolver.actionCandidates] consumes.
+         */
+        val standIns: Map<String, List<String>> = entries
+            .filter { it.standInId != null }
+            .associate { action -> action.id to standInChain(action) }
+
+        private fun standInChain(action: SpriteAction): List<String> =
+            generateSequence(action.standInId) { id -> entries.first { it.id == id }.standInId }.toList()
 
         /** The overlay mask for a faulty product's base frame, or null when it is sound. */
         fun faultOverlayFor(reason: ProductFaultReason?): SpriteAction? = when (reason) {

@@ -67,6 +67,7 @@ class FactoryMapScene(
     )
 
     private val belts: List<RunningBelt>
+    private val runningIds: Set<String>
     private val pool = mutableListOf<BeltCargo>()
     private val shown = mutableListOf<BeltCargo>()
     private var travelled = 0.0
@@ -87,8 +88,12 @@ class FactoryMapScene(
             val consumer = map.buildings.firstOrNull { it.levelId == belt.toLevelId }
             RunningBelt(belt.id, tiles, headingTowards(consumer?.area, tiles.first()), round, spacing)
         }
+        runningIds = belts.mapTo(mutableSetOf()) { it.id }
         place()
     }
+
+    /** A belt that does not run is still and empty. */
+    fun isRunning(beltId: String): Boolean = beltId in runningIds
 
     fun update(deltaSeconds: Float) {
         if (belts.isEmpty()) return
