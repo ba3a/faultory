@@ -1,6 +1,7 @@
 package com.faultory.core.capture
 
 import com.faultory.core.config.CaptureSettings
+import com.faultory.core.save.PlayerPreferences
 import com.faultory.core.save.SavePathResolver
 
 /**
@@ -21,3 +22,7 @@ fun resolvedSaveRoot(settings: CaptureSettings): String =
  */
 fun persistenceRootFor(settings: CaptureSettings): String =
     if (settings.isTainted) resolvedSaveRoot(settings) else SavePathResolver.defaultRootDirectory()
+
+/** The preferences of a player who has stored none: an active capture run starts without hints. */
+fun defaultPreferencesFor(settings: CaptureSettings): PlayerPreferences =
+    PlayerPreferences(hintsEnabled = !settings.isActive)

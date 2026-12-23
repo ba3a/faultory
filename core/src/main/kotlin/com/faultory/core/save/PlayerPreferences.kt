@@ -5,5 +5,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class PlayerPreferences(
-    val localeTag: String = SupportedLocale.fallback.toLanguageTag()
+    val localeTag: String = SupportedLocale.fallback.toLanguageTag(),
+    val hintsEnabled: Boolean = true
 )

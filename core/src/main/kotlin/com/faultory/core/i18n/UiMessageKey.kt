@@ -8,6 +8,10 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     LEVEL_SELECT_OPEN("level_select.open"),
     LEVEL_SELECT_LOCKED_REQUIRES("level_select.locked.requires"),
     LEVEL_SELECT_LOCKED_HINT("level_select.locked.hint"),
+    LEVEL_SELECT_HINTS_ON("level_select.hints_on"),
+    LEVEL_SELECT_HINTS_OFF("level_select.hints_off"),
+    LEVEL_SELECT_REPLAY_TUTORIAL("level_select.replay_tutorial"),
+    LEVEL_SELECT_TUTORIAL_REPLAYED("level_select.tutorial_replayed"),
 
     BANK_WORKERS("bank.workers"),
     BANK_MACHINES("bank.machines"),

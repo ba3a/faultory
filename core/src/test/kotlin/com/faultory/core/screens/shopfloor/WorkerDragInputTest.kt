@@ -216,6 +216,44 @@ class WorkerDragInputTest {
         assertTrue(glow.targets.isNotEmpty())
     }
 
+    @Test
+    fun `a Mac Control-click opens the right-click menu and never pans`() {
+        val rig = Rig(controlClick = ControlClick(isMac = true, isControlDown = { true }))
+
+        rig.press(workerTile)
+
+        assertEquals("worker-1", rig.assignment.contextMenu?.objectId)
+        rig.press(emptyTile)
+        assertNull(rig.assignment.contextMenu)
+        assertFalse(rig.camera.isGrabbing)
+        assertFalse(rig.drag.isActive)
+    }
+
+    @Test
+    fun `Control-click stays a left click elsewhere`() {
+        val rig = Rig(controlClick = ControlClick(isMac = false, isControlDown = { true }))
+
+        rig.press(workerTile)
+
+        assertNull(rig.assignment.contextMenu)
+    }
+
+    @Test
+    fun `a press the hint takes reaches nothing else, and any other press does`() {
+        var takes = true
+        val rig = Rig(hints = { _, _ -> takes })
+
+        rig.press(workerTile)
+        rig.dragTo(machineTile)
+        rig.release(machineTile)
+        assertNull(rig.worker.assignedMachineId)
+        assertFalse(rig.camera.isGrabbing)
+
+        takes = false
+        rig.drag(workerTile, machineTile)
+        assertEquals("press", rig.worker.assignedMachineId)
+    }
+
     /** A window at virtual-screen size over a camera at rest, without the natives a real one needs. */
     private inner class WindowViewport(
         private val centerX: () -> Float,
@@ -231,7 +269,9 @@ class WorkerDragInputTest {
     private inner class Rig(
         workerCatalogId: String = "all-round",
         isSpawned: Boolean = false,
-        beltPresent: Boolean = true
+        beltPresent: Boolean = true,
+        hints: HintClicks = HintClicks.NONE,
+        controlClick: ControlClick = ControlClick(isMac = false)
     ) {
         var leftLevel = false
             private set
@@ -308,9 +348,11 @@ class WorkerDragInputTest {
                 workerAssignment = assignment,
                 machineDrag = MachineDragController(floor, blink, lifecycle),
                 workerDrag = drag,
-                upgradeFlow = upgradeFlow
+                upgradeFlow = upgradeFlow,
+                hints = hints
             ),
-            shiftLifecycle = lifecycle
+            shiftLifecycle = lifecycle,
+            controlClick = controlClick
         )
         val input = InputMultiplexer(
             shopInput,

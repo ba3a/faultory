@@ -15,6 +15,7 @@ enum class ChromeElement {
     HOVER_HIGHLIGHTS,
     FAILURE_BLINK,
     ASSIGNMENT_GLOW,
+    HINTS,
     CONTEXT_MENU,
     MODALS,
     DEBUG_OVERLAY

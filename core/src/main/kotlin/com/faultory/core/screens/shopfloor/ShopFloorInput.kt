@@ -13,7 +13,8 @@ data class ShopFloorControllers(
     val workerAssignment: WorkerAssignmentController,
     val machineDrag: MachineDragController,
     val workerDrag: WorkerDragController,
-    val upgradeFlow: UpgradeFlowController
+    val upgradeFlow: UpgradeFlowController,
+    val hints: HintClicks = HintClicks.NONE
 )
 
 class ShopFloorInput(
@@ -22,13 +23,15 @@ class ShopFloorInput(
     private val hoverState: HoverState,
     private val bankPanel: BankPanel,
     controllers: ShopFloorControllers,
-    private val shiftLifecycle: ShiftLifecycleController
+    private val shiftLifecycle: ShiftLifecycleController,
+    private val controlClick: ControlClick = ControlClick()
 ) : InputAdapter() {
     private val placement = controllers.placement
     private val workerAssignment = controllers.workerAssignment
     private val machineDrag = controllers.machineDrag
     private val workerDrag = controllers.workerDrag
     private val upgradeFlow = controllers.upgradeFlow
+    private val hints = controllers.hints
 
     override fun keyDown(keycode: Int): Boolean {
         // Ahead of the shift-ended guard so the debug view stays reachable on the summary screen.
@@ -79,9 +82,15 @@ class ShopFloorInput(
         if (shiftLifecycle.isShiftEnded) {
             return button == Input.Buttons.LEFT && handleCompletionClick()
         }
-        return when (button) {
-            Input.Buttons.LEFT -> handleLeftPress()
-            Input.Buttons.RIGHT -> handleRightClick()
+        return when {
+            // Consumed even over nothing, so it never turns into the camera's left-button pan.
+            button == Input.Buttons.LEFT && controlClick.isHeld() -> {
+                handleRightClick()
+                true
+            }
+
+            button == Input.Buttons.LEFT -> handleLeftPress()
+            button == Input.Buttons.RIGHT -> handleRightClick()
             else -> false
         }
     }
@@ -130,6 +139,11 @@ class ShopFloorInput(
     private fun handleLeftPress(): Boolean {
         if (upgradeFlow.isModalOpen) {
             return upgradeFlow.handleClick(pointerState.uiX, pointerState.uiY)
+        }
+        // The context menu draws above the hint, so it keeps its clicks.
+        val isOverMenu = workerAssignment.updateHover(pointerState.uiX, pointerState.uiY)
+        if (!isOverMenu && hints.closeAt(pointerState.uiX, pointerState.uiY)) {
+            return true
         }
         val tile = hoverState.hoveredTile
         if (canStartDrag() && (

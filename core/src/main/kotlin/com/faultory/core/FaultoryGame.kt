@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter
 import com.faultory.core.assets.AssetPaths
+import com.faultory.core.capture.defaultPreferencesFor
 import com.faultory.core.capture.persistenceRootFor
 import com.faultory.core.config.CaptureMode
 import com.faultory.core.content.LevelCatalog
@@ -48,8 +49,8 @@ import com.faultory.core.save.LocalEncounterProgressRepository
 import com.faultory.core.save.LocalPlayerPreferencesRepository
 import com.faultory.core.save.LocalSaveRepository
 import com.faultory.core.save.LocalTutorialProgressRepository
-import com.faultory.core.save.PlayerPreferences
 import com.faultory.core.save.PlayerPreferencesRepository
+import com.faultory.core.save.rememberLocale
 import com.faultory.core.save.SaveRepository
 import com.faultory.core.save.TutorialProgressRepository
 import com.faultory.core.scenery.SceneryContent
@@ -97,7 +98,10 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         val persistenceRoot = persistenceRoot()
         saveRepository = LocalSaveRepository(rootDirectory = persistenceRoot)
         encounterProgressRepository = LocalEncounterProgressRepository(rootDirectory = persistenceRoot)
-        preferencesRepository = LocalPlayerPreferencesRepository(rootDirectory = persistenceRoot)
+        preferencesRepository = LocalPlayerPreferencesRepository(
+            rootDirectory = persistenceRoot,
+            defaults = defaultPreferencesFor(CaptureMode.settings)
+        )
         tutorialProgressRepository = LocalTutorialProgressRepository(rootDirectory = persistenceRoot)
         val preferences = preferencesRepository.load()
         val translations = CatalogTranslations(resourceReader = { path ->
@@ -107,9 +111,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         LocaleManager.init(
             translations = translations,
             initialLocale = SupportedLocale.resolve(preferences.localeTag),
-            persist = { locale ->
-                preferencesRepository.save(PlayerPreferences(locale.toLanguageTag()))
-            }
+            persist = preferencesRepository::rememberLocale
         )
 
         val fileHandleResolver = InternalFileHandleResolver()

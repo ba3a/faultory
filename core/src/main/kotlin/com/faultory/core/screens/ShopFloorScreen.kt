@@ -40,6 +40,8 @@ import com.faultory.core.screens.shopfloor.EntitySpriteLayer
 import com.faultory.core.screens.shopfloor.FailureBlinkController
 import com.faultory.core.screens.shopfloor.GatedLayer
 import com.faultory.core.screens.shopfloor.GridBackgroundRenderer
+import com.faultory.core.screens.shopfloor.HintOverlay
+import com.faultory.core.screens.shopfloor.HintRenderer
 import com.faultory.core.screens.shopfloor.HoverState
 import com.faultory.core.screens.shopfloor.HudRenderer
 import com.faultory.core.screens.shopfloor.MachineDragController
@@ -205,7 +207,28 @@ class ShopFloorScreen(
                 BankPanelRenderer(bankPanel, shopFloor, catalogLookup),
                 ChromeElement.BANK_PANEL,
                 chromeVisibility
-            ),
+            )
+        )
+    )
+
+    /** Lives from [show] to [hide], as it listens to the game's event bus. */
+    private var hintEngine: HintEngine? = null
+    private val hintOverlay = HintOverlay(
+        shopFloor = shopFloor,
+        bankPanel = bankPanel,
+        camera = camera,
+        visibility = chromeVisibility,
+        textWidth = { text -> hintLayout.apply { setText(game.renderContext.uiFont, text) }.width },
+        onClose = { hintId -> hintEngine?.silence(hintId) }
+    )
+
+    // Views of their own for the same reason as the scenery: a view draws all fills before any
+    // text, so in one view the bank's labels would print over a hint, and a hint over a menu.
+    private val hintView = ShopFloorView(
+        listOf(GatedLayer(HintRenderer(hintOverlay), ChromeElement.HINTS, chromeVisibility))
+    )
+    private val popupView = ShopFloorView(
+        listOf(
             GatedLayer(ObjectContextMenuRenderer(workerAssignment), ChromeElement.CONTEXT_MENU, chromeVisibility),
             GatedLayer(UpgradeModalRenderer(upgradeFlow, shopFloor), ChromeElement.MODALS, chromeVisibility),
             GatedLayer(
@@ -225,7 +248,8 @@ class ShopFloorScreen(
             workerAssignment = workerAssignment,
             machineDrag = machineDrag,
             workerDrag = workerDrag,
-            upgradeFlow = upgradeFlow
+            upgradeFlow = upgradeFlow,
+            hints = hintOverlay
         ),
         shiftLifecycle = shiftLifecycle
     )
@@ -247,9 +271,6 @@ class ShopFloorScreen(
         override val isModalOpen: Boolean get() = upgradeFlow.isModalOpen || shiftLifecycle.isShiftEnded
         override val isQualityBelowThreshold: Boolean get() = !shiftLifecycle.dayDirector.meetsQuality
     }
-
-    /** Lives from [show] to [hide], as it listens to the game's event bus. */
-    private var hintEngine: HintEngine? = null
 
     // Capture mode's hotkeys, when present, sit ahead of the game's own input so they always work.
     // The camera sits last: it only receives what the game declined, so a press that means
@@ -285,7 +306,8 @@ class ShopFloorScreen(
             world = HintWorld(level.id, shopFloor, shopCatalog, bankPanel.entries.map { it.key }, ctx),
             ui = hintUiState,
             progressRepository = game.tutorialProgressRepository,
-            eventBus = game.eventBus
+            eventBus = game.eventBus,
+            isEnabled = game.preferencesRepository.load().hintsEnabled
         )
         if (shiftLifecycle.finalizeIfNeeded()) {
             clearInteractionStateForShiftEnd()
@@ -328,6 +350,8 @@ class ShopFloorScreen(
         // take and has to replay frame-exactly like the simulation does.
         camera.update(effectiveDelta)
         applyCameraPose()
+        // After the camera, so a hint follows its target in the same frame.
+        hintOverlay.update(hintEngine?.activeHint?.takeUnless { hintUiState.isModalOpen }, effectiveDelta)
         camera.writeVisibleWorld(renderContext.visibleWorld)
         if (camera.moved) {
             input.refreshPointer()
@@ -347,6 +371,8 @@ class ShopFloorScreen(
         uiViewport.camera.update()
         useProjection(uiViewport.camera.combined)
         chromeView.render(renderContext)
+        hintView.render(renderContext)
+        popupView.render(renderContext)
 
         // Frame export reads the back buffer here, before any operator-only overlay draws, so the
         // exported PNG never contains capture mode's own status text.

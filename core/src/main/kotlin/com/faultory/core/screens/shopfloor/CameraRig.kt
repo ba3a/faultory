@@ -115,6 +115,11 @@ class CameraRig(
 
     fun renderCenterY(): Float = snapToScreenPixel(axisY.center)
 
+    /** Where [worldX] shows on the virtual screen at the render pose. */
+    fun uiX(worldX: Float): Float = bounds.x.screenCenter + (worldX - renderCenterX()) * zoom
+
+    fun uiY(worldY: Float): Float = bounds.y.screenCenter + (worldY - renderCenterY()) * zoom
+
     /** The current framing in [CameraShot]'s convention. */
     fun currentShot(): CameraShot = CameraShot(
         x = bounds.x.worldAt(bounds.x.windowCenter, axisX.center, zoom),

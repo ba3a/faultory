@@ -21,6 +21,7 @@ import com.faultory.core.content.LevelUnlockResolver
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
+import com.faultory.core.tutorial.TutorialSettings
 
 class LevelSelectionScreen(
     private val game: FaultoryGame
@@ -36,6 +37,14 @@ class LevelSelectionScreen(
     private var lockedLevelIds: Set<String> = emptySet()
     private var selectedIndex = 0
     private var lockedMessageTimer = 0f
+    private var replayedMessageTimer = 0f
+    private val hintsButtonBounds = buttonLeftOf(languageButtonBounds, HINTS_BUTTON_WIDTH)
+    private val replayButtonBounds = buttonLeftOf(hintsButtonBounds, REPLAY_BUTTON_WIDTH)
+    private val buttons = listOf(languageButtonBounds, hintsButtonBounds, replayButtonBounds)
+    private val tutorialSettings by lazy {
+        TutorialSettings(game.preferencesRepository, game.tutorialProgressRepository)
+    }
+    private var hintsEnabled = true
 
     private val inputProcessor = object : InputAdapter() {
         override fun keyDown(keycode: Int): Boolean {
@@ -75,8 +84,7 @@ class LevelSelectionScreen(
                 return false
             }
 
-            if (languageButtonContains(screenX, screenY)) {
-                LocaleManager.cycleLocale()
+            if (pressButton(screenX, screenY)) {
                 return true
             }
 
@@ -90,16 +98,27 @@ class LevelSelectionScreen(
         }
     }
 
-    private fun languageButtonContains(screenX: Int, screenY: Int): Boolean {
+    private fun pressButton(screenX: Int, screenY: Int): Boolean {
         scratchVector.set(screenX.toFloat(), screenY.toFloat(), 0f)
         viewport.unproject(scratchVector)
-        return languageButtonBounds.contains(scratchVector.x, scratchVector.y)
+        when (buttons.firstOrNull { it.contains(scratchVector.x, scratchVector.y) }) {
+            languageButtonBounds -> LocaleManager.cycleLocale()
+            hintsButtonBounds -> hintsEnabled = tutorialSettings.toggleHints()
+            replayButtonBounds -> {
+                tutorialSettings.replayTutorial(levelCatalog.levels)
+                replayedMessageTimer = MESSAGE_SECONDS
+            }
+
+            else -> return false
+        }
+        return true
     }
 
     override fun show() {
         viewport.update(Gdx.graphics.width, Gdx.graphics.height, true)
         levelCatalog = game.assetManager.get(AssetPaths.levelCatalog, LevelCatalog::class.java)
         refreshLockState()
+        hintsEnabled = tutorialSettings.hintsEnabled
         cardBounds.clear()
         layoutCards(levelCatalog.levels)
         selectedIndex = if (levelCatalog.levels.isEmpty()) {
@@ -135,6 +154,9 @@ class LevelSelectionScreen(
         if (lockedMessageTimer > 0f) {
             lockedMessageTimer = (lockedMessageTimer - delta).coerceAtLeast(0f)
         }
+        if (replayedMessageTimer > 0f) {
+            replayedMessageTimer = (replayedMessageTimer - delta).coerceAtLeast(0f)
+        }
         ScreenUtils.clear(0.05f, 0.06f, 0.08f, 1f)
         viewport.apply()
         viewport.camera.update()
@@ -154,8 +176,7 @@ class LevelSelectionScreen(
         renderer.color = TITLE_BAND
         renderer.rect(72f, GameConfig.virtualHeight - 180f, GameConfig.virtualWidth - 144f, 96f)
 
-        renderer.color = LANGUAGE_BUTTON_FILL
-        renderer.rect(languageButtonBounds.x, languageButtonBounds.y, languageButtonBounds.width, languageButtonBounds.height)
+        drawButtonRects(renderer, LANGUAGE_BUTTON_FILL)
 
         for (index in levelCatalog.levels.indices) {
             val level = levelCatalog.levels[index]
@@ -179,8 +200,7 @@ class LevelSelectionScreen(
         renderer.end()
 
         renderer.begin(ShapeRenderer.ShapeType.Line)
-        renderer.color = LANGUAGE_BUTTON_BORDER
-        renderer.rect(languageButtonBounds.x, languageButtonBounds.y, languageButtonBounds.width, languageButtonBounds.height)
+        drawButtonRects(renderer, LANGUAGE_BUTTON_BORDER)
         for (index in levelCatalog.levels.indices) {
             val level = levelCatalog.levels[index]
             val locked = level.id in lockedLevelIds
@@ -193,6 +213,11 @@ class LevelSelectionScreen(
             renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
         }
         renderer.end()
+    }
+
+    private fun drawButtonRects(renderer: ShapeRenderer, color: Color) {
+        renderer.color = color
+        buttons.forEach { renderer.rect(it.x, it.y, it.width, it.height) }
     }
 
     private fun drawText() {
@@ -210,14 +235,11 @@ class LevelSelectionScreen(
         font.draw(batch, subtitleLayout, 96f, GameConfig.virtualHeight - 146f)
 
         font.color = LANGUAGE_BUTTON_TEXT
-        val languageLabel = LocaleManager.currentLocale.toLanguageTag().uppercase()
-        titleLayout.setText(font, languageLabel)
-        font.draw(
-            batch,
-            titleLayout,
-            languageButtonBounds.x + (languageButtonBounds.width - titleLayout.width) / 2f,
-            languageButtonBounds.y + 26f
-        )
+        drawButtonLabel(languageButtonBounds, LocaleManager.currentLocale.toLanguageTag().uppercase())
+        val hintsKey =
+            if (hintsEnabled) UiMessageKey.LEVEL_SELECT_HINTS_ON else UiMessageKey.LEVEL_SELECT_HINTS_OFF
+        drawButtonLabel(hintsButtonBounds, Messages.text(hintsKey))
+        drawButtonLabel(replayButtonBounds, Messages.text(UiMessageKey.LEVEL_SELECT_REPLAY_TUTORIAL))
 
         for (index in levelCatalog.levels.indices) {
             val level = levelCatalog.levels[index]
@@ -256,8 +278,27 @@ class LevelSelectionScreen(
                 font.draw(batch, hintLayout, x, 220f)
             }
         }
+
+        if (replayedMessageTimer > 0f) {
+            font.color = LOCKED_MESSAGE_TEXT
+            hintLayout.setText(font, Messages.text(UiMessageKey.LEVEL_SELECT_TUTORIAL_REPLAYED))
+            font.draw(batch, hintLayout, (GameConfig.virtualWidth - hintLayout.width) / 2f, REPLAYED_MESSAGE_Y)
+        }
         batch.end()
     }
+
+    private fun drawButtonLabel(bounds: Rectangle, label: String) {
+        titleLayout.setText(game.renderContext.uiFont, label)
+        game.renderContext.uiFont.draw(
+            game.renderContext.spriteBatch,
+            titleLayout,
+            bounds.x + (bounds.width - titleLayout.width) / 2f,
+            bounds.y + 26f
+        )
+    }
+
+    private fun buttonLeftOf(neighbour: Rectangle, width: Float) =
+        Rectangle(neighbour.x - BUTTON_GAP - width, neighbour.y, width, neighbour.height)
 
     private fun lockedSelectionMessage(): String? {
         if (selectedIndex !in levelCatalog.levels.indices) return null
@@ -313,6 +354,11 @@ class LevelSelectionScreen(
     }
 
     private companion object {
+        private const val HINTS_BUTTON_WIDTH = 200f
+        private const val REPLAY_BUTTON_WIDTH = 220f
+        private const val BUTTON_GAP = 12f
+        private const val MESSAGE_SECONDS = 2.5f
+        private const val REPLAYED_MESSAGE_Y = 260f
         private val BACKGROUND = Color(0.10f, 0.12f, 0.14f, 1f)
         private val TITLE_BAND = Color(0.14f, 0.17f, 0.20f, 1f)
         private val LANGUAGE_BUTTON_FILL = Color(0.16f, 0.20f, 0.24f, 1f)

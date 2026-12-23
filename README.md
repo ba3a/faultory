@@ -66,6 +66,10 @@ and the clock; building, assigning, rotating, upgrading, selling and the camera 
 | **Auto-assign** button in the bank | send each idle worker to a free machine, if only one machine type is within reach |
 | Right-click a unit > **Sell $N** | sell a hired worker or a machine: full refund in prep, half after |
 | `Esc` | cancel a worker drag, close the upgrade window, or return to level selection |
+| **x** on a hint | never show that hint again |
+| `Control`-click (macOS) | the same as right-click |
+
+The level selection screen has **Hints: on/off** and **Replay tutorial**.
 
 ## Shop-floor camera
 
