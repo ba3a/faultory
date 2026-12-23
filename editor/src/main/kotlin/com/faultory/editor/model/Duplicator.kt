@@ -24,7 +24,9 @@ class Duplicator(private val document: EditorDocument) {
             is AssetSelection.Encounter -> duplicateEntry(EncounterCollection, selection.id, newId)
             is AssetSelection.NamedCondition -> duplicateEntry(NamedConditionCollection, selection.id, newId)
             is AssetSelection.Hint -> duplicateEntry(HintCollection, selection.id, newId)
-            AssetSelection.MapRoot, AssetSelection.TutorialRoot, is AssetSelection.InterfaceTexts ->
+            is AssetSelection.Interaction -> duplicateEntry(InteractionCollection, selection.id, newId)
+            AssetSelection.MapRoot, AssetSelection.TutorialRoot, AssetSelection.InteractionsRoot,
+            is AssetSelection.InterfaceTexts ->
                 refused(DuplicateResult.InvalidId("Only an entry of a list can be duplicated"))
         }
     }

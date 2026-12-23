@@ -24,7 +24,4 @@ sealed interface EncounterEffect {
 
     @Serializable @SerialName("fireEvent")
     data class FireEvent(val eventId: String) : EncounterEffect
-
-    @Serializable @SerialName("custom")
-    data class Custom(val handlerId: String) : EncounterEffect
 }

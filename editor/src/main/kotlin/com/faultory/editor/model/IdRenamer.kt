@@ -5,6 +5,7 @@ import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.ProductDefinition
 import com.faultory.core.content.WorkerProfile
+import com.faultory.core.graphics.InteractionIds
 import com.faultory.core.i18n.CatalogMessageKey.HINT_TEXT
 import com.faultory.editor.repository.AssetPaths
 import com.faultory.editor.ui.tree.AssetSelection
@@ -31,7 +32,9 @@ class IdRenamer(private val document: EditorDocument) {
             is AssetSelection.Encounter -> renameEncounter(selection.id, newId)
             is AssetSelection.NamedCondition -> renameNamedCondition(selection.id, newId)
             is AssetSelection.Hint -> renameHint(selection.id, newId)
-            AssetSelection.MapRoot, AssetSelection.TutorialRoot, is AssetSelection.InterfaceTexts ->
+            is AssetSelection.Interaction -> renameInteraction(selection.id, newId)
+            AssetSelection.MapRoot, AssetSelection.TutorialRoot, AssetSelection.InteractionsRoot,
+            is AssetSelection.InterfaceTexts ->
                 refused(RenameResult.InvalidId("Only an entry of a list has an id"))
         }
     }
@@ -99,6 +102,16 @@ class IdRenamer(private val document: EditorDocument) {
         renameEntry(HintCollection, oldId, newId) { next ->
             next.copy(translations = next.translations.renameId(HINT_TEXT.category, oldId, newId))
         }
+
+    private fun renameInteraction(oldId: String, newId: String): DocumentEdit<RenameResult> {
+        if (oldId == InteractionIds.HAND_OFF && newId != oldId) {
+            val message = "Code asks for interaction '$oldId' by name; it cannot be renamed"
+            return refused(RenameResult.InvalidId(message))
+        }
+        return renameEntry(InteractionCollection, oldId, newId) { next ->
+            next.rewriteConditions { it.renameId(ConditionIdKind.INTERACTION, oldId, newId) }
+        }
+    }
 
     /** Renames an entry of a flat catalog; [cascade] carries what names it. */
     private fun <T : Any> renameEntry(

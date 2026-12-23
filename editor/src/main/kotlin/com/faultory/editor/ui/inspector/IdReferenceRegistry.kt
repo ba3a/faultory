@@ -52,6 +52,8 @@ enum class CatalogType {
     COUNTER_NAME,
     /** A breakdown of the counter that the same condition names. */
     COUNTER_SUFFIX,
+    /** The key that an effect writes, which may be a new one. */
+    COUNTER_KEY,
 }
 
 object IdReferenceRegistry {
@@ -108,6 +110,7 @@ object IdReferenceRegistry {
         put(key(Condition.ObjectPlaced::class, field = "catalogId"), CatalogType.UPGRADE_TARGET)
         put(key(Condition.EncounterTriggered::class, field = "encounterId"), CatalogType.ENCOUNTER)
         put(key(Condition.Ref::class, field = "refId"), CatalogType.CONDITION)
+        put(key(EncounterEffect.IncrementCounter::class, field = "counterKey"), CatalogType.COUNTER_KEY)
         put(key(EncounterEffect.FireEvent::class, field = "eventId"), CatalogType.ENCOUNTER)
     }
 

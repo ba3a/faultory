@@ -16,9 +16,6 @@ import com.faultory.editor.model.AddLanguageResult
 import com.faultory.editor.model.CreateResult
 import com.faultory.editor.model.DeleteResult
 import com.faultory.editor.model.EditorSession
-import com.faultory.editor.model.EncounterCollection
-import com.faultory.editor.model.HintCollection
-import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.ReferenceIndex
 import com.faultory.editor.model.RenameResult
 import com.faultory.editor.model.CatalogCollection
@@ -208,6 +205,7 @@ class EditorScreen(
     private fun showTreeContextMenu(selection: AssetSelection) {
         // The texts are fixed by the game's code: there is nothing to copy, rename, remove or look up.
         if (selection is AssetSelection.InterfaceTexts || selection == AssetSelection.TutorialRoot) return
+        if (selection == AssetSelection.InteractionsRoot) return
         val menu = PopupMenu()
         // The map is one object, not an entry of a list: it has no id to copy, rename or remove.
         if (selection != AssetSelection.MapRoot) {
@@ -240,7 +238,7 @@ class EditorScreen(
         val session = session ?: return
         val currentId = currentIdOf(selection, session) ?: return
         val dialog = RenameDialog(
-            title = "Rename ${labelFor(selection)}",
+            title = "Rename ${selection.typeName}",
             prompt = "New id (will cascade through references and i18n files)",
             initialValue = currentId,
             onConfirm = { newId ->
@@ -267,7 +265,9 @@ class EditorScreen(
         is AssetSelection.Encounter -> selection.id
         is AssetSelection.NamedCondition -> selection.id
         is AssetSelection.Hint -> selection.id
-        is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot -> null
+        is AssetSelection.Interaction -> selection.id
+        is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.InteractionsRoot,
+        AssetSelection.MapRoot -> null
     }
 
     private fun openDeleteDialog(selection: AssetSelection) {
@@ -278,7 +278,7 @@ class EditorScreen(
                 refs.take(8).joinToString("\n") { " • ${it.description}" } +
                 if (refs.size > 8) "\n …" else ""
         ConfirmDialog(
-            title = "Delete ${labelFor(selection)}",
+            title = "Delete ${selection.typeName}",
             message = "Permanently remove this asset and update referrers.\n\n$refsSummary",
             confirmText = "Delete",
             onConfirm = {
@@ -290,22 +290,6 @@ class EditorScreen(
                 }
             },
         ).showOn(stage)
-    }
-
-    private fun labelFor(selection: AssetSelection): String = when (selection) {
-        is AssetSelection.Product -> "product"
-        is AssetSelection.Worker -> "worker"
-        is AssetSelection.Machine -> "machine"
-        is AssetSelection.Level -> "level"
-        is AssetSelection.Blueprint -> "blueprint"
-        is AssetSelection.Scenery -> selection.kind.label
-        is AssetSelection.MapElement -> selection.kind.label
-        is AssetSelection.Encounter -> EncounterCollection.label
-        is AssetSelection.NamedCondition -> NamedConditionCollection.label
-        is AssetSelection.InterfaceTexts -> "interface texts"
-        is AssetSelection.Hint -> HintCollection.label
-        AssetSelection.TutorialRoot -> "tutorial"
-        AssetSelection.MapRoot -> "factory map"
     }
 
     private fun rebuildLeftPanel() {

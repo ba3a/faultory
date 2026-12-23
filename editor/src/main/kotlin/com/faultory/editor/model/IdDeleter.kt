@@ -7,6 +7,7 @@ import com.faultory.core.content.WorkerProfile
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.graphics.InteractionIds
 import com.faultory.core.i18n.CatalogMessageKey.HINT_TEXT
 import com.faultory.core.i18n.CatalogMessageKey.MAP_TEXT
 import com.faultory.editor.ui.tree.AssetSelection
@@ -33,9 +34,10 @@ class IdDeleter(private val document: EditorDocument) {
             is AssetSelection.Encounter -> deleteEncounter(selection.id)
             is AssetSelection.NamedCondition -> deleteNamedCondition(selection.id)
             is AssetSelection.Hint -> deleteHint(selection.id)
-            AssetSelection.TutorialRoot -> refused(DeleteResult.Refused("The tutorial cannot be deleted"))
-            AssetSelection.MapRoot -> refused(DeleteResult.Refused("The factory map cannot be deleted"))
-            is AssetSelection.InterfaceTexts -> refused(DeleteResult.Refused("Interface texts cannot be deleted"))
+            is AssetSelection.Interaction -> deleteInteraction(selection.id)
+            AssetSelection.InteractionsRoot, AssetSelection.TutorialRoot, AssetSelection.MapRoot,
+            is AssetSelection.InterfaceTexts ->
+                refused(DeleteResult.Refused("The ${selection.typeName} cannot be deleted"))
         }
     }
 
@@ -100,6 +102,17 @@ class IdDeleter(private val document: EditorDocument) {
         }
         val removed = HintCollection.remove(document, id)
         return deleted(removed.copy(translations = removed.translations.deleteId(HINT_TEXT.category, id)))
+    }
+
+    /** Conditions that count the interaction stay as authored; validation reports them. */
+    private fun deleteInteraction(id: String): DocumentEdit<DeleteResult> {
+        if (id == InteractionIds.HAND_OFF) {
+            return refused(DeleteResult.Refused("Code asks for interaction '$id' by name; it cannot be deleted"))
+        }
+        if (!InteractionCollection.contains(document, id)) {
+            return refused(DeleteResult.NotFound("Interaction '$id' not found"))
+        }
+        return deleted(InteractionCollection.remove(document, id))
     }
 
     /** Drops the translations of the texts that only the deleted elements showed. */

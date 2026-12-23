@@ -15,7 +15,6 @@ class EncounterEngine(
     eventBus: EventBus,
     private val levelIds: List<String>,
     private val dateSource: () -> MonthDay = { MonthDay.now() },
-    private val customHandlers: Map<String, () -> Unit> = emptyMap(),
     private val random: Random = Random.Default
 ) {
     var progress: EncounterProgress = progressRepository.load()
@@ -96,7 +95,7 @@ class EncounterEngine(
             progress = progress.withTriggered(encounter.id)
         }
         when (val fx = encounter.effect) {
-            is EncounterEffect.MarkTriggered -> Unit
+            is EncounterEffect.MarkTriggered -> progress = progress.withTriggered(encounter.id)
             is EncounterEffect.IncrementCounter -> {
                 progress = progress.withCounter(fx.counterKey, fx.amount.toLong())
             }
@@ -110,9 +109,6 @@ class EncounterEngine(
                     }
                     fireDepth--
                 }
-            }
-            is EncounterEffect.Custom -> {
-                customHandlers[fx.handlerId]?.invoke()
             }
         }
     }

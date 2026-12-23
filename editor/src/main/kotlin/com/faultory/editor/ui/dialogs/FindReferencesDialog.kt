@@ -74,20 +74,10 @@ class FindReferencesDialog(
             FindReferencesDialog(target, index.findReferencesTo(target)).showOn(stage)
         }
 
-        private fun titleFor(selection: AssetSelection): String = when (selection) {
-            is AssetSelection.Product -> "References to product '${selection.id}'"
-            is AssetSelection.Worker -> "References to worker '${selection.id}'"
-            is AssetSelection.Machine -> "References to machine '${selection.id}'"
-            is AssetSelection.Level -> "References to level '${selection.id}'"
-            is AssetSelection.Blueprint -> "References to blueprint '${selection.shopAssetPath}'"
-            is AssetSelection.Scenery -> "References to ${selection.kind.label} '${selection.id}'"
-            is AssetSelection.MapElement -> "References to ${selection.kind.label} '${selection.id}'"
-            is AssetSelection.Encounter -> "References to encounter '${selection.id}'"
-            is AssetSelection.NamedCondition -> "References to named condition '${selection.id}'"
-            is AssetSelection.Hint -> "References to hint '${selection.id}'"
-            AssetSelection.TutorialRoot -> "References to the tutorial"
-            AssetSelection.MapRoot -> "References to the factory map"
-            is AssetSelection.InterfaceTexts -> "References to the interface texts '${selection.group}'"
+        private fun titleFor(selection: AssetSelection): String {
+            val name = selection.name ?: return "References to the ${selection.typeName}"
+            val article = if (selection is AssetSelection.InterfaceTexts) "the " else ""
+            return "References to $article${selection.typeName} '$name'"
         }
     }
 }

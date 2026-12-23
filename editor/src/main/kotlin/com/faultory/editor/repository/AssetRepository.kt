@@ -6,7 +6,6 @@ import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.TerrainCatalog
 import com.faultory.core.content.TileCatalog
 import com.faultory.core.content.WallCatalog
-import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.i18n.LocaleList
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.editor.i18n.TranslationStore
@@ -22,8 +21,6 @@ import kotlin.io.path.readText
 
 class AssetRepository(val rootPath: Path) {
     private val translationStore = TranslationStore(rootPath)
-
-    val interactionCatalog: InteractionCatalog = readInteractionCatalog()
 
     fun load(): EditorDocument {
         val locales: LocaleList = read(AssetPaths.locales)
@@ -50,6 +47,7 @@ class AssetRepository(val rootPath: Path) {
         encounterCatalog = readOptional(AssetPaths.encounterCatalog) ?: encounterCatalog,
         conditionLibrary = readOptional(AssetPaths.conditionLibrary) ?: conditionLibrary,
         hintCatalog = readOptional(AssetPaths.hintCatalog) ?: hintCatalog,
+        interactionCatalog = readOptional(AssetPaths.interactionCatalog) ?: interactionCatalog,
     )
 
     /**
@@ -76,6 +74,7 @@ class AssetRepository(val rootPath: Path) {
         writeJson(AssetPaths.encounterCatalog, document.encounterCatalog)
         writeJson(AssetPaths.conditionLibrary, document.conditionLibrary)
         writeJson(AssetPaths.hintCatalog, document.hintCatalog)
+        writeJson(AssetPaths.interactionCatalog, document.interactionCatalog)
         translationStore.write(document.translations, previous.translations)
     }
 
@@ -97,20 +96,6 @@ class AssetRepository(val rootPath: Path) {
 
     private inline fun <reified T> read(relativePath: String): T =
         EditorJson.instance.decodeFromString(rootPath.resolve(relativePath).readText(Charsets.UTF_8))
-
-    /**
-     * Read-only, and empty rather than fatal when absent: the editor only needs it to know which
-     * interaction clips a worker skin can author, which is not worth failing to open a project over.
-     */
-    private fun readInteractionCatalog(): InteractionCatalog {
-        val path = rootPath.resolve(AssetPaths.interactionCatalog)
-        if (!path.isRegularFile()) {
-            return InteractionCatalog()
-        }
-        return runCatching {
-            EditorJson.instance.decodeFromString<InteractionCatalog>(path.readText(Charsets.UTF_8))
-        }.getOrDefault(InteractionCatalog())
-    }
 
     private fun readBlueprints(): Map<String, ShopBlueprint> {
         val dir = rootPath.resolve(AssetPaths.shopsDir)

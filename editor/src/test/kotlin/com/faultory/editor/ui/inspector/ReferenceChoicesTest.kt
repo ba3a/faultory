@@ -60,7 +60,7 @@ class ReferenceChoicesTest {
             routes = listOf(route),
             meetings = listOf(MapMeeting("dock", listOf(MeetingRole("loader", "idle")), 1f, 1f)),
         )
-        document = loaded.copy(factoryMap = map)
+        document = loaded.copy(factoryMap = map, interactionCatalog = interactions)
     }
 
     @AfterTest
@@ -70,7 +70,7 @@ class ReferenceChoicesTest {
 
     private fun actor(id: String, kind: MapActorKind) = MapActor(id, kind, "s", 1f, MapSize(1f, 1f), "#000000")
 
-    private fun choices() = ReferenceChoices(document, interactions)
+    private fun choices() = ReferenceChoices(document)
 
     private fun <T> json(serializer: KSerializer<T>, value: T) =
         EditorJson.instance.encodeToJsonElement(serializer, value).jsonObject
@@ -200,6 +200,20 @@ class ReferenceChoicesTest {
     }
 
     @Test
+    fun `counter keys are the event totals and the written keys, as written`() {
+        val written = EncounterDefinition("e", Condition.Never, EncounterEffect.IncrementCounter("Loose Key"))
+        document = document.copy(encounterCatalog = document.encounterCatalog.copy(encounters = listOf(written)))
+        val form = FormValues(AssetSelection.Encounter("e"))
+
+        val keys = choices().ids(CatalogType.COUNTER_KEY, form)
+
+        assertTrue("qa.completed.__all__" in keys && "Loose Key" in keys, keys.toString())
+        val typed = choices().choices(CatalogType.COUNTER_KEY, "My.new_key", form, withNone = false)
+        assertEquals(Choice("My.new_key", "My.new_key"), typed.last())
+        assertTrue(choices().acceptsText(CatalogType.COUNTER_KEY, form))
+    }
+
+    @Test
     fun `the form reads the object that holds a nested field`() {
         val form = FormObject(
             ReflectionForm.editorsFor(MapRoute.serializer(), route),
@@ -232,6 +246,7 @@ class ReferenceChoicesTest {
         assertEquals(CatalogType.LEVEL, level["supplyingLevelIds"])
         assertEquals(CatalogType.BLUEPRINT, level["shopAssetPath"])
 
+        val increment = EncounterDefinition("e", Condition.Never, EncounterEffect.IncrementCounter("k"))
         val condition = Condition.CounterAtLeast("a", CountScope.ALL_LEVELS, atLeast = 1)
         val staged = route.copy(stages = listOf(Stage(condition)))
         val walked = FormObject(
@@ -243,6 +258,12 @@ class ReferenceChoicesTest {
         assertTrue("role" to CatalogType.MEETING_ROLE in walked)
         assertTrue("counterName" to CatalogType.COUNTER_NAME in walked)
         assertTrue("suffix" to CatalogType.COUNTER_SUFFIX in walked)
+
+        val effect = FormObject(
+            ReflectionForm.editorsFor(EncounterDefinition.serializer(), increment),
+            json(EncounterDefinition.serializer(), increment),
+        ).walk().flatMap { it.editors }.filterIsInstance<IdReferenceEditor>().single()
+        assertEquals("counterKey" to CatalogType.COUNTER_KEY, effect.fieldName to effect.catalogType)
 
         val meeting = types(MapMeeting.serializer(), document.factoryMap.meetings.single())
         assertEquals(CatalogType.ACTION, meeting["action"])

@@ -19,11 +19,7 @@ class EncounterEngineTest {
         override fun save(save: GameSave) {}
     }
 
-    private fun engine(
-        catalog: EncounterCatalog,
-        eventBus: EventBus,
-        customHandlers: Map<String, () -> Unit> = emptyMap()
-    ): EncounterEngine {
+    private fun engine(catalog: EncounterCatalog, eventBus: EventBus): EncounterEngine {
         val progressRepo = object : EncounterProgressRepository {
             private var stored = EncounterProgress()
             override fun load() = stored
@@ -35,8 +31,7 @@ class EncounterEngineTest {
             progressRepository = progressRepo,
             saveRepository = stubSaveRepo,
             eventBus = eventBus,
-            levelIds = emptyList(),
-            customHandlers = customHandlers
+            levelIds = emptyList()
         )
     }
 
@@ -95,46 +90,44 @@ class EncounterEngineTest {
     @Test
     fun `oneShot encounter fires exactly once`() {
         val bus = EventBus()
-        var fired = 0
         val catalog = EncounterCatalog(
             encounters = listOf(
                 EncounterDefinition(
                     id = "enc-1",
                     condition = Condition.Always,
-                    effect = EncounterEffect.Custom("handler"),
+                    effect = EncounterEffect.IncrementCounter("fired"),
                     oneShot = true
                 )
             )
         )
-        val eng = engine(catalog, bus, customHandlers = mapOf("handler" to { fired++ }))
+        val eng = engine(catalog, bus)
 
         bus.publish(ShiftStartedEvent("test-level"))
         bus.publish(ShiftStartedEvent("test-level"))
 
-        assertEquals(1, fired)
+        assertEquals(1L, eng.progress.counters["fired"])
         assertTrue("enc-1" in eng.progress.triggeredEncounterIds)
     }
 
     @Test
     fun `non-oneShot encounter fires every time condition is met`() {
         val bus = EventBus()
-        var fired = 0
         val catalog = EncounterCatalog(
             encounters = listOf(
                 EncounterDefinition(
                     id = "enc-repeat",
                     condition = Condition.Always,
-                    effect = EncounterEffect.Custom("handler"),
+                    effect = EncounterEffect.IncrementCounter("fired"),
                     oneShot = false
                 )
             )
         )
-        val eng = engine(catalog, bus, customHandlers = mapOf("handler" to { fired++ }))
+        val eng = engine(catalog, bus)
 
         bus.publish(ShiftStartedEvent("test-level"))
         bus.publish(ShiftStartedEvent("test-level"))
 
-        assertEquals(2, fired)
+        assertEquals(2L, eng.progress.counters["fired"])
         assertFalse("enc-repeat" in eng.progress.triggeredEncounterIds)
     }
 
@@ -177,7 +170,6 @@ class EncounterEngineTest {
     @Test
     fun `FireEvent chains to target encounter`() {
         val bus = EventBus()
-        var fired = 0
         val catalog = EncounterCatalog(
             encounters = listOf(
                 EncounterDefinition(
@@ -189,14 +181,14 @@ class EncounterEngineTest {
                 EncounterDefinition(
                     id = "target",
                     condition = Condition.Always,
-                    effect = EncounterEffect.Custom("handler"),
+                    effect = EncounterEffect.IncrementCounter("fired"),
                     oneShot = true
                 )
             )
         )
-        val eng = engine(catalog, bus, customHandlers = mapOf("handler" to { fired++ }))
+        val eng = engine(catalog, bus)
         bus.publish(ShiftStartedEvent("level"))
-        assertEquals(1, fired)
+        assertEquals(1L, eng.progress.counters["fired"])
         assertTrue("target" in eng.progress.triggeredEncounterIds)
     }
 }

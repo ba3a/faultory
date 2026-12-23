@@ -4,6 +4,7 @@ import com.faultory.core.content.LevelCatalog
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EncounterCatalog
 import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.i18n.LocaleList
 import com.faultory.core.content.SceneryStyleCatalog
 import com.faultory.core.content.ShopCatalog
@@ -41,6 +42,7 @@ data class EditorDocument(
     val encounterCatalog: EncounterCatalog = EncounterCatalog(),
     val conditionLibrary: ConditionLibrary = ConditionLibrary(),
     val hintCatalog: HintCatalog = HintCatalog(),
+    val interactionCatalog: InteractionCatalog = InteractionCatalog(),
 ) {
     /** The scenery catalogs as the game reads them, for laying out a blueprint's scenery. */
     fun sceneryContent(): SceneryContent = SceneryContent(terrainCatalog, tileCatalog, wallCatalog, sceneryStyleCatalog)

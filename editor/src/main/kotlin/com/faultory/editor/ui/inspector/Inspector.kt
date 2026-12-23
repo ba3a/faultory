@@ -1,40 +1,16 @@
 package com.faultory.editor.ui.inspector
 
-import com.faultory.core.content.LevelDefinition
-import com.faultory.core.content.MachineSpec
-import com.faultory.core.content.ProductDefinition
-import com.faultory.core.content.WorkerProfile
-import com.faultory.core.content.WorkerRole
-import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.i18n.CatalogMessageKey
-import com.faultory.core.i18n.MessageKey
 import com.faultory.core.i18n.UiMessageKey
-import com.faultory.core.shop.ShopBlueprint
-import com.faultory.core.tutorial.HintCatalog
-import com.faultory.core.tutorial.HintDefinition
 import com.faultory.editor.i18n.InterfaceTextsPage
 import com.faultory.editor.i18n.TranslationStore
 import com.faultory.editor.model.EditorSession
-import com.faultory.editor.model.EncounterCollection
-import com.faultory.editor.model.HintCollection
-import com.faultory.editor.model.NamedConditionCollection
-import com.faultory.editor.model.PlotCollection
-import com.faultory.editor.model.MachineCollection
-import com.faultory.editor.model.ActorCollection
 import com.faultory.editor.model.BeltCollection
 import com.faultory.editor.model.BeltRoute
 import com.faultory.editor.validation.IssueFix
-import com.faultory.editor.model.MapCollection
 import com.faultory.editor.model.MapElementKind
-import com.faultory.editor.model.MeetingCollection
 import com.faultory.editor.model.PropCollection
 import com.faultory.editor.model.RouteCollection
-import com.faultory.editor.model.ProductCollection
-import com.faultory.editor.model.WorkerCollection
-import kotlinx.serialization.KSerializer
-import com.faultory.editor.model.SceneryKind
-import com.faultory.editor.model.SceneryCollection
-import com.faultory.editor.repository.EditorJson
 import com.faultory.editor.ui.dialogs.TranslationsDialog
 import com.faultory.editor.ui.inspector.animations.AnimationTargets
 import com.faultory.editor.ui.inspector.animations.AnimationsPanel
@@ -52,9 +28,6 @@ import com.kotcrab.vis.ui.widget.VisSelectBox
 import com.kotcrab.vis.ui.widget.VisTable
 import com.kotcrab.vis.ui.widget.VisTextButton
 import com.kotcrab.vis.ui.widget.VisTextField
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 import com.faultory.editor.ui.scrollWhileHovered
 import java.util.Locale
 
@@ -93,10 +66,11 @@ class Inspector(
     private var shownSelection: AssetSelection? = null
     private var shownForm: FormObject? = null
     private val pickers = PickerActors(
-        choices = { ReferenceChoices(document, session.repository.interactionCatalog) },
+        choices = { ReferenceChoices(document) },
         values = ::formValues,
         typingField = ::typingField,
     )
+    private val forms = SelectionForms(session, formState)
     private val hold = FormHold(formState, { actor.stage }, ::discardInvalid)
 
     /** Run when the author chooses to stay on a form that holds an invalid value. */
@@ -166,7 +140,7 @@ class Inspector(
             appendInterfaceTexts(selection)
             return
         }
-        val bundle = buildEditors(selection)
+        val bundle = forms.build(selection)
         if (bundle == null) {
             content.add(VisLabel("Unsupported selection")).pad(8f)
             currentSelectionIssues = emptyList()
@@ -248,7 +222,8 @@ class Inspector(
 
     private fun refreshPreview(selection: AssetSelection) {
         val preview = currentPreview ?: return
-        val blueprint = (selection as? AssetSelection.Blueprint)?.let { findBlueprint(it.shopAssetPath) } ?: return
+        val path = (selection as? AssetSelection.Blueprint)?.shopAssetPath ?: return
+        val blueprint = document.blueprints[path] ?: return
         preview.show(blueprint, document.sceneryContent())
     }
 
@@ -277,6 +252,7 @@ class Inspector(
         is AssetSelection.Encounter -> null
         is AssetSelection.NamedCondition -> null
         is AssetSelection.Hint -> CatalogMessageKey.HINT_TEXT.category
+        is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
         is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot -> null
     }
 
@@ -292,6 +268,7 @@ class Inspector(
         is AssetSelection.Encounter -> null
         is AssetSelection.NamedCondition -> null
         is AssetSelection.Hint -> selection.id
+        is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
         is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot -> null
     }
 
@@ -367,7 +344,7 @@ class Inspector(
             selection = selection,
             catalog = document.shopCatalog,
             blueprints = document.blueprints,
-            interactions = session.repository.interactionCatalog,
+            interactions = document.interactionCatalog,
             scenery = document.sceneryContent(),
             map = document.factoryMap,
         )
@@ -430,7 +407,6 @@ class Inspector(
             document,
             assetsRoot,
             selection,
-            session.repository.interactionCatalog,
         )
         currentSelectionIssues = com.faultory.editor.validation.ValidatorRegistry.validate(selection, context)
         republishIssues()
@@ -441,123 +417,10 @@ class Inspector(
         validationListeners.toList().forEach { it(issues) }
     }
 
-    private data class EditorsBundle(
-        val form: FormObject,
-        val onChange: () -> Unit,
-    )
-
-    private fun buildEditors(selection: AssetSelection): EditorsBundle? = when (selection) {
-        is AssetSelection.Product -> bundleFor(findProduct(selection.id), ProductDefinition.serializer()) {
-            session.update(ProductCollection, selection.id, it)
-        }
-        is AssetSelection.Worker -> bundleFor(
-            instance = findWorker(selection.id),
-            serializer = WorkerProfile.serializer(),
-            customize = { editors, original ->
-                // Role profiles get a hand-written editor: one checkbox slot per role.
-                val rolesArray = original["roleProfiles"] as? JsonArray ?: JsonArray(emptyList())
-                val rolesEditor = WorkerRoleProfilesEditor(initialProfiles = rolesArray)
-                editors.map { if (it.fieldName == "roleProfiles") rolesEditor else it }
-            },
-        ) { session.update(WorkerCollection, selection.id, it) }
-        is AssetSelection.Machine -> bundleFor(findMachine(selection.id), MachineSpec.serializer()) {
-            session.update(MachineCollection, selection.id, it)
-        }
-        is AssetSelection.Level -> bundleFor(findLevel(selection.id), LevelDefinition.serializer()) {
-            session.updateLevel(selection.id, it)
-        }
-        is AssetSelection.Blueprint -> bundleFor(findBlueprint(selection.shopAssetPath), ShopBlueprint.serializer()) {
-            session.updateBlueprint(selection.shopAssetPath, it)
-        }
-        is AssetSelection.Scenery -> sceneryBundle(selection.kind.collection, selection.id)
-        is AssetSelection.MapElement -> mapElementBundle(selection.kind.collection, selection.id)
-        is AssetSelection.Encounter -> plotBundle(EncounterCollection, selection.id)
-        is AssetSelection.NamedCondition -> plotBundle(NamedConditionCollection, selection.id)
-        is AssetSelection.Hint -> bundleFor(
-            instance = HintCollection.find(document, selection.id),
-            serializer = HintDefinition.serializer(),
-        ) { session.update(HintCollection, selection.id, it) }
-        is AssetSelection.InterfaceTexts, AssetSelection.MapRoot, AssetSelection.TutorialRoot ->
-            wholeBundle(selection)
-    }
-
-    /** A form of one whole part of the document; its lists have their own tree entries. */
-    private fun wholeBundle(selection: AssetSelection): EditorsBundle? = when (selection) {
-        AssetSelection.MapRoot -> bundleFor(
-            instance = document.factoryMap,
-            serializer = FactoryMap.serializer(),
-            customize = { editors, _ -> editors.filterNot { it.fieldName in MAP_LIST_FIELDS } },
-        ) { updated -> session.edit { it.copy(factoryMap = updated) } }
-        AssetSelection.TutorialRoot -> bundleFor(
-            instance = document.hintCatalog,
-            serializer = HintCatalog.serializer(),
-            customize = { editors, _ -> editors.filterNot { it.fieldName == "hints" } },
-        ) { updated -> session.edit { it.copy(hintCatalog = updated) } }
-        // The interface texts have a page of their own, not a form.
-        else -> null
-    }
-
-    private fun <T : Any> mapElementBundle(collection: MapCollection<T>, id: String): EditorsBundle? =
-        bundleFor(collection.find(document, id), collection.serializer) {
-            session.update(collection, id, it)
-        }
-
-    private fun <T : Any> plotBundle(collection: PlotCollection<T>, id: String): EditorsBundle? =
-        bundleFor(collection.find(document, id), collection.serializer) {
-            session.update(collection, id, it)
-        }
-
-    private fun <T : Any> sceneryBundle(collection: SceneryCollection<T>, id: String): EditorsBundle? =
-        bundleFor(collection.find(document, id), collection.serializer) {
-            session.update(collection, id, it)
-        }
-
-    /**
-     * The one way every selection becomes a form: reflect [instance] into editors (optionally
-     * swapping some out in [customize]), and on every change fold them back over the original
-     * JSON - so fields the form cannot show survive - and hand the decoded result to [commit].
-     */
-    private fun <T : Any> bundleFor(
-        instance: T?,
-        serializer: KSerializer<T>,
-        customize: (List<PropertyEditor>, JsonObject) -> List<PropertyEditor> = { editors, _ -> editors },
-        commit: (T) -> Unit,
-    ): EditorsBundle? {
-        if (instance == null) return null
-        val original = EditorJson.instance.encodeToJsonElement(serializer, instance).jsonObject
-        val form = FormObject(customize(ReflectionForm.editorsFor(serializer, instance), original), original)
-        return EditorsBundle(form) { formState.submit(serializer, form, commit) }
-    }
-
-    private fun findProduct(id: String): ProductDefinition? =
-        document.shopCatalog.products.firstOrNull { it.id == id }
-
-    private fun findWorker(id: String): WorkerProfile? =
-        document.shopCatalog.workers.firstOrNull { it.id == id }
-
-    private fun findMachine(id: String): MachineSpec? =
-        document.shopCatalog.machines.firstOrNull { it.id == id }
-
-    private fun findLevel(id: String): LevelDefinition? =
-        document.levelCatalog.levels.firstOrNull { it.id == id }
-
-    private fun findBlueprint(path: String): ShopBlueprint? = document.blueprints[path]
-
-    private fun titleFor(selection: AssetSelection): String = when (selection) {
-        is AssetSelection.Product -> "Product: ${selection.id}"
-        is AssetSelection.Worker -> "Worker: ${selection.id}"
-        is AssetSelection.Machine -> "Machine: ${selection.id}"
-        is AssetSelection.Level -> "Level: ${selection.id}"
-        is AssetSelection.Blueprint -> "Blueprint: ${selection.shopAssetPath}"
-        is AssetSelection.Scenery -> "${selection.kind.label.replaceFirstChar(Char::uppercase)}: ${selection.id}"
-        is AssetSelection.MapElement -> "${selection.kind.label.replaceFirstChar(Char::uppercase)}: ${selection.id}"
-        is AssetSelection.Encounter -> "Encounter: ${selection.id}"
-        is AssetSelection.NamedCondition -> "Named condition: ${selection.id}"
-        is AssetSelection.Hint -> "Hint: ${selection.id}"
-        AssetSelection.TutorialRoot -> "Tutorial"
-        AssetSelection.MapRoot -> "Factory map"
-        is AssetSelection.InterfaceTexts -> "Interface texts: ${selection.group}"
-    }
+    private fun titleFor(selection: AssetSelection): String = listOfNotNull(
+        selection.typeName.replaceFirstChar(Char::uppercase),
+        selection.name,
+    ).joinToString(": ")
 
     private fun PropertyEditor.spansRow(): Boolean = this is WorkerRoleProfilesEditor ||
         this is ClassListEditor || this is SealedEditor || this is SealedListEditor

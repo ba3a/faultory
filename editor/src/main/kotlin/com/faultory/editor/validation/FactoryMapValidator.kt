@@ -4,7 +4,6 @@ import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.CountScope
 import com.faultory.core.factorymap.MapRoute
 import com.faultory.core.factorymap.Stage
-import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.graphics.SkinActionCatalog
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
@@ -21,7 +20,7 @@ import com.faultory.editor.ui.tree.AssetSelection
 /** The whole map: every rule's findings, and its scenery. */
 object FactoryMapValidator : Validator<AssetSelection.MapRoot> {
     override fun validate(selection: AssetSelection.MapRoot, context: ValidationContext): List<ValidationIssue> =
-        FactoryMapIssues.of(context.document, context.interactions).map { it.issue } +
+        FactoryMapIssues.of(context.document).map { it.issue } +
             SceneryIssues.ofSpec(context.document.factoryMap.scenery, context.document)
 }
 
@@ -31,7 +30,7 @@ object MapElementValidator : Validator<AssetSelection.MapElement> {
         val ids = selection.kind.collection.ids(context.document)
         if (selection.id !in ids) return emptyList()
         return idIssues(selection, ids) +
-            FactoryMapIssues.about(selection, context.document, context.interactions)
+            FactoryMapIssues.about(selection, context.document)
     }
 
     private fun idIssues(selection: AssetSelection.MapElement, ids: List<String>): List<ValidationIssue> = buildList {
@@ -49,13 +48,10 @@ data class MapIssue(val about: Set<AssetSelection>, val issue: ValidationIssue)
 
 /** The rules that tie the factory map to the levels and its elements to each other. */
 object FactoryMapIssues {
-    fun about(
-        selection: AssetSelection,
-        document: EditorDocument,
-        interactions: InteractionCatalog = InteractionCatalog(),
-    ): List<ValidationIssue> = of(document, interactions).filter { selection in it.about }.map { it.issue }
+    fun about(selection: AssetSelection, document: EditorDocument): List<ValidationIssue> =
+        of(document).filter { selection in it.about }.map { it.issue }
 
-    fun of(document: EditorDocument, interactions: InteractionCatalog = InteractionCatalog()): List<MapIssue> =
+    fun of(document: EditorDocument): List<MapIssue> =
         buildingIssues(document) +
             beltLinkIssues(document) +
             beltPathIssues(document) +
@@ -64,7 +60,7 @@ object FactoryMapIssues {
             skinIssues(document) +
             meetingIssues(document) +
             stageConditionIssues(document) +
-            actionIssues(document, interactions)
+            actionIssues(document)
 
     private fun buildingIssues(document: EditorDocument): List<MapIssue> = buildList {
         val buildings = document.factoryMap.buildings
@@ -200,9 +196,9 @@ object FactoryMapIssues {
         }
     }
 
-    private fun actionIssues(document: EditorDocument, interactions: InteractionCatalog): List<MapIssue> {
+    private fun actionIssues(document: EditorDocument): List<MapIssue> {
         val map = document.factoryMap
-        val actions = MapActions(map, interactions)
+        val actions = MapActions(map, document.interactionCatalog)
         fun check(
             kind: MapElementKind,
             id: String,

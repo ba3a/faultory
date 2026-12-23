@@ -5,13 +5,14 @@ import com.faultory.core.encounters.CounterDimension
 import com.faultory.core.encounters.CounterKeyParts
 import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.encounters.EventCounters
+import com.faultory.core.encounters.GameEvent
 import com.faultory.core.encounters.readableCounterKey
-import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.graphics.SkinActionCatalog
 import com.faultory.editor.model.ActorCollection
 import com.faultory.editor.model.BuildingCollection
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.EncounterCollection
+import com.faultory.editor.model.InteractionCollection
 import com.faultory.editor.model.MapActions
 import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.model.MeetingCollection
@@ -36,7 +37,7 @@ data class FormValues(
 data class Choice(val value: String, val label: String)
 
 /** What the reference fields of a form can name. */
-class ReferenceChoices(private val document: EditorDocument, private val interactions: InteractionCatalog) {
+class ReferenceChoices(private val document: EditorDocument) {
 
     /** The entries of a picker that holds [value]: an unknown one stays, and is marked. */
     fun choices(type: CatalogType, value: String, form: FormValues, withNone: Boolean): List<Choice> {
@@ -52,13 +53,15 @@ class ReferenceChoices(private val document: EditorDocument, private val interac
 
     /** Whether the field also takes a value that is in no list. */
     fun acceptsText(type: CatalogType, form: FormValues): Boolean {
+        if (type == CatalogType.COUNTER_KEY) return true
         if (type != CatalogType.COUNTER_SUFFIX) return false
         val counter = EventCounters.find(form.local.text("counterName")) ?: return true
         return counter.breakdowns.flatten().any { it is CounterDimension.Text }
     }
 
-    /** Whether [value] is `<name>.<text>` of a breakdown that has no closed list. */
+    /** Whether [value] is a new counter key, or `<name>.<text>` of a breakdown that has no closed list. */
     private fun isFreeText(type: CatalogType, value: String, form: FormValues): Boolean {
+        if (type == CatalogType.COUNTER_KEY) return true
         if (type != CatalogType.COUNTER_SUFFIX) return false
         val breakdowns = EventCounters.find(form.local.text("counterName"))?.breakdowns.orEmpty()
         return breakdowns.mapNotNull { it.singleOrNull() as? CounterDimension.Text }.any {
@@ -93,13 +96,14 @@ class ReferenceChoices(private val document: EditorDocument, private val interac
         CatalogType.BLUEPRINT to { document.blueprints.keys.sorted() },
         CatalogType.COUNTER_NAME to
             { (EventCounters.all.map { it.counterName } + writtenCounters().map { it.counterName }).distinct() },
+        CatalogType.COUNTER_KEY to ::counterKeys,
     )
 
     private fun levelIds(): List<String> = document.levelCatalog.levels.map { it.id }
 
     private fun actions(form: FormValues): List<String> {
         val selection = form.selection as? AssetSelection.MapElement ?: return emptyList()
-        val actions = MapActions(document.factoryMap, interactions)
+        val actions = MapActions(document.factoryMap, document.interactionCatalog)
         return when (selection.kind) {
             MapElementKind.BUILDING -> SkinActionCatalog.building
             MapElementKind.PROP -> SkinActionCatalog.prop
@@ -112,11 +116,17 @@ class ReferenceChoices(private val document: EditorDocument, private val interac
     private fun meetingRoles(meetingId: String): List<String> =
         MeetingCollection.find(document, meetingId)?.roles?.map { it.id }.orEmpty()
 
+    /** The all-levels total of every event counter, and the keys the encounters write, as written. */
+    private fun counterKeys(): List<String> =
+        (EventCounters.all.map { "${it.counterName}.${GameEvent.ALL_SCOPE}" } + writtenKeys()).distinct()
+
+    private fun writtenKeys(): List<String> = document.encounterCatalog.encounters
+        .mapNotNull { (it.effect as? EncounterEffect.IncrementCounter)?.counterKey }
+        .filter(String::isNotEmpty)
+
     private fun writtenCounters(): List<CounterKeyParts> {
         val levelIds = levelIds()
-        return document.encounterCatalog.encounters
-            .mapNotNull { it.effect as? EncounterEffect.IncrementCounter }
-            .mapNotNull { readableCounterKey(it.counterKey, levelIds) }
+        return writtenKeys().mapNotNull { readableCounterKey(it, levelIds) }
     }
 
     private fun suffixes(form: FormValues): List<String> {
@@ -139,7 +149,7 @@ class ReferenceChoices(private val document: EditorDocument, private val interac
         is CounterDimension.Ids -> when (dimension.catalog) {
             CounterCatalog.PRODUCT -> ids(CatalogType.PRODUCT, form)
             CounterCatalog.PLACED_OBJECT -> ids(CatalogType.UPGRADE_TARGET, form)
-            CounterCatalog.INTERACTION -> interactions.interactions.map { it.id }
+            CounterCatalog.INTERACTION -> InteractionCollection.ids(document)
             CounterCatalog.MAP_ACTOR -> ids(CatalogType.ACTOR, form)
             CounterCatalog.MAP_MEETING -> ids(CatalogType.MEETING, form)
             CounterCatalog.MAP_ELEMENT -> listOf(BuildingCollection, ActorCollection, RouteCollection, PropCollection)

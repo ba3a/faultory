@@ -14,6 +14,8 @@ object ValidatorRegistry {
         AssetSelection.NamedCondition::class.java to NamedConditionValidator,
         AssetSelection.Hint::class.java to HintValidator,
         AssetSelection.TutorialRoot::class.java to TutorialValidator,
+        AssetSelection.Interaction::class.java to InteractionValidator,
+        AssetSelection.InteractionsRoot::class.java to InteractionsValidator,
         AssetSelection.MapRoot::class.java to FactoryMapValidator,
         AssetSelection.MapElement::class.java to MapElementValidator,
         AssetSelection.InterfaceTexts::class.java to InterfaceTextsValidator,

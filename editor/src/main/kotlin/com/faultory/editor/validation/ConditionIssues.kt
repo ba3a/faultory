@@ -5,6 +5,7 @@ import com.faultory.core.encounters.MapEvent
 import com.faultory.editor.model.ConditionIdKind
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.EncounterCollection
+import com.faultory.editor.model.InteractionCollection
 import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.ids
 import com.faultory.editor.model.operands
@@ -50,4 +51,5 @@ private fun knownIds(kind: ConditionIdKind, document: EditorDocument): List<Stri
     ConditionIdKind.PRODUCT -> document.shopCatalog.products.map { it.id }
     ConditionIdKind.WORKER -> document.shopCatalog.workers.map { it.id }
     ConditionIdKind.MACHINE -> document.shopCatalog.machines.map { it.id }
+    ConditionIdKind.INTERACTION -> InteractionCollection.ids(document)
 }

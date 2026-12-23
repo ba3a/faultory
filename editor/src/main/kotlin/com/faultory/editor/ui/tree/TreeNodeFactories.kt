@@ -7,6 +7,7 @@ import com.faultory.editor.model.CatalogCollection
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.EncounterCollection
 import com.faultory.editor.model.HintCollection
+import com.faultory.editor.model.InteractionCollection
 import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.MachineCollection
 import com.faultory.editor.model.MapElementKind
@@ -71,6 +72,16 @@ object TreeNodeFactories {
         val tutorialNode = AssetTreeNode(label = HintCollection.pluralLabel, selection = AssetSelection.TutorialRoot)
         addCatalogRows(tutorialNode, document, HintCollection)
         return tutorialNode
+    }
+
+    /** The worker interactions, under a root that reports what the catalog lacks. */
+    fun buildInteractionsNode(document: EditorDocument): AssetTreeNode {
+        val node = AssetTreeNode(
+            label = InteractionCollection.pluralLabel,
+            selection = AssetSelection.InteractionsRoot,
+        )
+        addCatalogRows(node, document, InteractionCollection)
+        return node
     }
 
     /** One entry per key prefix, then a row that adds a language. */

@@ -1,6 +1,9 @@
 package com.faultory.editor.model
 
 import com.faultory.core.encounters.Condition
+import com.faultory.core.encounters.CounterCatalog
+import com.faultory.core.encounters.CounterDimension
+import com.faultory.core.encounters.EventCounters
 import com.faultory.core.shop.PlacedShopObjectKind
 
 /** What an id inside a condition names. */
@@ -11,6 +14,7 @@ enum class ConditionIdKind(val label: String) {
     PRODUCT("product"),
     WORKER("worker"),
     MACHINE("machine"),
+    INTERACTION("interaction"),
 }
 
 data class ConditionId(val kind: ConditionIdKind, val id: String)
@@ -32,16 +36,28 @@ private fun Condition.ownId(): ConditionId? = when (this) {
     is Condition.EncounterTriggered -> ConditionId(ConditionIdKind.ENCOUNTER, encounterId)
     is Condition.Ref -> ConditionId(ConditionIdKind.CONDITION, refId)
     is Condition.ProductsShipped -> productId?.let { ConditionId(ConditionIdKind.PRODUCT, it) }
-    is Condition.ObjectPlaced -> ConditionId(
-        when (kind) {
-            PlacedShopObjectKind.WORKER -> ConditionIdKind.WORKER
-            PlacedShopObjectKind.MACHINE -> ConditionIdKind.MACHINE
-        },
-        catalogId,
-    )
+    is Condition.ObjectPlaced -> ConditionId(kind.idKind(), catalogId)
+    is Condition.CounterAtLeast -> countedInteraction()?.let { ConditionId(ConditionIdKind.INTERACTION, it.id) }
     Condition.Always, Condition.Never,
-    is Condition.CounterAtLeast, is Condition.CalendarBetween, is Condition.Random,
+    is Condition.CalendarBetween, is Condition.Random,
     is Condition.And, is Condition.Or, is Condition.Xor, is Condition.Not -> null
+}
+
+private fun PlacedShopObjectKind.idKind(): ConditionIdKind = when (this) {
+    PlacedShopObjectKind.WORKER -> ConditionIdKind.WORKER
+    PlacedShopObjectKind.MACHINE -> ConditionIdKind.MACHINE
+}
+
+/** A suffix `<dimension>.<interaction id>`. */
+private data class CountedInteraction(val dimension: String, val id: String)
+
+private fun Condition.CounterAtLeast.countedInteraction(): CountedInteraction? {
+    val dimension = EventCounters.find(counterName)?.breakdowns.orEmpty()
+        .mapNotNull { it.singleOrNull() as? CounterDimension.Ids }
+        .firstOrNull { it.catalog == CounterCatalog.INTERACTION }
+        ?: return null
+    val head = "${dimension.name}."
+    return suffix?.takeIf { it.startsWith(head) }?.let { CountedInteraction(dimension.name, it.removePrefix(head)) }
 }
 
 fun Condition.renameId(kind: ConditionIdKind, oldId: String, newId: String): Condition = rewriteLeaves { leaf ->
@@ -54,6 +70,8 @@ fun Condition.renameId(kind: ConditionIdKind, oldId: String, newId: String): Con
         is Condition.Ref -> leaf.copy(refId = newId)
         is Condition.ProductsShipped -> leaf.copy(productId = newId)
         is Condition.ObjectPlaced -> leaf.copy(catalogId = newId)
+        is Condition.CounterAtLeast ->
+            leaf.copy(suffix = leaf.countedInteraction()?.let { "${it.dimension}.$newId" })
         else -> error("$leaf names an id it cannot rename")
     }
 }

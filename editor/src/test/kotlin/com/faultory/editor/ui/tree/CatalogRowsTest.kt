@@ -5,6 +5,7 @@ import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.TerrainCatalog
 import com.faultory.core.content.TileCatalog
 import com.faultory.core.content.WallCatalog
+import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.editor.EditorFixtures
 import com.faultory.editor.model.CatalogCollection
 import com.faultory.editor.model.EditorDocument
@@ -39,6 +40,7 @@ class CatalogRowsTest {
         document = document.copy(tileCatalog = TileCatalog())
         document = document.copy(wallCatalog = WallCatalog())
         document = document.copy(sceneryStyleCatalog = SceneryStyleCatalog())
+        document = document.copy(interactionCatalog = InteractionCatalog())
 
         CatalogCollection.creatable.forEach { collection ->
             assertEquals(

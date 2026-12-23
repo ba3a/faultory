@@ -37,8 +37,8 @@ class PickerActors(
             editor.value = it
             onChange()
         }
-        if (editor.catalogType != CatalogType.COUNTER_SUFFIX) return select
-        // A suffix can also be typed, where the counter has no closed list of them.
+        if (editor.catalogType !in TYPEABLE) return select
+        // A counter key can be new, and a suffix can be typed where the counter has no closed list.
         val field = typingField(editor.value, onChange) { text ->
             (text != editor.value).also { if (it) editor.value = text }
         }
@@ -102,5 +102,7 @@ class PickerActors(
     private companion object {
         /** The select box, the two move buttons and the remove button. */
         const val LIST_COLUMNS = 4
+
+        val TYPEABLE = setOf(CatalogType.COUNTER_KEY, CatalogType.COUNTER_SUFFIX)
     }
 }
