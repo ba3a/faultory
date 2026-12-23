@@ -1,15 +1,21 @@
 package com.faultory.core.capture
 
+import com.badlogic.gdx.files.FileHandle
 import com.faultory.core.config.CaptureSettings
 import com.faultory.core.config.CaptureTier
 import com.faultory.core.save.InMemoryMapProgressRepository
 import com.faultory.core.save.LocalMapProgressRepository
 import com.faultory.core.save.MapProgress
+import com.faultory.core.save.MapSeenState
 import com.faultory.core.save.LocalTutorialProgressRepository
 import com.faultory.core.save.SavePathResolver
+import com.faultory.core.screens.factorymap.seeMap
+import java.io.File
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 /**
  * Locks capture mode's one invariant: a tainted run's persistence root must never be the player's
@@ -86,6 +92,26 @@ class CaptureIsolationTest {
             val settings = settingsFor(tier)
             if (!settings.isTainted) continue
             assertNotEquals(playerFile, LocalMapProgressRepository.pathIn(persistenceRootFor(settings)), "$tier")
+        }
+    }
+
+    @Test
+    fun `a tainted run's return scene records what it saw under its own root only`() {
+        val captureRoot = Files.createTempDirectory("capture-map").toFile()
+        try {
+            val root = persistenceRootFor(
+                settingsFor(CaptureTier.DEVELOPER).copy(saveRootOverride = captureRoot.path)
+            )
+            val progress = LocalMapProgressRepository(root) {
+                FileHandle(File(LocalMapProgressRepository.pathIn(root)))
+            }
+
+            seeMap(progress, MapSeenState(unlockedLevelIds = setOf("a")), null, null, emptyMap())
+
+            assertNotEquals(SavePathResolver.defaultRootDirectory(), root)
+            assertTrue(File(LocalMapProgressRepository.pathIn(captureRoot.path)).isFile)
+        } finally {
+            captureRoot.deleteRecursively()
         }
     }
 

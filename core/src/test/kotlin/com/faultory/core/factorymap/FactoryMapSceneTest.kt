@@ -51,6 +51,24 @@ class FactoryMapSceneTest {
     }
 
     @Test
+    fun `a held belt is still and empty until it is released`() {
+        val scene = sceneOf(save(ProductDeliveryStats("wheel", goodCount = 5)))
+
+        scene.holdBelts(setOf("supply"))
+        scene.update(1f)
+
+        assertFalse(scene.isRunning("supply"))
+        assertEquals(emptyList(), scene.cargo)
+        assertEquals(emptyList(), scene.movers)
+
+        scene.holdBelts(emptySet())
+
+        assertTrue(scene.isRunning("supply"))
+        assertTrue(scene.cargo.isNotEmpty())
+        assertEquals(scene.cargo.size, scene.movers.size)
+    }
+
+    @Test
     fun `a run that delivered nothing leaves the belt empty`() {
         val scene = sceneOf(save(ProductDeliveryStats("wheel")))
 

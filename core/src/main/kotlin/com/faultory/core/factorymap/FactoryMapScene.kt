@@ -78,6 +78,12 @@ class FactoryMapScene(
     /** A belt that does not run is still and empty. */
     fun isRunning(beltId: String): Boolean = belts.isRunning(beltId)
 
+    /** Keeps these belts still and empty until a later call leaves them out. */
+    fun holdBelts(beltIds: Set<String>) {
+        belts.hold(beltIds)
+        collect()
+    }
+
     fun isPropVisible(propId: String): Boolean = propStages[propId]?.stage?.visible ?: true
 
     /** The action a stage gives the prop, if one does. */

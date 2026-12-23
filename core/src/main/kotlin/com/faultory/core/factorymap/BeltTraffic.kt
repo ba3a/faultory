@@ -73,6 +73,7 @@ internal class BeltTraffic(
     private val pool = ArrayList<BeltCargo>()
     private val shown = ArrayList<BeltCargo>()
     private var travelled = 0.0
+    private var heldIds: Set<String> = emptySet()
 
     /** Every item on every belt, far to near. */
     val cargo: List<BeltCargo> get() = shown
@@ -95,7 +96,13 @@ internal class BeltTraffic(
     }
 
     /** A belt that does not run is still and empty. */
-    fun isRunning(beltId: String): Boolean = beltId in runningIds
+    fun isRunning(beltId: String): Boolean = beltId in runningIds && beltId !in heldIds
+
+    /** Keeps these belts still and empty until a later call leaves them out. */
+    fun hold(beltIds: Set<String>) {
+        heldIds = beltIds
+        place()
+    }
 
     fun update(deltaSeconds: Float) {
         if (belts.isEmpty()) return
@@ -107,6 +114,7 @@ internal class BeltTraffic(
         var count = 0
         for (beltIndex in belts.indices) {
             val belt = belts[beltIndex]
+            if (belt.id in heldIds) continue
             // Item n entered the belt when it had travelled n spacings; negative ones fill it at the start.
             var number = floor(travelled / belt.spacing).toLong()
             var along = travelled - number * belt.spacing

@@ -25,11 +25,12 @@ fun signsOf(card: LevelCard): Set<MapSign> {
  */
 class MapSignLayer(
     private val layout: MapLayout,
-    private val controller: FactoryMapController
+    private val controller: FactoryMapController,
+    private val returnScene: ReturnScene
 ) : RenderLayer<MapRenderContext> {
     override fun drawFill(ctx: MapRenderContext) {
         for (box in layout.buildings) {
-            val card = controller.levelCard(box.levelId) ?: continue
+            val card = controller.levelCard(box.levelId)?.let(returnScene::shown) ?: continue
             val bounds = box.bounds
             val top = bounds.y + bounds.height
             for (sign in signsOf(card)) {

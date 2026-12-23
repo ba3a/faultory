@@ -65,6 +65,11 @@ internal class MapHarness(visibility: ChromeVisibility = AllVisible) {
     }
     val pointer = PointerState(uiViewport, worldViewport, camera.bounds)
     val controls = mutableListOf<MapControl>()
+    val returnScene = ReturnScene(object : ReturnStage {
+        override fun moveCameraTo(levelId: String, seconds: Float) = Unit
+
+        override fun holdBelts(beltIds: Set<String>) = Unit
+    })
 
     val controller: FactoryMapController = FactoryMapController(
         layout = layout,
@@ -101,7 +106,8 @@ internal class MapHarness(visibility: ChromeVisibility = AllVisible) {
         cardText = { CardText("Title", body = "Body", playLabel = "Play", restartLabel = "Restart") },
         textHeight = { _, _ -> 40f }
     )
-    val input: FactoryMapInput = FactoryMapInput(controller, layout, hud, pointer) { controls += it }
+    val input: FactoryMapInput =
+        FactoryMapInput(controller, layout, hud, pointer, returnScene = returnScene) { controls += it }
 
     fun frames(count: Int = 1) = repeat(count) {
         controller.update(FRAME)

@@ -17,12 +17,14 @@ import com.faultory.core.capture.mapVisitNumberFor
 import com.faultory.core.config.GameConfig
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.factorymap.BuildingStatus
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.factorymap.FactoryMapScene
 import com.faultory.core.factorymap.LevelStatusResolver
 import com.faultory.core.factorymap.wallOpenings
 import com.faultory.core.graphics.SkinFrameLookup
 import com.faultory.core.i18n.LocaleManager
+import com.faultory.core.save.MapSeenState
 import com.faultory.core.scenery.SceneryLayout
 import com.faultory.core.screens.factorymap.FactoryMapController
 import com.faultory.core.screens.factorymap.FactoryMapInput
@@ -40,14 +42,18 @@ import com.faultory.core.screens.factorymap.MapLayout
 import com.faultory.core.screens.factorymap.MapPalette
 import com.faultory.core.screens.factorymap.MapRenderContext
 import com.faultory.core.screens.factorymap.MapSceneLayer
+import com.faultory.core.screens.factorymap.MapSceneState
 import com.faultory.core.screens.factorymap.MapSignLayer
 import com.faultory.core.screens.factorymap.MapTarget
+import com.faultory.core.screens.factorymap.ReturnScene
+import com.faultory.core.screens.factorymap.ReturnStage
 import com.faultory.core.screens.factorymap.cardTextOf
 import com.faultory.core.screens.factorymap.centerX
 import com.faultory.core.screens.factorymap.centerY
 import com.faultory.core.screens.factorymap.levelCards
 import com.faultory.core.screens.factorymap.mapBeltTiles
 import com.faultory.core.screens.factorymap.plotActorAt
+import com.faultory.core.screens.factorymap.seeMap
 import com.faultory.core.screens.factorymap.startNewRun
 import com.faultory.core.screens.worldview.AllVisible
 import com.faultory.core.screens.worldview.CameraBounds
@@ -129,6 +135,20 @@ class FactoryMapScreen(
     private val focusLevelId: String?
     private val scene: FactoryMapScene
 
+    /** What the player now sees of their results, and the successor of the last finished level. */
+    private val seenState: MapSeenState
+    private val lastFinishedLevelId: String?
+
+    private val returnScene = ReturnScene(object : ReturnStage {
+        override fun moveCameraTo(levelId: String, seconds: Float) {
+            glideTo(levelId, seconds)
+        }
+
+        override fun holdBelts(beltIds: Set<String>) {
+            scene.holdBelts(beltIds)
+        }
+    })
+
     init {
         val context = game.buildEvaluationContext(levelId = null)
         val status = LevelStatusResolver.resolve(levels, context)
@@ -139,6 +159,13 @@ class FactoryMapScreen(
             context = { game.buildEvaluationContext(levelId = null) },
             events = game.eventBus,
             visitNumber = mapVisitNumberFor(captureRuntime.settings, game.mapProgressRepository)
+        )
+        lastFinishedLevelId = status.lastFinishedLevelId
+        seenState = MapSeenState(
+            stars = status.levels.filter { it.stars > 0 }.associate { it.levelId to it.stars },
+            startedBeltIds = map.belts.filter { scene.isRunning(it.id) }.mapTo(mutableSetOf()) { it.id },
+            unlockedLevelIds = status.levels.filter { it.status != BuildingStatus.LOCKED }
+                .mapTo(mutableSetOf()) { it.levelId }
         )
         controller = FactoryMapController(
             layout = layout,
@@ -169,7 +196,8 @@ class FactoryMapScreen(
         pointerState = pointerState,
         onControl = ::press,
         actorAt = { x, y -> plotActorAt(scene.actors, x, y) },
-        isPropShown = scene::isPropVisible
+        isPropShown = scene::isPropVisible,
+        returnScene = returnScene
     )
     private val cameraInput = CameraInput(
         camera = camera,
@@ -209,8 +237,7 @@ class FactoryMapScreen(
             MapSceneLayer(
                 layout = layout,
                 beltTiles = mapBeltTiles(map.belts),
-                scene = scene,
-                controller = controller,
+                state = MapSceneState(scene, controller, returnScene),
                 visibility = chromeVisibility,
                 art = MapArt(
                     definitionLookup = game.skinRegistry::get,
@@ -223,7 +250,7 @@ class FactoryMapScreen(
     )
     private val signView = LayerView(
         listOf(
-            GatedLayer(MapSignLayer(layout, controller), ChromeElement.MAP_LABELS, chromeVisibility),
+            GatedLayer(MapSignLayer(layout, controller, returnScene), ChromeElement.MAP_LABELS, chromeVisibility),
             GatedLayer(MapHighlightLayer(layout, controller), ChromeElement.HOVER_HIGHLIGHTS, chromeVisibility)
         )
     )
@@ -262,9 +289,14 @@ class FactoryMapScreen(
             graphics = MapGraphics()
         )
         updateViewports(Gdx.graphics.width, Gdx.graphics.height)
-        focusLevelId?.let(layout::building)?.let { box ->
-            camera.glideTo(CameraShot(box.bounds.centerX(), box.bounds.centerY(), camera.targetZoom))
-        }
+        val script = seeMap(
+            repository = game.mapProgressRepository,
+            now = seenState,
+            lastFinishedLevelId = lastFinishedLevelId,
+            nextLevelId = lastFinishedLevelId?.let { levelsById[it]?.recommendedNextLevelId },
+            beltSuppliers = map.belts.associate { it.id to it.fromLevelId }
+        )
+        if (script == null) focusLevelId?.let { glideTo(it, 0f) } else returnScene.start(script)
         applyCameraPose()
         scene.open()
         Gdx.input.inputProcessor = inputProcessor
@@ -289,6 +321,7 @@ class FactoryMapScreen(
         val effectiveDelta = captureRuntime.fixedDeltaSeconds ?: delta.coerceAtMost(MAX_FRAME_DELTA_SECONDS)
         controller.update(effectiveDelta)
         scene.update(effectiveDelta)
+        returnScene.update(effectiveDelta)
         replayedMessageSeconds = (replayedMessageSeconds - effectiveDelta).coerceAtLeast(0f)
         camera.update(effectiveDelta)
         applyCameraPose()
@@ -318,6 +351,11 @@ class FactoryMapScreen(
         frameLookup.endFrame()
         captureRuntime.captureFrameIfRecording()
         captureRuntime.overlay?.render(game.renderContext.spriteBatch, game.renderContext.uiFont, camera.currentShot())
+    }
+
+    private fun glideTo(levelId: String, seconds: Float) {
+        val bounds = layout.building(levelId)?.bounds ?: return
+        camera.glideTo(CameraShot(bounds.centerX(), bounds.centerY(), camera.targetZoom, seconds))
     }
 
     private fun press(control: MapControl) {

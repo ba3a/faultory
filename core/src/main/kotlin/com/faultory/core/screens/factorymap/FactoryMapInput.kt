@@ -16,13 +16,18 @@ class FactoryMapInput(
     /** The actor with a text at a world point; actors are small, so they are hit first. */
     private val actorAt: (Float, Float) -> MapTarget.Actor? = { _, _ -> null },
     private val isPropShown: (String) -> Boolean = { true },
+    /** While it plays, a key or click only skips it. */
+    private val returnScene: ReturnScene,
     private val onControl: (MapControl) -> Unit
 ) : InputAdapter() {
     /** True while a click is being handled, so a card it opens is anchored at the pointer. */
     var isClicking = false
         private set
 
-    override fun keyDown(keycode: Int): Boolean = controller.keyDown(keycode)
+    override fun keyDown(keycode: Int): Boolean = returnScene.skip() || controller.keyDown(keycode)
+
+    /** The wheel would pull the camera off the return scene's course. */
+    override fun scrolled(amountX: Float, amountY: Float): Boolean = returnScene.isPlaying
 
     override fun mouseMoved(screenX: Int, screenY: Int): Boolean {
         pointerState.update(screenX, screenY)
@@ -37,6 +42,7 @@ class FactoryMapInput(
     }
 
     override fun touchDown(screenX: Int, screenY: Int, pointer: Int, button: Int): Boolean {
+        if (returnScene.skip()) return true
         if (button != Input.Buttons.LEFT) return false
         pointerState.update(screenX, screenY)
         val uiX = pointerState.uiX

@@ -36,6 +36,66 @@ class FactoryMapInputTest {
         map.frames(FRAMES_TO_SETTLE)
     }
 
+    private fun playReturnScene() =
+        map.returnScene.start(ReturnScript("a", starsBefore = 0, stars = 1, beltIds = emptySet(), null))
+
+    private fun assertNothingHappened() {
+        assertFalse(map.returnScene.isPlaying)
+        assertNull(map.controller.selectedLevelId)
+        assertNull(map.controller.openCard)
+        assertTrue(map.opened.isEmpty() && map.clicked.isEmpty() && map.controls.isEmpty())
+    }
+
+    @Test
+    fun `a key that skips the return scene does nothing else`() {
+        playReturnScene()
+
+        press(Input.Keys.ENTER)
+
+        assertNothingHappened()
+    }
+
+    @Test
+    fun `any key skips, the camera's included`() {
+        playReturnScene()
+
+        press(Input.Keys.W)
+
+        assertNothingHappened()
+    }
+
+    @Test
+    fun `a click that skips the return scene does nothing else`() {
+        playReturnScene()
+        val (x, y) = map.screenOf("a")
+
+        map.click(x, y)
+
+        assertNothingHappened()
+
+        map.click(x, y)
+        assertEquals(OpenCard.Level("a"), map.controller.openCard)
+        assertTrue(map.opened.isEmpty())
+    }
+
+    @Test
+    fun `any mouse button skips`() {
+        playReturnScene()
+
+        assertTrue(map.input.touchDown(10, 10, 0, Input.Buttons.RIGHT))
+
+        assertNothingHappened()
+    }
+
+    @Test
+    fun `the wheel neither skips nor moves the camera during the return scene`() {
+        playReturnScene()
+
+        assertTrue(map.input.scrolled(0f, 1f))
+
+        assertTrue(map.returnScene.isPlaying)
+    }
+
     @Test
     fun `a single click selects and opens the card but never starts`() {
         LEVEL_IDS.forEach { levelId ->

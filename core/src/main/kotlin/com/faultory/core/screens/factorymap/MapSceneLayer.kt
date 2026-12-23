@@ -15,6 +15,13 @@ import com.faultory.core.screens.shopfloor.ShopFloorPalette
 import com.faultory.core.screens.shopfloor.SpritePlacement
 import com.faultory.core.screens.worldview.RenderLayer
 
+/** What moves and changes what [MapSceneLayer] draws. */
+class MapSceneState(
+    val scene: FactoryMapScene,
+    val controller: FactoryMapController,
+    val returnScene: ReturnScene
+)
+
 /**
  * The belts, then the cargo, actors, buildings and props, far to near, all through the sprite batch so
  * shapes and art sort together. Art replaces a shape wherever the skin has some. A locked building
@@ -24,11 +31,13 @@ import com.faultory.core.screens.worldview.RenderLayer
 class MapSceneLayer(
     private val layout: MapLayout,
     beltTiles: List<MapBeltTile>,
-    private val scene: FactoryMapScene,
-    private val controller: FactoryMapController,
+    state: MapSceneState,
     private val visibility: ChromeVisibility,
     private val art: MapArt
 ) : RenderLayer<MapRenderContext> {
+    private val scene = state.scene
+    private val controller = state.controller
+    private val returnScene = state.returnScene
     private val belts = beltTiles.map(::MapBeltArt)
     private val color = Color()
     private val cargoPlacement = SpritePlacement()
@@ -36,6 +45,9 @@ class MapSceneLayer(
 
     /** While true every part adds the same light instead of its own colour. */
     private var isBrightening = false
+
+    /** Scales the alpha of what is painted, to fade one look in over another. */
+    private var opacity = 1f
 
     /** The context of the pass being drawn. */
     private lateinit var ctx: MapRenderContext
@@ -136,7 +148,8 @@ class MapSceneLayer(
 
     private fun drawBuilding(ctx: MapRenderContext, item: MapDrawItem.Building) {
         val levelId = item.box.levelId
-        val card = controller.levelCard(levelId)
+        val card = controller.levelCard(levelId)?.let(returnScene::shown)
+        val unlocking = returnScene.unlockProgress(levelId)
         val isLocked = card?.isLocked == true
         val isHighlighted = isPointedAt(
             controller.selectedLevelId == levelId || (controller.hovered as? MapTarget.Level)?.levelId == levelId
@@ -148,11 +161,18 @@ class MapSceneLayer(
                 isLocked,
                 isWorking = card?.isWorking == true,
                 ctx.delta,
-                scene.buildingAction(levelId)
+                if (unlocking != null) SpriteAction.UNLOCKING.id else scene.buildingAction(levelId)
             )
         }
-        if (isLocked) ctx.spriteBatch.shader = ctx.graphics.greyscale
+        if (isLocked || unlocking != null) ctx.spriteBatch.shader = ctx.graphics.greyscale
         paintBuilding(ctx, item, region)
+        if (unlocking != null) {
+            // Colour fades in over the grey building.
+            ctx.spriteBatch.shader = null
+            opacity = unlocking
+            paintBuilding(ctx, item, region)
+            opacity = 1f
+        }
         if (isHighlighted) brighten(ctx) { paintBuilding(ctx, item, region) }
         if (isLocked) ctx.spriteBatch.shader = null
     }
@@ -220,7 +240,8 @@ class MapSceneLayer(
     }
 
     private fun tint(ctx: MapRenderContext, own: Color) {
-        ctx.spriteBatch.color = if (isBrightening) MapPalette.brighten else own
+        val shown = if (isBrightening) MapPalette.brighten else own
+        ctx.spriteBatch.setColor(shown.r, shown.g, shown.b, shown.a * opacity)
     }
 
     private fun fill(own: Color, x: Float, y: Float, width: Float, height: Float) {
