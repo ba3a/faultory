@@ -8,7 +8,9 @@ import com.faultory.core.content.WorkerRole
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.MessageKey
+import com.faultory.core.i18n.UiMessageKey
 import com.faultory.core.shop.ShopBlueprint
+import com.faultory.editor.i18n.InterfaceTextsPage
 import com.faultory.editor.i18n.TranslationStore
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.EncounterCollection
@@ -157,6 +159,10 @@ class Inspector(
             republishIssues()
             return
         }
+        if (selection is AssetSelection.InterfaceTexts) {
+            appendInterfaceTexts(selection)
+            return
+        }
         val bundle = buildEditors(selection)
         if (bundle == null) {
             content.add(VisLabel("Unsupported selection")).pad(8f)
@@ -198,6 +204,36 @@ class Inspector(
         refreshIssues(selection)
     }
 
+    /** A page in place of a form: one row per text, with a field for each language. */
+    private fun appendInterfaceTexts(selection: AssetSelection.InterfaceTexts) {
+        val page = VisTable().apply { top().left() }
+        val languages = document.locales.languages
+        page.add(VisLabel("key")).left().pad(4f)
+        languages.forEach { page.add(VisLabel("${it.displayName} (${it.tag})")).left().pad(4f) }
+        page.row()
+        for (key in InterfaceTextsPage.keysOf(selection.group)) {
+            page.add(VisLabel(key.path)).left().pad(4f)
+            languages.forEach { page.add(interfaceTextField(selection, it.tag, key)).growX().pad(2f) }
+            page.row()
+        }
+        content.add(VisLabel(titleFor(selection))).left().pad(6f).row()
+        content.add(page).growX().left().row()
+        refreshIssues(selection)
+    }
+
+    private fun interfaceTextField(
+        selection: AssetSelection.InterfaceTexts,
+        tag: String,
+        key: UiMessageKey,
+    ): VisTextField {
+        var typed = InterfaceTextsPage.text(document, tag, key)
+        val commit = {
+            session.edit { InterfaceTextsPage.withText(it, tag, key, typed) }
+            refreshIssues(selection)
+        }
+        return typingField(typed, commit) { text -> (text != typed).also { typed = text } }
+    }
+
     private fun appendSceneryPreview(selection: AssetSelection) {
         if (selection !is AssetSelection.Blueprint) return
         val preview = SceneryPreviewActor(assetsRoot)
@@ -237,7 +273,7 @@ class Inspector(
         is AssetSelection.MapElement -> CatalogMessageKey.MAP_TEXT.category
         is AssetSelection.Encounter -> null
         is AssetSelection.NamedCondition -> null
-        AssetSelection.MapRoot -> null
+        is AssetSelection.InterfaceTexts, AssetSelection.MapRoot -> null
     }
 
     private fun idFor(selection: AssetSelection): String? = when (selection) {
@@ -251,7 +287,7 @@ class Inspector(
         is AssetSelection.MapElement -> textIdOf(selection)
         is AssetSelection.Encounter -> null
         is AssetSelection.NamedCondition -> null
-        AssetSelection.MapRoot -> null
+        is AssetSelection.InterfaceTexts, AssetSelection.MapRoot -> null
     }
 
     private fun textIdOf(selection: AssetSelection.MapElement): String? = when (selection.kind) {
@@ -304,7 +340,7 @@ class Inspector(
                     messageKey = editor.messageKey,
                     category = editor.category,
                     assetId = editor.assetId,
-                    translations = document.translations,
+                    document = document,
                     onConfirm = { values -> if (translate(editor, values)) onChange() },
                 ).showOn(stage)
             }
@@ -406,6 +442,8 @@ class Inspector(
     )
 
     private fun buildEditors(selection: AssetSelection): EditorsBundle? = when (selection) {
+        // A page of its own, not a form.
+        is AssetSelection.InterfaceTexts -> null
         is AssetSelection.Product -> bundleFor(findProduct(selection.id), ProductDefinition.serializer()) {
             session.update(ProductCollection, selection.id, it)
         }
@@ -497,6 +535,7 @@ class Inspector(
         is AssetSelection.Encounter -> "Encounter: ${selection.id}"
         is AssetSelection.NamedCondition -> "Named condition: ${selection.id}"
         AssetSelection.MapRoot -> "Factory map"
+        is AssetSelection.InterfaceTexts -> "Interface texts: ${selection.group}"
     }
 
     private fun PropertyEditor.spansRow(): Boolean = this is WorkerRoleProfilesEditor ||

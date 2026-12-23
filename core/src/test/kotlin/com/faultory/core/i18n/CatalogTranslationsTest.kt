@@ -1,10 +1,14 @@
 package com.faultory.core.i18n
 
 import java.util.Locale
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CatalogTranslationsTest {
+
+    @BeforeTest
+    fun setUp() = useShippedLocales()
 
     private val resources = mapOf(
         "i18n/workers/line-inspector.en-US.json" to """{"displayName":"Line Inspector"}""",

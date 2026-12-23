@@ -32,6 +32,7 @@ class IdDeleter(private val document: EditorDocument) {
             is AssetSelection.Encounter -> deleteEncounter(selection.id)
             is AssetSelection.NamedCondition -> deleteNamedCondition(selection.id)
             AssetSelection.MapRoot -> refused(DeleteResult.Refused("The factory map cannot be deleted"))
+            is AssetSelection.InterfaceTexts -> refused(DeleteResult.Refused("Interface texts cannot be deleted"))
         }
     }
 

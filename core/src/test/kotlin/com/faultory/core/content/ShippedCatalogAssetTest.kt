@@ -12,9 +12,12 @@ import com.faultory.core.graphics.SpriteAction
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.CatalogTranslations
 import com.faultory.core.i18n.SupportedLocale
+import com.faultory.core.i18n.useShippedLocales
 import com.faultory.core.shop.Orientation
+import java.util.Locale
 import kotlin.io.path.exists
 import kotlin.io.path.readText
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -30,6 +33,10 @@ class ShippedCatalogAssetTest {
     private val translations = CatalogTranslations({ path ->
         TestAssets.root.resolve(path).takeIf { it.exists() }?.readText()
     })
+    private val russian = Locale.forLanguageTag("ru")
+
+    @BeforeTest
+    fun setUp() = useShippedLocales()
 
     @Test
     fun `the wheel press upgrades only to the auto wheel press and both make wheels`() {
@@ -112,14 +119,14 @@ class ShippedCatalogAssetTest {
         expected.forEach { (message, names) ->
             val (key, id) = message
             assertEquals(names.first, translations.resolve(key, id, SupportedLocale.fallback))
-            assertEquals(names.second, translations.resolve(key, id, SupportedLocale.russian))
+            assertEquals(names.second, translations.resolve(key, id, russian))
         }
     }
 
     @Test
     fun `every locked level has a hint in both languages`() {
         content.levelCatalog.levels.filter { it.unlockCondition != Condition.Always }.forEach { level ->
-            listOf(SupportedLocale.fallback, SupportedLocale.russian).forEach { locale ->
+            listOf(SupportedLocale.fallback, russian).forEach { locale ->
                 val hint = translations.resolve(CatalogMessageKey.LEVEL_LOCKED_HINT, level.id, locale)
                 assertTrue(hint != level.id, "${level.id} $locale")
             }

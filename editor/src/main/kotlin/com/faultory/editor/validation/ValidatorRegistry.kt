@@ -14,6 +14,7 @@ object ValidatorRegistry {
         AssetSelection.NamedCondition::class.java to NamedConditionValidator,
         AssetSelection.MapRoot::class.java to FactoryMapValidator,
         AssetSelection.MapElement::class.java to MapElementValidator,
+        AssetSelection.InterfaceTexts::class.java to InterfaceTextsValidator,
     )
 
     fun validate(selection: AssetSelection, context: ValidationContext): List<ValidationIssue> {

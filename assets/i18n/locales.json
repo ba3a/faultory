@@ -1,0 +1,13 @@
+{
+  "fallback": "en-US",
+  "languages": [
+    {
+      "tag": "en-US",
+      "displayName": "English"
+    },
+    {
+      "tag": "ru",
+      "displayName": "Русский"
+    }
+  ]
+}

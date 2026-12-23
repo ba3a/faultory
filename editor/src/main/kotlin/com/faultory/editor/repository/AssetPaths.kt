@@ -13,6 +13,9 @@ object AssetPaths {
     const val factoryMap = CoreAssetPaths.factoryMap
     const val encounterCatalog = CoreAssetPaths.encounterCatalog
     const val conditionLibrary = CoreAssetPaths.conditionLibrary
+    const val locales = CoreAssetPaths.locales
     const val shopsDir = "shops"
     const val blueprintExtension = "json"
+
+    fun interfaceTexts(localeTag: String): String = CoreAssetPaths.interfaceTexts(localeTag)
 }

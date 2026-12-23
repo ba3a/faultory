@@ -24,7 +24,7 @@ class ReferenceIndex(private val document: EditorDocument) {
             is AssetSelection.Encounter ->
                 conditionReferences(ConditionIdKind.ENCOUNTER, target.id) + firingReferences(target.id)
             is AssetSelection.NamedCondition -> conditionReferences(ConditionIdKind.CONDITION, target.id)
-            AssetSelection.MapRoot -> emptyList()
+            is AssetSelection.InterfaceTexts, AssetSelection.MapRoot -> emptyList()
         }
     }
 

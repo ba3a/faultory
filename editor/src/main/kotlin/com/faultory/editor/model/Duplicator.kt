@@ -24,6 +24,8 @@ class Duplicator(private val document: EditorDocument) {
             is AssetSelection.Encounter -> duplicateEntry(EncounterCollection, selection.id, newId)
             is AssetSelection.NamedCondition -> duplicateEntry(NamedConditionCollection, selection.id, newId)
             AssetSelection.MapRoot -> refused(DuplicateResult.InvalidId("The factory map cannot be duplicated"))
+            is AssetSelection.InterfaceTexts ->
+                refused(DuplicateResult.InvalidId("Interface texts cannot be duplicated"))
         }
     }
 

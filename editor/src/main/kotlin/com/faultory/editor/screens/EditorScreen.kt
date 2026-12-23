@@ -12,6 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.utils.ScreenUtils
 import com.badlogic.gdx.utils.viewport.ScreenViewport
 import com.faultory.editor.backup.BackupService
+import com.faultory.editor.model.AddLanguageResult
 import com.faultory.editor.model.CreateResult
 import com.faultory.editor.model.DeleteResult
 import com.faultory.editor.model.EditorSession
@@ -20,6 +21,7 @@ import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.ReferenceIndex
 import com.faultory.editor.model.RenameResult
 import com.faultory.editor.model.CatalogCollection
+import com.faultory.editor.ui.dialogs.AddLanguageDialog
 import com.faultory.editor.ui.dialogs.BakeAtlasDialog
 import com.faultory.editor.ui.dialogs.ConfirmDialog
 import com.faultory.editor.ui.dialogs.DuplicateDialog
@@ -123,6 +125,7 @@ class EditorScreen(
         CatalogCollection.creatable.forEach { collection ->
             editMenu.addItem(menuItem("New ${collection.label}…") { openCreateDialog(collection) })
         }
+        editMenu.addItem(menuItem("Add language…") { openAddLanguageDialog() })
         editMenu.addSeparator()
         editMenu.addItem(menuItem("Duplicate…") { openDuplicateDialog() })
         editMenu.addItem(menuItem("Find references…") {
@@ -202,6 +205,8 @@ class EditorScreen(
     }
 
     private fun showTreeContextMenu(selection: AssetSelection) {
+        // The texts are fixed by the game's code: there is nothing to copy, rename, remove or look up.
+        if (selection is AssetSelection.InterfaceTexts) return
         val menu = PopupMenu()
         // The map is one object, not an entry of a list: it has no id to copy, rename or remove.
         if (selection != AssetSelection.MapRoot) {
@@ -260,7 +265,7 @@ class EditorScreen(
         is AssetSelection.MapElement -> selection.id
         is AssetSelection.Encounter -> selection.id
         is AssetSelection.NamedCondition -> selection.id
-        AssetSelection.MapRoot -> null
+        is AssetSelection.InterfaceTexts, AssetSelection.MapRoot -> null
     }
 
     private fun openDeleteDialog(selection: AssetSelection) {
@@ -295,6 +300,7 @@ class EditorScreen(
         is AssetSelection.MapElement -> selection.kind.label
         is AssetSelection.Encounter -> EncounterCollection.label
         is AssetSelection.NamedCondition -> NamedConditionCollection.label
+        is AssetSelection.InterfaceTexts -> "interface texts"
         AssetSelection.MapRoot -> "factory map"
     }
 
@@ -324,6 +330,17 @@ class EditorScreen(
                 }
             },
         )
+        SelectionBus.leave { dialog.showOn(stage) }
+    }
+
+    private fun openAddLanguageDialog() {
+        val session = session ?: return
+        val dialog = AddLanguageDialog { tag, displayName ->
+            when (val result = session.addLanguage(tag, displayName)) {
+                AddLanguageResult.Success -> SelectionBus.select(SelectionBus.current)
+                is AddLanguageResult.Refused -> ConfirmDialog.info(stage, "Add language failed", result.message)
+            }
+        }
         SelectionBus.leave { dialog.showOn(stage) }
     }
 
@@ -407,6 +424,7 @@ class EditorScreen(
             showTreeContextMenu(selection)
         }
         tree.onCreate = ::openCreateDialog
+        tree.onAddLanguage = ::openAddLanguageDialog
         val scroll = VisScrollPane(tree).apply {
             setFadeScrollBars(false)
             setScrollingDisabled(true, false)

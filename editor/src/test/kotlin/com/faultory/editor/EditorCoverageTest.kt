@@ -1,5 +1,7 @@
 package com.faultory.editor
 
+import com.faultory.core.i18n.UiMessageKey
+import com.faultory.editor.i18n.InterfaceTextsPage
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.inspector.Defaults
@@ -7,7 +9,9 @@ import com.faultory.editor.ui.inspector.ReflectionForm
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.StructureKind
+import java.nio.file.Path
 import kotlin.io.path.createTempDirectory
+import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.test.Test
@@ -30,6 +34,7 @@ class EditorCoverageTest {
             val files = shipped.resolve("content").listDirectoryEntries().map { it.name }.toSet()
             val written = copy.resolve("content").listDirectoryEntries().map { it.name }.toSet()
             assertEquals(uneditable, files - written)
+            assertEquals(i18nFiles(shipped), i18nFiles(copy))
         } finally {
             copy.toFile().deleteRecursively()
         }
@@ -40,8 +45,8 @@ class EditorCoverageTest {
         val seen = mutableSetOf<List<String>>()
         val document = EditorDocument.serializer().descriptor
         for (index in 0 until document.elementsCount) {
-            // Texts have their own dialog instead of a form.
-            if (document.getElementName(index) == "translations") continue
+            // Texts have a dialog or a page of their own instead of a form.
+            if (document.getElementName(index) in setOf("translations", "interfaceTexts")) continue
             val part = document.getElementDescriptor(index)
             if (part.kind == StructureKind.MAP) {
                 checkForm(listOf(part.getElementDescriptor(1)), seen)
@@ -51,6 +56,25 @@ class EditorCoverageTest {
         }
         assertTrue(seen.size > 1)
     }
+
+    /** The interface texts have their own page in place of a form. */
+    @Test
+    fun `the interface texts page shows every text of every language`() {
+        val document = AssetRepository(EditorFixtures.shippedAssets()).load()
+        val keys = InterfaceTextsPage.groups.flatMap(InterfaceTextsPage::keysOf)
+
+        assertEquals(UiMessageKey.entries.size, keys.size)
+        document.locales.languages.forEach { language ->
+            val missing = keys.filter { InterfaceTextsPage.text(document, language.tag, it).isEmpty() }
+            assertEquals(emptyList(), missing, language.tag)
+        }
+    }
+
+    private fun i18nFiles(assets: Path): Set<String> =
+        (listOf(assets.resolve("i18n/locales.json")) + assets.resolve("i18n/ui").listDirectoryEntries())
+            .filter { it.exists() }
+            .map { assets.relativize(it).toString() }
+            .toSet()
 
     /** A catalog or the map: each entry of its lists opens as a form of its own. */
     private fun checkPart(part: SerialDescriptor, seen: MutableSet<List<String>>) {

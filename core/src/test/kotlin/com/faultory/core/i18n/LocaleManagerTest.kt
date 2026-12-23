@@ -10,20 +10,13 @@ class LocaleManagerTest {
 
     @BeforeTest
     fun setUp() {
-        LocaleManager.init(
-            translations = CatalogTranslations(resourceReader = { null }),
-            initialLocale = SupportedLocale.fallback,
-        )
+        useShippedTexts()
     }
 
     @Test
     fun `setLocale invokes persist callback`() {
         val persisted = mutableListOf<Locale>()
-        LocaleManager.init(
-            translations = CatalogTranslations(resourceReader = { null }),
-            initialLocale = SupportedLocale.fallback,
-            persist = { persisted += it },
-        )
+        useShippedTexts(persist = { persisted += it })
 
         LocaleManager.setLocale(Locale.forLanguageTag("ru"))
 
@@ -33,11 +26,7 @@ class LocaleManagerTest {
     @Test
     fun `init does not persist initial locale`() {
         val persisted = mutableListOf<Locale>()
-        LocaleManager.init(
-            translations = CatalogTranslations(resourceReader = { null }),
-            initialLocale = Locale.forLanguageTag("ru"),
-            persist = { persisted += it },
-        )
+        useShippedTexts(localeTag = "ru", persist = { persisted += it })
 
         assertTrue(persisted.isEmpty())
         assertEquals(Locale.forLanguageTag("ru"), LocaleManager.currentLocale)
@@ -57,10 +46,7 @@ class LocaleManagerTest {
         val fired = mutableListOf<Locale>()
         LocaleManager.addListener { fired += it }
 
-        LocaleManager.init(
-            translations = CatalogTranslations(resourceReader = { null }),
-            initialLocale = SupportedLocale.fallback,
-        )
+        useShippedTexts()
         LocaleManager.setLocale(Locale.forLanguageTag("ru"))
 
         assertTrue(fired.isEmpty(), "listener registered before init should not fire after re-init")
@@ -73,7 +59,7 @@ class LocaleManagerTest {
             reads += 1
             null
         })
-        LocaleManager.init(translations = translations, initialLocale = SupportedLocale.fallback)
+        useShippedTexts(translations = translations)
 
         Messages.catalog(CatalogMessageKey.WORKER_DISPLAYNAME, "x")
         Messages.catalog(CatalogMessageKey.WORKER_DISPLAYNAME, "x")

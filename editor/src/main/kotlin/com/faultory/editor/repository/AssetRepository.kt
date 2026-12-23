@@ -7,6 +7,7 @@ import com.faultory.core.content.TerrainCatalog
 import com.faultory.core.content.TileCatalog
 import com.faultory.core.content.WallCatalog
 import com.faultory.core.graphics.InteractionCatalog
+import com.faultory.core.i18n.LocaleList
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.editor.i18n.TranslationStore
 import com.faultory.editor.model.EditorDocument
@@ -24,16 +25,25 @@ class AssetRepository(val rootPath: Path) {
 
     val interactionCatalog: InteractionCatalog = readInteractionCatalog()
 
-    fun load(): EditorDocument = EditorDocument(
-        shopCatalog = read(AssetPaths.shopCatalog),
-        levelCatalog = read(AssetPaths.levelCatalog),
-        blueprints = readBlueprints(),
-        terrainCatalog = readOptional(AssetPaths.terrainCatalog) ?: TerrainCatalog(),
-        tileCatalog = readOptional(AssetPaths.tileCatalog) ?: TileCatalog(),
-        wallCatalog = readOptional(AssetPaths.wallCatalog) ?: WallCatalog(),
-        sceneryStyleCatalog = readOptional(AssetPaths.sceneryStyleCatalog) ?: SceneryStyleCatalog(),
-        translations = translationStore.load(),
-    ).withMapContent()
+    fun load(): EditorDocument {
+        val locales: LocaleList = read(AssetPaths.locales)
+        return EditorDocument(
+            locales = locales,
+            interfaceTexts = locales.languages.associate { language ->
+                language.tag to readOptional<Map<String, String>>(AssetPaths.interfaceTexts(language.tag)).orEmpty()
+            },
+            shopCatalog = read(AssetPaths.shopCatalog),
+            levelCatalog = read(AssetPaths.levelCatalog),
+            blueprints = readBlueprints(),
+            terrainCatalog = readOptional(AssetPaths.terrainCatalog) ?: TerrainCatalog(),
+            tileCatalog = readOptional(AssetPaths.tileCatalog) ?: TileCatalog(),
+            wallCatalog = readOptional(AssetPaths.wallCatalog) ?: WallCatalog(),
+            sceneryStyleCatalog = readOptional(AssetPaths.sceneryStyleCatalog) ?: SceneryStyleCatalog(),
+            translations = translationStore.load(locales.locales()),
+        ).withMapContent()
+    }
+
+    fun hasInterfaceTexts(tag: String): Boolean = Files.exists(rootPath.resolve(AssetPaths.interfaceTexts(tag)))
 
     private fun EditorDocument.withMapContent(): EditorDocument = copy(
         factoryMap = readOptional(AssetPaths.factoryMap) ?: factoryMap,
@@ -42,12 +52,17 @@ class AssetRepository(val rootPath: Path) {
     )
 
     /**
-     * Makes the files match [document], given that they matched [previous]. A blueprint or
+     * Makes the files match [document], given that they matched [previous]. A blueprint, language or
      * translation that [previous] had and [document] does not loses its file. Deletions go first, so
      * that a rename differing only in case does not delete the file it has just written.
      */
     fun write(document: EditorDocument, previous: EditorDocument) {
         (previous.blueprints.keys - document.blueprints.keys).forEach { Files.deleteIfExists(rootPath.resolve(it)) }
+        (previous.interfaceTexts.keys - document.interfaceTexts.keys).forEach {
+            Files.deleteIfExists(rootPath.resolve(AssetPaths.interfaceTexts(it)))
+        }
+        writeJson(AssetPaths.locales, document.locales)
+        document.interfaceTexts.forEach { (tag, texts) -> writeJson(AssetPaths.interfaceTexts(tag), texts) }
         writeJson(AssetPaths.shopCatalog, document.shopCatalog)
         writeJson(AssetPaths.levelCatalog, document.levelCatalog)
         Files.createDirectories(rootPath.resolve(AssetPaths.shopsDir))

@@ -110,6 +110,16 @@ class EditorSession(
             (it as? CreateResult.Success)?.newSelection
         }
 
+    /** Adds a language with an empty text file. A file that is already there is not overwritten. */
+    fun addLanguage(tag: String, displayName: String): AddLanguageResult {
+        val outcome = document.addLanguage(tag, displayName)
+        val isUnlisted = outcome.result == AddLanguageResult.Success && tag !in savedDocument.interfaceTexts
+        if (isUnlisted && repository.hasInterfaceTexts(tag)) {
+            return AddLanguageResult.Refused("i18n/ui/$tag.json already exists. Move it away first.")
+        }
+        return applyStructural(outcome) { bus.current }
+    }
+
     fun rename(selection: AssetSelection, newId: String): RenameResult =
         applyStructural(IdRenamer(document).rename(selection, newId)) {
             (it as? RenameResult.Success)?.newSelection

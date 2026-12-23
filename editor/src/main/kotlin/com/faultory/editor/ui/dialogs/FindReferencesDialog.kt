@@ -85,6 +85,7 @@ class FindReferencesDialog(
             is AssetSelection.Encounter -> "References to encounter '${selection.id}'"
             is AssetSelection.NamedCondition -> "References to named condition '${selection.id}'"
             AssetSelection.MapRoot -> "References to the factory map"
+            is AssetSelection.InterfaceTexts -> "References to the interface texts '${selection.group}'"
         }
     }
 }

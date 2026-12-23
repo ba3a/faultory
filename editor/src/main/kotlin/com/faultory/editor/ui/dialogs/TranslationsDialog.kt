@@ -3,8 +3,7 @@ package com.faultory.editor.ui.dialogs
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.faultory.core.i18n.MessageKey
-import com.faultory.core.i18n.SupportedLocale
-import com.faultory.editor.i18n.Translations
+import com.faultory.editor.model.EditorDocument
 import com.kotcrab.vis.ui.widget.VisDialog
 import com.kotcrab.vis.ui.widget.VisLabel
 import com.kotcrab.vis.ui.widget.VisTextField
@@ -15,7 +14,7 @@ class TranslationsDialog(
     private val messageKey: MessageKey,
     private val category: String,
     private val assetId: String,
-    translations: Translations,
+    document: EditorDocument,
     private val onConfirm: (Map<Locale, String>) -> Unit,
 ) : VisDialog(title) {
 
@@ -31,8 +30,8 @@ class TranslationsDialog(
         contentTable.add(VisLabel("Locale")).left()
         contentTable.add(VisLabel("Value")).left().row()
 
-        rows = SupportedLocale.all.map { locale ->
-            val current = translations.value(messageKey, category, assetId, locale)
+        rows = document.locales.locales().map { locale ->
+            val current = document.translations.value(messageKey, category, assetId, locale)
             val field = VisTextField(current).apply { messageText = "" }
             contentTable.add(VisLabel(locale.toLanguageTag())).left().pad(4f)
             contentTable.add(field).growX().minWidth(280f).pad(4f).row()

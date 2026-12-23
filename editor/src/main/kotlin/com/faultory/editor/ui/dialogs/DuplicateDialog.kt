@@ -15,6 +15,10 @@ object DuplicateDialog {
             ConfirmDialog.info(stage, "Duplicate failed", "The factory map cannot be duplicated")
             return
         }
+        if (selection is AssetSelection.InterfaceTexts) {
+            ConfirmDialog.info(stage, "Duplicate failed", "Interface texts cannot be duplicated")
+            return
+        }
         val (title, prompt, initial) = labelsFor(selection)
         NewIdDialog(
             title = title,
@@ -85,6 +89,7 @@ object DuplicateDialog {
                 suggest(selection.id),
             )
             AssetSelection.MapRoot -> error("The factory map cannot be duplicated")
+            is AssetSelection.InterfaceTexts -> error("Interface texts cannot be duplicated")
         }
     }
 

@@ -2,7 +2,6 @@ package com.faultory.editor.i18n
 
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.MessageKey
-import com.faultory.core.i18n.SupportedLocale
 import com.faultory.editor.repository.EditorJson
 import com.faultory.editor.util.AtomicJsonWriter
 import kotlinx.serialization.json.JsonObject
@@ -11,6 +10,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Locale
 import kotlin.io.path.isDirectory
 import kotlin.io.path.name
 import kotlin.io.path.readText
@@ -18,14 +18,14 @@ import kotlin.io.path.readText
 /** Reads and writes the `i18n/<category>/<id>.<locale>.json` files. */
 class TranslationStore(private val rootPath: Path) {
 
-    fun load(): Translations {
+    fun load(locales: List<Locale>): Translations {
         val bundles = linkedMapOf<Translations.Coord, Map<String, String>>()
         CatalogMessageKey.entries.map { it.category }.distinct().forEach { category ->
             val dir = rootPath.resolve("i18n/$category")
             if (!dir.isDirectory()) return@forEach
             val files = Files.list(dir).use { it.sorted().toList() }
             for (file in files) {
-                val coord = coordOf(category, file.name) ?: continue
+                val coord = coordOf(category, file.name, locales) ?: continue
                 bundles[coord] = read(file)
             }
         }
@@ -47,8 +47,8 @@ class TranslationStore(private val rootPath: Path) {
         }
     }
 
-    private fun coordOf(category: String, fileName: String): Translations.Coord? =
-        SupportedLocale.all.firstNotNullOfOrNull { locale ->
+    private fun coordOf(category: String, fileName: String, locales: List<Locale>): Translations.Coord? =
+        locales.firstNotNullOfOrNull { locale ->
             val suffix = ".${locale.toLanguageTag()}.json"
             if (!fileName.endsWith(suffix)) return@firstNotNullOfOrNull null
             Translations.Coord(category, fileName.removeSuffix(suffix), locale)

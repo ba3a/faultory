@@ -15,7 +15,7 @@ data class BackupBundle(
     val document: EditorDocument,
 ) {
     companion object {
-        const val CURRENT_VERSION = 5
+        const val CURRENT_VERSION = 6
 
         /**
          * Reads a bundle, and fails on one that lacks a part of the document: the part would read as

@@ -16,6 +16,9 @@ sealed class AssetSelection {
     data class Encounter(val id: String) : AssetSelection()
     data class NamedCondition(val id: String) : AssetSelection()
 
+    /** The interface texts whose keys start with [group]. */
+    data class InterfaceTexts(val group: String) : AssetSelection()
+
     /** The factory map itself: its grounds, camera, scenery and seed. */
     data object MapRoot : AssetSelection()
 

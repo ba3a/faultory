@@ -62,7 +62,8 @@ object AnimationTargets {
 
         is AssetSelection.MapElement -> map?.let { mapTargets(it, selection) }.orEmpty()
 
-        AssetSelection.MapRoot, is AssetSelection.Encounter, is AssetSelection.NamedCondition -> emptyList()
+        AssetSelection.MapRoot, is AssetSelection.Encounter, is AssetSelection.NamedCondition,
+        is AssetSelection.InterfaceTexts -> emptyList()
 
         // Ground tiles and wall pieces are one static frame each; terrains and styles have no art.
         is AssetSelection.Scenery -> when (selection.kind) {

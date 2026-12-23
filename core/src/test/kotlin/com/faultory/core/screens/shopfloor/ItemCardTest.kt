@@ -8,15 +8,13 @@ import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.PurchaseOffer
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EvaluationContext
-import com.faultory.core.i18n.CatalogTranslations
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.SupportedLocale
+import com.faultory.core.i18n.useShippedTexts
 import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.shop.PlacedShopObjectKind
-import kotlin.io.path.exists
-import kotlin.io.path.readText
 import kotlin.math.ceil
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -30,13 +28,7 @@ class ItemCardTest {
 
     @BeforeTest
     fun useShippedText() {
-        LocaleManager.init(
-            translations = CatalogTranslations({ path ->
-                TestAssets.root.resolve(path).takeIf { it.exists() }?.readText()
-            }),
-            initialLocale = SupportedLocale.fallback,
-            persist = {}
-        )
+        useShippedTexts()
     }
 
     @Test

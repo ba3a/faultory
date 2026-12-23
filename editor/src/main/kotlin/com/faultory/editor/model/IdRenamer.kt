@@ -30,6 +30,7 @@ class IdRenamer(private val document: EditorDocument) {
             is AssetSelection.Encounter -> renameEncounter(selection.id, newId)
             is AssetSelection.NamedCondition -> renameNamedCondition(selection.id, newId)
             AssetSelection.MapRoot -> refused(RenameResult.InvalidId("The factory map has no id"))
+            is AssetSelection.InterfaceTexts -> refused(RenameResult.InvalidId("Interface texts have no id"))
         }
     }
 

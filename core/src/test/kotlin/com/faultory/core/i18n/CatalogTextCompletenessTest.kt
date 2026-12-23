@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.io.path.exists
 import kotlin.io.path.readText
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -22,6 +23,9 @@ import kotlin.test.assertEquals
 class CatalogTextCompletenessTest {
     private val content = FileSystemContentSource(TestAssets.root).load()
     private val catalog = content.shopCatalog
+
+    @BeforeTest
+    fun setUp() = useShippedLocales()
 
     @Test
     fun `every worker and machine has a name, purpose and flavour in every language`() {

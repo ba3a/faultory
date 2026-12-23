@@ -2,26 +2,16 @@ package com.faultory.core.i18n
 
 import java.text.MessageFormat
 import java.util.Locale
-import java.util.MissingResourceException
 
 object Messages {
     private val formatCache = HashMap<Pair<UiMessageKey, Locale>, MessageFormat>()
     private val loggedFormatErrors = HashSet<UiMessageKey>()
 
-    fun text(key: UiMessageKey): String {
-        return try {
-            LocaleManager.currentBundle.getString(key.path)
-        } catch (_: MissingResourceException) {
-            if (LocaleManager.currentLocale != SupportedLocale.fallback) {
-                try {
-                    LocaleManager.fallbackBundle.getString(key.path)
-                } catch (_: MissingResourceException) {
-                    key.path
-                }
-            } else {
-                key.path
-            }
-        }
+    fun text(key: UiMessageKey): String = LocaleManager.interfaceTexts().resolve(key, LocaleManager.currentLocale)
+
+    fun clearFormats() {
+        formatCache.clear()
+        loggedFormatErrors.clear()
     }
 
     fun format(key: UiMessageKey, vararg args: Any?): String {

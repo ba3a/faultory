@@ -3,8 +3,8 @@ package com.faultory.core.save
 import com.badlogic.gdx.files.FileHandle
 import com.faultory.core.capture.defaultPreferencesFor
 import com.faultory.core.config.CaptureSettings
-import com.faultory.core.i18n.SupportedLocale
 import java.nio.file.Files
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -30,9 +30,9 @@ class PlayerPreferencesRepositoryTest {
     fun `changing the language keeps hints off`() {
         repository().update { it.copy(hintsEnabled = false) }
 
-        repository().rememberLocale(SupportedLocale.russian)
+        repository().rememberLocale(Locale.forLanguageTag("ru"))
 
-        assertEquals(SupportedLocale.russian.toLanguageTag(), repository().load().localeTag)
+        assertEquals("ru", repository().load().localeTag)
         assertEquals(false, repository().load().hintsEnabled)
     }
 
@@ -45,7 +45,7 @@ class PlayerPreferencesRepositoryTest {
         assertEquals(true, repository(defaultsFor(null)).load().hintsEnabled)
         val capture = repository(defaultsFor("DEVELOPER"))
         assertEquals(false, capture.load().hintsEnabled)
-        capture.rememberLocale(SupportedLocale.fallback)
+        capture.rememberLocale(Locale.forLanguageTag("en-US"))
         assertEquals(false, capture.load().hintsEnabled)
     }
 }

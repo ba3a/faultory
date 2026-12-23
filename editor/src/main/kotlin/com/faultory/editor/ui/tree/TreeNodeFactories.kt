@@ -2,6 +2,7 @@ package com.faultory.editor.ui.tree
 
 import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.LevelCatalog
+import com.faultory.editor.i18n.InterfaceTextsPage
 import com.faultory.editor.model.CatalogCollection
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.EncounterCollection
@@ -62,6 +63,16 @@ object TreeNodeFactories {
         plotNode.add(buildCatalogNode(document, EncounterCollection))
         plotNode.add(buildCatalogNode(document, NamedConditionCollection))
         return plotNode
+    }
+
+    /** One entry per key prefix, then a row that adds a language. */
+    fun buildInterfaceTextsNode(): AssetTreeNode {
+        val textsNode = AssetTreeNode(label = "Interface texts", selection = null)
+        InterfaceTextsPage.groups.forEach { group ->
+            textsNode.add(AssetTreeNode(label = group, selection = AssetSelection.InterfaceTexts(group)))
+        }
+        textsNode.add(AssetTreeNode(label = "+ Add language…", selection = null, addsLanguage = true))
+        return textsNode
     }
 
     /** The factory map, with one group per list of its elements. */

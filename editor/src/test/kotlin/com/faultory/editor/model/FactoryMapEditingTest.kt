@@ -17,7 +17,6 @@ import com.faultory.core.factorymap.MeetingRole
 import com.faultory.core.factorymap.RouteStop
 import com.faultory.core.factorymap.Stage
 import com.faultory.core.i18n.CatalogMessageKey
-import com.faultory.core.i18n.SupportedLocale
 import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.TerrainPatch
@@ -371,7 +370,7 @@ class FactoryMapEditingTest {
     fun `map texts are saved, and go with the last element that shows them`() {
         populate()
         val key = CatalogMessageKey.MAP_TEXT
-        val locale = SupportedLocale.all.first()
+        val locale = document.locales.locales().first()
         change {
             val prop = MapProp(
                 id = "board",
@@ -408,7 +407,16 @@ class FactoryMapEditingTest {
         }
         val saved = document
         val bundle = BackupService(session).exportToDefaultDirectory()
-        change { EditorDocument(it.shopCatalog, it.levelCatalog, it.blueprints, translations = it.translations) }
+        change {
+            EditorDocument(
+                it.shopCatalog,
+                it.levelCatalog,
+                it.locales,
+                it.interfaceTexts,
+                it.blueprints,
+                translations = it.translations,
+            )
+        }
         session.save()
 
         BackupService(session).restore(bundle)

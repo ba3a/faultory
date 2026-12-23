@@ -14,6 +14,7 @@ import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.i18n.useShippedTexts
 import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.SaveRepository
@@ -23,6 +24,7 @@ import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopFloor
 import com.faultory.core.shop.ShopFloorSnapshot
 import com.faultory.core.shop.TileCoordinate
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -31,6 +33,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class WorkerAssignmentControllerTest {
+    @BeforeTest
+    fun setUp() = useShippedTexts()
+
     private val workerNoQa = WorkerProfile(
         id = "worker-simple",
         level = 1,

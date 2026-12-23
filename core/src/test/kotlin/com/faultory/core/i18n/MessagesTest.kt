@@ -9,20 +9,10 @@ import kotlin.test.assertEquals
 class MessagesTest {
 
     @BeforeTest
-    fun setUp() {
-        LocaleManager.init(
-            translations = CatalogTranslations(resourceReader = { null }),
-            initialLocale = SupportedLocale.fallback,
-        )
-    }
+    fun setUp() = useShippedTexts()
 
     @AfterTest
-    fun tearDown() {
-        LocaleManager.init(
-            translations = CatalogTranslations(resourceReader = { null }),
-            initialLocale = SupportedLocale.fallback,
-        )
-    }
+    fun tearDown() = useShippedTexts()
 
     @Test
     fun `text resolves all UI MessageKeys in en-US`() {

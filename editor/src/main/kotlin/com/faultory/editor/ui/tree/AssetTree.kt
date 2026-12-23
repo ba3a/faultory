@@ -19,6 +19,9 @@ class AssetTree(
     /** Called when a "+ New …" row is clicked, with the catalog to add an entry to. */
     var onCreate: ((CatalogCollection<*>) -> Unit)? = null
 
+    /** Called when the "+ Add language…" row is clicked. */
+    var onAddLanguage: (() -> Unit)? = null
+
     private val primaryIndex: Map<AssetSelection, AssetTreeNode>
 
     init {
@@ -37,6 +40,10 @@ class AssetTree(
         sceneryNode.expandAll()
         mapNode.expandAll()
         plotNode.expandAll()
+
+        val textsNode = TreeNodeFactories.buildInterfaceTextsNode()
+        add(textsNode)
+        textsNode.expandAll()
 
         primaryIndex = buildPrimaryIndex()
         highlight(selectionBus.current)
@@ -62,8 +69,9 @@ class AssetTree(
 
         addListener(object : ClickListener(Input.Buttons.LEFT) {
             override fun clicked(event: InputEvent, x: Float, y: Float) {
-                val collection = getNodeAt(y)?.createIn ?: return
-                onCreate?.invoke(collection)
+                val node = getNodeAt(y) ?: return
+                if (node.addsLanguage) onAddLanguage?.invoke()
+                node.createIn?.let { onCreate?.invoke(it) }
             }
         })
 

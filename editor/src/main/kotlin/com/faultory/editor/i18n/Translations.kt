@@ -1,7 +1,6 @@
 package com.faultory.editor.i18n
 
 import com.faultory.core.i18n.MessageKey
-import com.faultory.core.i18n.SupportedLocale
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
@@ -34,12 +33,11 @@ data class Translations(val bundles: Map<Coord, Map<String, String>> = emptyMap(
 
     fun renameId(category: String, oldId: String, newId: String): Translations {
         if (oldId == newId) return this
-        val renamed = bundles.toMutableMap()
-        SupportedLocale.all.forEach { locale ->
-            val bundle = renamed.remove(Coord(category, oldId, locale)) ?: return@forEach
-            renamed[Coord(category, newId, locale)] = bundle
-        }
-        return Translations(renamed)
+        return Translations(
+            bundles.mapKeys { (coord, _) ->
+                if (coord.category == category && coord.id == oldId) coord.copy(id = newId) else coord
+            }
+        )
     }
 
     fun deleteId(category: String, id: String): Translations =

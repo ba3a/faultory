@@ -12,9 +12,12 @@ object AssetPaths {
     const val sceneryStyleCatalog = "content/scenery-styles.json"
     const val hintCatalog = "content/hints.json"
     const val factoryMap = "content/factory-map.json"
+    const val locales = "i18n/locales.json"
     const val skinsDir = "skins/"
     const val defaultBeltSkin = "belt_default"
     const val uiFont = "fonts/ui.ttf"
+
+    fun interfaceTexts(localeTag: String): String = "i18n/ui/$localeTag.json"
 
     fun skinPath(id: String): String = "${skinsDir}$id.json"
 }

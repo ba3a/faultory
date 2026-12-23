@@ -86,6 +86,21 @@ gates follow hired workers, and replacing people with automatic producers brings
 The map is content, in `assets/content/factory-map.json`. Edit it in the asset editor under
 **Factory map**: a canvas with drawing tools, a preview of the live scene, validation and undo.
 
+## Texts and languages
+
+| File | Content |
+|---|---|
+| `assets/i18n/locales.json` | the languages in the order the language button cycles them, each with `tag` and `displayName`, and the `fallback` tag |
+| `assets/i18n/ui/<tag>.json` | interface texts, one flat key-to-text object per language; the keys are `UiMessageKey` |
+| `assets/i18n/<category>/<id>.<tag>.json` | names and descriptions of catalog entries |
+
+To add a language, use **Add language** in the asset editor (in the **Interface texts** group or the
+**Edit** menu), enter its tag and display name, fill in the texts and save. The game offers it after
+a restart. A missing text shows the fallback language, then the key. The game does not start without
+`locales.json` and the fallback file.
+
+The game's font holds Latin and Russian Cyrillic characters only.
+
 ## Shift controls
 
 A level opens in **prep**: the floor runs and you can build, but the shift clock and belt supply

@@ -4,6 +4,7 @@ import com.faultory.core.content.LevelCatalog
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EncounterCatalog
 import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.i18n.LocaleList
 import com.faultory.core.content.SceneryStyleCatalog
 import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.TerrainCatalog
@@ -25,6 +26,9 @@ import kotlinx.serialization.Serializable
 data class EditorDocument(
     val shopCatalog: ShopCatalog,
     val levelCatalog: LevelCatalog,
+    val locales: LocaleList,
+    /** The interface texts of each language, by language tag and then by key. */
+    val interfaceTexts: Map<String, Map<String, String>>,
     /** Keyed by `shopAssetPath`. */
     val blueprints: Map<String, ShopBlueprint> = emptyMap(),
     val terrainCatalog: TerrainCatalog = TerrainCatalog(),

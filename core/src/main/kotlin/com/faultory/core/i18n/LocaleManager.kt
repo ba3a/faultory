@@ -1,35 +1,32 @@
 package com.faultory.core.i18n
 
 import java.util.Locale
-import java.util.ResourceBundle
 
 object LocaleManager {
-    private var bundleLoader: MessageBundleLoader = MessageBundleLoader()
+    private var interfaceTexts: InterfaceTexts? = null
     private var catalogTranslations: CatalogTranslations? = null
     private var persist: ((Locale) -> Unit)? = null
     private val listeners = mutableListOf<(Locale) -> Unit>()
 
-    var currentLocale: Locale = SupportedLocale.fallback
-        private set
-
-    var currentBundle: ResourceBundle = bundleLoader.load(SupportedLocale.fallback)
-        private set
-
-    var fallbackBundle: ResourceBundle = bundleLoader.load(SupportedLocale.fallback)
+    var currentLocale: Locale = Locale.ROOT
         private set
 
     fun init(
-        loader: MessageBundleLoader = MessageBundleLoader(),
+        texts: InterfaceTexts,
         translations: CatalogTranslations,
         initialLocale: Locale = SupportedLocale.fallback,
         persist: ((Locale) -> Unit)? = null
     ) {
-        this.bundleLoader = loader
-        this.fallbackBundle = loader.load(SupportedLocale.fallback)
+        this.interfaceTexts = texts
         this.catalogTranslations = translations
         this.persist = persist
         listeners.clear()
         applyLocale(initialLocale, persistChange = false)
+    }
+
+    fun interfaceTexts(): InterfaceTexts {
+        return interfaceTexts
+            ?: error("LocaleManager.init must be called before interface texts are used")
     }
 
     fun catalogTranslations(): CatalogTranslations {
@@ -55,8 +52,9 @@ object LocaleManager {
 
     private fun applyLocale(locale: Locale, persistChange: Boolean) {
         currentLocale = locale
-        currentBundle = bundleLoader.load(locale)
+        interfaceTexts?.invalidateCache()
         catalogTranslations?.invalidateCache()
+        Messages.clearFormats()
         if (persistChange) {
             persist?.invoke(locale)
         }

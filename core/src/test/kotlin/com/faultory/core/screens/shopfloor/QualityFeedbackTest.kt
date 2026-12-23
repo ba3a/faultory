@@ -1,8 +1,6 @@
 package com.faultory.core.screens.shopfloor
 
-import com.faultory.core.i18n.CatalogTranslations
-import com.faultory.core.i18n.LocaleManager
-import com.faultory.core.i18n.SupportedLocale
+import com.faultory.core.i18n.useShippedTexts
 import com.faultory.core.save.CompletedRunStats
 import com.faultory.core.save.ShiftFailureCause
 import kotlin.test.BeforeTest
@@ -12,10 +10,7 @@ import kotlin.test.assertEquals
 class QualityFeedbackTest {
     @BeforeTest
     fun setUp() {
-        LocaleManager.init(
-            translations = CatalogTranslations(resourceReader = { null }),
-            initialLocale = SupportedLocale.fallback,
-        )
+        useShippedTexts()
     }
 
     @Test

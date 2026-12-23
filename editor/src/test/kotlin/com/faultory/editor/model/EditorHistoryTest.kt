@@ -1,7 +1,6 @@
 package com.faultory.editor.model
 
 import com.faultory.core.i18n.CatalogMessageKey
-import com.faultory.core.i18n.SupportedLocale
 import com.faultory.editor.EditorFixtures
 import com.faultory.editor.backup.BackupService
 import com.faultory.editor.repository.AssetRepository
@@ -25,7 +24,7 @@ class EditorHistoryTest {
     private val blueprintKey = "shops/wheel-works.json"
     private val level = AssetSelection.Level("wheel-works")
     private val levelName = CatalogMessageKey.entries.first { it.category == "levels" }
-    private val locale = SupportedLocale.all.first()
+    private val locale get() = session.document.locales.locales().first()
 
     @BeforeTest
     fun setUp() {

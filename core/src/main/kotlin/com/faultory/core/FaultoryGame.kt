@@ -43,6 +43,7 @@ import com.faultory.core.graphics.SkinDefinitionAssetLoader
 import com.faultory.core.graphics.SkinReferences
 import com.faultory.core.graphics.SkinRegistry
 import com.faultory.core.i18n.CatalogTranslations
+import com.faultory.core.i18n.InterfaceTexts
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.SupportedLocale
 import com.faultory.core.render.RenderContext
@@ -101,6 +102,8 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
     private var encounterEngine: EncounterEngine? = null
 
     override fun create() {
+        SupportedLocale.load(::readAsset)
+        val interfaceTexts = InterfaceTexts(::readAsset)
         renderContext = RenderContext(
             spriteBatch = SpriteBatch(),
             uiFont = createUiFont(),
@@ -116,12 +119,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         tutorialProgressRepository = LocalTutorialProgressRepository(rootDirectory = persistenceRoot)
         mapProgressRepository = LocalMapProgressRepository(rootDirectory = persistenceRoot)
         val preferences = preferencesRepository.load()
-        val translations = CatalogTranslations(resourceReader = { path ->
-            val handle = Gdx.files.internal(path)
-            if (handle.exists()) handle.readString(Charsets.UTF_8.name()) else null
-        })
         LocaleManager.init(
-            translations = translations,
+            texts = interfaceTexts,
+            translations = CatalogTranslations(::readAsset),
             initialLocale = SupportedLocale.resolve(preferences.localeTag),
             persist = preferencesRepository::rememberLocale
         )
@@ -282,6 +282,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             dateSource = CaptureMode.settings.dateSource
         )
     }
+
+    private fun readAsset(path: String): String? =
+        Gdx.files.internal(path).takeIf { it.exists() }?.readString(Charsets.UTF_8.name())
 
     private fun createUiFont(): BitmapFont {
         val handle = Gdx.files.internal(AssetPaths.uiFont)

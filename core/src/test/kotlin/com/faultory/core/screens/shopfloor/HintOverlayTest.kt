@@ -13,6 +13,7 @@ import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopFloor
 import com.faultory.core.shop.ShopFloorSnapshot
 import com.faultory.core.shop.TileCoordinate
+import com.faultory.core.i18n.useShippedTexts
 import com.faultory.core.tutorial.ActiveHint
 import com.faultory.core.tutorial.HintDefinition
 import com.faultory.core.tutorial.HintGesture
@@ -21,6 +22,7 @@ import com.faultory.core.tutorial.HintSituation
 import com.faultory.core.tutorial.HintSkill
 import com.faultory.core.tutorial.HintStep
 import com.faultory.core.tutorial.HintTarget
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -29,6 +31,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HintOverlayTest {
+
+    @BeforeTest
+    fun setUp() = useShippedTexts()
+
     private val floor = ShopFloor(
         blueprint = ShopBlueprint(
             id = "shop", qualityThresholdPercent = 90f, shiftLengthSeconds = 60f,
