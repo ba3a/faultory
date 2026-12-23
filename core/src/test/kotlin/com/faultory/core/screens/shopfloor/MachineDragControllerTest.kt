@@ -169,6 +169,7 @@ class MachineDragControllerTest {
 
 private class StubLifecycleHost : ShiftLifecycleHost {
     override val tutorialProgressRepository = InMemoryTutorialProgressRepository()
+    override val levelIds: List<String> = emptyList()
     override val saveRepository: SaveRepository = object : SaveRepository {
         override fun hasSlot(slotId: String) = false
         override fun load(slotId: String): GameSave? = null

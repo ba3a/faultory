@@ -162,6 +162,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         assetManager.dispose()
     }
 
+    override val levelIds: List<String>
+        get() = assetManager.get(AssetPaths.levelCatalog, LevelCatalog::class.java).levels.map { it.id }
+
     override fun openFactoryMap() {
         ensureEncounterEngineReady()
         encounterEngine?.flush()
@@ -210,7 +213,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             conditionLibrary = library,
             currentLevelId = levelId,
             placedObjects = placedObjects,
-            random = if (settings.isActive) Random(settings.seed) else Random.Default
+            random = if (settings.isActive) Random(settings.seed) else Random.Default,
+            levelIds = loadedOrNull(AssetPaths.levelCatalog, LevelCatalog::class.java)?.levels?.map { it.id },
+            dateSource = settings.dateSource
         )
     }
 
@@ -260,12 +265,15 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         if (encounterEngine != null) return
         if (!assetManager.isLoaded(AssetPaths.encounterCatalog)) return
         if (!assetManager.isLoaded(AssetPaths.conditionLibrary)) return
+        if (!assetManager.isLoaded(AssetPaths.levelCatalog)) return
         encounterEngine = EncounterEngine(
             encounterCatalog = assetManager.get(AssetPaths.encounterCatalog, EncounterCatalog::class.java),
             conditionLibrary = assetManager.get(AssetPaths.conditionLibrary, ConditionLibrary::class.java),
             progressRepository = encounterProgressRepository,
             saveRepository = saveRepository,
-            eventBus = eventBus
+            eventBus = eventBus,
+            levelIds = levelIds,
+            dateSource = CaptureMode.settings.dateSource
         )
     }
 

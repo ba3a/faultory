@@ -189,7 +189,8 @@ class BootScreen(
             chanceOracle = captureRuntime.chanceOracle,
             events = events,
             cleanerSpawnGateOverride = captureRuntime.cleanerSpawnGate,
-            interactionCatalogProvider = game::interactionCatalog
+            interactionCatalogProvider = game::interactionCatalog,
+            levelIds = game.levelIds
         )
 
         game.setScreen(ShopFloorScreen(game, level, nextLevel, shopFloor, save, shopCatalog, captureRuntime))

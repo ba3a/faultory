@@ -110,6 +110,11 @@ data class LevelCompletedEvent(
     }
 }
 
+/** A finished run left the whole factory with fewer workers and more automatic producers. */
+data class WorkforceReplacedEvent(override val levelId: String?) : GameEvent {
+    override val counterName: String get() = "workforce.replaced"
+}
+
 // ---------------------------------------------------------------------------
 // Economy
 // ---------------------------------------------------------------------------

@@ -1,5 +1,9 @@
 package com.faultory.core.config
 
+import com.faultory.core.encounters.MonthDaySerializer
+import java.time.Month
+import java.time.MonthDay
+
 /**
  * Runtime-toggleable switches for filming promo footage. Read once at process start, like
  * [DebugFlags] but immutable: a shoot should not have its tier, seed or level change mid-process.
@@ -50,12 +54,18 @@ data class CaptureSettings(
     val outDir: String?,
     val fps: Int,
     val borderless: Boolean,
-    val saveRootOverride: String?
+    val saveRootOverride: String?,
+    /** The day a capture run takes for today, so a shoot looks the same in any season. */
+    val date: MonthDay = DEFAULT_DATE
 ) {
     /** [requestedTier] downgraded to [CaptureTier.OFF] when it is declared but not yet implemented. */
     val tier: CaptureTier = if (requestedTier.isImplemented) requestedTier else CaptureTier.OFF
 
     val isActive: Boolean get() = tier != CaptureTier.OFF
+
+    /** Today's date for authored calendar conditions: [date] in capture, the real one otherwise. */
+    val dateSource: () -> MonthDay
+        get() = if (isActive) ({ date }) else ({ MonthDay.now() })
 
     /** True when [tier] lets anyone influence the simulation - see [CaptureTier.isTainted]. */
     val isTainted: Boolean get() = tier.isTainted
@@ -71,10 +81,12 @@ data class CaptureSettings(
         const val FPS_PROPERTY = "faultory.capture.fps"
         const val BORDERLESS_PROPERTY = "faultory.capture.borderless"
         const val SAVE_ROOT_PROPERTY = "faultory.capture.saveRoot"
+        const val DATE_PROPERTY = "faultory.capture.date"
 
         private const val DEFAULT_SEED = 0L
         private const val DEFAULT_PRESET = "NORMAL"
         private const val DEFAULT_FPS = 60
+        private val DEFAULT_DATE = MonthDay.of(Month.JUNE, 15)
 
         /** [read] is `System::getProperty` in production; tests pass a `Map::get`-backed lookup. */
         fun fromProperties(read: (String) -> String?): CaptureSettings {
@@ -93,7 +105,8 @@ data class CaptureSettings(
                 outDir = read(OUT_DIR_PROPERTY)?.takeIf { it.isNotBlank() },
                 fps = read(FPS_PROPERTY)?.toIntOrNull()?.takeIf { it > 0 } ?: DEFAULT_FPS,
                 borderless = read(BORDERLESS_PROPERTY)?.toBooleanStrictOrNull() ?: (effectiveTier != CaptureTier.OFF),
-                saveRootOverride = read(SAVE_ROOT_PROPERTY)?.takeIf { it.isNotBlank() }
+                saveRootOverride = read(SAVE_ROOT_PROPERTY)?.takeIf { it.isNotBlank() },
+                date = read(DATE_PROPERTY)?.let(MonthDaySerializer::parseOrNull) ?: DEFAULT_DATE
             )
         }
 

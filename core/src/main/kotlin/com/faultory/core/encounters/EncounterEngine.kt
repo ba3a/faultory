@@ -4,6 +4,7 @@ import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.EncounterProgressRepository
 import com.faultory.core.save.SaveRepository
 import com.faultory.core.shop.PlacedShopObject
+import java.time.MonthDay
 import kotlin.random.Random
 
 class EncounterEngine(
@@ -12,6 +13,8 @@ class EncounterEngine(
     private val progressRepository: EncounterProgressRepository,
     private val saveRepository: SaveRepository,
     eventBus: EventBus,
+    private val levelIds: List<String>,
+    private val dateSource: () -> MonthDay = { MonthDay.now() },
     private val customHandlers: Map<String, () -> Unit> = emptyMap(),
     private val random: Random = Random.Default
 ) {
@@ -74,7 +77,9 @@ class EncounterEngine(
         conditionLibrary = conditionLibrary,
         currentLevelId = currentLevelId,
         placedObjects = currentPlacedObjects,
-        random = random
+        random = random,
+        levelIds = levelIds,
+        dateSource = dateSource
     )
 
     private fun evaluateEncounters(ctx: EvaluationContext) {

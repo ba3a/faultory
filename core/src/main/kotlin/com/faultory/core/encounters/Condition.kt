@@ -1,6 +1,8 @@
 package com.faultory.core.encounters
 
+import com.faultory.core.factorymap.FactoryMetric
 import com.faultory.core.shop.PlacedShopObjectKind
+import java.time.MonthDay
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -88,6 +90,29 @@ sealed interface Condition {
     data class EncounterTriggered(val encounterId: String) : Condition {
         override fun evaluate(ctx: EvaluationContext): Boolean =
             encounterId in ctx.encounterProgress.triggeredEncounterIds
+    }
+
+    /** A [FactoryMetric] of one level, or of the whole factory without [levelId]. */
+    @Serializable @SerialName("factory.metric")
+    data class FactoryMetricAtLeast(
+        val metric: FactoryMetric,
+        val levelId: String? = null,
+        val atLeast: Int
+    ) : Condition {
+        override fun evaluate(ctx: EvaluationContext): Boolean =
+            ctx.factoryMetrics(levelId).value(metric) >= atLeast
+    }
+
+    /** Both days included; [from] after [to] passes New Year. */
+    @Serializable @SerialName("calendar.between")
+    data class CalendarBetween(
+        @Serializable(with = MonthDaySerializer::class) val from: MonthDay,
+        @Serializable(with = MonthDaySerializer::class) val to: MonthDay
+    ) : Condition {
+        override fun evaluate(ctx: EvaluationContext): Boolean {
+            val today = ctx.today
+            return if (from <= to) today >= from && today <= to else today >= from || today <= to
+        }
     }
 
     @Serializable @SerialName("ref")

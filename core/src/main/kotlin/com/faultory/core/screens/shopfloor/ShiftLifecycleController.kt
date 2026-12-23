@@ -7,6 +7,9 @@ import com.faultory.core.encounters.LevelCompletedEvent
 import com.faultory.core.encounters.PrepEndCause
 import com.faultory.core.encounters.PrepEndedEvent
 import com.faultory.core.encounters.ShopFloorEvents
+import com.faultory.core.encounters.WorkforceReplacedEvent
+import com.faultory.core.factorymap.FactoryMetrics
+import com.faultory.core.save.CompletedRunStats
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.update
 import com.faultory.core.shop.PlacedShopObjectKind
@@ -170,10 +173,8 @@ class ShiftLifecycleController(
         // A finished shift opened again shows its saved results; it is no new completion.
         if (dayDirector.isCompletionReported) return true
         dayDirector.markCompletionReported()
-        val stats = dayDirector.completedRunStats()
-        events.publish {
-            LevelCompletedEvent(levelId = it, starsEarned = stats.starsEarned, passed = stats.passed)
-        }
+        val stats = dayDirector.completedRunStats(shopFloor.staffing())
+        val workforceReplaced = replacesWorkers(stats)
         currentSave = currentSave.copy(
             lastCompletedRun = stats,
             bestStars = maxOf(currentSave.bestStars, stats.starsEarned),
@@ -181,8 +182,21 @@ class ShiftLifecycleController(
                 if (stats.passed) stats.completedAtEpochMillis else currentSave.lastPassedAtEpochMillis
         )
         persist()
+        // Published after the save, so whatever reads the factory on these events sees this run.
+        if (workforceReplaced) events.publish { WorkforceReplacedEvent(levelId = it) }
+        events.publish {
+            LevelCompletedEvent(levelId = it, starsEarned = stats.starsEarned, passed = stats.passed)
+        }
         if (stats.passed) endRestartedLesson()
         return true
+    }
+
+    /** Whether [stats] replacing this level's last run swaps people for machines factory-wide. */
+    private fun replacesWorkers(stats: CompletedRunStats): Boolean {
+        val others = host.levelIds.filter { it != level.id }
+            .mapNotNull { host.saveRepository.load(it)?.lastCompletedRun }
+        val before = FactoryMetrics(others + listOfNotNull(currentSave.lastCompletedRun))
+        return FactoryMetrics(others + stats).replacedWorkersSince(before)
     }
 
     private fun endRestartedLesson() {

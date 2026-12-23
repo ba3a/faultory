@@ -3,6 +3,7 @@ package com.faultory.editor.model
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.ProductDefinition
 import com.faultory.core.encounters.Condition
+import com.faultory.core.factorymap.FactoryMetric
 import com.faultory.editor.EditorFixtures
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.inspector.CatalogType
@@ -75,14 +76,18 @@ class LevelReferenceEditingTest {
     fun `renaming a level rewrites it inside every condition`() {
         val oldId = level.id
         val condition = Condition.Not(Condition.And(listOf(Condition.LevelCompleted(oldId, minStars = 2))))
-        edit { it.copy(cleanerSpawnCondition = condition, unlockCondition = Condition.LevelNotCompleted(oldId)) }
+        val metric = Condition.FactoryMetricAtLeast(FactoryMetric.WORKERS, oldId, 1)
+        edit { it.copy(cleanerSpawnCondition = condition, unlockCondition = metric) }
         val references = ReferenceIndex(document).findReferencesTo(AssetSelection.Level(oldId))
         assertTrue(references.map { it.field }.containsAll(listOf("unlockCondition", "cleanerSpawnCondition")))
 
         session.rename(AssetSelection.Level(oldId), "moved")
 
         assertEquals(setOf("moved"), level.cleanerSpawnCondition.levelIds())
-        assertEquals(Condition.LevelNotCompleted("moved"), level.unlockCondition)
+        assertEquals(
+            Condition.FactoryMetricAtLeast(FactoryMetric.WORKERS, "moved", 1),
+            level.unlockCondition
+        )
     }
 
     @Test

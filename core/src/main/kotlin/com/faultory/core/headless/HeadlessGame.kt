@@ -48,12 +48,15 @@ class HeadlessGame(
 ) : ShiftLifecycleHost {
     val eventBus: EventBus = EventBus()
 
+    override val levelIds: List<String> = content.levelCatalog.levels.map { it.id }
+
     private val encounterEngine: EncounterEngine = EncounterEngine(
         encounterCatalog = content.encounterCatalog,
         conditionLibrary = content.conditionLibrary,
         progressRepository = encounterProgressRepository,
         saveRepository = saveRepository,
-        eventBus = eventBus
+        eventBus = eventBus,
+        levelIds = levelIds
     )
 
     /** Accumulated [com.faultory.core.encounters.GameEvent] counters, live across every level opened. */
@@ -104,7 +107,8 @@ class HeadlessGame(
                 saved = save.activeShift.floor.lesson
             ),
             events = events,
-            interactionCatalogProvider = { content.interactionCatalog }
+            interactionCatalogProvider = { content.interactionCatalog },
+            levelIds = levelIds
         )
         encounterEngine.currentPlacedObjects = shopFloor.placedObjects
 

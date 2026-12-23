@@ -9,6 +9,7 @@ import com.faultory.core.encounters.Condition
 fun Condition.levelIds(): Set<String> = when (this) {
     is Condition.LevelCompleted -> setOf(levelId)
     is Condition.LevelNotCompleted -> setOf(levelId)
+    is Condition.FactoryMetricAtLeast -> setOfNotNull(levelId)
     else -> operands().flatMapTo(linkedSetOf()) { it.levelIds() }
 }
 
@@ -16,6 +17,7 @@ fun Condition.renameLevelId(oldId: String, newId: String): Condition = rewriteLe
     when {
         it is Condition.LevelCompleted && it.levelId == oldId -> it.copy(levelId = newId)
         it is Condition.LevelNotCompleted && it.levelId == oldId -> it.copy(levelId = newId)
+        it is Condition.FactoryMetricAtLeast && it.levelId == oldId -> it.copy(levelId = newId)
         else -> it
     }
 }

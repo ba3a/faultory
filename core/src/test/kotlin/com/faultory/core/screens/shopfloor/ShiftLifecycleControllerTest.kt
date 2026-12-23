@@ -3,6 +3,10 @@ package com.faultory.core.screens.shopfloor
 import com.faultory.core.config.GameConfig
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelStarThresholds
+import com.faultory.core.content.MachineRecipe
+import com.faultory.core.content.MachineSpec
+import com.faultory.core.content.MachineType
+import com.faultory.core.content.Manuality
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.ConditionLibrary
@@ -13,6 +17,8 @@ import com.faultory.core.encounters.LevelCompletedEvent
 import com.faultory.core.encounters.PrepEndCause
 import com.faultory.core.encounters.PrepEndedEvent
 import com.faultory.core.encounters.ShopFloorEvents
+import com.faultory.core.encounters.WorkforceReplacedEvent
+import com.faultory.core.save.CompletedRunStats
 import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.DayProgress
 import com.faultory.core.save.EncounterProgress
@@ -239,6 +245,90 @@ class ShiftLifecycleControllerTest {
     }
 
     @Test
+    fun `a finished run records its staff without cleaners and QA gates`() {
+        val (ctrl, host) = controller(shopFloor = staffedFloor(workers = 2, automaticProducers = 1))
+
+        ctrl.tick(10f)
+        ctrl.finalizeIfNeeded()
+
+        val run = assertNotNull(host.savedGames.last().lastCompletedRun)
+        assertEquals(2, run.workers)
+        assertEquals(1, run.automaticProducers)
+    }
+
+    @Test
+    fun `workforce replaced needs fewer workers and more machines across the whole factory`() {
+        // The other level keeps 2 workers; this level had 2 workers and 1 machine.
+        fun replaced(workers: Int, machines: Int): Boolean {
+            val (published, events) = feed()
+            val host = RecordingHost().apply {
+                levelIds = listOf(level.id, "other")
+                stored["other"] = GameSave.forLevel("other", "other", emptyList(), emptyList())
+                    .copy(lastCompletedRun = run(workers = 2, automaticProducers = 0))
+            }
+            val save = GameSave.forLevel(level.id, blueprint.id, emptyList(), emptyList())
+                .copy(lastCompletedRun = run(workers = 2, automaticProducers = 1))
+            val (ctrl, _) = controller(
+                shopFloor = staffedFloor(workers, machines),
+                host = host,
+                events = events,
+                save = save.copy(activeShift = save.activeShift.copy(day = DayProgress(hasStarted = true)))
+            )
+            ctrl.tick(10f)
+            ctrl.finalizeIfNeeded()
+            return published.any { it == WorkforceReplacedEvent(level.id) }
+        }
+
+        assertTrue(replaced(workers = 1, machines = 2))
+        assertFalse(replaced(workers = 1, machines = 1))
+        assertFalse(replaced(workers = 2, machines = 2))
+        assertFalse(replaced(workers = 3, machines = 0))
+    }
+
+    private fun run(workers: Int, automaticProducers: Int) = CompletedRunStats(
+        completedAtEpochMillis = 0,
+        goodProductsDelivered = 0,
+        faultyProductsDelivered = 0,
+        starsEarned = 0,
+        passed = false,
+        productDeliveryStats = emptyList(),
+        workers = workers,
+        automaticProducers = automaticProducers
+    )
+
+    /** [workers] hired and [automaticProducers] machines, beside a cleaner, a QA gate and a manual press. */
+    private fun staffedFloor(workers: Int, automaticProducers: Int): ShopFloor {
+        fun spec(id: String, type: MachineType, manuality: Manuality) = MachineSpec(
+            id = id,
+            level = 1,
+            type = type,
+            manuality = manuality,
+            skin = id,
+            installCost = 0,
+            operationDurationSeconds = 1f,
+            recipe = MachineRecipe(inputs = emptyList(), outputProductId = "wheel", durationSeconds = 100f)
+        )
+        val specs = listOf(
+            spec("auto", MachineType.PRODUCER, Manuality.AUTOMATIC),
+            spec("manual", MachineType.PRODUCER, Manuality.HUMAN_OPERATED),
+            spec("gate", MachineType.QA, Manuality.AUTOMATIC)
+        )
+        val machineIds = List(automaticProducers) { "auto" } + "manual" + "gate"
+        val machines = machineIds.mapIndexed { index, catalogId ->
+            PlacedShopObject.Machine("m$index", catalogId, TileCoordinate(index * 2, 5))
+        }
+        val staff = List(workers) { PlacedShopObject.Worker("w$it", "hand", TileCoordinate(it, 1)) }
+        val cleaner = PlacedShopObject.Worker(
+            "c", "cleaner", TileCoordinate(8, 1), workerRole = WorkerRole.CLEANER, isSpawned = true
+        )
+        return ShopFloor(
+            blueprint = blueprint,
+            machineSpecsById = specs.associateBy { it.id },
+            snapshot = ShopFloorSnapshot(placements = staff + machines + cleaner)
+        )
+    }
+
+    @Test
     fun `persist saves the current state via host`() {
         val (ctrl, host) = controller()
 
@@ -431,9 +521,11 @@ private class RecordingHost : ShiftLifecycleHost {
     var openedFactoryMap = false
 
     override val tutorialProgressRepository = InMemoryTutorialProgressRepository()
+    override var levelIds: List<String> = emptyList()
+    val stored = mutableMapOf<String, GameSave>()
     override val saveRepository: SaveRepository = object : SaveRepository {
-        override fun hasSlot(slotId: String) = false
-        override fun load(slotId: String): GameSave? = null
+        override fun hasSlot(slotId: String) = slotId in stored
+        override fun load(slotId: String): GameSave? = stored[slotId]
         override fun save(save: GameSave) { savedGames += save }
     }
 

@@ -67,7 +67,8 @@ class HeadlessLevelSession internal constructor(
         conditionLibrary = content.conditionLibrary,
         currentLevelId = level.id,
         placedObjects = shopFloor.placedObjects,
-        random = Random(seed)
+        random = Random(seed),
+        levelIds = host.levelIds
     )
 
     init {

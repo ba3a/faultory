@@ -392,6 +392,7 @@ class WorkerDragInputTest {
         private val lifecycle = ShiftLifecycleController(
             host = object : ShiftLifecycleHost {
                 override val tutorialProgressRepository = InMemoryTutorialProgressRepository()
+                override val levelIds: List<String> = emptyList()
                 override val saveRepository: SaveRepository = InMemorySaveRepository()
                 override fun openLevel(level: LevelDefinition) {}
                 override fun openFactoryMap() {

@@ -34,7 +34,9 @@ object ShopFloorFactory {
         chanceOracle: ChanceOracle = RandomChanceOracle(random),
         events: ShopFloorEvents = ShopFloorEvents(),
         cleanerSpawnGateOverride: CleanerSpawnGate? = null,
-        interactionCatalogProvider: () -> InteractionCatalog? = { null }
+        interactionCatalogProvider: () -> InteractionCatalog? = { null },
+        /** For a cleaner condition that reads the whole factory. */
+        levelIds: List<String>? = null
     ): ShopFloor {
         val beltSupplyFeeder = BeltSupplyFeederFactory.forLevel(
             level = level,
@@ -47,7 +49,8 @@ object ShopFloorFactory {
             conditionLibrary = conditionLibrary,
             random = random,
             levelCondition = level.cleanerSpawnCondition,
-            currentLevelIdProvider = { level.id }
+            currentLevelIdProvider = { level.id },
+            levelIds = levelIds
         )
         return ShopFloor(
             blueprint = blueprint,

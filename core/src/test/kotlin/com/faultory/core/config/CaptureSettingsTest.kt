@@ -1,5 +1,6 @@
 package com.faultory.core.config
 
+import java.time.MonthDay
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -71,6 +72,15 @@ class CaptureSettingsTest {
     fun `an explicit borderless value is always respected`() {
         val raw = mapOf(CaptureSettings.BORDERLESS_PROPERTY to "true")
         assertTrue(CaptureSettings.fromProperties { raw[it] }.borderless)
+    }
+
+    @Test
+    fun `the capture date defaults to mid June and ignores a malformed value`() {
+        val fallback = MonthDay.of(6, 15)
+
+        assertEquals(fallback, CaptureSettings.fromProperties { null }.date)
+        assertEquals(fallback, settingsWithProperty(CaptureSettings.DATE_PROPERTY, "31.12").date)
+        assertEquals(MonthDay.of(12, 31), settingsWithProperty(CaptureSettings.DATE_PROPERTY, "12-31").date)
     }
 
     private fun settingsWithProperty(key: String, value: String): CaptureSettings =

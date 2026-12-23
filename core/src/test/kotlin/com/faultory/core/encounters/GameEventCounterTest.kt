@@ -161,7 +161,8 @@ class GameEventCounterTest {
         conditionLibrary = ConditionLibrary(),
         progressRepository = InMemoryProgressRepository(),
         saveRepository = NoSaves,
-        eventBus = bus
+        eventBus = bus,
+        levelIds = emptyList()
     )
 
     private class InMemoryProgressRepository : EncounterProgressRepository {

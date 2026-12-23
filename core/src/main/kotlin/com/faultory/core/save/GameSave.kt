@@ -115,7 +115,10 @@ data class CompletedRunStats(
     val qualityPercent: Float? = null,
     val failureCauses: List<ShiftFailureCause> = emptyList(),
     /** See [com.faultory.core.systems.ProductionDayDirector.countedProducts]. */
-    val countedProducts: Int = goodProductsDelivered
+    val countedProducts: Int = goodProductsDelivered,
+    /** See [com.faultory.core.shop.RunStaffing]; what was on the floor when the shift ended. */
+    val workers: Int = 0,
+    val automaticProducers: Int = 0
 )
 
 @Serializable

@@ -147,6 +147,8 @@ class ShopFloor(
     val placedObjects: List<PlacedShopObject>
         get() = state.placedObjects
 
+    fun staffing(): RunStaffing = RunStaffing.of(state.placedObjects, machineSpecsById)
+
     /** A live, read-only view; see [placedObjects] for the snapshot caveat. */
     val activeProducts: List<ShopProduct>
         get() = state.activeProducts

@@ -6,6 +6,7 @@ import com.faultory.core.save.DayProgress
 import com.faultory.core.save.ProductDeliveryStats
 import com.faultory.core.save.ShiftFailureCause
 import com.faultory.core.shop.ProductFaultReason
+import com.faultory.core.shop.RunStaffing
 
 class ProductionDayDirector(
     private val shiftLengthSeconds: Float,
@@ -125,7 +126,7 @@ class ProductionDayDirector(
         isCompletionReported = isCompletionReported
     )
 
-    fun completedRunStats(): CompletedRunStats {
+    fun completedRunStats(staffing: RunStaffing = RunStaffing()): CompletedRunStats {
         return CompletedRunStats(
             completedAtEpochMillis = System.currentTimeMillis(),
             goodProductsDelivered = deliveredGoodProducts,
@@ -135,7 +136,9 @@ class ProductionDayDirector(
             productDeliveryStats = productDeliveryStats,
             qualityPercent = qualityPercent,
             failureCauses = failureCauses,
-            countedProducts = countedProducts
+            countedProducts = countedProducts,
+            workers = staffing.workers,
+            automaticProducers = staffing.automaticProducers
         )
     }
 }

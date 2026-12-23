@@ -35,6 +35,7 @@ class EncounterEngineTest {
             progressRepository = progressRepo,
             saveRepository = stubSaveRepo,
             eventBus = eventBus,
+            levelIds = emptyList(),
             customHandlers = customHandlers
         )
     }

@@ -1,6 +1,7 @@
 package com.faultory.editor.ui.inspector
 
 import com.faultory.core.encounters.Condition
+import com.faultory.core.encounters.MonthDaySerializer
 import com.faultory.editor.repository.EditorJson
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.descriptors.PolymorphicKind
@@ -20,7 +21,7 @@ object Defaults {
     fun defaultJsonElement(descriptor: SerialDescriptor): JsonElement {
         if (descriptor.isNullable) return JsonNull
         return when (descriptor.kind) {
-            PrimitiveKind.STRING -> JsonPrimitive("")
+            PrimitiveKind.STRING -> defaultString(descriptor)
             PrimitiveKind.INT -> JsonPrimitive(0)
             PrimitiveKind.LONG -> JsonPrimitive(0L)
             PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> JsonPrimitive(0.0)
@@ -41,6 +42,12 @@ object Defaults {
             else -> JsonNull
         }
     }
+
+    /** A date has no empty value. */
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun defaultString(descriptor: SerialDescriptor): JsonPrimitive = JsonPrimitive(
+        if (descriptor.serialName == MonthDaySerializer.descriptor.serialName) "01-01" else ""
+    )
 
     fun defaultJsonObject(descriptor: SerialDescriptor): JsonObject {
         val map = linkedMapOf<String, JsonElement>()
