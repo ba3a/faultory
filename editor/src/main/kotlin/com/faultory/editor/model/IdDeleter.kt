@@ -4,6 +4,8 @@ import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.WorkerProfile
+import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.i18n.CatalogMessageKey.MAP_TEXT
 import com.faultory.core.shop.MachineSlot
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.editor.ui.tree.AssetSelection
@@ -26,6 +28,8 @@ class IdDeleter(private val document: EditorDocument) {
             is AssetSelection.Level -> deleteLevel(selection.id)
             is AssetSelection.Blueprint -> deleteBlueprint(selection.shopAssetPath)
             is AssetSelection.Scenery -> deleteScenery(selection.kind, selection.id)
+            is AssetSelection.MapElement -> deleteMapElement(selection.kind, selection.id)
+            AssetSelection.MapRoot -> refused(DeleteResult.Refused("The factory map cannot be deleted"))
         }
     }
 
@@ -39,6 +43,29 @@ class IdDeleter(private val document: EditorDocument) {
             return refused(DeleteResult.NotFound("$label '$id' not found"))
         }
         return deleted(SceneryReferences(kind.collection.remove(document, id)).delete(kind, id))
+    }
+
+    private fun deleteMapElement(kind: MapElementKind, id: String): DocumentEdit<DeleteResult> {
+        if (!kind.collection.contains(document, id)) {
+            val label = kind.label.replaceFirstChar(Char::uppercase)
+            return refused(DeleteResult.NotFound("$label '$id' not found"))
+        }
+        val removed = kind.collection.remove(document, id)
+        val references = MapReferences(removed.factoryMap)
+        val cascaded = when (kind) {
+            MapElementKind.ACTOR -> removed.copy(factoryMap = references.deleteActor(id))
+            MapElementKind.MEETING -> removed.copy(factoryMap = references.deleteMeeting(id))
+            else -> removed
+        }
+        return deleted(cascaded.withoutUnusedMapTexts(document))
+    }
+
+    /** Drops the translations of the texts that only the deleted elements showed. */
+    private fun EditorDocument.withoutUnusedMapTexts(before: EditorDocument): EditorDocument {
+        fun textIds(map: FactoryMap) =
+            (map.routes.map { it.textId } + map.props.map { it.textId }).filterNotNull().toSet()
+        val unused = textIds(before.factoryMap) - textIds(factoryMap)
+        return copy(translations = unused.fold(translations) { texts, id -> texts.deleteId(MAP_TEXT.category, id) })
     }
 
     private fun deleteProduct(id: String): DocumentEdit<DeleteResult> {
@@ -115,6 +142,7 @@ class IdDeleter(private val document: EditorDocument) {
             document.copy(
                 levelCatalog = catalog.copy(levels = levels),
                 translations = document.translations.deleteId("levels", id),
+                factoryMap = MapReferences(document.factoryMap).deleteLevel(id),
             )
         )
     }

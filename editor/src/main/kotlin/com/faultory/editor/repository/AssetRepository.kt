@@ -33,6 +33,12 @@ class AssetRepository(val rootPath: Path) {
         wallCatalog = readOptional(AssetPaths.wallCatalog) ?: WallCatalog(),
         sceneryStyleCatalog = readOptional(AssetPaths.sceneryStyleCatalog) ?: SceneryStyleCatalog(),
         translations = translationStore.load(),
+    ).withMapContent()
+
+    private fun EditorDocument.withMapContent(): EditorDocument = copy(
+        factoryMap = readOptional(AssetPaths.factoryMap) ?: factoryMap,
+        encounterCatalog = readOptional(AssetPaths.encounterCatalog) ?: encounterCatalog,
+        conditionLibrary = readOptional(AssetPaths.conditionLibrary) ?: conditionLibrary,
     )
 
     /**
@@ -50,6 +56,9 @@ class AssetRepository(val rootPath: Path) {
         writeJson(AssetPaths.tileCatalog, document.tileCatalog)
         writeJson(AssetPaths.wallCatalog, document.wallCatalog)
         writeJson(AssetPaths.sceneryStyleCatalog, document.sceneryStyleCatalog)
+        writeJson(AssetPaths.factoryMap, document.factoryMap)
+        writeJson(AssetPaths.encounterCatalog, document.encounterCatalog)
+        writeJson(AssetPaths.conditionLibrary, document.conditionLibrary)
         translationStore.write(document.translations, previous.translations)
     }
 

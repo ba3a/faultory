@@ -20,6 +20,8 @@ class Duplicator(private val document: EditorDocument) {
             is AssetSelection.Level -> duplicateLevel(selection.id, newId)
             is AssetSelection.Blueprint -> duplicateBlueprint(selection.shopAssetPath, newId)
             is AssetSelection.Scenery -> duplicateEntry(selection.kind.collection, selection.id, newId)
+            is AssetSelection.MapElement -> duplicateEntry(selection.kind.collection, selection.id, newId)
+            AssetSelection.MapRoot -> refused(DuplicateResult.InvalidId("The factory map cannot be duplicated"))
         }
     }
 

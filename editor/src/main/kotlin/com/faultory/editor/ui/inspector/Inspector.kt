@@ -5,11 +5,19 @@ import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.ProductDefinition
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
+import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.MessageKey
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.editor.i18n.TranslationStore
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.MachineCollection
+import com.faultory.editor.model.ActorCollection
+import com.faultory.editor.model.MapCollection
+import com.faultory.editor.model.MapElementKind
+import com.faultory.editor.model.MeetingCollection
+import com.faultory.editor.model.PropCollection
+import com.faultory.editor.model.RouteCollection
 import com.faultory.editor.model.ProductCollection
 import com.faultory.editor.model.WorkerCollection
 import kotlinx.serialization.KSerializer
@@ -66,6 +74,7 @@ class Inspector(
     private val listener: (AssetSelection?) -> Unit = { render(it) }
     private val dropListener: (FileDropBus.Drop) -> Unit = { routeDrop(it) }
     private val currentAnimations = mutableListOf<AnimationsPanel>()
+    private val localizable = VisTable().apply { top().left() }
     private var currentPreview: SceneryPreviewActor? = null
     private var currentSelectionIssues: List<com.faultory.editor.validation.ValidationIssue> = emptyList()
     private var currentSkinIssues: List<com.faultory.editor.validation.ValidationIssue> = emptyList()
@@ -129,6 +138,8 @@ class Inspector(
         content.add(VisLabel(titleFor(selection))).colspan(2).left().pad(6f).row()
         val onChangeWithValidation = {
             bundle.onChange()
+            // A typed textId brings its translations with it.
+            appendLocalizable(selection) { refreshIssues(selection) }
             refreshIssues(selection)
             refreshPreview(selection)
         }
@@ -149,6 +160,7 @@ class Inspector(
             }
         }
         // Translations are not part of the form: committing it here could add a second history step.
+        content.add(localizable).colspan(2).growX().left().row()
         appendLocalizable(selection) { refreshIssues(selection) }
         appendAnimations(selection)
         appendSceneryPreview(selection)
@@ -171,15 +183,16 @@ class Inspector(
     }
 
     private fun appendLocalizable(selection: AssetSelection, onChange: () -> Unit) {
+        localizable.clear()
         val category = categoryFor(selection) ?: return
         val assetId = idFor(selection) ?: return
         val keys = TranslationStore.keysForCategory(category)
         if (keys.isEmpty()) return
-        content.add(VisLabel("Localizable")).colspan(2).left().pad(6f).row()
+        localizable.add(VisLabel("Localizable")).colspan(2).left().pad(6f).row()
         for (messageKey in keys) {
             val editor = LocalizableEditor(messageKey, category, assetId)
-            content.add(VisLabel(editor.fieldName)).left().pad(4f)
-            content.add(localizableActor(editor, onChange)).growX().pad(4f).row()
+            localizable.add(VisLabel(editor.fieldName)).left().pad(4f)
+            localizable.add(localizableActor(editor, onChange)).growX().pad(4f).row()
         }
     }
 
@@ -190,6 +203,8 @@ class Inspector(
         is AssetSelection.Level -> "levels"
         is AssetSelection.Blueprint -> null
         is AssetSelection.Scenery -> null
+        is AssetSelection.MapElement -> CatalogMessageKey.MAP_TEXT.category
+        AssetSelection.MapRoot -> null
     }
 
     private fun idFor(selection: AssetSelection): String? = when (selection) {
@@ -199,6 +214,15 @@ class Inspector(
         is AssetSelection.Level -> selection.id
         is AssetSelection.Blueprint -> document.blueprints[selection.shopAssetPath]?.id
         is AssetSelection.Scenery -> selection.id
+        // Map texts are filed under a route's or prop's textId, not under the element's own id.
+        is AssetSelection.MapElement -> textIdOf(selection)
+        AssetSelection.MapRoot -> null
+    }
+
+    private fun textIdOf(selection: AssetSelection.MapElement): String? = when (selection.kind) {
+        MapElementKind.ROUTE -> RouteCollection.find(document, selection.id)?.textId
+        MapElementKind.PROP -> PropCollection.find(document, selection.id)?.textId
+        else -> null
     }
 
     private fun rootIdActor(selection: AssetSelection, currentId: String): VisTable {
@@ -343,7 +367,19 @@ class Inspector(
             session.updateBlueprint(selection.shopAssetPath, it)
         }
         is AssetSelection.Scenery -> sceneryBundle(selection.kind.collection, selection.id)
+        is AssetSelection.MapElement -> mapElementBundle(selection.kind.collection, selection.id)
+        AssetSelection.MapRoot -> bundleFor(
+            instance = document.factoryMap,
+            serializer = FactoryMap.serializer(),
+            // The lists have their own tree entries.
+            customize = { editors, _ -> editors.filterNot { it.fieldName in MAP_LIST_FIELDS } },
+        ) { updated -> session.edit { it.copy(factoryMap = updated) } }
     }
+
+    private fun <T : Any> mapElementBundle(collection: MapCollection<T>, id: String): EditorsBundle? =
+        bundleFor(collection.find(document, id), collection.serializer) {
+            session.update(collection, id, it)
+        }
 
     private fun <T : Any> sceneryBundle(collection: SceneryCollection<T>, id: String): EditorsBundle? =
         bundleFor(collection.find(document, id), collection.serializer) {
@@ -390,6 +426,8 @@ class Inspector(
         is AssetSelection.Level -> "Level: ${selection.id}"
         is AssetSelection.Blueprint -> "Blueprint: ${selection.shopAssetPath}"
         is AssetSelection.Scenery -> "${selection.kind.label.replaceFirstChar(Char::uppercase)}: ${selection.id}"
+        is AssetSelection.MapElement -> "${selection.kind.label.replaceFirstChar(Char::uppercase)}: ${selection.id}"
+        AssetSelection.MapRoot -> "Factory map"
     }
 
     private fun actorFor(editor: PropertyEditor, onChange: () -> Unit): com.badlogic.gdx.scenes.scene2d.Actor {
@@ -440,11 +478,27 @@ class Inspector(
                 }
             }
             is StringListEditor -> VisTable().apply { stringListActor(this, editor, onChange) }
+            is OptionalEditor -> optionalActor(editor, onChange)
             is IdReferenceEditor -> idReferenceActor(editor, onChange)
             is IdReferenceListEditor -> VisTable().apply { idReferenceListActor(this, editor, onChange) }
             is ClassListEditor -> VisTable().apply { classListActor(this, editor, onChange) }
             is WorkerRoleProfilesEditor -> VisTable().apply { workerRoleProfilesActor(this, editor, onChange) }
             is LocalizableEditor -> localizableActor(editor, onChange)
+        }
+    }
+
+    private fun optionalActor(editor: OptionalEditor, onChange: () -> Unit): com.badlogic.gdx.scenes.scene2d.Actor {
+        val options = editor.options
+            ?: return typingField(editor.value.orEmpty(), onChange) { editor.apply(it) }
+        return VisSelectBox<String>().apply {
+            items = GdxArray((listOf(NONE_OPTION) + options).toTypedArray())
+            selected = editor.value?.takeIf { it in options } ?: NONE_OPTION
+            addListener(object : ChangeListener() {
+                override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
+                    val choice = selected ?: return
+                    if (editor.apply(if (choice == NONE_OPTION) "" else choice)) onChange()
+                }
+            })
         }
     }
 
@@ -581,6 +635,8 @@ class Inspector(
             CatalogType.TILE -> SceneryKind.TILE.collection.ids(document)
             CatalogType.WALL -> SceneryKind.WALL.collection.ids(document)
             CatalogType.STYLE -> SceneryKind.STYLE.collection.ids(document)
+            CatalogType.ACTOR -> ActorCollection.ids(document)
+            CatalogType.MEETING -> MeetingCollection.ids(document)
         }
     }
 
@@ -690,6 +746,7 @@ class Inspector(
 
     companion object {
         private const val NONE_OPTION = "(none)"
+        internal val MAP_LIST_FIELDS = setOf("buildings", "belts", "actors", "routes", "meetings", "props")
     }
 
     private fun nullableEditorActor(table: VisTable, editor: NullableEditor, onChange: () -> Unit) {

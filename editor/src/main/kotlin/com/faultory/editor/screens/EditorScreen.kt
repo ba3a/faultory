@@ -189,21 +189,24 @@ class EditorScreen(
 
     private fun showTreeContextMenu(selection: AssetSelection) {
         val menu = PopupMenu()
-        menu.addItem(com.kotcrab.vis.ui.widget.MenuItem("Duplicate…").apply {
-            addListener(object : ChangeListener() {
-                override fun changed(event: ChangeEvent, actor: Actor) = openDuplicateDialog()
+        // The map is one object, not an entry of a list: it has no id to copy, rename or remove.
+        if (selection != AssetSelection.MapRoot) {
+            menu.addItem(com.kotcrab.vis.ui.widget.MenuItem("Duplicate…").apply {
+                addListener(object : ChangeListener() {
+                    override fun changed(event: ChangeEvent, actor: Actor) = openDuplicateDialog()
+                })
             })
-        })
-        menu.addItem(com.kotcrab.vis.ui.widget.MenuItem("Rename…").apply {
-            addListener(object : ChangeListener() {
-                override fun changed(event: ChangeEvent, actor: Actor) = openRenameDialog(selection)
+            menu.addItem(com.kotcrab.vis.ui.widget.MenuItem("Rename…").apply {
+                addListener(object : ChangeListener() {
+                    override fun changed(event: ChangeEvent, actor: Actor) = openRenameDialog(selection)
+                })
             })
-        })
-        menu.addItem(com.kotcrab.vis.ui.widget.MenuItem("Delete…").apply {
-            addListener(object : ChangeListener() {
-                override fun changed(event: ChangeEvent, actor: Actor) = openDeleteDialog(selection)
+            menu.addItem(com.kotcrab.vis.ui.widget.MenuItem("Delete…").apply {
+                addListener(object : ChangeListener() {
+                    override fun changed(event: ChangeEvent, actor: Actor) = openDeleteDialog(selection)
+                })
             })
-        })
+        }
         menu.addItem(com.kotcrab.vis.ui.widget.MenuItem("Find references…").apply {
             addListener(object : ChangeListener() {
                 override fun changed(event: ChangeEvent, actor: Actor) = openFindReferences(selection)
@@ -215,15 +218,7 @@ class EditorScreen(
 
     private fun openRenameDialog(selection: AssetSelection) {
         val session = session ?: return
-        val currentId = when (selection) {
-            is AssetSelection.Product -> selection.id
-            is AssetSelection.Worker -> selection.id
-            is AssetSelection.Machine -> selection.id
-            is AssetSelection.Level -> selection.id
-            is AssetSelection.Blueprint -> session.document.blueprints[selection.shopAssetPath]?.id
-                ?: return
-            is AssetSelection.Scenery -> selection.id
-        }
+        val currentId = currentIdOf(selection, session) ?: return
         RenameDialog(
             title = "Rename ${labelFor(selection)}",
             prompt = "New id (will cascade through references and i18n files)",
@@ -237,6 +232,18 @@ class EditorScreen(
                 }
             },
         ).showOn(stage)
+    }
+
+    /** The id a rename starts from; null when [selection] has none. */
+    private fun currentIdOf(selection: AssetSelection, session: EditorSession): String? = when (selection) {
+        is AssetSelection.Product -> selection.id
+        is AssetSelection.Worker -> selection.id
+        is AssetSelection.Machine -> selection.id
+        is AssetSelection.Level -> selection.id
+        is AssetSelection.Blueprint -> session.document.blueprints[selection.shopAssetPath]?.id
+        is AssetSelection.Scenery -> selection.id
+        is AssetSelection.MapElement -> selection.id
+        AssetSelection.MapRoot -> null
     }
 
     private fun openDeleteDialog(selection: AssetSelection) {
@@ -267,6 +274,8 @@ class EditorScreen(
         is AssetSelection.Level -> "level"
         is AssetSelection.Blueprint -> "blueprint"
         is AssetSelection.Scenery -> selection.kind.label
+        is AssetSelection.MapElement -> selection.kind.label
+        AssetSelection.MapRoot -> "factory map"
     }
 
     private fun rebuildLeftPanel() {

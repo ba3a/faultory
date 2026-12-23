@@ -1,5 +1,6 @@
 package com.faultory.editor.validation
 
+import com.faultory.editor.model.BuildingCollection
 import com.faultory.core.content.LevelContentCheck
 import com.faultory.core.content.LevelDefinition
 import com.faultory.editor.model.EditorDocument
@@ -24,7 +25,10 @@ class LevelValidatorTest {
     @BeforeTest
     fun setUp() {
         tempRoot = copyFixturesToTempDir()
-        document = AssetRepository(tempRoot).load()
+        val loaded = AssetRepository(tempRoot).load()
+        // Without a building every level would carry the map's warning.
+        val building = BuildingCollection.blank(loaded, "hall")
+        document = BuildingCollection.add(loaded, building)
     }
 
     @AfterTest

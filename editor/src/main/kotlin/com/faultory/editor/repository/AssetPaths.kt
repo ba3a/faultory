@@ -10,6 +10,9 @@ object AssetPaths {
     const val tileCatalog = CoreAssetPaths.tileCatalog
     const val wallCatalog = CoreAssetPaths.wallCatalog
     const val sceneryStyleCatalog = CoreAssetPaths.sceneryStyleCatalog
+    const val factoryMap = CoreAssetPaths.factoryMap
+    const val encounterCatalog = CoreAssetPaths.encounterCatalog
+    const val conditionLibrary = CoreAssetPaths.conditionLibrary
     const val shopsDir = "shops"
     const val blueprintExtension = "json"
 }

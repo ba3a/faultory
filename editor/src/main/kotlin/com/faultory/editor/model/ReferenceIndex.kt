@@ -19,6 +19,8 @@ class ReferenceIndex(private val document: EditorDocument) {
             is AssetSelection.Level -> referencesToLevel(target.id)
             is AssetSelection.Blueprint -> referencesToBlueprint(target.shopAssetPath)
             is AssetSelection.Scenery -> SceneryReferences(document).referencesTo(target.kind, target.id)
+            is AssetSelection.MapElement -> referencesToMapElement(target.kind, target.id)
+            AssetSelection.MapRoot -> emptyList()
         }
     }
 
@@ -198,7 +200,13 @@ class ReferenceIndex(private val document: EditorDocument) {
                 }
             }
         }
-        return out + conditionReferences(levelId)
+        return out + conditionReferences(levelId) + MapReferences(document.factoryMap).toLevel(levelId)
+    }
+
+    private fun referencesToMapElement(kind: MapElementKind, id: String): List<Reference> = when (kind) {
+        MapElementKind.ACTOR -> MapReferences(document.factoryMap).toActor(id)
+        MapElementKind.MEETING -> MapReferences(document.factoryMap).toMeeting(id)
+        else -> emptyList()
     }
 
     /** Deleting a level leaves these conditions as authored; validation then reports them. */
@@ -220,7 +228,8 @@ class ReferenceIndex(private val document: EditorDocument) {
                 },
             )
         }
-        return (levels + workers + machines)
+        val stages = document.factoryMap.stages().map { Triple(it.owner, it.field, it.stage.condition) }
+        return (levels + workers + machines + stages)
             .filter { (_, _, condition) -> levelId in condition.levelIds() }
             .map { (source, field, _) -> Reference(source, field, "A condition of $field names this level") }
     }

@@ -53,6 +53,8 @@ object AnimationTargets {
 
         is AssetSelection.Level -> emptyList()
 
+        AssetSelection.MapRoot, is AssetSelection.MapElement -> emptyList()
+
         // Ground tiles and wall pieces are one static frame each; terrains and styles have no art.
         is AssetSelection.Scenery -> when (selection.kind) {
             SceneryKind.TILE -> scenery.tiles.tiles.firstOrNull { it.id == selection.id }?.skin

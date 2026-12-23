@@ -5,6 +5,7 @@ import com.faultory.core.content.LevelCatalog
 import com.faultory.editor.model.CatalogCollection
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.MachineCollection
+import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.model.ProductCollection
 import com.faultory.editor.model.SceneryKind
 import com.faultory.editor.model.WorkerCollection
@@ -51,6 +52,13 @@ object TreeNodeFactories {
         val sceneryNode = AssetTreeNode(label = "Scenery", selection = null)
         SceneryKind.entries.forEach { kind -> sceneryNode.add(buildCatalogNode(document, kind.collection)) }
         return sceneryNode
+    }
+
+    /** The factory map, with one group per list of its elements. */
+    fun buildMapNode(document: EditorDocument): AssetTreeNode {
+        val mapNode = AssetTreeNode(label = "Factory map", selection = AssetSelection.MapRoot)
+        MapElementKind.entries.forEach { kind -> mapNode.add(buildCatalogNode(document, kind.collection)) }
+        return mapNode
     }
 
     /**

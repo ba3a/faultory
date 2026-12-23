@@ -27,6 +27,9 @@ class BackupService(
             tileCatalog = tileCatalog,
             wallCatalog = wallCatalog,
             sceneryStyleCatalog = sceneryStyleCatalog,
+            factoryMap = factoryMap,
+            encounterCatalog = encounterCatalog,
+            conditionLibrary = conditionLibrary,
         )
     }
 
@@ -59,6 +62,9 @@ class BackupService(
                 tileCatalog = bundle.tileCatalog,
                 wallCatalog = bundle.wallCatalog,
                 sceneryStyleCatalog = bundle.sceneryStyleCatalog,
+                factoryMap = bundle.factoryMap,
+                encounterCatalog = bundle.encounterCatalog,
+                conditionLibrary = bundle.conditionLibrary,
             )
         )
 

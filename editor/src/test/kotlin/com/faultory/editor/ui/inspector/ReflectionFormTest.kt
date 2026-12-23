@@ -1,5 +1,14 @@
 package com.faultory.editor.ui.inspector
 
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import com.faultory.core.factorymap.Stage
+import com.faultory.core.factorymap.RouteStop
+import com.faultory.core.factorymap.Rate
+import com.faultory.core.factorymap.MapRoute
+import com.faultory.core.factorymap.MapBuilding
+import com.faultory.core.factorymap.FactoryMetric
+import com.faultory.core.encounters.Condition
 import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.FaultyProductStrategy
 import com.faultory.core.content.LevelDefinition
@@ -289,4 +298,72 @@ class ReflectionFormTest {
         val regionTerrain = regions.items.single().editors.single { it.fieldName == "terrain" }
         assertEquals(CatalogType.TERRAIN, (regionTerrain as IdReferenceEditor).catalogType)
     }
+
+    @Test
+    fun `nullable numbers, texts and choices are edited, and an emptied one commits null`() {
+        val rate = Rate(base = 1f, perUnit = 2f)
+        val editors = ReflectionForm.editorsFor(Rate.serializer(), rate)
+        val metric = editors.single { it.fieldName == "metric" } as OptionalEditor
+        val max = editors.single { it.fieldName == "max" } as OptionalEditor
+        val original = EditorJson.instance.encodeToJsonElement(Rate.serializer(), rate).jsonObject
+        fun committed() = EditorJson.instance.decodeFromJsonElement(
+            Rate.serializer(),
+            EditorCommitter.commit(editors, original),
+        )
+        assertEquals(rate, committed())
+
+        assertTrue(metric.apply("WORKERS"))
+        assertFalse(max.apply("many"))
+        assertTrue(max.apply("4"))
+        assertEquals(rate.copy(metric = FactoryMetric.WORKERS, max = 4f), committed())
+
+        metric.apply("")
+        max.apply("")
+        assertEquals(rate, committed())
+    }
+
+    @Test
+    fun `a stage keeps its hidden condition, and a new stage gets one`() {
+        val building = MapBuilding(
+            id = "hall",
+            levelId = "wheel-works",
+            area = TileRect(0, 0, 2, 2),
+            skin = "s",
+            stages = listOf(Stage(Condition.LevelCompleted("wheel-works"))),
+        )
+        val editors = ReflectionForm.editorsFor(MapBuilding.serializer(), building)
+        val stages = editors.single { it.fieldName == "stages" } as ClassListEditor
+        stages.add()
+        val original = EditorJson.instance.encodeToJsonElement(MapBuilding.serializer(), building).jsonObject
+
+        val committed = EditorJson.instance.decodeFromJsonElement(
+            MapBuilding.serializer(),
+            EditorCommitter.commit(editors, original),
+        )
+
+        assertEquals(
+            listOf(Condition.LevelCompleted("wheel-works"), Condition.Always),
+            committed.stages.map { it.condition },
+        )
+        assertEquals(listOf(null, null), committed.stages.map { it.actorIds })
+        assertEquals(listOf(null, null), committed.stages.map { it.visible })
+    }
+
+    @Test
+    fun `map fields that name levels, actors and meetings pick from them`() {
+        val route = MapRoute("walk", emptyList(), listOf("porter"), Rate(1f), 1, stops = listOf(RouteStop(0)))
+        val editors = ReflectionForm.editorsFor(MapRoute.serializer(), route)
+
+        val actors = editors.single { it.fieldName == "actorIds" } as IdReferenceListEditor
+        assertEquals(CatalogType.ACTOR, actors.catalogType)
+        val stops = editors.single { it.fieldName == "stops" } as ClassListEditor
+        val meeting = stops.items.single().editors.single { it.fieldName == "meetingId" } as IdReferenceEditor
+        assertEquals(CatalogType.MEETING, meeting.catalogType)
+        val original = EditorJson.instance.encodeToJsonElement(MapRoute.serializer(), route).jsonObject
+        assertEquals(
+            route,
+            EditorJson.instance.decodeFromJsonElement(MapRoute.serializer(), EditorCommitter.commit(editors, original)),
+        )
+    }
 }
+

@@ -21,14 +21,17 @@ import com.faultory.editor.model.EditorDocument
  */
 object SceneryIssues {
     fun of(blueprint: ShopBlueprint, document: EditorDocument): List<ValidationIssue> {
-        val spec = blueprint.scenery
-        return referenceIssues(spec, document) +
-            patchIssues(spec) +
-            TagWeightChecks.issues(spec.tagWeights, "scenery.tagWeights", document) +
-            styleCoverageIssues(spec, document) +
+        return ofSpec(blueprint.scenery, document) +
             tilePinIssues(blueprint, document) +
             wallPinIssues(blueprint, document)
     }
+
+    /** What can be checked without knowing where the scenery is laid: a shop or the factory map. */
+    fun ofSpec(spec: ScenerySpec, document: EditorDocument): List<ValidationIssue> =
+        referenceIssues(spec, document) +
+            patchIssues(spec) +
+            TagWeightChecks.issues(spec.tagWeights, "scenery.tagWeights", document) +
+            styleCoverageIssues(spec, document)
 
     /**
      * A pinned tile is drawn whatever the terrains around it are - that is what a pin is for - so a

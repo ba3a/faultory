@@ -1,13 +1,18 @@
 package com.faultory.editor.model
 
 import com.faultory.core.content.LevelCatalog
+import com.faultory.core.encounters.ConditionLibrary
+import com.faultory.core.encounters.EncounterCatalog
+import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.content.SceneryStyleCatalog
 import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.TerrainCatalog
 import com.faultory.core.content.TileCatalog
 import com.faultory.core.content.WallCatalog
 import com.faultory.core.scenery.SceneryContent
+import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.ShopBlueprint
+import com.faultory.core.shop.TileRect
 import com.faultory.editor.i18n.Translations
 
 /**
@@ -24,10 +29,26 @@ data class EditorDocument(
     val wallCatalog: WallCatalog = WallCatalog(),
     val sceneryStyleCatalog: SceneryStyleCatalog = SceneryStyleCatalog(),
     val translations: Translations = Translations(),
+    val factoryMap: FactoryMap = emptyFactoryMap(),
+    val encounterCatalog: EncounterCatalog = EncounterCatalog(),
+    val conditionLibrary: ConditionLibrary = ConditionLibrary(),
 ) {
     /** The scenery catalogs as the game reads them, for laying out a blueprint's scenery. */
     fun sceneryContent(): SceneryContent = SceneryContent(terrainCatalog, tileCatalog, wallCatalog, sceneryStyleCatalog)
 }
+
+/** The map of a project that has none yet: bare grounds with room for the camera around them. */
+private fun emptyFactoryMap(): FactoryMap {
+    val grounds = TileRect(0, 0, GROUNDS_WIDTH, GROUNDS_HEIGHT)
+    return FactoryMap(
+        grounds = grounds,
+        camera = CameraFraming(rest = grounds, limit = grounds.expandedBy(CAMERA_MARGIN)),
+    )
+}
+
+private const val GROUNDS_WIDTH = 60
+private const val GROUNDS_HEIGHT = 34
+private const val CAMERA_MARGIN = 8
 
 /** The outcome of an operation on a document: its [result], and the [document] it leaves behind. */
 data class DocumentEdit<R>(val result: R, val document: EditorDocument)

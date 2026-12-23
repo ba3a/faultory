@@ -45,6 +45,7 @@ abstract class CatalogCollection<T : Any>(val label: String, val pluralLabel: St
         /** Every catalog an author can add an entry to, in the order the editor offers them. */
         val creatable: List<CatalogCollection<*>>
             get() = listOf(ProductCollection, WorkerCollection, MachineCollection) +
-                SceneryKind.entries.map { it.collection }
+                SceneryKind.entries.map { it.collection } +
+                MapElementKind.entries.map { it.collection }
     }
 }

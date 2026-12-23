@@ -59,6 +59,8 @@ object ReflectionForm {
             if (referenceEditor != null) return referenceEditor
         }
 
+        if (descriptor.isNullable) optionalEditorFor(name, descriptor, value)?.let { return it }
+
         if (descriptor.isNullable && value is JsonNull) {
             val inflate: (() -> NullableEditor.Inflated)? =
                 if (descriptor.kind == StructureKind.CLASS) {
@@ -125,6 +127,25 @@ object ReflectionForm {
         }
     }
 
+    private fun optionalEditorFor(
+        name: String,
+        descriptor: SerialDescriptor,
+        value: JsonElement?,
+    ): OptionalEditor? {
+        val (kind, options) = when (descriptor.kind) {
+            PrimitiveKind.STRING -> OptionalEditor.Kind.TEXT to null
+            PrimitiveKind.INT -> OptionalEditor.Kind.INT to null
+            PrimitiveKind.LONG -> OptionalEditor.Kind.LONG to null
+            PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> OptionalEditor.Kind.FLOAT to null
+            PrimitiveKind.BOOLEAN -> OptionalEditor.Kind.FLAG to listOf("true", "false")
+            SerialKind.ENUM -> OptionalEditor.Kind.TEXT to
+                (0 until descriptor.elementsCount).map(descriptor::getElementName)
+            else -> return null
+        }
+        val text = (value as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content
+        return OptionalEditor(name, text, kind, options)
+    }
+
     private fun idReferenceEditorFor(
         name: String,
         descriptor: SerialDescriptor,
@@ -144,7 +165,7 @@ object ReflectionForm {
                     ?.map { (it as? JsonPrimitive)?.content.orEmpty() }
                     ?.toMutableList()
                     ?: mutableListOf()
-                IdReferenceListEditor(name, values, catalogType)
+                IdReferenceListEditor(name, values, catalogType, descriptor.isNullable)
             }
             else -> null
         }

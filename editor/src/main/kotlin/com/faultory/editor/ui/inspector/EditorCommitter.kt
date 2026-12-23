@@ -27,8 +27,15 @@ object EditorCommitter {
                     merged[name] = commit(editor.children, childOriginal)
                 }
                 is StringListEditor -> merged[name] = JsonArray(editor.values.map { JsonPrimitive(it) })
-                is IdReferenceEditor -> merged[name] = JsonPrimitive(editor.value)
-                is IdReferenceListEditor -> merged[name] = JsonArray(editor.values.map { JsonPrimitive(it) })
+                is OptionalEditor -> merged[name] = editor.toJson()
+                is IdReferenceEditor -> merged[name] =
+                    if (editor.isNullable && editor.value.isEmpty()) JsonNull else JsonPrimitive(editor.value)
+                is IdReferenceListEditor -> merged[name] =
+                    if (editor.isNullable && editor.values.isEmpty() && original[name] !is JsonArray) {
+                        JsonNull
+                    } else {
+                        JsonArray(editor.values.map { JsonPrimitive(it) })
+                    }
                 is ClassListEditor -> merged[name] = JsonArray(
                     editor.items.map { commit(it.editors, it.original) }
                 )

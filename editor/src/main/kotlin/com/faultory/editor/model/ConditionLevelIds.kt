@@ -12,17 +12,27 @@ fun Condition.levelIds(): Set<String> = when (this) {
     else -> operands().flatMapTo(linkedSetOf()) { it.levelIds() }
 }
 
-fun Condition.renameLevelId(oldId: String, newId: String): Condition = when (this) {
-    is Condition.LevelCompleted -> if (levelId == oldId) copy(levelId = newId) else this
-    is Condition.LevelNotCompleted -> if (levelId == oldId) copy(levelId = newId) else this
-    is Condition.And -> copy(operands = operands.map { it.renameLevelId(oldId, newId) })
-    is Condition.Or -> copy(operands = operands.map { it.renameLevelId(oldId, newId) })
-    is Condition.Xor -> copy(operands = operands.map { it.renameLevelId(oldId, newId) })
-    is Condition.Not -> copy(operand = operand.renameLevelId(oldId, newId))
-    else -> this
+fun Condition.renameLevelId(oldId: String, newId: String): Condition = rewriteLeaves {
+    when {
+        it is Condition.LevelCompleted && it.levelId == oldId -> it.copy(levelId = newId)
+        it is Condition.LevelNotCompleted && it.levelId == oldId -> it.copy(levelId = newId)
+        else -> it
+    }
 }
 
-private fun Condition.operands(): List<Condition> = when (this) {
+fun Condition.renameEncounterId(oldId: String, newId: String): Condition = rewriteLeaves {
+    if (it is Condition.EncounterTriggered && it.encounterId == oldId) it.copy(encounterId = newId) else it
+}
+
+private fun Condition.rewriteLeaves(rewrite: (Condition) -> Condition): Condition = when (this) {
+    is Condition.And -> copy(operands = operands.map { it.rewriteLeaves(rewrite) })
+    is Condition.Or -> copy(operands = operands.map { it.rewriteLeaves(rewrite) })
+    is Condition.Xor -> copy(operands = operands.map { it.rewriteLeaves(rewrite) })
+    is Condition.Not -> copy(operand = operand.rewriteLeaves(rewrite))
+    else -> rewrite(this)
+}
+
+fun Condition.operands(): List<Condition> = when (this) {
     is Condition.And -> operands
     is Condition.Or -> operands
     is Condition.Xor -> operands

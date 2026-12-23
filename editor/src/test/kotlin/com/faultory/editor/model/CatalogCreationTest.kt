@@ -31,6 +31,10 @@ class CatalogCreationTest {
         tempRoot = EditorFixtures.copyToTempDir("catalog-creation-")
         repository = AssetRepository(tempRoot)
         session = EditorSession(repository)
+        // A belt is only valid on a supply link.
+        val first = document.levelCatalog.levels.single()
+        val second = first.copy(id = "spring-shop", supplyingLevelIds = listOf(first.id))
+        document = document.copy(levelCatalog = document.levelCatalog.copy(levels = listOf(first, second)))
     }
 
     @AfterTest

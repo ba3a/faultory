@@ -1,7 +1,10 @@
 package com.faultory.editor.ui.inspector
 
 import com.faultory.core.i18n.MessageKey
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.util.Objects
 
 sealed interface PropertyEditor {
@@ -38,6 +41,44 @@ data class EnumEditor(
     var value: String,
     val options: List<String>,
 ) : PropertyEditor
+
+/**
+ * A nullable number, text, flag or choice. A null [value] is edited as empty; with [options] it is
+ * picked from them instead of typed.
+ */
+data class OptionalEditor(
+    override val fieldName: String,
+    var value: String?,
+    val kind: Kind,
+    val options: List<String>? = null,
+) : PropertyEditor {
+    enum class Kind { TEXT, INT, LONG, FLOAT, FLAG }
+
+    /** Takes [text] in; an unparseable or unchanged one is ignored. True when the value changed. */
+    fun apply(text: String): Boolean {
+        val next = text.takeIf { it.isNotEmpty() }
+        val parses = next == null || when (kind) {
+            Kind.INT -> next.toIntOrNull() != null
+            Kind.LONG -> next.toLongOrNull() != null
+            Kind.FLOAT -> next.toFloatOrNull() != null
+            Kind.TEXT, Kind.FLAG -> true
+        }
+        if (!parses || next == value) return false
+        value = next
+        return true
+    }
+
+    fun toJson(): JsonElement {
+        val text = value ?: return JsonNull
+        return when (kind) {
+            Kind.INT -> JsonPrimitive(text.toInt())
+            Kind.LONG -> JsonPrimitive(text.toLong())
+            Kind.FLOAT -> JsonPrimitive(text.toFloat())
+            Kind.FLAG -> JsonPrimitive(text.toBoolean())
+            Kind.TEXT -> JsonPrimitive(text)
+        }
+    }
+}
 
 class NullableEditor(
     override val fieldName: String,

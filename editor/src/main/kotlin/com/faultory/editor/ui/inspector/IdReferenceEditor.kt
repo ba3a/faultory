@@ -11,6 +11,8 @@ data class IdReferenceListEditor(
     override val fieldName: String,
     val values: MutableList<String>,
     val catalogType: CatalogType,
+    /** A null list stays null while it is empty; a list that was set may be emptied. */
+    val isNullable: Boolean = false,
 ) : PropertyEditor {
     fun add(value: String) {
         values.add(value)

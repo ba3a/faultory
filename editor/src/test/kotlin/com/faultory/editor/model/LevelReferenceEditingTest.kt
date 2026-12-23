@@ -33,6 +33,8 @@ class LevelReferenceEditingTest {
         tempRoot = EditorFixtures.copyToTempDir("level-references")
         repository = AssetRepository(tempRoot)
         session = EditorSession(repository)
+        // Without a building every level would carry the map's warning.
+        session.create(BuildingCollection, "hall")
     }
 
     @AfterTest

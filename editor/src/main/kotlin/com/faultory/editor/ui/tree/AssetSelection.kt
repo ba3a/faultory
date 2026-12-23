@@ -1,5 +1,6 @@
 package com.faultory.editor.ui.tree
 
+import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.model.SceneryKind
 
 sealed class AssetSelection {
@@ -11,4 +12,10 @@ sealed class AssetSelection {
 
     /** An entry of one of the scenery catalogs - a terrain, ground tile, wall piece or style. */
     data class Scenery(val kind: SceneryKind, val id: String) : AssetSelection()
+
+    /** The factory map itself: its grounds, camera, scenery and seed. */
+    data object MapRoot : AssetSelection()
+
+    /** An entry of one of the factory map's lists. */
+    data class MapElement(val kind: MapElementKind, val id: String) : AssetSelection()
 }

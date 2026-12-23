@@ -6,6 +6,9 @@ import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.TerrainCatalog
 import com.faultory.core.content.TileCatalog
 import com.faultory.core.content.WallCatalog
+import com.faultory.core.encounters.ConditionLibrary
+import com.faultory.core.encounters.EncounterCatalog
+import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.shop.ShopBlueprint
 import kotlinx.serialization.Serializable
 
@@ -19,8 +22,11 @@ data class BackupBundle(
     val tileCatalog: TileCatalog,
     val wallCatalog: WallCatalog,
     val sceneryStyleCatalog: SceneryStyleCatalog,
+    val factoryMap: FactoryMap,
+    val encounterCatalog: EncounterCatalog,
+    val conditionLibrary: ConditionLibrary,
 ) {
     companion object {
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
     }
 }

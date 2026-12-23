@@ -11,6 +11,10 @@ object DuplicateDialog {
         duplicate: (AssetSelection, String) -> DuplicateResult,
         onSuccess: (AssetSelection) -> Unit,
     ) {
+        if (selection == AssetSelection.MapRoot) {
+            ConfirmDialog.info(stage, "Duplicate failed", "The factory map cannot be duplicated")
+            return
+        }
         val (title, prompt, initial) = labelsFor(selection)
         NewIdDialog(
             title = title,
@@ -65,6 +69,12 @@ object DuplicateDialog {
                 "New ${selection.kind.label} id:",
                 suggest(selection.id),
             )
+            is AssetSelection.MapElement -> Triple(
+                "Duplicate ${selection.kind.label.replaceFirstChar(Char::uppercase)}",
+                "New ${selection.kind.label} id:",
+                suggest(selection.id),
+            )
+            AssetSelection.MapRoot -> error("The factory map cannot be duplicated")
         }
     }
 

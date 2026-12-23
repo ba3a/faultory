@@ -1,5 +1,9 @@
 package com.faultory.editor.ui.inspector
 
+import com.faultory.core.encounters.Condition
+import com.faultory.editor.repository.EditorJson
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.SerialKind
@@ -12,6 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 object Defaults {
 
+    @OptIn(ExperimentalSerializationApi::class)
     fun defaultJsonElement(descriptor: SerialDescriptor): JsonElement {
         if (descriptor.isNullable) return JsonNull
         return when (descriptor.kind) {
@@ -26,6 +31,13 @@ object Defaults {
             }
             StructureKind.LIST -> JsonArray(emptyList())
             StructureKind.CLASS -> defaultJsonObject(descriptor)
+            // A new stage needs some condition; the form cannot edit one yet.
+            PolymorphicKind.SEALED ->
+                if (descriptor.serialName == Condition.serializer().descriptor.serialName) {
+                    EditorJson.instance.encodeToJsonElement(Condition.serializer(), Condition.Always)
+                } else {
+                    JsonNull
+                }
             else -> JsonNull
         }
     }

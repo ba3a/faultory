@@ -7,6 +7,13 @@ import com.faultory.core.content.TileCorners
 import com.faultory.core.content.TileDefinition
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.factorymap.FactoryMap
+import com.faultory.core.factorymap.MapBelt
+import com.faultory.core.factorymap.MapBuilding
+import com.faultory.core.factorymap.MapProp
+import com.faultory.core.factorymap.MapRoute
+import com.faultory.core.factorymap.RouteStop
+import com.faultory.core.factorymap.Stage
 import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TerrainPatch
@@ -28,6 +35,8 @@ enum class CatalogType {
     TILE,
     WALL,
     STYLE,
+    ACTOR,
+    MEETING,
 }
 
 object IdReferenceRegistry {
@@ -49,13 +58,23 @@ object IdReferenceRegistry {
         for (corner in listOf("northWest", "northEast", "southEast", "southWest")) {
             put(key(TileDefinition::class, TileCorners::class, field = corner), CatalogType.TERRAIN)
         }
-        put(key(ShopBlueprint::class, ScenerySpec::class, field = "floorTerrain"), CatalogType.TERRAIN)
-        put(key(ShopBlueprint::class, ScenerySpec::class, field = "outsideTerrain"), CatalogType.TERRAIN)
-        put(key(ShopBlueprint::class, ScenerySpec::class, field = "styleId"), CatalogType.STYLE)
-        put(key(ShopBlueprint::class, ScenerySpec::class, TerrainRegion::class, field = "terrain"), CatalogType.TERRAIN)
-        put(key(ShopBlueprint::class, ScenerySpec::class, TerrainPatch::class, field = "terrain"), CatalogType.TERRAIN)
-        put(key(ShopBlueprint::class, ScenerySpec::class, TilePin::class, field = "tileId"), CatalogType.TILE)
-        put(key(ShopBlueprint::class, ScenerySpec::class, WallPin::class, field = "wallId"), CatalogType.WALL)
+        for (owner in listOf(ShopBlueprint::class, FactoryMap::class)) {
+            put(key(owner, ScenerySpec::class, field = "floorTerrain"), CatalogType.TERRAIN)
+            put(key(owner, ScenerySpec::class, field = "outsideTerrain"), CatalogType.TERRAIN)
+            put(key(owner, ScenerySpec::class, field = "styleId"), CatalogType.STYLE)
+            put(key(owner, ScenerySpec::class, TerrainRegion::class, field = "terrain"), CatalogType.TERRAIN)
+            put(key(owner, ScenerySpec::class, TerrainPatch::class, field = "terrain"), CatalogType.TERRAIN)
+            put(key(owner, ScenerySpec::class, TilePin::class, field = "tileId"), CatalogType.TILE)
+            put(key(owner, ScenerySpec::class, WallPin::class, field = "wallId"), CatalogType.WALL)
+        }
+        put(key(MapBuilding::class, field = "levelId"), CatalogType.LEVEL)
+        put(key(MapBelt::class, field = "fromLevelId"), CatalogType.LEVEL)
+        put(key(MapBelt::class, field = "toLevelId"), CatalogType.LEVEL)
+        put(key(MapRoute::class, field = "actorIds"), CatalogType.ACTOR)
+        for (owner in listOf(MapBuilding::class, MapRoute::class, MapProp::class)) {
+            put(key(owner, Stage::class, field = "actorIds"), CatalogType.ACTOR)
+        }
+        put(key(MapRoute::class, RouteStop::class, field = "meetingId"), CatalogType.MEETING)
     }
 
     fun lookup(ownerSerialNames: List<String>, fieldName: String): CatalogType? {
