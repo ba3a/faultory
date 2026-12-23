@@ -146,8 +146,9 @@ Package-by-responsibility under `core/src/main/kotlin/com/faultory/core`:
 | `core.content` | JSON-backed catalog/content models (`@Serializable data class`) and their `AssetManager` loaders (`*AssetLoader`); `PurchaseOfferResolver` (which catalog entries a level currently offers) and `GameContent` / `FileSystemContentSource` (the same catalogs loaded straight off disk, for `core.headless`) |
 | `core.shop` | Shop/level layout models (`@Serializable data class`), `ShopBlueprintAssetLoader`, and `ShopFloorFactory` (builds a running `ShopFloor` for a level — the one wiring path `BootScreen` and `core.headless` both call through) |
 | `core.shop.systems` | Per-responsibility simulation systems extracted from `ShopFloor`: `ConveyorSystem`, `ProductionSystem`, `QaSystem`, `WorkerObjectiveSystem`, `WorkerMovementSystem`, `SecuritySystem`, and the rest. Each implements `SimulationSystem` and declares a `SimulationPhase`; `SimulationSchedule` orders them by phase and `ShopFloor` (a thin facade) runs the schedule. The execution-order contract — what each phase does and why it sits where it does — is the KDoc on `SimulationPhase`. `PlacementSystem` and `AssignmentSystem` also live here but are **command handlers** called through the facade (placement/rotation/upgrade/purchase, worker assignment) — not scheduled, no `SimulationPhase`. A screen controller and `core.headless` both call the same `PlacementSystem`/`AssignmentSystem` methods, so the rules never drift between a player's clicks and a headless driver's commands. `ShopFloorState` holds the whole mutable world; **a system never receives it directly** — it takes exactly one narrow `*Access` interface from `ShopFloorAccess.kt` (`ConveyorAccess`, `QaAccess`, …, each composed of capability interfaces like `PlacedObjectWrites` / `OccupancyReads`), and `ShopFloorState` is the sole implementation of all of them. Cross-system helpers are their own collaborators, not calls between systems: `QaPostLocator` (belt-side QA geometry, shared by `QaSystem` / `WorkerObjectiveSystem` / `AssignmentSystem`), `InteractionController` + `InteractionStarter` (`InteractionSystem` is a thin scheduled wrapper; `CleanerSystem` starts handoffs through the interface), `WetFloor` + `WetFloorReads` / `WetFloorWrites` (puddle map; `WetTileSystem` only dries). |
+| `core.factorymap` | The factory map, which replaces level selection: levels are buildings, supply links are belts, and actors and props are scenery. `FactoryMap` (`assets/content/factory-map.json`) and `FactoryMapAssetLoader`; `FactoryMapScene` (belts and cargo, routes, meetings, stages; no LibGDX, runs headless); `LevelStatusResolver` (locked / playable / recommended) and `FactoryMetrics` (the sum of each level's last run). |
 | `core.encounters` | The event feed (`GameEvent`, `EventBus`, `ShopFloorEvents`), authored `Condition`/`Encounter` models and `EncounterEngine` |
-| `core.screens` | LibGDX screen classes (names end in `Screen`) |
+| `core.screens` | LibGDX screen classes (names end in `Screen`). `FactoryMapScreen` draws the map through its layers, controller and `ReturnScene` in `core.screens.factorymap`; camera, pointer and render layers it shares with the shop floor are in `core.screens.worldview`. |
 | `core.systems` | Time-step and simulation coordinators (noun names, e.g. `ProductionDayDirector`), and `BeltSupplyFeederFactory` |
 | `core.save` | Save models, codecs, `SaveRepository` / `LocalSaveRepository`, and the in-memory `InMemorySaveRepository` / `InMemoryEncounterProgressRepository` a headless run or a test uses instead |
 | `core.capture` | Capture mode's composition root and supporting types - see **Capture mode** below |
@@ -158,9 +159,11 @@ Data flow:
 
 ```
 DesktopLauncher → FaultoryGame.create()
-  → SaveRepository + AssetManager (with ShopCatalog/LevelCatalog/ShopBlueprint loaders) initialized; level + shop catalogs queued
+  → SaveRepository + AssetManager (with ShopCatalog/LevelCatalog/ShopBlueprint/FactoryMap loaders) initialized; catalogs and the factory map queued
   → BootScreen polls assetManager.update() and renders a progress bar until assets are resident
-  → initial boot: transitions to LevelSelectionScreen (which reads via assetManager.get)
+  → initial boot: loads the map's skins and atlases, then transitions to FactoryMapScreen
+    (a missing or broken factory-map.json stops boot with a message)
+  → FactoryMapScreen reads saves, runs FactoryMapScene and opens the picked level
   → pre-level boot: retrieves cached catalogs + blueprint, builds ShopFloor + ShopFloorScreen
   → ShopFloorScreen.render() updates ShopFloor + ProductionDayDirector
 ```
@@ -237,6 +240,16 @@ Full contract — which interface to implement, where and when to publish, and h
 derived — is in the **`game-events`** skill (`.claude/skills/game-events/`). Load it whenever you
 add or change eventful behaviour.
 
+## Factory map
+
+The map is data: buildings, belts, actors, routes, meetings and props, with `stages` that change an
+element while a `Condition` holds (the last one that holds wins). Plot beats are encounters, which
+a stage reads with `encounter.triggered`. Map texts are `assets/i18n/map/<textId>.<locale>.json`.
+
+The editor edits it under **Factory map** in the asset tree: a canvas with select, resize, path,
+prop, terrain and area tools, a preview that runs the real `FactoryMapScene`, validation, and undo.
+`ShippedFactoryMapTest` and `ShippedFactoryMapValidationTest` check the shipped map.
+
 ## Capture mode
 
 `core.capture` runs the game as a filming rig for promo footage: chrome that can be switched off
@@ -249,11 +262,15 @@ fall back to `OFF` today.
 **A run is *tainted* when its tier lets anyone influence the simulation** (`DIRECTED`, `DEVELOPER`;
 see `CaptureTier.isTainted`). A tainted run must never write to the player's saves, encounter
 progress, tutorial progress or preferences — that is the one invariant capture mode exists to keep,
-and `CaptureIsolationTest` locks it. All four persistence repositories are constructed in
+and `CaptureIsolationTest` locks it. All five persistence repositories are constructed in
 `FaultoryGame.create()` against a root chosen by `persistenceRootFor` (in `core.capture`); never
 call `SavePathResolver.defaultRootDirectory()` from anywhere else, and never build a
-`LocalSaveRepository`/`LocalEncounterProgressRepository`/`LocalTutorialProgressRepository`/`LocalPlayerPreferencesRepository`
+`LocalSaveRepository`/`LocalEncounterProgressRepository`/`LocalTutorialProgressRepository`/`LocalPlayerPreferencesRepository`/`LocalMapProgressRepository`
 outside that one call site.
+
+The factory map runs under capture with the fixed timestep, a fixed visit number
+(`mapVisitNumberFor`) and a fixed date (`-Dfaultory.capture.date=MM-dd`, default `06-15`), so read
+today's date from `CaptureSettings.dateSource`, never from `MonthDay.now()`.
 
 **Check every new feature against capture mode — some will need tweaking to work under it:**
 
@@ -330,6 +347,13 @@ When a refactor clears out a mistake that could be made again, leave something b
 ## Constraints
 
 - Do not add code to `desktop` beyond launcher concerns.
+- **The factory map never changes a level.** `FactoryMapScene` reads saves and publishes events; it
+  writes no level save. `map.` counters grow while a player idles, so they drive scenery only, never
+  an unlock.
+- **Map variation is a hash, not a random.** Spawn times, actor choice and cargo order come from
+  `PositionHash` of the seed, the route or belt and the visit number, so equal input gives an equal
+  scene.
+- A supply link (`supplyingLevelIds`) has exactly one map belt. Change the links and the map together.
 - Do not revive `core.world` — active domain packages are `core.shop`, `core.content`, `core.systems`, `core.save`.
 - Do not rename JSON fields or asset paths casually — they are part of the save/content format.
 - **The floor's extent comes only from `ShopBlueprint.floor`** — a `TileRect` in absolute world

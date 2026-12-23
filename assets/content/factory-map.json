@@ -4,7 +4,17 @@
         "rest": { "x": 0, "y": 0, "width": 60, "height": 34 },
         "limit": { "x": -8, "y": -6, "width": 76, "height": 46 }
     },
-    "scenery": { "floorTerrain": "yard", "outsideTerrain": "asphalt" },
+    "scenery": {
+        "floorTerrain": "shop_floor",
+        "outsideTerrain": "yard",
+        "regions": [
+            { "area": { "x": 43, "y": -6, "width": 40, "height": 3 }, "terrain": "asphalt" },
+            { "area": { "x": 46, "y": -3, "width": 4, "height": 10 }, "terrain": "asphalt" },
+            { "area": { "x": -20, "y": -5, "width": 34, "height": 2 }, "terrain": "asphalt" },
+            { "area": { "x": 10, "y": -3, "width": 2, "height": 16 }, "terrain": "asphalt" },
+            { "area": { "x": 41, "y": 4, "width": 5, "height": 5 }, "terrain": "dock" }
+        ]
+    },
     "seed": 1,
     "buildings": [
         { "id": "wheel-works-building", "levelId": "wheel-works", "area": { "x": 4, "y": 14, "width": 9, "height": 7 }, "skin": "building_wheel_works" },
@@ -24,5 +34,35 @@
                 { "x": 50, "y": 13 }
             ]
         }
+    ],
+    "actors": [
+        { "id": "staff-inspector", "kind": "PERSON", "skin": "worker_line_inspector", "speed": 2.0, "size": { "width": 0.8, "height": 1.2 }, "fallbackColor": "#5DA9E9" },
+        { "id": "staff-technician", "kind": "PERSON", "skin": "worker_float_tech", "speed": 2.2, "size": { "width": 0.8, "height": 1.2 }, "fallbackColor": "#7BC67E" },
+        { "id": "truck", "kind": "VEHICLE", "skin": "vehicle_truck", "speed": 5.0, "size": { "width": 2.0, "height": 1.4 }, "fallbackColor": "#C9C4B4" },
+        { "id": "loader", "kind": "PERSON", "skin": "worker_float_tech", "speed": 2.0, "size": { "width": 0.8, "height": 1.2 }, "fallbackColor": "#E9B44C" },
+        { "id": "protester", "kind": "PERSON", "skin": "worker_line_inspector", "speed": 1.5, "size": { "width": 0.8, "height": 1.2 }, "fallbackColor": "#D1495B" }
+    ],
+    "routes": [
+        { "id": "staff-in", "path": [{ "x": -7, "y": -4 }, { "x": 10, "y": -4 }, { "x": 10, "y": 13 }, { "x": 8, "y": 13 }], "actorIds": ["staff-inspector", "staff-technician"], "rate": { "base": 0.0, "perUnit": 1.0, "metric": "WORKERS", "max": 10.0 }, "maxActors": 8 },
+        { "id": "staff-out", "path": [{ "x": 12, "y": 13 }, { "x": 11, "y": 13 }, { "x": 11, "y": -5 }, { "x": -7, "y": -5 }], "actorIds": ["staff-inspector", "staff-technician"], "rate": { "base": 0.0, "perUnit": 0.8, "metric": "WORKERS", "max": 8.0 }, "maxActors": 8 },
+        { "id": "deliveries", "path": [{ "x": 67, "y": -4 }, { "x": 47, "y": -4 }, { "x": 47, "y": 5 }, { "x": 48, "y": 5 }, { "x": 48, "y": -5 }, { "x": 67, "y": -5 }], "actorIds": ["truck"], "rate": { "base": 1.0, "perUnit": 0.03, "metric": "GOOD_PRODUCTS", "max": 8.0 }, "maxActors": 3, "stops": [{ "pathIndex": 2, "seconds": 0.0, "action": "unloading", "meetingId": "dock-loading", "role": "truck" }] },
+        { "id": "loaders-1", "path": [{ "x": 36, "y": 5 }, { "x": 45, "y": 5 }, { "x": 36, "y": 5 }], "actorIds": ["loader"], "rate": { "base": 6.0 }, "maxActors": 1, "stops": [{ "pathIndex": 1, "seconds": 0.0, "action": "idle", "meetingId": "dock-loading", "role": "loader-1" }] },
+        { "id": "loaders-2", "path": [{ "x": 36, "y": 7 }, { "x": 43, "y": 7 }, { "x": 43, "y": 6 }, { "x": 45, "y": 6 }, { "x": 43, "y": 6 }, { "x": 43, "y": 7 }, { "x": 36, "y": 7 }], "actorIds": ["loader"], "rate": { "base": 6.0 }, "maxActors": 1, "stops": [{ "pathIndex": 3, "seconds": 0.0, "action": "idle", "meetingId": "dock-loading", "role": "loader-2" }] },
+        { "id": "protest", "path": [{ "x": -7, "y": -2 }, { "x": 7, "y": -2 }, { "x": 8, "y": -2 }, { "x": 8, "y": -4 }, { "x": 6, "y": -4 }, { "x": 6, "y": -2 }], "actorIds": ["protester"], "rate": { "base": 0.0 }, "maxActors": 6, "loopFromIndex": 1, "textId": "robot-protest", "stops": [{ "pathIndex": 1, "seconds": 5.0, "action": "protest" }], "stages": [{ "condition": { "type": "and", "operands": [{ "type": "encounter.triggered", "encounterId": "robot-protest" }, { "type": "factory.metric", "metric": "AUTOMATION_PERCENT", "atLeast": 40 }] }, "rate": { "base": 20.0 } }] }
+    ],
+    "meetings": [
+        { "id": "dock-loading", "roles": [{ "id": "truck", "action": "loading" }, { "id": "loader-1", "action": "load" }, { "id": "loader-2", "action": "load" }], "seconds": 8.0, "maxWaitSeconds": 20.0 }
+    ],
+    "props": [
+        { "id": "tree-1", "position": { "x": 1, "y": 29 }, "size": { "width": 2.0, "height": 2.5 }, "skin": "prop_tree", "fallbackColor": "#3F7D3A" },
+        { "id": "tree-2", "position": { "x": 2, "y": 3 }, "size": { "width": 2.0, "height": 2.5 }, "skin": "prop_tree", "fallbackColor": "#3F7D3A" },
+        { "id": "tree-3", "position": { "x": 29, "y": 29 }, "size": { "width": 2.0, "height": 2.5 }, "skin": "prop_tree", "fallbackColor": "#3F7D3A" },
+        { "id": "tree-4", "position": { "x": 56, "y": 28 }, "size": { "width": 2.0, "height": 2.5 }, "skin": "prop_tree", "fallbackColor": "#3F7D3A" },
+        { "id": "tree-5", "position": { "x": -5, "y": 10 }, "size": { "width": 2.0, "height": 2.5 }, "skin": "prop_tree", "fallbackColor": "#3F7D3A" },
+        { "id": "crate-1", "position": { "x": 34, "y": 4 }, "size": { "width": 1.0, "height": 1.0 }, "skin": "prop_crate", "fallbackColor": "#A67C52" },
+        { "id": "crate-2", "position": { "x": 34, "y": 5 }, "size": { "width": 1.0, "height": 1.0 }, "skin": "prop_crate", "fallbackColor": "#A67C52" },
+        { "id": "crate-3", "position": { "x": 34, "y": 7 }, "size": { "width": 1.0, "height": 1.0 }, "skin": "prop_crate", "fallbackColor": "#A67C52" },
+        { "id": "crate-4", "position": { "x": 35, "y": 8 }, "size": { "width": 1.0, "height": 1.0 }, "skin": "prop_crate", "fallbackColor": "#A67C52" },
+        { "id": "winter-tree", "position": { "x": 29, "y": 16 }, "size": { "width": 2.0, "height": 3.0 }, "skin": "prop_winter_tree", "fallbackColor": "#2E8B57", "stages": [{ "condition": { "type": "always" }, "visible": false }, { "condition": { "type": "calendar.between", "from": "12-15", "to": "01-10" }, "visible": true }] }
     ]
 }

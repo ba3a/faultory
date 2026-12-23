@@ -11,6 +11,10 @@
     {
       "id": "asphalt",
       "fallbackColor": "#3A3D42"
+    },
+    {
+      "id": "dock",
+      "fallbackColor": "#55524A"
     }
   ]
 }

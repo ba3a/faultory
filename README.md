@@ -51,6 +51,25 @@ roto decodes video through **`ffmpeg` and `ffprobe`, which must be on `PATH`**. 
 
 `raw-art/` is gitignored; the published frames never enter the repository.
 
+## Factory map
+
+The game opens on a view of the whole factory. Each level is a building, and each supply link is a
+belt that carries what the supplier's last run delivered. Trucks follow good products, staff at the
+gates follow hired workers, and replacing people with automatic producers brings protesters.
+
+| Input | Action |
+|---|---|
+| click a building | open its card |
+| double-click, or **Play** / **Continue** on the card | start the level, or continue its unfinished shift |
+| click a protester | read its text |
+| drag empty ground, wheel, `W` `A` `S` `D` | pan and zoom |
+| arrow keys | select the nearest building in that direction |
+| `Enter` | open the card; press again to play |
+| `Space` / `Esc` | open or close / close the card |
+
+The map is content, in `assets/content/factory-map.json`. Edit it in the asset editor under
+**Factory map**: a canvas with drawing tools, a preview of the live scene, validation and undo.
+
 ## Shift controls
 
 A level opens in **prep**: the floor runs and you can build, but the shift clock and belt supply
@@ -119,6 +138,7 @@ for a later iteration and behave exactly like `OFF` in the meantime.
 | `faultory.capture` | tier name, or `true` as shorthand for `DEVELOPER` | `OFF` |
 | `faultory.capture.level` | level id to open straight into, skipping the factory map | none |
 | `faultory.capture.seed` | simulation seed | `0` |
+| `faultory.capture.date` | today's date for the factory map and calendar conditions, `MM-dd` | `06-15` |
 | `faultory.capture.preset` | starting chrome preset — `NORMAL`, `CLEAN`, `TECHNICAL` | `NORMAL` |
 | `faultory.capture.timeline` | absolute path to an authored shot script (JSON) | none |
 | `faultory.capture.export` | start frame export immediately on launch | `false` |

@@ -1,3 +1,9 @@
 {
-  "encounters": []
+  "encounters": [
+    {
+      "id": "robot-protest",
+      "condition": { "type": "counter", "counterName": "workforce.replaced", "scope": "ALL_LEVELS", "atLeast": 1 },
+      "effect": { "type": "markTriggered" }
+    }
+  ]
 }
