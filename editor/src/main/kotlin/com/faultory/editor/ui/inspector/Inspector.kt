@@ -59,7 +59,6 @@ class Inspector(
     private val dropListener: (FileDropBus.Drop) -> Unit = { routeDrop(it) }
     private val currentAnimations = mutableListOf<AnimationsPanel>()
     private val localizable = VisTable().apply { top().left() }
-    private var currentPreview: SceneryPreviewActor? = null
     private var currentSelectionIssues: List<com.faultory.editor.validation.ValidationIssue> = emptyList()
     private var currentSkinIssues: List<com.faultory.editor.validation.ValidationIssue> = emptyList()
     private val formState = FormState()
@@ -155,7 +154,6 @@ class Inspector(
             // A typed textId brings its translations with it.
             appendLocalizable(selection) { refreshIssues(selection) }
             refreshIssues(selection)
-            refreshPreview(selection)
         }
         for (editor in bundle.form.editors) {
             when {
@@ -177,7 +175,6 @@ class Inspector(
         content.add(localizable).colspan(2).growX().left().row()
         appendLocalizable(selection) { refreshIssues(selection) }
         appendAnimations(selection)
-        appendSceneryPreview(selection)
         refreshIssues(selection)
     }
 
@@ -209,22 +206,6 @@ class Inspector(
             refreshIssues(selection)
         }
         return typingField(typed, commit) { text -> (text != typed).also { typed = text } }
-    }
-
-    private fun appendSceneryPreview(selection: AssetSelection) {
-        if (selection !is AssetSelection.Blueprint) return
-        val preview = SceneryPreviewActor(assetsRoot)
-        currentPreview = preview
-        refreshPreview(selection)
-        content.add(VisLabel("Scenery preview")).colspan(2).left().pad(6f).row()
-        content.add(preview).colspan(2).left().pad(4f).row()
-    }
-
-    private fun refreshPreview(selection: AssetSelection) {
-        val preview = currentPreview ?: return
-        val path = (selection as? AssetSelection.Blueprint)?.shopAssetPath ?: return
-        val blueprint = document.blueprints[path] ?: return
-        preview.show(blueprint, document.sceneryContent())
     }
 
     private fun appendLocalizable(selection: AssetSelection, onChange: () -> Unit) {
@@ -371,8 +352,6 @@ class Inspector(
     private fun disposeAnimations() {
         currentAnimations.forEach(AnimationsPanel::dispose)
         currentAnimations.clear()
-        currentPreview?.dispose()
-        currentPreview = null
     }
 
     private fun applyFix(fix: IssueFix) {

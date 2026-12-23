@@ -2,7 +2,7 @@ package com.faultory.editor.ui.map
 
 import com.badlogic.gdx.utils.Disposable
 import com.faultory.editor.model.EditorSession
-import com.faultory.editor.ui.canvas.TerrainBox
+import com.faultory.editor.ui.canvas.IdBox
 import com.faultory.editor.ui.canvas.changed
 import com.faultory.editor.ui.canvas.choiceBox
 import com.kotcrab.vis.ui.widget.VisCheckBox
@@ -22,7 +22,7 @@ class MapCanvasPanel(private val session: EditorSession) : VisTable(), Disposabl
     }
     private val options = VisTable()
     private val status = VisLabel("")
-    private val terrains = TerrainBox(controller)
+    private val terrains = IdBox(controller::terrainChoices, { controller.terrain }) { controller.terrain = it }
 
     init {
         val toolBar = VisTable()

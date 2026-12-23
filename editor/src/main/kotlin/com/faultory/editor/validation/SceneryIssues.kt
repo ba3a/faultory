@@ -4,14 +4,12 @@ import com.faultory.core.content.WallSegment
 import com.faultory.core.scenery.StyleWeights
 import com.faultory.core.scenery.TerrainMap
 import com.faultory.core.scenery.WallRing
-import com.faultory.core.screens.shopfloor.SHOP_PLAY_WINDOW
-import com.faultory.core.screens.worldview.CameraBounds
-import com.faultory.core.screens.worldview.CameraTuning
 import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopGrid
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.editor.model.EditorDocument
+import com.faultory.editor.model.shopSceneryExtent
 
 /**
  * A blueprint's `scenery` block, checked against the scenery catalogs: every name resolves, the
@@ -39,7 +37,7 @@ object SceneryIssues {
      */
     private fun tilePinIssues(blueprint: ShopBlueprint, document: EditorDocument): List<ValidationIssue> {
         val map = TerrainMap(blueprint.scenery, blueprint.floor, document.terrainCatalog)
-        val extent = CameraBounds.of(blueprint.camera, SHOP_PLAY_WINDOW).sceneryExtent(CameraTuning.ZOOM_LADDER)
+        val extent = shopSceneryExtent(blueprint)
         val tiles = document.tileCatalog.tiles.associateBy { it.id }
         return blueprint.scenery.tilePins.mapIndexedNotNull { index, pin ->
             val tile = tiles[pin.tileId] ?: return@mapIndexedNotNull null

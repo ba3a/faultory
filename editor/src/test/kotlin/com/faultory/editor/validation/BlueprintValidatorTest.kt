@@ -97,6 +97,18 @@ class BlueprintValidatorTest {
     }
 
     @Test
+    fun `two belts with one id are an error`() {
+        mutateBlueprint { it.copy(conveyorBelts = it.conveyorBelts + it.conveyorBelts.first()) }
+
+        val issues = validate(AssetSelection.Blueprint(blueprintKey))
+
+        val issue = issues.single()
+        assertEquals("Duplicate conveyor belt id 'belt-a'", issue.message)
+        assertEquals("conveyorBelts[1].id", issue.fieldName)
+        assertEquals(Severity.ERROR, issue.severity)
+    }
+
+    @Test
     fun `belt with distinct checkpoints is accepted`() {
         mutateBlueprint {
             it.copy(

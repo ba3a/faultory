@@ -26,6 +26,9 @@ abstract class CanvasController(
     var message: String? = null
         protected set
 
+    /** What is added to a pointer position, in tiles, before it is cut to a [TileCoordinate]. */
+    open val pointerOffset: Float get() = 0f
+
     /** The rect being painted, shown until the release stores it. */
     var paintPreview: TileRect? = null
         private set

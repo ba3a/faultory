@@ -24,15 +24,22 @@ fun <T> choiceBox(
     return box
 }
 
-/** The terrain that [controller] paints with. Call [refresh] while it shows, to follow the catalog. */
-class TerrainBox(private val controller: CanvasController) : VisSelectBox<String>() {
+/**
+ * The catalog entry that a tool places. [choices] gives the catalog's ids and moves [chosen] to one
+ * of them. Call [refresh] while the box shows, to follow the catalog.
+ */
+class IdBox(
+    private val choices: () -> List<String>,
+    private val chosen: () -> String?,
+    onChoice: (String) -> Unit,
+) : VisSelectBox<String>() {
     init {
-        addListener(changed { controller.terrain = selected })
+        addListener(changed { onChoice(selected) })
     }
 
     fun refresh() {
-        val ids = controller.terrainChoices()
-        val chosen = controller.terrain
+        val ids = choices()
+        val chosen = chosen()
         if (items.toList() != ids) items = GdxArray(ids.toTypedArray())
         if (chosen != null && selected != chosen) selected = chosen
     }

@@ -1,7 +1,7 @@
 package com.faultory.editor.ui.canvas
 
 /**
- * Where points of the tile grid land in a preview. Tile coordinates are continuous: `(tileX, tileY)`
+ * Where points of the tile grid land on a canvas. Tile coordinates are continuous: `(tileX, tileY)`
  * is a point measured in tiles.
  */
 interface TileProjection {

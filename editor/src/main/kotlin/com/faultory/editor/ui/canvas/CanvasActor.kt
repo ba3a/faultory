@@ -34,6 +34,7 @@ abstract class CanvasActor(
     private val painter = SceneryPainter(session.repository.rootPath)
     protected val view = CanvasView()
     private var shown: Scene? = null
+    private var shownSubject: Any? = null
 
     private class Scene(val document: EditorDocument, val content: SceneryContent, val ground: CanvasGround)
 
@@ -44,24 +45,33 @@ abstract class CanvasActor(
         addListener(PointerListener())
     }
 
-    /** Lays out the scenery of [document]; called once per document. */
-    protected abstract fun layOut(document: EditorDocument, content: SceneryContent): CanvasGround
+    /** Which part of the document the canvas shows; another one is fitted into view afresh. */
+    protected open val subject: Any? get() = null
+
+    /** Lays out the scenery of [document], once per document; null when there is nothing to show. */
+    protected abstract fun layOut(document: EditorDocument, content: SceneryContent): CanvasGround?
 
     /** Draws what stands on the ground. */
     protected abstract fun drawContent(batch: Batch, document: EditorDocument)
 
-    private fun scene(): Scene {
+    private fun scene(): Scene? {
         val document = session.document
+        val current = subject
+        if (current != shownSubject) {
+            shownSubject = current
+            shown = null
+            view.forget()
+        }
         shown?.takeIf { it.document === document }?.let { return it }
         val content = document.sceneryContent()
-        val scene = Scene(document, content, layOut(document, content))
+        shown = layOut(document, content)?.let { Scene(document, content, it) }
         painter.forgetArt()
-        return scene.also { shown = it }
+        return shown
     }
 
     override fun draw(batch: Batch, parentAlpha: Float) {
         validate()
-        val scene = scene()
+        val scene = scene() ?: return
         if (view.pixelsPerTile <= 0f) view.fit(scene.ground.cells, width, height)
         if (view.pixelsPerTile <= 0f) return
         batch.flush()
@@ -74,6 +84,9 @@ abstract class CanvasActor(
         batch.flush()
         clipEnd()
     }
+
+    /** The tile that the pointer at ([x], [y]) stands for. */
+    private fun tileUnder(x: Float, y: Float) = view.tileAt(x, y, controller.pointerOffset)
 
     protected fun fill(tileX: Float, tileY: Float, width: Float, height: Float, color: Color) {
         painter.fill(tileX, tileY, width, height, color)
@@ -119,13 +132,13 @@ abstract class CanvasActor(
             lastY = y
             travelled = 0f
             stage?.keyboardFocus = this@CanvasActor
-            isPanning = button != Input.Buttons.LEFT || isViewOnly || !controller.press(view.tileAt(x, y))
+            isPanning = button != Input.Buttons.LEFT || isViewOnly || !controller.press(tileUnder(x, y))
             return true
         }
 
         override fun touchDragged(event: InputEvent, x: Float, y: Float, pointer: Int) {
             travelled += abs(x - lastX) + abs(y - lastY)
-            if (isPanning) view.panBy(x - lastX, y - lastY) else controller.drag(view.tileAt(x, y))
+            if (isPanning) view.panBy(x - lastX, y - lastY) else controller.drag(tileUnder(x, y))
             lastX = x
             lastY = y
         }
@@ -135,7 +148,7 @@ abstract class CanvasActor(
             if (this.button == Input.Buttons.LEFT) {
                 controller.release()
             } else if (this.button == Input.Buttons.RIGHT && travelled < CLICK_SLOP && !isViewOnly) {
-                controller.secondaryClick(view.tileAt(x, y))
+                controller.secondaryClick(tileUnder(x, y))
             }
             this.button = NO_BUTTON
         }

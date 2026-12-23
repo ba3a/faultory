@@ -38,7 +38,15 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
 
     private fun beltIssues(blueprint: ShopBlueprint): List<ValidationIssue> {
         val issues = mutableListOf<ValidationIssue>()
+        val ids = mutableSetOf<String>()
         blueprint.conveyorBelts.forEachIndexed { beltIndex, belt ->
+            if (!ids.add(belt.id)) {
+                issues += ValidationIssue(
+                    Severity.ERROR,
+                    "Duplicate conveyor belt id '${belt.id}'",
+                    fieldName = "conveyorBelts[$beltIndex].id",
+                )
+            }
             if (belt.checkpoints.size < 2) {
                 issues += ValidationIssue(
                     Severity.ERROR,

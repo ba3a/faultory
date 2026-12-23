@@ -16,6 +16,12 @@ class CanvasViewTest {
     }
 
     @Test
+    fun `an offset of half a tile picks the nearest corner`() {
+        assertEquals(TileCoordinate(1, 9), view.tileAt(56f, 94f, offset = 0.5f))
+        assertEquals(TileCoordinate(0, 9), view.tileAt(54f, 86f, offset = 0.5f))
+    }
+
+    @Test
     fun `pan moves the picture with the pointer`() {
         view.panBy(20f, -10f)
 

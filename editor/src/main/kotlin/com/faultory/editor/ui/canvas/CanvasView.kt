@@ -17,10 +17,16 @@ class CanvasView : TileProjection {
 
     override fun y(tileY: Float): Float = originY + tileY * pixelsPerTile
 
-    fun tileAt(x: Float, y: Float): TileCoordinate = TileCoordinate(
-        floor((x - originX) / pixelsPerTile).toInt(),
-        floor((y - originY) / pixelsPerTile).toInt(),
+    /** The tile under pixel ([x], [y]), counted from [offset] tiles further up and to the right. */
+    fun tileAt(x: Float, y: Float, offset: Float = 0f): TileCoordinate = TileCoordinate(
+        floor((x - originX) / pixelsPerTile + offset).toInt(),
+        floor((y - originY) / pixelsPerTile + offset).toInt(),
     )
+
+    /** Drops the pan and zoom, so the next [fit] sets them. */
+    fun forget() {
+        pixelsPerTile = 0f
+    }
 
     /** Shows all of [area], centred. */
     fun fit(area: TileRect, width: Float, height: Float) {
