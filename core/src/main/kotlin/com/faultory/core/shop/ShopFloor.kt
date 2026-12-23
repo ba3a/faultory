@@ -316,6 +316,13 @@ class ShopFloor(
     /** See [AssignmentSystem.hasIdleWorker]. */
     fun hasIdleWorker(): Boolean = assignmentSystem.hasIdleWorker()
 
+    /** See [AssignmentSystem.idleWorkerIds]. */
+    fun idleWorkerIds(): List<String> = assignmentSystem.idleWorkerIds()
+
+    /** Every tile beside a belt, free or not. */
+    val beltSideTiles: Set<TileCoordinate>
+        get() = qaPostLocator.postSites
+
     /** Whether [tile] is beside a belt, so that dropping a worker on it means a QA post. */
-    fun isQaPostSite(tile: TileCoordinate): Boolean = tile in qaPostLocator.postSites
+    fun isQaPostSite(tile: TileCoordinate): Boolean = tile in beltSideTiles
 }

@@ -20,6 +20,9 @@ import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.encounters.EventBus
+import com.faultory.core.encounters.ShopFloorEvents
+import com.faultory.core.encounters.WorkerAssignedEvent
 import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemorySaveRepository
@@ -60,6 +63,18 @@ class WorkerDragInputTest {
         rig.release(machineTile)
 
         assertEquals("press", rig.worker.assignedMachineId)
+    }
+
+    @Test
+    fun `the drag still shows while its assignment is published, and not after`() {
+        val rig = Rig()
+        val draggedAtAssignment = mutableListOf<String?>()
+        rig.events.subscribe { if (it is WorkerAssignedEvent) draggedAtAssignment += rig.drag.draggedWorkerId }
+
+        rig.drag(workerTile, machineTile)
+
+        assertEquals(listOf<String?>("worker-1"), draggedAtAssignment)
+        assertNull(rig.drag.draggedWorkerId)
     }
 
     @Test
@@ -221,6 +236,7 @@ class WorkerDragInputTest {
         var leftLevel = false
             private set
 
+        val events = EventBus()
         private val machines = listOf(spec("press", "all-round"), spec("locked-press", "nobody"))
 
         val floor = ShopFloor(
@@ -235,6 +251,7 @@ class WorkerDragInputTest {
                 machineSlots = emptyList(), workerSpawnPoints = emptyList()
             ),
             machineSpecsById = machines.associateBy { it.id },
+            events = ShopFloorEvents(events),
             snapshot = ShopFloorSnapshot(
                 placements = listOf(
                     PlacedShopObject.Worker(

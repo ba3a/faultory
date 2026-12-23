@@ -12,15 +12,21 @@ package com.faultory.core.encounters
  * being dispatched; subscribe during wiring instead.
  */
 class EventBus {
-    private val handlers = mutableListOf<(GameEvent) -> Unit>()
+    /** Replaced, never changed in place, so a dispatch in progress keeps the list it started with. */
+    private var handlers = emptyList<(GameEvent) -> Unit>()
 
     fun subscribe(handler: (GameEvent) -> Unit) {
-        handlers += handler
+        handlers = handlers + handler
+    }
+
+    fun unsubscribe(handler: (GameEvent) -> Unit) {
+        handlers = handlers - handler
     }
 
     fun publish(event: GameEvent) {
-        for (index in handlers.indices) {
-            handlers[index](event)
+        val current = handlers
+        for (index in current.indices) {
+            current[index](event)
         }
     }
 }

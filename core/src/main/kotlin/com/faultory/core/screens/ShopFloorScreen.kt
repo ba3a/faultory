@@ -15,9 +15,13 @@ import com.faultory.core.capture.CaptureRuntime
 import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.PurchaseOffer
 import com.faultory.core.graphics.ProductOrientationMemory
 import com.faultory.core.graphics.SkinFrameLookup
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.tutorial.HintEngine
+import com.faultory.core.tutorial.HintUiState
+import com.faultory.core.tutorial.HintWorld
 import com.faultory.core.scenery.SceneryLayout
 import com.faultory.core.screens.shopfloor.AssignmentCommands
 import com.faultory.core.screens.shopfloor.AssignmentGlow
@@ -70,7 +74,7 @@ class ShopFloorScreen(
     private val nextLevel: LevelDefinition?,
     private val shopFloor: ShopFloor,
     saveSnapshot: GameSave,
-    shopCatalog: ShopCatalog,
+    private val shopCatalog: ShopCatalog,
     private val captureRuntime: CaptureRuntime = CaptureRuntime.forLevel(level.id)
 ) : ScreenAdapter() {
     // Two viewports over the same window: chrome stays fixed in virtual-screen units while the
@@ -234,6 +238,19 @@ class ShopFloorScreen(
         upgradeFlow = upgradeFlow
     )
 
+    private val hintUiState = object : HintUiState {
+        override val selectedCard: PurchaseOffer? get() = bankPanel.selectedKey
+        override val draggedWorkerId: String? get() = workerDrag.draggedWorkerId
+        override val pendingAssignmentWorkerId: String? get() = workerAssignment.assignmentPendingWorkerId
+        override val menuObjectId: String? get() = workerAssignment.contextMenu?.objectId
+        override val isPaused: Boolean get() = shiftLifecycle.isPaused
+        override val isModalOpen: Boolean get() = upgradeFlow.isModalOpen || shiftLifecycle.isShiftEnded
+        override val isQualityBelowThreshold: Boolean get() = !shiftLifecycle.dayDirector.meetsQuality
+    }
+
+    /** Lives from [show] to [hide], as it listens to the game's event bus. */
+    private var hintEngine: HintEngine? = null
+
     // Capture mode's hotkeys, when present, sit ahead of the game's own input so they always work.
     // The camera sits last: it only receives what the game declined, so a press that means
     // something never turns into a pan.
@@ -263,6 +280,13 @@ class ShopFloorScreen(
         bankPanel.layout()
         game.updateEncounterPlacedObjects(placedObjects)
         upgradeFlow.evaluationContext = ctx
+        hintEngine = HintEngine(
+            catalog = game.hintCatalog(),
+            world = HintWorld(level.id, shopFloor, shopCatalog, bankPanel.entries.map { it.key }, ctx),
+            ui = hintUiState,
+            progressRepository = game.tutorialProgressRepository,
+            eventBus = game.eventBus
+        )
         if (shiftLifecycle.finalizeIfNeeded()) {
             clearInteractionStateForShiftEnd()
         }
@@ -272,6 +296,8 @@ class ShopFloorScreen(
 
     override fun hide() {
         shiftLifecycle.leave()
+        hintEngine?.detach()
+        hintEngine = null
         cameraInput.clear()
         if (Gdx.input.inputProcessor === activeInputProcessor) {
             Gdx.input.inputProcessor = null
@@ -296,6 +322,7 @@ class ShopFloorScreen(
 
         shiftFrame.advance(effectiveDelta, ::clearInteractionStateForShiftEnd)
         assignmentGlow.update(effectiveDelta)
+        hintEngine?.update(effectiveDelta)
 
         // The effective delta, never the raw one: under capture mode a camera move is part of the
         // take and has to replay frame-exactly like the simulation does.

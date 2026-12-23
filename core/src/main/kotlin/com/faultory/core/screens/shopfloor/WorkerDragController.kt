@@ -48,11 +48,11 @@ class WorkerDragController(
         if (dragState == null) return false
         move(uiX, uiY)
         val workerId = draggedWorkerId
-        dragState = null
-
+        // Cleared after assigning: listeners to the assignment can then tell that a drag made it.
         if (workerId != null) {
             assignments.targetAt(dropTile)?.let { assignments.assign(workerId, it) }
         }
+        dragState = null
         return true
     }
 

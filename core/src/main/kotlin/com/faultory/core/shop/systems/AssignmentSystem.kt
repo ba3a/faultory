@@ -84,17 +84,20 @@ internal class AssignmentSystem(
     /** Whether [autoAssign] has anyone to handle. */
     fun hasIdleWorker(): Boolean = access.placedObjects.any { it is PlacedShopObject.Worker && isIdle(it) }
 
+    /** The workers [autoAssign] would handle, in hiring order. */
+    fun idleWorkerIds(): List<String> =
+        access.placedObjects
+            .filterIsInstance<PlacedShopObject.Worker>()
+            .filter(::isIdle)
+            .map { it.id }
+
     /**
      * Staffs machines with the hired workers that have no job, in hiring order, and returns how many
      * took one. A worker goes to work only when exactly one machine type is within reach; it then
      * takes the nearest free slot of that type. Anyone else stays put and says why. Never assigns QA.
      */
     fun autoAssign(workersById: Map<String, WorkerProfile>): Int =
-        access.placedObjects
-            .filterIsInstance<PlacedShopObject.Worker>()
-            .filter(::isIdle)
-            .map { it.id }
-            .count { autoAssignWorker(it, workersById) }
+        idleWorkerIds().count { autoAssignWorker(it, workersById) }
 
     private fun autoAssignWorker(workerId: String, workersById: Map<String, WorkerProfile>): Boolean {
         val plans = reachableMachinePlans(workerId, workersById)
@@ -106,7 +109,7 @@ internal class AssignmentSystem(
         }
         val result = commit(workerId, plan)
         val machineId = (result as? WorkerAssignmentResult.Success)?.worker?.assignedMachineId
-        publishAssignmentOutcome(result, workerId, WorkerAssignmentKind.MACHINE, machineId)
+        publishAssignmentOutcome(result, workerId, WorkerAssignmentKind.MACHINE, machineId, isAutomatic = true)
         return result is WorkerAssignmentResult.Success
     }
 
@@ -139,7 +142,8 @@ internal class AssignmentSystem(
         result: WorkerAssignmentResult,
         workerId: String,
         assignment: WorkerAssignmentKind,
-        machineId: String?
+        machineId: String?,
+        isAutomatic: Boolean = false
     ) {
         when (result) {
             is WorkerAssignmentResult.Success -> events.publish {
@@ -148,6 +152,7 @@ internal class AssignmentSystem(
                     assignment = assignment,
                     machineId = machineId,
                     workerRole = result.worker.workerRole,
+                    isAutomatic = isAutomatic,
                     levelId = it
                 )
             }

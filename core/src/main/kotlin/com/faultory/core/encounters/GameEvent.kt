@@ -237,6 +237,8 @@ data class WorkerAssignedEvent(
     val assignment: WorkerAssignmentKind,
     val machineId: String?,
     val workerRole: WorkerRole?,
+    /** Sent by auto-assign rather than aimed by the player. */
+    val isAutomatic: Boolean,
     override val levelId: String?
 ) : ActorEvent {
     override val counterName: String get() = "worker.assigned"

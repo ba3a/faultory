@@ -10,6 +10,7 @@ object AssetPaths {
     const val tileCatalog = "content/tiles.json"
     const val wallCatalog = "content/walls.json"
     const val sceneryStyleCatalog = "content/scenery-styles.json"
+    const val hintCatalog = "content/hints.json"
     const val skinsDir = "skins/"
     const val defaultBeltSkin = "belt_default"
     const val uiFont = "fonts/ui.ttf"

@@ -59,7 +59,8 @@ import com.faultory.core.screens.LevelSelectionScreen
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopBlueprintAssetLoader
-import com.faultory.core.tutorial.TutorialCoordinator
+import com.faultory.core.tutorial.HintCatalog
+import com.faultory.core.tutorial.HintCatalogAssetLoader
 import kotlin.random.Random
 import kotlin.text.Charsets
 
@@ -86,7 +87,6 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
 
     private lateinit var encounterProgressRepository: EncounterProgressRepository
     private var encounterEngine: EncounterEngine? = null
-    private val tutorialCoordinator = TutorialCoordinator()
 
     override fun create() {
         renderContext = RenderContext(
@@ -125,6 +125,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             setLoader(TileCatalog::class.java, TileCatalogAssetLoader(fileHandleResolver))
             setLoader(WallCatalog::class.java, WallCatalogAssetLoader(fileHandleResolver))
             setLoader(SceneryStyleCatalog::class.java, SceneryStyleCatalogAssetLoader(fileHandleResolver))
+            setLoader(HintCatalog::class.java, HintCatalogAssetLoader(fileHandleResolver))
             load(AssetPaths.levelCatalog, LevelCatalog::class.java)
             load(AssetPaths.shopCatalog, ShopCatalog::class.java)
             load(AssetPaths.conditionLibrary, ConditionLibrary::class.java)
@@ -134,6 +135,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             load(AssetPaths.tileCatalog, TileCatalog::class.java)
             load(AssetPaths.wallCatalog, WallCatalog::class.java)
             load(AssetPaths.sceneryStyleCatalog, SceneryStyleCatalog::class.java)
+            load(AssetPaths.hintCatalog, HintCatalog::class.java)
             finishLoadingAsset<ShopCatalog>(AssetPaths.shopCatalog)
             enqueueSkinDefinitions(fileHandleResolver)
         }
@@ -237,6 +239,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         styles = loadedOrNull(AssetPaths.sceneryStyleCatalog, SceneryStyleCatalog::class.java) ?: SceneryStyleCatalog()
     )
 
+    /** Queued at boot alongside the others; not yet resident reads as no hints. */
+    fun hintCatalog(): HintCatalog = loadedOrNull(AssetPaths.hintCatalog, HintCatalog::class.java) ?: HintCatalog()
+
     private fun <T> loadedOrNull(path: String, type: Class<T>): T? =
         if (assetManager.isLoaded(path)) assetManager.get(path, type) else null
 
@@ -249,8 +254,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             conditionLibrary = assetManager.get(AssetPaths.conditionLibrary, ConditionLibrary::class.java),
             progressRepository = encounterProgressRepository,
             saveRepository = saveRepository,
-            eventBus = eventBus,
-            customHandlers = tutorialCoordinator.handlers
+            eventBus = eventBus
         )
     }
 

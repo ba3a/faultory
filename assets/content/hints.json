@@ -1,0 +1,16 @@
+{
+  "hints": [
+    {"id": "machines-make-products", "skill": "PLACE_PRODUCER", "levels": ["wheel-works"], "situation": "NO_PRODUCER_PLACED", "target": "CARDS", "gesture": "CLICK", "priority": 70, "textKey": "hint.machines_make_products"},
+    {"id": "place-on-free-tile", "skill": "PLACE_CARD", "levels": ["wheel-works"], "situation": "CARD_SELECTED", "target": "FREE_TILES", "gesture": "CLICK", "priority": 100, "textKey": "hint.place_on_free_tile"},
+    {"id": "machine-needs-worker", "skill": "HIRE_WORKER", "levels": ["wheel-works"], "situation": "MACHINE_WITHOUT_WORKER", "target": "CARDS", "gesture": "CLICK", "priority": 65, "textKey": "hint.machine_needs_worker"},
+    {"id": "drag-worker", "skill": "ASSIGN_WORKER", "levels": ["wheel-works"], "situation": "IDLE_WORKER_AND_UNSTAFFED_MACHINE", "target": "WORKER_THEN_MACHINE", "gesture": "DRAG", "priority": 60, "textKey": "hint.drag_worker"},
+    {"id": "worker-menu", "skill": "OPEN_WORKER_MENU", "levels": ["wheel-works"], "situation": "IDLE_WORKER_AND_UNSTAFFED_MACHINE", "target": "WORKER", "gesture": "RIGHT_CLICK", "priority": 30, "textKey": "hint.worker_menu"},
+    {"id": "faulty-product", "skill": "ADD_QA", "levels": ["wheel-works"], "situation": "FAULTY_PRODUCT_WITHOUT_QA", "target": "TILES_AND_CARDS", "gesture": "CLICK", "priority": 90, "textKey": "hint.faulty_product"},
+    {"id": "auto-assign", "skill": "USE_AUTO_ASSIGN", "levels": ["wheel-works"], "situation": "SEVERAL_IDLE_WORKERS", "target": "AUTO_ASSIGN_BUTTON", "gesture": "CLICK", "priority": 55, "textKey": "hint.auto_assign"},
+    {"id": "quality-low", "skill": "ADD_QA", "levels": ["wheel-works"], "situation": "QUALITY_BELOW_THRESHOLD", "target": "QUALITY_METER", "gesture": "NONE", "priority": 80, "textKey": "hint.quality_low"},
+    {"id": "hire-guard", "skill": "HIRE_GUARD", "levels": ["spring-shop"], "situation": "SABOTAGE_WITHOUT_GUARD", "target": "CARDS", "gesture": "CLICK", "priority": 90, "textKey": "hint.hire_guard"},
+    {"id": "camera-guard", "skill": "STAFF_CAMERA", "levels": ["spring-shop"], "situation": "CAMERA_WITHOUT_OPERATOR", "target": "WORKER_THEN_MACHINE", "gesture": "DRAG", "priority": 80, "textKey": "hint.camera_guard"},
+    {"id": "upgrade-unit", "skill": "UPGRADE_UNIT", "levels": ["gear-hall"], "situation": "UPGRADE_AFFORDABLE", "target": "UNIT", "gesture": "RIGHT_CLICK", "priority": 50, "textKey": "hint.upgrade"},
+    {"id": "servo-inputs", "skill": "FEED_SERVO", "levels": ["servo-rush"], "situation": "MACHINE_LACKS_INPUT", "target": "UNIT", "gesture": "NONE", "priority": 50, "textKey": "hint.servo_inputs"}
+  ]
+}
