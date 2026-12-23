@@ -33,6 +33,22 @@ Source published for portfolio review. Not open source: all rights reserved — 
 `./gradlew build`
 `./gradlew :editor:run`
 
+## Code navigation tools
+
+Optional local tools for coding agents. The build and tests do not need them.
+
+**CodeGraph** indexes the Kotlin sources into `.codegraph/` (gitignored) and serves them over MCP
+(`.mcp.json`; settings in `codegraph.json`). Install it and build the index once per clone, then
+restart Claude Code. CI installs it through the `agents/` submodule.
+
+```bash
+powershell -Command "irm https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.ps1 | iex"   # Windows
+curl -fsSL https://raw.githubusercontent.com/colbymchenry/codegraph/main/install.sh | sh                    # Linux / macOS
+codegraph init
+```
+
+Run `codegraph sync` after large edits made outside an MCP session.
+
 ## Sprite art with roto
 
 Character art is rotoscoped pixel art. roto is a separate tool that turns phone

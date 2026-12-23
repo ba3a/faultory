@@ -68,9 +68,6 @@ dmtools-local.env
 # Balance server scratch: named scenarios, result cache, autosaves — never in assets/
 .balance/
 
-# Repomix packed output — regenerated on demand, must never be committed
-repomix-output.*
-
 # >>> specloop (managed by install.py; config.json and overrides/ stay tracked)
 .claude/specloop/*
 !.claude/specloop/config.json
