@@ -86,7 +86,9 @@ data class DayProgress(
     val deliveredFaultyProducts: Int = 0,
     val productDeliveryStats: List<ProductDeliveryStats> = emptyList(),
     /** False during prep, when the simulation runs but the shift clock stands still. */
-    val hasStarted: Boolean = false
+    val hasStarted: Boolean = false,
+    /** True once the shift's end was published and recorded. */
+    val isCompletionReported: Boolean = false
 )
 
 @Serializable

@@ -114,27 +114,29 @@ class BeltTraversalAgreementTest {
         }
     }
 
+    private val down get() = grid.nextBeltTile(midBeltTile)
+
     @Test
     fun `boardsAt agrees with the traversal at a mid-belt tile, a belt end, and plain floor`() {
         for (traversal in BeltTraversal.entries) {
-            assertEquals(traversal.ridesBelts, traversal.boardsAt(grid, midBeltTile), "$traversal at mid-belt")
-            assertFalse(traversal.boardsAt(grid, beltEndTile), "$traversal at the belt's last tile")
-            assertFalse(traversal.boardsAt(grid, floorBeforeBelt), "$traversal on plain floor")
+            assertEquals(traversal.ridesBelts, traversal.boardsAt(grid, midBeltTile, down), "$traversal at mid-belt")
+            assertFalse(traversal.boardsAt(grid, beltEndTile, floorBeforeBelt), "$traversal at the belt's last tile")
+            assertFalse(traversal.boardsAt(grid, floorBeforeBelt, midBeltTile), "$traversal on plain floor")
         }
     }
 
     @Test
     fun `phaseAfterRide agrees with the traversal at a mid-belt exit and a belt-end exit`() {
-        assertEquals(BeltRidePhase.EXITING, BeltTraversal.ONE_TILE_RIDE.phaseAfterRide(grid, midBeltTile))
-        assertEquals(BeltRidePhase.EXITING, BeltTraversal.ONE_TILE_RIDE.phaseAfterRide(grid, beltEndTile))
+        assertEquals(BeltRidePhase.EXITING, BeltTraversal.ONE_TILE_RIDE.phaseAfterRide(grid, midBeltTile, down))
+        assertEquals(BeltRidePhase.EXITING, BeltTraversal.ONE_TILE_RIDE.phaseAfterRide(grid, beltEndTile, null))
 
-        assertEquals(BeltRidePhase.ENTERING, BeltTraversal.LONG_RIDE.phaseAfterRide(grid, midBeltTile))
-        assertEquals(BeltRidePhase.EXITING, BeltTraversal.LONG_RIDE.phaseAfterRide(grid, beltEndTile))
+        assertEquals(BeltRidePhase.ENTERING, BeltTraversal.LONG_RIDE.phaseAfterRide(grid, midBeltTile, down))
+        assertEquals(BeltRidePhase.EXITING, BeltTraversal.LONG_RIDE.phaseAfterRide(grid, beltEndTile, null))
 
         // Reachable despite AVOID forbidding entry: a live worker's role can change mid-ride.
         // EXITING is the recovery - see BeltTraversal.AVOID's KDoc.
-        assertEquals(BeltRidePhase.EXITING, BeltTraversal.AVOID.phaseAfterRide(grid, midBeltTile))
-        assertEquals(BeltRidePhase.EXITING, BeltTraversal.AVOID.phaseAfterRide(grid, beltEndTile))
+        assertEquals(BeltRidePhase.EXITING, BeltTraversal.AVOID.phaseAfterRide(grid, midBeltTile, down))
+        assertEquals(BeltRidePhase.EXITING, BeltTraversal.AVOID.phaseAfterRide(grid, beltEndTile, null))
     }
 
     @Test

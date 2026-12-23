@@ -139,7 +139,8 @@ class LessonChanceOracleTest {
                         day = DayProgress(
                             elapsedSeconds = elapsedSeconds,
                             deliveredGoodProducts = delivered,
-                            hasStarted = true
+                            hasStarted = true,
+                            isCompletionReported = elapsedSeconds >= 90f
                         )
                     )
                 )

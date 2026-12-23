@@ -28,6 +28,10 @@ class ProductionDayDirector(
     var elapsedSeconds: Float = initial.elapsedSeconds
         private set
 
+    /** True once this shift's end was reported; a shift reports it once, however often it opens. */
+    var isCompletionReported: Boolean = initial.isCompletionReported
+        private set
+
     var deliveredGoodProducts: Int = initial.deliveredGoodProducts
         private set
 
@@ -81,6 +85,10 @@ class ProductionDayDirector(
         hasStarted = true
     }
 
+    fun markCompletionReported() {
+        isCompletionReported = true
+    }
+
     fun update(deltaSeconds: Float) {
         if (!hasStarted) return
         elapsedSeconds = (elapsedSeconds + deltaSeconds).coerceAtMost(shiftLengthSeconds)
@@ -113,7 +121,8 @@ class ProductionDayDirector(
         deliveredGoodProducts = deliveredGoodProducts,
         deliveredFaultyProducts = deliveredFaultyProducts,
         productDeliveryStats = productDeliveryStats,
-        hasStarted = hasStarted
+        hasStarted = hasStarted,
+        isCompletionReported = isCompletionReported
     )
 
     fun completedRunStats(): CompletedRunStats {

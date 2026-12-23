@@ -266,7 +266,7 @@ internal interface SecurityAccess :
 
 internal interface WorkerObjectiveAccess :
     ShopWorld, PlacedObjectWrites, ProductWrites, RecipeStateWrites, OccupancyReads, AdjacencyReads,
-    WorkerPostReads, WorkerAnimationReads, WorkerReplanWrites
+    WorkerPostReads, WorkerAnimationReads, WorkerReplanWrites, QaInspectionStateReads
 
 internal interface CleanerAccess :
     ShopWorld, PlacedObjectWrites, ProductWrites, OccupancyReads, AdjacencyReads, WorkerAnimationWrites

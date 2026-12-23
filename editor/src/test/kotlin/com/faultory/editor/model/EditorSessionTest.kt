@@ -82,6 +82,18 @@ class EditorSessionTest {
     }
 
     @Test
+    fun `deleting a product that a recipe outputs is refused and changes nothing`() {
+        val catalog = repository.shopCatalog
+        val output = catalog.machines.firstNotNullOf { it.recipe?.outputProductId }
+
+        val result = session.delete(AssetSelection.Product(output))
+
+        assertIs<DeleteResult.Refused>(result)
+        assertEquals(catalog, repository.shopCatalog)
+        assertFalse(session.isDirty)
+    }
+
+    @Test
     fun `updateProduct replaces entry by id and marks dirty`() {
         val originalProduct = repository.shopCatalog.products.single()
         val updated = originalProduct.copy(saleValue = 99)

@@ -250,6 +250,7 @@ class EditorScreen(
                 when (val result = session.delete(selection)) {
                     DeleteResult.Success -> SelectionBus.select(null)
                     is DeleteResult.NotFound -> ConfirmDialog.info(stage, "Delete failed", result.message)
+                    is DeleteResult.Refused -> ConfirmDialog.info(stage, "Delete refused", result.message)
                 }
             },
         ).showOn(stage)

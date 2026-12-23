@@ -241,6 +241,50 @@ class ShopFloorBeltRideTest {
         )
     }
 
+    /** Runs the guard until its path ends: it must end on the last tile of [path]. */
+    private fun assertGuardArrives(position: TileCoordinate, path: List<TileCoordinate>) {
+        val profile = securityProfile()
+        val shopFloor = ShopFloor(
+            blueprint = longBeltBlueprint(),
+            machineSpecsById = emptyMap(),
+            snapshot = ShopFloorSnapshot(
+                placements = listOf(
+                    PlacedShopObject.Worker(
+                        id = "security-1",
+                        catalogId = profile.id,
+                        position = position,
+                        workerRole = WorkerRole.SECURITY,
+                        movementPath = path
+                    )
+                )
+            )
+        )
+        fun guard() = shopFloor.findObjectById("security-1") as PlacedShopObject.Worker
+
+        var steps = 0
+        while (guard().position != path.last() && steps++ < 40) {
+            shopFloor.update(0.05f, mapOf(profile.id to profile))
+        }
+        assertEquals(path.last(), guard().position)
+        assertNull(shopFloor.workerAnimationState("security-1").beltRidePhase)
+    }
+
+    @Test
+    fun `security walks upstream along a belt and is not carried back`() {
+        assertGuardArrives(
+            position = TileCoordinate(7, 5),
+            path = listOf(TileCoordinate(6, 5), TileCoordinate(5, 5), TileCoordinate(4, 5))
+        )
+    }
+
+    @Test
+    fun `security crosses a belt and is not carried to its end`() {
+        assertGuardArrives(
+            position = TileCoordinate(6, 4),
+            path = listOf(TileCoordinate(6, 5), TileCoordinate(6, 6))
+        )
+    }
+
     @Test
     fun `RIDING waits while exit tile is occupied`() {
         val profile = workerProfile()

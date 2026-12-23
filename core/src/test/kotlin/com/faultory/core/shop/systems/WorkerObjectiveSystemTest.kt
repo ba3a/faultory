@@ -7,11 +7,16 @@ import com.faultory.core.content.MachineType
 import com.faultory.core.content.Manuality
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.config.GameConfig
+import com.faultory.core.shop.BeltNode
+import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
+import com.faultory.core.shop.QaInspectionState
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopFloorSnapshot
 import com.faultory.core.shop.ShopGrid
+import com.faultory.core.shop.ShopProduct
+import com.faultory.core.shop.ShopProductState
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.pathfinding.DefaultMovementStrategyResolver
 import kotlin.random.Random
@@ -116,6 +121,45 @@ class WorkerObjectiveSystemTest {
         assignedMachineId = assignedMachineId,
         assignedSlotIndex = 0
     )
+
+    @Test
+    fun `an inspecting worker keeps the product instead of putting it on the belt`() {
+        val post = TileCoordinate(10, 10)
+        val beltTile = TileCoordinate(11, 10)
+        val inspector = qaWorker("w1", post, post).also { it.carriedProductId = "p1" }
+        val state = ShopFloorState(
+            grid = ShopGrid(
+                blueprint().copy(
+                    conveyorBelts = listOf(
+                        ConveyorBelt("belt", listOf(BeltNode(11f * 40f, 10f * 40f), BeltNode(14f * 40f, 10f * 40f)))
+                    )
+                )
+            ),
+            machineSpecsById = emptyMap(),
+            productDefinitionsById = emptyMap(),
+            snapshot = ShopFloorSnapshot(
+                placements = listOf(inspector),
+                products = listOf(
+                    ShopProduct(
+                        id = "p1",
+                        productId = "wheel",
+                        sourceMachineId = "m1",
+                        state = ShopProductState.CARRIED,
+                        carrierWorkerId = "w1",
+                        holderObjectId = "w1"
+                    )
+                ),
+                qaInspectionStates = listOf(QaInspectionState("w1", "p1", beltTile)),
+                cash = 0
+            )
+        )
+        check(beltTile in state.grid.beltTiles)
+
+        system(state).update(GameConfig.simulationStepSeconds, emptyMap())
+
+        assertEquals(ShopProductState.CARRIED, state.productById("p1")?.state)
+        assertEquals("p1", (state.findObjectById("w1") as PlacedShopObject.Worker).carriedProductId)
+    }
 
     @Test
     fun `a worker with an unreachable QA post gets no path and a cooldown scoped to that post`() {

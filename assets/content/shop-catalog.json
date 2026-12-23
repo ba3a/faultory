@@ -236,7 +236,7 @@
           "eyesightRadius": 4.5,
           "roamMinSteps": 3,
           "roamMaxSteps": 10,
-          "beltTripChance": 0.0
+          "beltTripChance": 0.12
         }
       ],
       "upgradeTree": {
@@ -264,7 +264,7 @@
           "eyesightRadius": 6.0,
           "roamMinSteps": 3,
           "roamMaxSteps": 10,
-          "beltTripChance": 0.0
+          "beltTripChance": 0.12
         }
       ],
       "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
@@ -290,7 +290,7 @@
           "eyesightRadius": 5.5,
           "roamMinSteps": 3,
           "roamMaxSteps": 10,
-          "beltTripChance": 0.0
+          "beltTripChance": 0.12
         }
       ],
       "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },

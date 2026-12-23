@@ -248,12 +248,12 @@ fall back to `OFF` today.
 
 **A run is *tainted* when its tier lets anyone influence the simulation** (`DIRECTED`, `DEVELOPER`;
 see `CaptureTier.isTainted`). A tainted run must never write to the player's saves, encounter
-progress or preferences — that is the one invariant capture mode exists to keep, and
-`CaptureIsolationTest` locks it. All three persistence repositories are constructed in
+progress, tutorial progress or preferences — that is the one invariant capture mode exists to keep,
+and `CaptureIsolationTest` locks it. All four persistence repositories are constructed in
 `FaultoryGame.create()` against a root chosen by `persistenceRootFor` (in `core.capture`); never
 call `SavePathResolver.defaultRootDirectory()` from anywhere else, and never build a
-`LocalSaveRepository`/`LocalEncounterProgressRepository`/`LocalPlayerPreferencesRepository` outside
-that one call site.
+`LocalSaveRepository`/`LocalEncounterProgressRepository`/`LocalTutorialProgressRepository`/`LocalPlayerPreferencesRepository`
+outside that one call site.
 
 **Check every new feature against capture mode — some will need tweaking to work under it:**
 

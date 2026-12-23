@@ -24,21 +24,24 @@ enum class BeltTraversal(val ridesBelts: Boolean) {
      * agent is free again. Used by ordinary workers.
      */
     ONE_TILE_RIDE(ridesBelts = true) {
-        override fun phaseAfterRide(grid: ShopGrid, exitTile: TileCoordinate): BeltRidePhase =
-            BeltRidePhase.EXITING
+        override fun phaseAfterRide(
+            grid: ShopGrid,
+            exitTile: TileCoordinate,
+            nextStep: TileCoordinate?
+        ): BeltRidePhase = BeltRidePhase.EXITING
     },
 
     /**
-     * Belts are walkable like floor; entering one during simulation chains rides through the
-     * whole belt. Used by security, whose pursuit accepts long rides.
+     * Belts are walkable like floor, in any direction. The simulation chains rides for as long
+     * as the path goes downstream. Used by security, whose pursuit accepts long rides.
      */
     LONG_RIDE(ridesBelts = true) {
-        override fun phaseAfterRide(grid: ShopGrid, exitTile: TileCoordinate): BeltRidePhase =
-            if (exitTile in grid.beltTiles && grid.nextBeltTile(exitTile) != null) {
-                BeltRidePhase.ENTERING
-            } else {
-                BeltRidePhase.EXITING
-            }
+        override fun phaseAfterRide(
+            grid: ShopGrid,
+            exitTile: TileCoordinate,
+            nextStep: TileCoordinate?
+        ): BeltRidePhase =
+            if (boardsAt(grid, exitTile, nextStep)) BeltRidePhase.ENTERING else BeltRidePhase.EXITING
     },
 
     /**
@@ -53,8 +56,11 @@ enum class BeltTraversal(val ridesBelts: Boolean) {
      * inside the render loop.
      */
     AVOID(ridesBelts = false) {
-        override fun phaseAfterRide(grid: ShopGrid, exitTile: TileCoordinate): BeltRidePhase =
-            BeltRidePhase.EXITING
+        override fun phaseAfterRide(
+            grid: ShopGrid,
+            exitTile: TileCoordinate,
+            nextStep: TileCoordinate?
+        ): BeltRidePhase = BeltRidePhase.EXITING
     };
 
     /**
@@ -66,10 +72,18 @@ enum class BeltTraversal(val ridesBelts: Boolean) {
     fun canOccupy(grid: ShopGrid, tile: TileCoordinate): Boolean =
         ridesBelts || tile !in grid.beltTiles
 
-    /** Does arriving on [tile] start a ride? */
-    fun boardsAt(grid: ShopGrid, tile: TileCoordinate): Boolean =
-        ridesBelts && tile in grid.beltTiles && grid.nextBeltTile(tile) != null
+    /**
+     * Does arriving on [tile], with [nextStep] as the next tile of the path, start a ride? Only a
+     * path that goes downstream does. A ride that the path did not ask for would carry the agent
+     * away from where the search sent it, and it could not get back.
+     */
+    fun boardsAt(grid: ShopGrid, tile: TileCoordinate, nextStep: TileCoordinate?): Boolean =
+        ridesBelts && nextStep != null && nextStep == grid.nextBeltTile(tile)
 
     /** The phase to enter once a `RIDING` tile completes at [exitTile]. */
-    abstract fun phaseAfterRide(grid: ShopGrid, exitTile: TileCoordinate): BeltRidePhase
+    abstract fun phaseAfterRide(
+        grid: ShopGrid,
+        exitTile: TileCoordinate,
+        nextStep: TileCoordinate?
+    ): BeltRidePhase
 }

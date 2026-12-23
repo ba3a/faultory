@@ -37,9 +37,6 @@ class ShiftLifecycleController(
     var currentSave: GameSave = initialSave
         private set
 
-    /** A finished shift opened again shows its results; it is no new pass. */
-    private val wasOverAtOpen = dayDirector.isShiftComplete
-
     var isShiftEnded: Boolean = false
         private set
 
@@ -170,6 +167,9 @@ class ShiftLifecycleController(
         }
         isShiftEnded = true
         isPaused = false
+        // A finished shift opened again shows its saved results; it is no new completion.
+        if (dayDirector.isCompletionReported) return true
+        dayDirector.markCompletionReported()
         val stats = dayDirector.completedRunStats()
         events.publish {
             LevelCompletedEvent(levelId = it, starsEarned = stats.starsEarned, passed = stats.passed)
@@ -179,7 +179,7 @@ class ShiftLifecycleController(
             bestStars = maxOf(currentSave.bestStars, stats.starsEarned)
         )
         persist()
-        if (stats.passed && !wasOverAtOpen) endRestartedLesson()
+        if (stats.passed) endRestartedLesson()
         return true
     }
 

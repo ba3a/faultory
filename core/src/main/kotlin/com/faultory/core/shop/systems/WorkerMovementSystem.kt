@@ -87,7 +87,7 @@ internal class WorkerMovementSystem(
                     }
                 }
 
-                if (beltTraversal.boardsAt(grid, currentPosition) && remainingPath.isNotEmpty()) {
+                if (beltTraversal.boardsAt(grid, currentPosition, remainingPath.firstOrNull())) {
                     enteredBelt = true
                     break
                 }
@@ -194,7 +194,7 @@ internal class WorkerMovementSystem(
         val newPath = if (worker.movementPath.firstOrNull() == exitTile) worker.movementPath.drop(1) else emptyList()
         val exitOrientation = Orientation.between(worker.position, exitTile) ?: worker.orientation
         val nextPhase = movementStrategyResolver.strategyFor(worker, workerProfilesById[worker.catalogId])
-            .beltTraversal.phaseAfterRide(grid, exitTile)
+            .beltTraversal.phaseAfterRide(grid, exitTile, newPath.firstOrNull())
         access.updateWorker(worker.id) {
             it.position = exitTile
             it.orientation = exitOrientation

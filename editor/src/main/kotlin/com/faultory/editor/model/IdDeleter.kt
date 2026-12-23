@@ -13,6 +13,9 @@ import com.faultory.editor.ui.tree.AssetSelection
 sealed class DeleteResult {
     object Success : DeleteResult()
     data class NotFound(val message: String) : DeleteResult()
+
+    /** The delete would break another asset, so nothing was changed. */
+    data class Refused(val message: String) : DeleteResult()
 }
 
 class IdDeleter(
@@ -45,6 +48,14 @@ class IdDeleter(
         val catalog = repository.shopCatalog
         val original = catalog.products.firstOrNull { it.id == id }
             ?: return DeleteResult.NotFound("Product '$id' not found")
+        val producers = catalog.machines.filter { it.recipe?.outputProductId == id }
+        if (producers.isNotEmpty()) {
+            val names = producers.joinToString { "'${it.id}'" }
+            return DeleteResult.Refused(
+                "Product '$id' is the recipe output of $names. " +
+                    "Change the recipe or delete the machine first."
+            )
+        }
         val products = catalog.products.toMutableList().also { it.remove(original) }
         val machines = catalog.machines.map { stripProductFromMachine(it, id) }
         val workers = catalog.workers.map { stripProductFromWorker(it, id) }
@@ -124,12 +135,8 @@ class IdDeleter(
     private fun stripProductFromMachine(machine: MachineSpec, id: String): MachineSpec {
         val productIds = machine.productIds.filterNot { it == id }
         val recipe = machine.recipe?.let {
-            if (it.outputProductId == id) {
-                null
-            } else {
-                val inputs = it.inputs.filterNot { input -> input.productId == id }
-                if (inputs == it.inputs) it else it.copy(inputs = inputs)
-            }
+            val inputs = it.inputs.filterNot { input -> input.productId == id }
+            if (inputs == it.inputs) it else it.copy(inputs = inputs)
         }
         return if (productIds == machine.productIds && recipe == machine.recipe) machine
         else machine.copy(productIds = productIds, recipe = recipe)

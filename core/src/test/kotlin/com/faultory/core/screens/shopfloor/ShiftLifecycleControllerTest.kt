@@ -9,6 +9,7 @@ import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.EventBus
 import com.faultory.core.encounters.GameEvent
+import com.faultory.core.encounters.LevelCompletedEvent
 import com.faultory.core.encounters.PrepEndCause
 import com.faultory.core.encounters.PrepEndedEvent
 import com.faultory.core.encounters.ShopFloorEvents
@@ -178,6 +179,33 @@ class ShiftLifecycleControllerTest {
 
         assertFalse(ctrl.finalizeIfNeeded())
         assertEquals(saveCount, host.savedGames.size)
+    }
+
+    @Test
+    fun `a finished shift opened again is not completed a second time`() {
+        val (published, events) = feed()
+        val (first, host) = controller(events = events)
+        first.tick(10f)
+        first.finalizeIfNeeded()
+        val saved = host.savedGames.last()
+
+        val (reopened, reopenedHost) = controller(save = saved, events = events)
+
+        assertTrue(reopened.finalizeIfNeeded())
+        assertTrue(reopened.isShiftEnded)
+        assertEquals(saved.lastCompletedRun, reopened.currentSave.lastCompletedRun)
+        assertEquals(0, reopenedHost.savedGames.size)
+        assertEquals(1, published.filterIsInstance<LevelCompletedEvent>().size)
+    }
+
+    @Test
+    fun `a shift saved complete but never reported is still completed once`() {
+        val (published, events) = feed()
+        val (ctrl, _) = controller(day = DayProgress(elapsedSeconds = 10f, hasStarted = true), events = events)
+
+        ctrl.finalizeIfNeeded()
+
+        assertEquals(1, published.filterIsInstance<LevelCompletedEvent>().size)
     }
 
     @Test

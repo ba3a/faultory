@@ -46,6 +46,11 @@ internal class WorkerObjectiveSystem(
                 continue
             }
 
+            // A product held for inspection is not cargo. QaSystem decides where it goes.
+            if (access.qaInspectionStates.any { it.inspectorObjectId == worker.id }) {
+                continue
+            }
+
             if (worker.carriedProductId != null) {
                 val carriedProduct = access.productById(worker.carriedProductId) ?: continue
                 if (carriedProduct.reworkTargetMachineId != null) {
