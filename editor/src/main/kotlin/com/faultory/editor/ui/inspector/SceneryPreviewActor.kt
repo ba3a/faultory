@@ -14,6 +14,7 @@ import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopGrid
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
+import com.faultory.editor.ui.canvas.SceneryPainter
 import java.nio.file.Path
 
 /**

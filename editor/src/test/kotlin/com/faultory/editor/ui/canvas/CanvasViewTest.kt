@@ -1,4 +1,4 @@
-package com.faultory.editor.ui.map
+package com.faultory.editor.ui.canvas
 
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect

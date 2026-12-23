@@ -1,4 +1,4 @@
-package com.faultory.editor.ui.inspector
+package com.faultory.editor.ui.canvas
 
 /**
  * Where points of the tile grid land in a preview. Tile coordinates are continuous: `(tileX, tileY)`

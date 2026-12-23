@@ -3,9 +3,9 @@ package com.faultory.editor.ui.map
 import com.faultory.core.factorymap.unplacedAreas
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
-import com.faultory.core.shop.tilesThrough
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.MapElementKind
+import com.faultory.editor.ui.canvas.PathHit
 import com.faultory.editor.ui.tree.AssetSelection
 
 /** What the pointer is on. */
@@ -31,11 +31,12 @@ fun EditorDocument.mapPaths(): Map<AssetSelection.MapElement, List<TileCoordinat
 /** The topmost thing at [tile]; the path of [selected] comes before everything, so it stays editable. */
 fun pick(document: EditorDocument, selected: AssetSelection?, tile: TileCoordinate): MapHit? {
     val paths = document.mapPaths()
-    fun onPath(selection: AssetSelection.MapElement, points: List<TileCoordinate>): MapHit? = when {
-        tile in points -> MapHit.Point(selection, points.lastIndexOf(tile))
-        tile in tilesThrough(points) -> MapHit.Line(selection)
-        else -> null
-    }
+    fun onPath(selection: AssetSelection.MapElement, points: List<TileCoordinate>): MapHit? =
+        when (val hit = PathHit.of(points, tile)) {
+            is PathHit.Point -> MapHit.Point(selection, hit.index)
+            PathHit.Line -> MapHit.Line(selection)
+            null -> null
+        }
     val own = (selected as? AssetSelection.MapElement)?.let { selection ->
         paths[selection]?.let { onPath(selection, it) }
     }

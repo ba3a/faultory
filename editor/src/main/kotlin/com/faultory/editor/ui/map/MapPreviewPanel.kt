@@ -1,9 +1,8 @@
 package com.faultory.editor.ui.map
 
-import com.badlogic.gdx.scenes.scene2d.Actor
-import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.faultory.core.encounters.MonthDaySerializer
 import com.faultory.editor.model.EditorSession
+import com.faultory.editor.ui.canvas.changed
 import com.faultory.editor.ui.scrollWhileHovered
 import com.kotcrab.vis.ui.widget.VisCheckBox
 import com.kotcrab.vis.ui.widget.VisLabel
@@ -92,10 +91,6 @@ class MapPreviewPanel(private val session: EditorSession, private val run: MapPr
 
     private fun set(levelId: String, change: (LevelResult) -> LevelResult) {
         run.state = run.state.withResult(levelId, change)
-    }
-
-    private fun changed(action: () -> Unit) = object : ChangeListener() {
-        override fun changed(event: ChangeEvent?, actor: Actor?) = action()
     }
 
     private companion object {

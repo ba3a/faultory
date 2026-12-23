@@ -1,6 +1,7 @@
 package com.faultory.editor.ui.inspector
 
 import com.faultory.core.shop.TileRect
+import com.faultory.editor.ui.canvas.TileProjection
 
 /**
  * Where a stretch of the tile grid lands inside a preview of a given size: scaled uniformly to

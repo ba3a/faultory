@@ -1,8 +1,7 @@
-package com.faultory.editor.ui.map
+package com.faultory.editor.ui.canvas
 
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
-import com.faultory.editor.ui.inspector.TileProjection
 import kotlin.math.floor
 
 /** The canvas's pan and zoom. Pixels count from the canvas's lower left corner. */

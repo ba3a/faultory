@@ -1,4 +1,4 @@
-package com.faultory.editor.ui.inspector
+package com.faultory.editor.ui.canvas
 
 import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.Color
@@ -16,6 +16,7 @@ import com.faultory.core.scenery.WallFallback
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.TileRect
 import com.faultory.editor.graphics.SkinStateService
+import com.faultory.editor.ui.inspector.WhitePixel
 import java.nio.file.Files
 import java.nio.file.Path
 
