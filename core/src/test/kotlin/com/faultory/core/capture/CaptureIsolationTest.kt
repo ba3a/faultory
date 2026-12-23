@@ -2,6 +2,7 @@ package com.faultory.core.capture
 
 import com.faultory.core.config.CaptureSettings
 import com.faultory.core.config.CaptureTier
+import com.faultory.core.save.LocalTutorialProgressRepository
 import com.faultory.core.save.SavePathResolver
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -63,6 +64,16 @@ class CaptureIsolationTest {
         val offRoot = persistenceRootFor(settingsFor(CaptureTier.OFF))
         assertEquals(offRoot, persistenceRootFor(settingsFor(CaptureTier.RECORDING)))
         assertEquals(offRoot, persistenceRootFor(settingsFor(CaptureTier.DIRECTED)))
+    }
+
+    @Test
+    fun `a tainted run keeps its tutorial progress away from the player's`() {
+        val playerFile = LocalTutorialProgressRepository.pathIn(SavePathResolver.defaultRootDirectory())
+        for (tier in CaptureTier.entries) {
+            val settings = settingsFor(tier)
+            if (!settings.isTainted) continue
+            assertNotEquals(playerFile, LocalTutorialProgressRepository.pathIn(persistenceRootFor(settings)), "$tier")
+        }
     }
 
     private fun settingsFor(tier: CaptureTier): CaptureSettings = CaptureSettings(

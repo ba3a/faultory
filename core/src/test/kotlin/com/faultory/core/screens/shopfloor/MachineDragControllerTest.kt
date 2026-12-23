@@ -6,6 +6,7 @@ import com.faultory.core.content.MachineRecipe
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.Manuality
+import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.SaveRepository
 import com.faultory.core.shop.Orientation
@@ -167,6 +168,7 @@ class MachineDragControllerTest {
 }
 
 private class StubLifecycleHost : ShiftLifecycleHost {
+    override val tutorialProgressRepository = InMemoryTutorialProgressRepository()
     override val saveRepository: SaveRepository = object : SaveRepository {
         override fun hasSlot(slotId: String) = false
         override fun load(slotId: String): GameSave? = null

@@ -18,8 +18,22 @@ class ShopFloorEvents(
     val levelId: String?
         get() = levelIdProvider()
 
+    private val observers = mutableListOf<(GameEvent) -> Unit>()
+
+    /**
+     * Hears what this floor publishes, and ends with the floor: unlike a [bus] subscription, it
+     * does not outlive the level.
+     */
+    fun observe(observer: (GameEvent) -> Unit) {
+        observers += observer
+    }
+
     /** Builds the event with the current level and publishes it. */
     fun publish(build: (levelId: String?) -> GameEvent) {
-        bus.publish(build(levelIdProvider()))
+        val event = build(levelIdProvider())
+        for (index in observers.indices) {
+            observers[index](event)
+        }
+        bus.publish(event)
     }
 }

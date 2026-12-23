@@ -20,7 +20,8 @@ import kotlin.random.Random
  */
 class CaptureRuntime private constructor(
     val settings: CaptureSettings,
-    levelId: String?
+    levelId: String?,
+    innerOracle: (Random) -> ChanceOracle
 ) {
     /** True only for the one tier this iteration implements - see [CaptureTier.isImplemented]. */
     val isActive: Boolean = settings.tier == CaptureTier.DEVELOPER
@@ -28,11 +29,13 @@ class CaptureRuntime private constructor(
     /** Seeded when active, so a take is repeatable; the shipping game's own default otherwise. */
     val simulationRandom: Random = if (isActive) Random(settings.seed) else Random.Default
 
+    private val baseOracle: ChanceOracle = innerOracle(simulationRandom)
+
     private val scriptedChanceOracle: ScriptedChanceOracle? =
-        if (isActive) ScriptedChanceOracle(RandomChanceOracle(simulationRandom)) else null
+        if (isActive) ScriptedChanceOracle(baseOracle) else null
 
     /** Pass this to `ShopFloor`'s `chanceOracle` parameter - always safe, active or not. */
-    val chanceOracle: ChanceOracle = scriptedChanceOracle ?: RandomChanceOracle(simulationRandom)
+    val chanceOracle: ChanceOracle = scriptedChanceOracle ?: baseOracle
 
     /** Non-null only when active; callers fall back to the real, condition-gated cleaner gate. */
     val cleanerSpawnGate: CleanerSpawnGate? =
@@ -81,7 +84,11 @@ class CaptureRuntime private constructor(
     companion object {
         private const val FRAMES_DIR_NAME = "frames"
 
-        fun forLevel(levelId: String?, settings: CaptureSettings = CaptureMode.settings): CaptureRuntime =
-            CaptureRuntime(settings, levelId)
+        /** [innerOracle] builds what rolls when no cue or force decides, from [simulationRandom]. */
+        fun forLevel(
+            levelId: String?,
+            settings: CaptureSettings = CaptureMode.settings,
+            innerOracle: (Random) -> ChanceOracle = ::RandomChanceOracle
+        ): CaptureRuntime = CaptureRuntime(settings, levelId, innerOracle)
     }
 }

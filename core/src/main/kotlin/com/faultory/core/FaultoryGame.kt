@@ -47,9 +47,11 @@ import com.faultory.core.save.GameSave
 import com.faultory.core.save.LocalEncounterProgressRepository
 import com.faultory.core.save.LocalPlayerPreferencesRepository
 import com.faultory.core.save.LocalSaveRepository
+import com.faultory.core.save.LocalTutorialProgressRepository
 import com.faultory.core.save.PlayerPreferences
 import com.faultory.core.save.PlayerPreferencesRepository
 import com.faultory.core.save.SaveRepository
+import com.faultory.core.save.TutorialProgressRepository
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.screens.BootScreen
 import com.faultory.core.screens.shopfloor.ShiftLifecycleHost
@@ -66,6 +68,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         private set
 
     override lateinit var saveRepository: SaveRepository
+        private set
+
+    override lateinit var tutorialProgressRepository: TutorialProgressRepository
         private set
 
     lateinit var assetManager: AssetManager
@@ -93,6 +98,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         saveRepository = LocalSaveRepository(rootDirectory = persistenceRoot)
         encounterProgressRepository = LocalEncounterProgressRepository(rootDirectory = persistenceRoot)
         preferencesRepository = LocalPlayerPreferencesRepository(rootDirectory = persistenceRoot)
+        tutorialProgressRepository = LocalTutorialProgressRepository(rootDirectory = persistenceRoot)
         val preferences = preferencesRepository.load()
         val translations = CatalogTranslations(resourceReader = { path ->
             val handle = Gdx.files.internal(path)

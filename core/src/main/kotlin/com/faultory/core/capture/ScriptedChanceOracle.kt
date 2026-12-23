@@ -1,5 +1,6 @@
 package com.faultory.core.capture
 
+import com.faultory.core.shop.LessonSnapshot
 import com.faultory.core.shop.systems.ChanceKind
 import com.faultory.core.shop.systems.ChanceOracle
 
@@ -17,6 +18,8 @@ class ScriptedChanceOracle(private val delegate: ChanceOracle) : ChanceOracle {
         standingForces[kind]?.let { return it }
         return delegate.roll(kind, probability)
     }
+
+    override fun lessonSnapshot(): LessonSnapshot? = delegate.lessonSnapshot()
 
     /** Forces the *next* roll of [kind] to resolve to [outcome], then reverts to normal behaviour. */
     fun cueNext(kind: ChanceKind, outcome: Boolean) {

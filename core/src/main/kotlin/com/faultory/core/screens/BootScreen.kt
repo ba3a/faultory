@@ -20,6 +20,8 @@ import com.faultory.core.graphics.SkinDefinition
 import com.faultory.core.graphics.SkinReferences
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopFloorFactory
+import com.faultory.core.shop.systems.LessonChanceOracle
+import com.faultory.core.shop.systems.RandomChanceOracle
 
 class BootScreen(
     private val game: FaultoryGame,
@@ -158,7 +160,11 @@ class BootScreen(
         val conditionLibrary = if (game.assetManager.isLoaded(AssetPaths.conditionLibrary)) {
             game.assetManager.get(AssetPaths.conditionLibrary, ConditionLibrary::class.java)
         } else ConditionLibrary()
-        val captureRuntime = CaptureRuntime.forLevel(level.id)
+        val events = ShopFloorEvents(game.eventBus) { level.id }
+        val lesson = game.tutorialProgressRepository.load().activeLesson(level, save)
+        val captureRuntime = CaptureRuntime.forLevel(level.id) { random ->
+            LessonChanceOracle.over(RandomChanceOracle(random), lesson, events, save.activeShift.floor.lesson)
+        }
         val shopFloor = ShopFloorFactory.forLevel(
             level = level,
             shopCatalog = shopCatalog,
@@ -168,7 +174,7 @@ class BootScreen(
             conditionLibrary = conditionLibrary,
             random = captureRuntime.simulationRandom,
             chanceOracle = captureRuntime.chanceOracle,
-            events = ShopFloorEvents(game.eventBus) { level.id },
+            events = events,
             cleanerSpawnGateOverride = captureRuntime.cleanerSpawnGate,
             interactionCatalogProvider = game::interactionCatalog
         )

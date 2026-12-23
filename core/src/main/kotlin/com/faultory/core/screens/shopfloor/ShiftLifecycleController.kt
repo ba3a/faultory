@@ -33,6 +33,9 @@ class ShiftLifecycleController(
     var currentSave: GameSave = initialSave
         private set
 
+    /** A finished shift opened again shows its results; it is no new pass. */
+    private val wasOverAtOpen = dayDirector.isShiftComplete
+
     var isShiftEnded: Boolean = false
         private set
 
@@ -156,7 +159,15 @@ class ShiftLifecycleController(
             bestStars = maxOf(currentSave.bestStars, stats.starsEarned)
         )
         persist()
+        if (stats.passed && !wasOverAtOpen) endRestartedLesson()
         return true
+    }
+
+    private fun endRestartedLesson() {
+        val repository = host.tutorialProgressRepository
+        val progress = repository.load()
+        if (level.id !in progress.restartedLessonLevelIds) return
+        repository.save(progress.copy(restartedLessonLevelIds = progress.restartedLessonLevelIds - level.id))
     }
 
     fun markDirty() {

@@ -3,6 +3,7 @@ package com.faultory.editor.ui.inspector
 import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.FaultyProductStrategy
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.LevelLesson
 import com.faultory.core.content.LevelStarThresholds
 import com.faultory.core.content.MachineRecipe
 import com.faultory.core.content.MachineSpec
@@ -15,6 +16,8 @@ import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TerrainRegion
 import com.faultory.core.shop.TileRect
+import com.faultory.editor.repository.EditorJson
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -220,6 +223,30 @@ class ReflectionFormTest {
             IdReferenceListEditor("availableMachineIds", mutableListOf("press", "mill"), CatalogType.MACHINE),
             machines,
         )
+    }
+
+    @Test
+    fun `a level without a lesson can be given one`() {
+        val level = LevelDefinition(
+            id = "gear-hall",
+            shopAssetPath = "shops/gear-hall.json",
+            starThresholds = LevelStarThresholds(oneStar = 1, twoStar = 2, threeStar = 3),
+            availableWorkerIds = emptyList(),
+            availableMachineIds = emptyList(),
+        )
+        val original = EditorJson.instance.encodeToJsonElement(LevelDefinition.serializer(), level).jsonObject
+        val editors = ReflectionForm.editorsFor(level)
+
+        val lesson = editors.single { it.fieldName == "lesson" } as NullableEditor
+        lesson.inflate()
+        (lesson.children.single { it.fieldName == "noSabotage" } as BooleanEditor).value = true
+        (lesson.children.single { it.fieldName == "defectByProduct" } as IntEditor).value = 3
+
+        val committed = EditorJson.instance.decodeFromJsonElement(
+            LevelDefinition.serializer(),
+            EditorCommitter.commit(editors, original),
+        )
+        assertEquals(LevelLesson(noSabotage = true, defectByProduct = 3), committed.lesson)
     }
 
     @Test

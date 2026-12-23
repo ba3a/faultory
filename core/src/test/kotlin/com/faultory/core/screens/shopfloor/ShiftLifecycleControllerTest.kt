@@ -12,6 +12,7 @@ import com.faultory.core.encounters.GameEvent
 import com.faultory.core.encounters.PrepEndCause
 import com.faultory.core.encounters.PrepEndedEvent
 import com.faultory.core.encounters.ShopFloorEvents
+import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.DayProgress
 import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.InMemorySaveRepository
@@ -371,6 +372,7 @@ private class RecordingHost : ShiftLifecycleHost {
     val openedLevels = mutableListOf<LevelDefinition>()
     var openedLevelSelection = false
 
+    override val tutorialProgressRepository = InMemoryTutorialProgressRepository()
     override val saveRepository: SaveRepository = object : SaveRepository {
         override fun hasSlot(slotId: String) = false
         override fun load(slotId: String): GameSave? = null

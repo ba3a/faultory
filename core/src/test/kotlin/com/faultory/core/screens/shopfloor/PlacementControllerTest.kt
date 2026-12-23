@@ -14,6 +14,7 @@ import com.faultory.core.content.WorkerRole
 import com.faultory.core.content.WorkerRoleProfile
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EvaluationContext
+import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.SaveRepository
@@ -206,6 +207,7 @@ private fun plainCtx(): EvaluationContext = EvaluationContext(
 )
 
 private class StubShiftLifecycleHost : ShiftLifecycleHost {
+    override val tutorialProgressRepository = InMemoryTutorialProgressRepository()
     override val saveRepository: SaveRepository = object : SaveRepository {
         override fun hasSlot(slotId: String) = false
         override fun load(slotId: String): GameSave? = null

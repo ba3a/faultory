@@ -1,5 +1,6 @@
 package com.faultory.core.shop.systems
 
+import com.faultory.core.shop.LessonSnapshot
 import kotlin.random.Random
 
 /**
@@ -22,6 +23,9 @@ enum class ChanceKind {
  */
 fun interface ChanceOracle {
     fun roll(kind: ChanceKind, probability: Float): Boolean
+
+    /** The bounded-luck progress to save; a decorator passes its delegate's on. */
+    fun lessonSnapshot(): LessonSnapshot? = null
 }
 
 /** The shipping game's oracle: an ordinary random roll, named but otherwise unaffected. */

@@ -30,6 +30,8 @@ data class ShopFloorSnapshot(
     val cash: Int = 0,
     val cleanerSpawnedThisShift: Boolean = false,
     val wetTiles: List<WetTileSnapshot> = emptyList(),
+    /** Null when the shift runs without bounded luck. */
+    val lesson: LessonSnapshot? = null,
     @Transient val workerAnimationStates: Map<String, WorkerAnimationState> = emptyMap(),
     @Transient val workerReplanStates: Map<String, WorkerReplanState> = emptyMap()
 )
@@ -42,3 +44,14 @@ data class ShopFloorSnapshot(
  */
 @Serializable
 data class WetTileSnapshot(val tile: TileCoordinate, val remainingSeconds: Float)
+
+/** How far [com.faultory.core.shop.systems.LessonChanceOracle] has got through its guarantees. */
+@Serializable
+data class LessonSnapshot(
+    val productsRolled: Int = 0,
+    val hasHadDefect: Boolean = false,
+    val defectsInARow: Int = 0,
+    val hasInspectedFaulty: Boolean = false,
+    val hasDelivered: Boolean = false,
+    val hasSabotaged: Boolean = false
+)

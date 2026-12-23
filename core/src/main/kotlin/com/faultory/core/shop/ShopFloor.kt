@@ -30,7 +30,7 @@ class ShopFloor(
     private val beltSupplyFeeder: BeltSupplyFeeder? = null,
     private val movementStrategyResolver: MovementStrategyResolver = DefaultMovementStrategyResolver,
     random: Random = Random.Default,
-    chanceOracle: ChanceOracle = RandomChanceOracle(random),
+    private val chanceOracle: ChanceOracle = RandomChanceOracle(random),
     private val events: ShopFloorEvents = ShopFloorEvents(),
     private val cleanerSpawnGate: CleanerSpawnGate? = null,
     private val interactionCatalogProvider: () -> InteractionCatalog? = { null },
@@ -178,7 +178,10 @@ class ShopFloor(
      * the constructor and hands back here are the same, so a save row and a test fixture are always
      * built the same way.
      */
-    fun snapshot(): ShopFloorSnapshot = state.snapshot().copy(wetTiles = wetFloor.snapshotRows())
+    fun snapshot(): ShopFloorSnapshot = state.snapshot().copy(
+        wetTiles = wetFloor.snapshotRows(),
+        lesson = chanceOracle.lessonSnapshot()
+    )
 
     /** [isShiftStarted] is false during prep, when belt supply does not advance. */
     fun update(

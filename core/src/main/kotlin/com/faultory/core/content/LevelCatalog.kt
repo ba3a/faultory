@@ -24,7 +24,22 @@ data class LevelDefinition(
     /** Cleaners may arrive only while this holds. */
     val cleanerSpawnCondition: Condition = Condition.Never,
     /** Only good deliveries of these products count for stars; empty means every product. */
-    val targetProductIds: List<String> = emptyList()
+    val targetProductIds: List<String> = emptyList(),
+    /** Guarantees that make sure the level's lesson happens; null leaves every roll to chance. */
+    val lesson: LevelLesson? = null
+)
+
+/** What bounded luck guarantees. Every field off, or 0, guarantees nothing. */
+@Serializable
+data class LevelLesson(
+    val noSabotage: Boolean = false,
+    /** The first production defect comes no later than this product; 0 for no guarantee. */
+    val defectByProduct: Int = 0,
+    val catchFirstFaulty: Boolean = false,
+    /** 0 for no limit. */
+    val maxDefectsInARow: Int = 0,
+    /** No sabotage before the first delivery, and one at the first chance after it. */
+    val sabotageAfterFirstDelivery: Boolean = false
 )
 
 @Serializable

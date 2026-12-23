@@ -14,6 +14,7 @@ import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.SaveRepository
 import com.faultory.core.shop.Orientation
@@ -95,6 +96,7 @@ class WorkerAssignmentControllerTest {
         val bankPanel = BankPanel(catalog)
         val lifecycle = ShiftLifecycleController(
             host = object : ShiftLifecycleHost {
+                override val tutorialProgressRepository = InMemoryTutorialProgressRepository()
                 override val saveRepository: SaveRepository = object : SaveRepository {
                     override fun hasSlot(slotId: String) = false
                     override fun load(slotId: String): GameSave? = null

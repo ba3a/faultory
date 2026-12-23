@@ -20,6 +20,7 @@ import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.save.SaveRepository
@@ -258,6 +259,7 @@ class WorkerDragInputTest {
         private val pointer = PointerState(uiViewport, worldViewport, camera.bounds)
         private val lifecycle = ShiftLifecycleController(
             host = object : ShiftLifecycleHost {
+                override val tutorialProgressRepository = InMemoryTutorialProgressRepository()
                 override val saveRepository: SaveRepository = InMemorySaveRepository()
                 override fun openLevel(level: LevelDefinition) {}
                 override fun openLevelSelection() {

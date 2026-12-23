@@ -18,7 +18,8 @@
         "wheel-press",
         "camera-gate"
       ],
-      "startingCash": 450
+      "startingCash": 450,
+      "lesson": { "noSabotage": true, "defectByProduct": 3, "catchFirstFaulty": true, "maxDefectsInARow": 2 }
     },
     {
       "id": "spring-shop",
@@ -41,7 +42,8 @@
         "camera-gate",
         "security-camera"
       ],
-      "startingCash": 1700
+      "startingCash": 1700,
+      "lesson": { "sabotageAfterFirstDelivery": true }
     },
     {
       "id": "gear-hall",

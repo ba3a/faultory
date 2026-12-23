@@ -10,10 +10,13 @@ import com.faultory.core.save.EncounterProgressRepository
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemoryEncounterProgressRepository
 import com.faultory.core.save.InMemorySaveRepository
+import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.SaveRepository
+import com.faultory.core.save.TutorialProgressRepository
 import com.faultory.core.screens.shopfloor.ShiftLifecycleHost
 import com.faultory.core.shop.ShopFloorFactory
 import com.faultory.core.shop.systems.ChanceOracle
+import com.faultory.core.shop.systems.LessonChanceOracle
 import com.faultory.core.shop.systems.RandomChanceOracle
 import kotlin.random.Random
 
@@ -38,7 +41,10 @@ class HeadlessGame(
     val seed: Long = 0,
     override val saveRepository: SaveRepository = InMemorySaveRepository(),
     encounterProgressRepository: EncounterProgressRepository = InMemoryEncounterProgressRepository(),
-    private val chanceOracle: ChanceOracle? = null
+    private val chanceOracle: ChanceOracle? = null,
+    /** Runs the levels' lessons the way the game does; off so that balance measures plain luck. */
+    private val boundedLuck: Boolean = false,
+    override val tutorialProgressRepository: TutorialProgressRepository = InMemoryTutorialProgressRepository()
 ) : ShiftLifecycleHost {
     val eventBus: EventBus = EventBus()
 
@@ -82,6 +88,7 @@ class HeadlessGame(
 
         val random = Random(seed)
         val events = ShopFloorEvents(eventBus) { level.id }
+        val lesson = if (boundedLuck) tutorialProgressRepository.load().activeLesson(level, save) else null
         val shopFloor = ShopFloorFactory.forLevel(
             level = level,
             shopCatalog = content.shopCatalog,
@@ -90,7 +97,12 @@ class HeadlessGame(
             saveRepository = saveRepository,
             conditionLibrary = content.conditionLibrary,
             random = random,
-            chanceOracle = chanceOracle ?: RandomChanceOracle(random),
+            chanceOracle = LessonChanceOracle.over(
+                delegate = chanceOracle ?: RandomChanceOracle(random),
+                lesson = lesson,
+                events = events,
+                saved = save.activeShift.floor.lesson
+            ),
             events = events,
             interactionCatalogProvider = { content.interactionCatalog }
         )
