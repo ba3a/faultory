@@ -48,6 +48,7 @@ internal val CARDS = listOf(
 /** The map's logic wired as the screen wires it, with a camera and a viewport that needs no GL. */
 internal class MapHarness(visibility: ChromeVisibility = AllVisible) {
     val opened = mutableListOf<String>()
+    val clicked = mutableListOf<MapTarget>()
     val restarted = mutableListOf<String>()
     val layout = MapLayout.of(FIXTURE_MAP, LEVEL_IDS)
     val camera = CameraRig(CameraBounds.of(FIXTURE_MAP.camera, PlayWindow(0f, 1600f, 0f, 900f)))
@@ -81,6 +82,10 @@ internal class MapHarness(visibility: ChromeVisibility = AllVisible) {
             }
 
             override fun followLevel(levelId: String) = hud.follow(levelId)
+
+            override fun clicked(target: MapTarget) {
+                clicked += target
+            }
 
             override fun cardOpened() {
                 val clicked = input.isClicking

@@ -49,6 +49,8 @@ import com.faultory.core.render.RenderContext
 import com.faultory.core.save.EncounterProgressRepository
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.LocalEncounterProgressRepository
+import com.faultory.core.save.LocalMapProgressRepository
+import com.faultory.core.save.MapProgressRepository
 import com.faultory.core.save.LocalPlayerPreferencesRepository
 import com.faultory.core.save.LocalSaveRepository
 import com.faultory.core.save.LocalTutorialProgressRepository
@@ -87,6 +89,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
     lateinit var preferencesRepository: PlayerPreferencesRepository
         private set
 
+    lateinit var mapProgressRepository: MapProgressRepository
+        private set
+
     val eventBus: EventBus = EventBus()
 
     /** Without the map no level can be reached, so boot stops on this. */
@@ -109,6 +114,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             defaults = defaultPreferencesFor(CaptureMode.settings)
         )
         tutorialProgressRepository = LocalTutorialProgressRepository(rootDirectory = persistenceRoot)
+        mapProgressRepository = LocalMapProgressRepository(rootDirectory = persistenceRoot)
         val preferences = preferencesRepository.load()
         val translations = CatalogTranslations(resourceReader = { path ->
             val handle = Gdx.files.internal(path)

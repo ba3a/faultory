@@ -38,6 +38,8 @@ class MapHud(
             is OpenCard.Level -> layout.building(card.levelId)?.bounds
             is OpenCard.Text -> layout.drawOrder.filterIsInstance<MapDrawItem.Prop>()
                 .firstOrNull { it.box.propId == card.propId }?.bounds
+
+            is OpenCard.ActorText -> card.bounds
         } ?: return null
         return uiBounds(world)
     }

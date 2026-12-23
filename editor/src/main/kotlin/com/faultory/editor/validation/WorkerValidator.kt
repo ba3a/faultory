@@ -41,7 +41,7 @@ object WorkerValidator : Validator<AssetSelection.Worker> {
             )
         }
 
-        issues += conditionIssues(worker.unlockCondition, "unlockCondition", context.document)
+        issues += unlockConditionIssues(worker.unlockCondition, "unlockCondition", context.document)
 
         worker.roleProfiles.forEachIndexed { index, profile ->
             validateRoleProfile(profile, index, issues)

@@ -7,9 +7,12 @@ import kotlin.math.roundToInt
 
 /** What [card] says, in the current language. */
 fun cardTextOf(card: OpenCard, levelCard: (String) -> LevelCard?): CardText? = when (card) {
-    is OpenCard.Text -> CardText(title = "", body = Messages.catalog(CatalogMessageKey.MAP_TEXT, card.textId))
+    is OpenCard.Text -> plotText(card.textId)
+    is OpenCard.ActorText -> plotText(card.textId)
     is OpenCard.Level -> levelCard(card.levelId)?.let(::levelText)
 }
+
+private fun plotText(textId: String) = CardText(title = "", body = Messages.catalog(CatalogMessageKey.MAP_TEXT, textId))
 
 private fun levelText(level: LevelCard): CardText {
     val id = level.levelId

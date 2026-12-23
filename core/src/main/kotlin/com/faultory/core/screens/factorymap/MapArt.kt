@@ -2,6 +2,7 @@ package com.faultory.core.screens.factorymap
 
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.faultory.core.config.DebugFlags
+import com.faultory.core.factorymap.MapActorState
 import com.faultory.core.graphics.BuildingActionResolver
 import com.faultory.core.graphics.SkinDefinition
 import com.faultory.core.graphics.SkinFrameLookup
@@ -23,6 +24,10 @@ class MapArt(
     private val frameLookup: SkinFrameLookup,
     private val productSkins: Map<String, String> = emptyMap()
 ) {
+    /** Animation ids, named once per element rather than each frame. */
+    private val buildingClocks = HashMap<String, String>()
+    private val propClocks = HashMap<String, String>()
+
     fun definition(skinId: String): SkinDefinition? =
         if (DebugFlags.forceShapeRendering) null else definitionLookup(skinId)
 
@@ -33,17 +38,27 @@ class MapArt(
         skinId: String,
         isLocked: Boolean,
         isWorking: Boolean,
-        delta: Float
+        delta: Float,
+        /** A stage's action; a locked building keeps its own. */
+        stageAction: String? = null
     ): TextureRegion? = region(
         skinId,
-        "map:building:$levelId",
-        BuildingActionResolver.actionFor(isLocked, isWorking),
+        buildingClocks.getOrPut(levelId) { "map:building:$levelId" },
+        stageAction?.takeUnless { isLocked } ?: BuildingActionResolver.actionFor(isLocked, isWorking),
         Orientation.SOUTH,
         if (isLocked) 0f else delta
     )
 
-    fun prop(propId: String, skinId: String, delta: Float): TextureRegion? =
-        region(skinId, "map:prop:$propId", SpriteAction.IDLE.id, Orientation.SOUTH, delta)
+    fun prop(propId: String, skinId: String, delta: Float, stageAction: String? = null): TextureRegion? = region(
+        skinId,
+        propClocks.getOrPut(propId) { "map:prop:$propId" },
+        stageAction ?: SpriteAction.IDLE.id,
+        Orientation.SOUTH,
+        delta
+    )
+
+    fun actor(actor: MapActorState, delta: Float): TextureRegion? =
+        region(actor.actor.skin, actor.animationId, actor.action, actor.heading, delta)
 
     fun belt(tile: MapBeltArt, isRunning: Boolean, delta: Float): TextureRegion? {
         val info = tile.belt.info

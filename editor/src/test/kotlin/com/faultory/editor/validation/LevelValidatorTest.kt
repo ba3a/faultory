@@ -3,6 +3,10 @@ package com.faultory.editor.validation
 import com.faultory.editor.model.BuildingCollection
 import com.faultory.core.content.LevelContentCheck
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.encounters.Condition
+import com.faultory.core.encounters.ConditionLibrary
+import com.faultory.core.encounters.CountScope
+import com.faultory.core.encounters.NamedCondition
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
@@ -107,6 +111,21 @@ class LevelValidatorTest {
         replaceSingleLevel { it.copy(shopAssetPath = "shops") }
         val issues = validate(AssetSelection.Level("wheel-works"))
         assertTrue(issues.any { it.fieldName == "shopAssetPath" })
+    }
+
+    @Test
+    fun `a condition reading a map counter is a warning, through named conditions too`() {
+        val counter = Condition.CounterAtLeast("map.actorEntered", CountScope.ALL_LEVELS, atLeast = 1)
+        replaceSingleLevel { it.copy(unlockCondition = Condition.And(listOf(Condition.Ref("idle")))) }
+        document = document.copy(
+            conditionLibrary = ConditionLibrary(listOf(NamedCondition("idle", Condition.Not(counter))))
+        )
+
+        val issue = validate(AssetSelection.Level("wheel-works")).single()
+
+        assertEquals(Severity.WARNING, issue.severity)
+        assertEquals("unlockCondition", issue.fieldName)
+        assertTrue("map.actorEntered" in issue.message)
     }
 
     private fun validate(selection: AssetSelection.Level): List<ValidationIssue> {

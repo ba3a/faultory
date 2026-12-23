@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.factorymap.unplacedAreas
+import com.faultory.core.scenery.SceneryColor
 import com.faultory.core.shop.TileRect
 import kotlin.math.abs
 
@@ -13,6 +14,9 @@ sealed interface MapTarget {
 
     /** A prop with a text to show. */
     data class Prop(val propId: String) : MapTarget
+
+    /** An actor with a text to show, where it stood when pointed at. */
+    data class Actor(val actorId: String, val textId: String, val bounds: Rectangle) : MapTarget
 }
 
 /** A direction the arrow keys select in, in world axes: y grows upwards. */
@@ -33,7 +37,14 @@ data class MapPropBox(
     val textId: String?,
     val fallbackColor: String,
     val skin: String
-)
+) {
+    /** [fallbackColor] parsed once; magenta when it is not a colour. */
+    val colorRgba: Int = SceneryColor.parseOrNull(fallbackColor) ?: MISSING_COLOR
+
+    private companion object {
+        const val MISSING_COLOR = 0xFF00FFFF.toInt()
+    }
+}
 
 /** One thing in the depth-sorted pass. */
 sealed interface MapDrawItem {
@@ -86,14 +97,19 @@ class MapLayout private constructor(
         while (next < others.size) onOther(others[next++])
     }
 
-    /** The topmost clickable thing at world point ([x], [y]); null over empty ground. */
-    fun hitTest(x: Float, y: Float): MapTarget? {
+    /**
+     * The topmost clickable thing at world point ([x], [y]); null over empty ground. A prop that
+     * [isPropShown] denies is not there.
+     */
+    fun hitTest(x: Float, y: Float, isPropShown: (String) -> Boolean = { true }): MapTarget? {
         for (index in drawOrder.indices.reversed()) {
             val item = drawOrder[index]
             if (!item.bounds.contains(x, y)) continue
             when (item) {
                 is MapDrawItem.Building -> return MapTarget.Level(item.box.levelId)
-                is MapDrawItem.Prop -> if (item.box.textId != null) return MapTarget.Prop(item.box.propId)
+                is MapDrawItem.Prop -> if (item.box.textId != null && isPropShown(item.box.propId)) {
+                    return MapTarget.Prop(item.box.propId)
+                }
             }
         }
         return null

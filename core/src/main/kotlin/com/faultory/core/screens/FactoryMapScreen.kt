@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.viewport.FitViewport
 import com.faultory.core.FaultoryGame
 import com.faultory.core.assets.AssetPaths
 import com.faultory.core.capture.CaptureRuntime
+import com.faultory.core.capture.mapVisitNumberFor
 import com.faultory.core.config.GameConfig
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.content.ShopCatalog
@@ -40,11 +41,13 @@ import com.faultory.core.screens.factorymap.MapPalette
 import com.faultory.core.screens.factorymap.MapRenderContext
 import com.faultory.core.screens.factorymap.MapSceneLayer
 import com.faultory.core.screens.factorymap.MapSignLayer
+import com.faultory.core.screens.factorymap.MapTarget
 import com.faultory.core.screens.factorymap.cardTextOf
 import com.faultory.core.screens.factorymap.centerX
 import com.faultory.core.screens.factorymap.centerY
 import com.faultory.core.screens.factorymap.levelCards
 import com.faultory.core.screens.factorymap.mapBeltTiles
+import com.faultory.core.screens.factorymap.plotActorAt
 import com.faultory.core.screens.factorymap.startNewRun
 import com.faultory.core.screens.worldview.AllVisible
 import com.faultory.core.screens.worldview.CameraBounds
@@ -105,12 +108,23 @@ class FactoryMapScreen(
             hud.follow(levelId)
         }
 
+        override fun clicked(target: MapTarget) {
+            scene.clicked(
+                when (target) {
+                    is MapTarget.Level -> buildingIds[target.levelId] ?: target.levelId
+                    is MapTarget.Prop -> target.propId
+                    is MapTarget.Actor -> target.actorId
+                }
+            )
+        }
+
         override fun cardOpened() {
             val clicked = input.isClicking
             hud.cardOpened(pointerState.uiX.takeIf { clicked }, pointerState.uiY.takeIf { clicked })
         }
     }
 
+    private val buildingIds = map.buildings.associate { it.levelId to it.id }
     private val controller: FactoryMapController
     private val focusLevelId: String?
     private val scene: FactoryMapScene
@@ -119,7 +133,13 @@ class FactoryMapScreen(
         val context = game.buildEvaluationContext(levelId = null)
         val status = LevelStatusResolver.resolve(levels, context)
         focusLevelId = status.recommendedLevelId ?: status.lastFinishedLevelId
-        scene = FactoryMapScene(map, levels, context::levelSave)
+        scene = FactoryMapScene(
+            map = map,
+            levels = levels,
+            context = { game.buildEvaluationContext(levelId = null) },
+            events = game.eventBus,
+            visitNumber = mapVisitNumberFor(captureRuntime.settings, game.mapProgressRepository)
+        )
         controller = FactoryMapController(
             layout = layout,
             cards = levelCards(status, context::levelSave),
@@ -142,7 +162,15 @@ class FactoryMapScreen(
                 .height
         }
     )
-    private val input = FactoryMapInput(controller, layout, hud, pointerState, ::press)
+    private val input = FactoryMapInput(
+        controller = controller,
+        layout = layout,
+        hud = hud,
+        pointerState = pointerState,
+        onControl = ::press,
+        actorAt = { x, y -> plotActorAt(scene.actors, x, y) },
+        isPropShown = scene::isPropVisible
+    )
     private val cameraInput = CameraInput(
         camera = camera,
         pointerState = pointerState,
@@ -238,10 +266,12 @@ class FactoryMapScreen(
             camera.glideTo(CameraShot(box.bounds.centerX(), box.bounds.centerY(), camera.targetZoom))
         }
         applyCameraPose()
+        scene.open()
         Gdx.input.inputProcessor = inputProcessor
     }
 
     override fun hide() {
+        scene.close()
         cameraInput.clear()
         renderContext?.graphics?.dispose()
         renderContext = null
@@ -286,6 +316,8 @@ class FactoryMapScreen(
         cardView.render(context)
         confirmationView.render(context)
         frameLookup.endFrame()
+        captureRuntime.captureFrameIfRecording()
+        captureRuntime.overlay?.render(game.renderContext.spriteBatch, game.renderContext.uiFont, camera.currentShot())
     }
 
     private fun press(control: MapControl) {

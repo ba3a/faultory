@@ -2,8 +2,12 @@ package com.faultory.core.factorymap
 
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelStarThresholds
+import com.faultory.core.encounters.ConditionLibrary
+import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.save.CompletedRunStats
+import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.GameSave
+import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.save.ProductDeliveryStats
 import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.Orientation
@@ -30,7 +34,7 @@ class FactoryMapSceneTest {
 
     @Test
     fun `an unplayed supplier's belt is empty and still`() {
-        val scene = FactoryMapScene(map, levels) { null }
+        val scene = sceneOn(map, levels) { null }
 
         scene.update(3f)
 
@@ -112,7 +116,7 @@ class FactoryMapSceneTest {
                 )
             )
         )
-        val scene = FactoryMapScene(bent, levels, savesOf(save(ProductDeliveryStats("wheel", goodCount = 90))))
+        val scene = sceneOn(bent, levels, savesOf(save(ProductDeliveryStats("wheel", goodCount = 90))))
 
         repeat(100) {
             scene.update(0.07f)
@@ -136,7 +140,7 @@ class FactoryMapSceneTest {
                     map.belts.single().copy(checkpoints = listOf(TileCoordinate(4, 4), TileCoordinate(4, 4)))
                 )
             )
-            val scene = FactoryMapScene(close, levels, savesOf(save(ProductDeliveryStats("wheel", goodCount = 90))))
+            val scene = sceneOn(close, levels, savesOf(save(ProductDeliveryStats("wheel", goodCount = 90))))
             val before = scene.cargo.single().let { it.x to it.y }
 
             scene.update(0.1f)
@@ -153,7 +157,7 @@ class FactoryMapSceneTest {
     @Test
     fun `cargo on a one-tile belt without a consumer building still moves`() {
         val lone = map.copy(belts = listOf(map.belts.single().copy(checkpoints = List(2) { TileCoordinate(4, 4) })))
-        val scene = FactoryMapScene(lone, levels, savesOf(save(ProductDeliveryStats("wheel", goodCount = 90))))
+        val scene = sceneOn(lone, levels, savesOf(save(ProductDeliveryStats("wheel", goodCount = 90))))
         val before = scene.cargo.single().x
 
         scene.update(0.1f)
@@ -168,7 +172,7 @@ class FactoryMapSceneTest {
                 map.belts.single().copy(checkpoints = listOf(TileCoordinate(0, 0), TileCoordinate(0, 9)))
             )
         )
-        val scene = FactoryMapScene(bent, levels, savesOf(save(ProductDeliveryStats("wheel", goodCount = 90))))
+        val scene = sceneOn(bent, levels, savesOf(save(ProductDeliveryStats("wheel", goodCount = 90))))
 
         assertEquals(scene.cargo.map { it.y }.sortedDescending(), scene.cargo.map { it.y })
     }
@@ -180,7 +184,7 @@ class FactoryMapSceneTest {
             ProductDeliveryStats("spring", goodCount = 10)
         )
         fun cargoOf(seed: Long): List<String> {
-            val scene = FactoryMapScene(map.copy(seed = seed), levels, savesOf(state))
+            val scene = sceneOn(map.copy(seed = seed), levels, savesOf(state))
             repeat(30) { scene.update(0.05f) }
             return scene.cargo.map { "${it.productId} ${it.x}" }
         }
@@ -190,14 +194,46 @@ class FactoryMapSceneTest {
     }
 
     @Test
+    fun `another visit gives another cargo order with the same mix`() {
+        val state = save(
+            ProductDeliveryStats("wheel", goodCount = 10),
+            ProductDeliveryStats("spring", goodCount = 10)
+        )
+        val saves = InMemorySaveRepository(mapOf("maker" to state))
+        fun cargoOf(visit: Long): List<String> {
+            val scene = FactoryMapScene(
+                map,
+                levels,
+                { EvaluationContext(saves, EncounterProgress(), ConditionLibrary()) },
+                visitNumber = visit
+            )
+            return scene.cargo.sortedBy { it.x }.map { it.productId }
+        }
+
+        assertEquals(cargoOf(3L), cargoOf(3L))
+        assertNotEquals(cargoOf(3L), cargoOf(4L))
+        assertEquals(cargoOf(3L).sorted(), cargoOf(4L).sorted())
+    }
+
+    @Test
     fun `a belt without a supply link carries nothing`() {
         val unlinked = listOf(level("maker"), level("user"))
-        val scene = FactoryMapScene(map, unlinked, savesOf(save(ProductDeliveryStats("wheel", goodCount = 5))))
+        val scene = sceneOn(map, unlinked, savesOf(save(ProductDeliveryStats("wheel", goodCount = 5))))
 
         assertEquals(emptyList(), scene.cargo)
     }
 
-    private fun sceneOf(save: GameSave) = FactoryMapScene(map, levels, savesOf(save))
+    private fun sceneOf(save: GameSave) = sceneOn(map, levels, savesOf(save))
+
+    private fun sceneOn(
+        map: FactoryMap,
+        levels: List<LevelDefinition>,
+        saveOf: (String) -> GameSave?
+    ): FactoryMapScene {
+        val played = levels.mapNotNull { level -> saveOf(level.id)?.let { level.id to it } }.toMap()
+        val saves = InMemorySaveRepository(played)
+        return FactoryMapScene(map, levels, { EvaluationContext(saves, EncounterProgress(), ConditionLibrary()) })
+    }
 
     private fun savesOf(save: GameSave): (String) -> GameSave? = { id -> save.takeIf { id == "maker" } }
 

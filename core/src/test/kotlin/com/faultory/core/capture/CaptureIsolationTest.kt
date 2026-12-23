@@ -2,6 +2,9 @@ package com.faultory.core.capture
 
 import com.faultory.core.config.CaptureSettings
 import com.faultory.core.config.CaptureTier
+import com.faultory.core.save.InMemoryMapProgressRepository
+import com.faultory.core.save.LocalMapProgressRepository
+import com.faultory.core.save.MapProgress
 import com.faultory.core.save.LocalTutorialProgressRepository
 import com.faultory.core.save.SavePathResolver
 import kotlin.test.Test
@@ -74,6 +77,28 @@ class CaptureIsolationTest {
             if (!settings.isTainted) continue
             assertNotEquals(playerFile, LocalTutorialProgressRepository.pathIn(persistenceRootFor(settings)), "$tier")
         }
+    }
+
+    @Test
+    fun `a tainted run keeps its map progress away from the player's`() {
+        val playerFile = LocalMapProgressRepository.pathIn(SavePathResolver.defaultRootDirectory())
+        for (tier in CaptureTier.entries) {
+            val settings = settingsFor(tier)
+            if (!settings.isTainted) continue
+            assertNotEquals(playerFile, LocalMapProgressRepository.pathIn(persistenceRootFor(settings)), "$tier")
+        }
+    }
+
+    @Test
+    fun `a capture run shows a fixed visit and counts none`() {
+        val stored = MapProgress(visitNumber = 41L)
+        val progress = InMemoryMapProgressRepository(stored)
+
+        val first = mapVisitNumberFor(settingsFor(CaptureTier.DEVELOPER), progress)
+
+        assertEquals(first, mapVisitNumberFor(settingsFor(CaptureTier.DEVELOPER), progress))
+        assertEquals(stored, progress.load())
+        assertEquals(42L, mapVisitNumberFor(settingsFor(CaptureTier.OFF), progress))
     }
 
     private fun settingsFor(tier: CaptureTier): CaptureSettings = CaptureSettings(

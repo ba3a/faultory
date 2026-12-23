@@ -46,3 +46,16 @@ class InMemoryTutorialProgressRepository(
         this.progress = progress
     }
 }
+
+/** A [MapProgressRepository] backed by a plain field — see [InMemorySaveRepository]. */
+class InMemoryMapProgressRepository(
+    initial: MapProgress = MapProgress()
+) : MapProgressRepository {
+    private var progress: MapProgress = initial
+
+    override fun load(): MapProgress = progress
+
+    override fun save(progress: MapProgress) {
+        this.progress = progress
+    }
+}

@@ -92,8 +92,8 @@ object LevelValidator : Validator<AssetSelection.Level> {
             }
         }
 
-        issues += conditionIssues(level.unlockCondition, "unlockCondition", document)
-        issues += conditionIssues(level.cleanerSpawnCondition, "cleanerSpawnCondition", document)
+        issues += unlockConditionIssues(level.unlockCondition, "unlockCondition", document)
+        issues += unlockConditionIssues(level.cleanerSpawnCondition, "cleanerSpawnCondition", document)
         issues += contentIssues(level, document, knownIds = workerIds + machineIds + productIds)
 
         return issues

@@ -1,166 +1,140 @@
 package com.faultory.core.factorymap
 
 import com.faultory.core.content.LevelDefinition
-import com.faultory.core.save.GameSave
-import com.faultory.core.save.ProductDeliveryStats
-import com.faultory.core.scenery.PositionHash
-import com.faultory.core.shop.Orientation
-import com.faultory.core.shop.ProductFaultReason
-import com.faultory.core.shop.TileCoordinate
-import com.faultory.core.shop.TileRect
-import com.faultory.core.shop.tilesThrough
-import kotlin.math.floor
+import com.faultory.core.encounters.EvaluationContext
+import com.faultory.core.encounters.EventBus
+import com.faultory.core.encounters.GameEvent
+import com.faultory.core.encounters.MapElementClickedEvent
+import com.faultory.core.encounters.MapOpenedEvent
+import com.faultory.core.encounters.MapStageChangedEvent
 
 /**
- * One product riding a map belt. [x] and [y] are its centre in world tiles. The record is reused:
- * it is valid only until the next [FactoryMapScene.update].
- */
-class BeltCargo {
-    var productId: String = ""
-        internal set
-    var faultReason: ProductFaultReason? = null
-        internal set
-    var x: Float = 0f
-        internal set
-    var y: Float = 0f
-        internal set
-    var heading: Orientation = Orientation.SOUTH
-        internal set
-
-    /** Stays with this item for as long as it rides, to key its animation. */
-    var animationId: String = ""
-        private set
-    private var beltId: String = ""
-    private var number: Long = 0L
-
-    internal fun identify(beltId: String, number: Long) {
-        if (this.beltId == beltId && this.number == number) return
-        this.beltId = beltId
-        this.number = number
-        animationId = "map:cargo:$beltId:$number"
-    }
-}
-
-/**
- * What moves on the factory map, as a function of the saves it was opened with and the time since.
- * It reads saves and never writes them.
+ * What moves and changes on the factory map, as a function of the saves, the conditions, the visit
+ * number and the time since it was opened. It reads saves and never writes them; what happens here
+ * is published on [events].
  *
- * A belt runs when its supplier's last run delivered anything. The delivered products ride round in
- * an order hashed from the map's seed and the belt, so their mix is exact over one round, and they
- * ride closer the nearer the run came to the supplier's three-star threshold.
+ * Stages are read when the scene is built and again after an event, at most once a second.
  */
 class FactoryMapScene(
     map: FactoryMap,
     levels: List<LevelDefinition>,
-    saveOf: (String) -> GameSave?
+    /** A fresh context per read, so it sees the progress of that moment. */
+    private val context: () -> EvaluationContext,
+    private val events: EventBus = EventBus(),
+    visitNumber: Long = 0L
 ) {
-    private class Kind(val productId: String, val faultReason: ProductFaultReason?)
+    private val belts: BeltTraffic
+    private val actorsById = map.actors.associateBy { it.id }
+    private val routes: List<RouteTraffic>
+    private val desk: MeetingDesk
 
-    private class RunningBelt(
-        val id: String,
-        val tiles: List<TileCoordinate>,
-        /** The way cargo travels on a one-tile belt, which has no next tile to show it. */
-        val singleTileHeading: Orientation,
-        val round: List<Kind>,
-        /** Tiles from one item to the next; 1 is a full belt. */
-        val spacing: Double
-    )
+    private val routeStages = map.routes.map { StagedElement(it.id, it.stages) }
+    private val propStages = map.props.associate { it.id to StagedElement(it.id, it.stages) }
+    private val buildingStages = map.buildings.associate { it.levelId to StagedElement(it.id, it.stages) }
+    private val staged = routeStages + propStages.values + buildingStages.values
 
-    private val belts: List<RunningBelt>
-    private val runningIds: Set<String>
-    private val pool = mutableListOf<BeltCargo>()
-    private val shown = mutableListOf<BeltCargo>()
-    private var travelled = 0.0
+    private var isStale = false
+    private var secondsSinceRead = 0f
+    private val onEvent: (GameEvent) -> Unit = { isStale = true }
+
+    private val shownActors = ArrayList<MapActorState>()
+    private val shownMovers = ArrayList<MapMover>()
 
     /** Every item on every belt, far to near. */
-    val cargo: List<BeltCargo> get() = shown
+    val cargo: List<BeltCargo> get() = belts.cargo
+
+    /** Every actor on the map, far to near. */
+    val actors: List<MapActorState> get() = shownActors
+
+    /** Cargo and actors together, far to near. */
+    val movers: List<MapMover> get() = shownMovers
 
     init {
-        val levelsById = levels.associateBy { it.id }
-        belts = map.belts.mapNotNull { belt ->
-            val supplier = levelsById[belt.fromLevelId] ?: return@mapNotNull null
-            if (supplier.id !in levelsById[belt.toLevelId]?.supplyingLevelIds.orEmpty()) return@mapNotNull null
-            val stats = saveOf(supplier.id)?.lastCompletedRun?.productDeliveryStats.orEmpty()
-            val round = roundOf(stats, map.seed, belt.id)
-            val tiles = tilesThrough(belt.checkpoints)
-            if (round.isEmpty() || tiles.isEmpty()) return@mapNotNull null
-            val spacing = (supplier.starThresholds.threeStar.toDouble() / round.size).coerceAtLeast(1.0)
-            val consumer = map.buildings.firstOrNull { it.levelId == belt.toLevelId }
-            RunningBelt(belt.id, tiles, headingTowards(consumer?.area, tiles.first()), round, spacing)
-        }
-        runningIds = belts.mapTo(mutableSetOf()) { it.id }
-        place()
+        val first = context()
+        belts = BeltTraffic(map, levels, first::levelSave, visitNumber)
+        val meetingsById = map.meetings.associateBy { it.id }
+        routes = map.routes.map { RouteTraffic(it, map.seed, visitNumber, actorsById, meetingsById, events) }
+        desk = MeetingDesk(map.meetings, routes, events)
+        staged.forEach { it.read(first) }
+        configureRoutes(first)
+        collect()
+    }
+
+    /** The map is on screen: it starts to hear events. */
+    fun open() {
+        events.subscribe(onEvent)
+        events.publish(MapOpenedEvent)
+    }
+
+    fun close() {
+        events.unsubscribe(onEvent)
+    }
+
+    /** The player clicked the building, prop or actor with this id. */
+    fun clicked(elementId: String) {
+        events.publish(MapElementClickedEvent(elementId))
     }
 
     /** A belt that does not run is still and empty. */
-    fun isRunning(beltId: String): Boolean = beltId in runningIds
+    fun isRunning(beltId: String): Boolean = belts.isRunning(beltId)
+
+    fun isPropVisible(propId: String): Boolean = propStages[propId]?.stage?.visible ?: true
+
+    /** The action a stage gives the prop, if one does. */
+    fun propAction(propId: String): String? = propStages[propId]?.stage?.action
+
+    /** The action a stage gives the level's building, if one does. */
+    fun buildingAction(levelId: String): String? = buildingStages[levelId]?.stage?.action
 
     fun update(deltaSeconds: Float) {
-        if (belts.isEmpty()) return
-        travelled += deltaSeconds * BELT_TILES_PER_SECOND
-        place()
+        secondsSinceRead += deltaSeconds
+        if (isStale && secondsSinceRead >= READ_INTERVAL_SECONDS) readStages()
+        belts.update(deltaSeconds)
+        desk.finish(deltaSeconds)
+        for (index in routes.indices) routes[index].move(deltaSeconds)
+        desk.start()
+        for (index in routes.indices) routes[index].spawn(deltaSeconds)
+        collect()
     }
 
-    private fun place() {
-        var count = 0
-        for (belt in belts) {
-            // Item n entered the belt when it had travelled n spacings; negative ones fill it at the start.
-            var number = floor(travelled / belt.spacing).toLong()
-            var along = travelled - number * belt.spacing
-            while (along < belt.tiles.size) {
-                if (count == pool.size) pool += BeltCargo()
-                put(pool[count++], belt, number, along.toFloat())
-                number--
-                along = travelled - number * belt.spacing
-            }
+    private fun readStages() {
+        isStale = false
+        secondsSinceRead = 0f
+        val now = context()
+        val changed = staged.filter { it.read(now) }
+        configureRoutes(now)
+        changed.forEach { events.publish(MapStageChangedEvent(it.id)) }
+    }
+
+    private fun configureRoutes(context: EvaluationContext) {
+        routes.forEachIndexed { index, traffic ->
+            val route = traffic.route
+            val stage = routeStages[index].stage
+            traffic.configure(
+                isVisible = stage?.visible ?: true,
+                perMinute = perMinute(stage?.rate ?: route.rate, context),
+                actorIds = stage?.actorIds ?: route.actorIds
+            )
         }
-        shown.clear()
-        for (index in 0 until count) shown += pool[index]
-        shown.sortWith(FAR_TO_NEAR)
     }
 
-    /** [along] counts tiles from the belt's start edge; an item turns at the middle of a corner tile. */
-    private fun put(item: BeltCargo, belt: RunningBelt, number: Long, along: Float) {
-        val index = along.toInt().coerceAtMost(belt.tiles.lastIndex)
-        val tile = belt.tiles[index]
-        val offset = along - index - HALF_TILE
-        val last = belt.tiles.lastIndex
-        val from = if (offset < 0f && index > 0 || index == last) (index - 1).coerceAtLeast(0) else index
-        val to = (from + 1).coerceAtMost(last)
-        val heading = Orientation.between(belt.tiles[from], belt.tiles[to]) ?: belt.singleTileHeading
-        val step = heading.step()
-        val kind = belt.round[Math.floorMod(number, belt.round.size.toLong()).toInt()]
-        item.identify(belt.id, number)
-        item.productId = kind.productId
-        item.faultReason = kind.faultReason
-        item.x = tile.x + HALF_TILE + step.x * offset
-        item.y = tile.y + HALF_TILE + step.y * offset
-        item.heading = heading
+    private fun perMinute(rate: Rate, context: EvaluationContext): Float {
+        val measured = rate.metric?.let { rate.perUnit * context.factoryMetrics(null).value(it) } ?: 0f
+        val perMinute = rate.base + measured
+        return (rate.max?.let { minOf(perMinute, it) } ?: perMinute).coerceAtLeast(0f)
     }
 
-    private fun headingTowards(area: TileRect?, tile: TileCoordinate): Orientation = when {
-        area == null || tile.x < area.x -> Orientation.EAST
-        tile.x > area.maxX -> Orientation.WEST
-        tile.y > area.maxY -> Orientation.SOUTH
-        else -> Orientation.NORTH
-    }
-
-    private fun roundOf(stats: List<ProductDeliveryStats>, seed: Long, beltId: String): List<Kind> {
-        val delivered = stats.flatMap { product ->
-            List(product.goodCount) { Kind(product.productId, null) } +
-                List(product.productionDefectCount) {
-                    Kind(product.productId, ProductFaultReason.PRODUCTION_DEFECT)
-                } +
-                List(product.sabotageCount) { Kind(product.productId, ProductFaultReason.SABOTAGE) }
+    private fun collect() {
+        shownActors.clear()
+        for (index in routes.indices) {
+            val actors = routes[index].actors
+            for (actor in actors.indices) shownActors.add(actors[actor])
         }
-        return delivered.indices
-            .sortedBy { PositionHash.of(seed, beltId.hashCode(), it, 0) }
-            .map(delivered::get)
+        shownActors.sortFarToNear()
+        mergeFarToNear(belts.cargo, shownActors, shownMovers)
     }
 
     private companion object {
-        const val BELT_TILES_PER_SECOND = 1.5
-        const val HALF_TILE = 0.5f
-        val FAR_TO_NEAR = compareByDescending<BeltCargo> { it.y }.thenBy { it.x }
+        const val READ_INTERVAL_SECONDS = 1f
     }
 }

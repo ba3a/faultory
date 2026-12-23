@@ -161,6 +161,23 @@ class FactoryMapInputTest {
     }
 
     @Test
+    fun `a plot actor opens a text card where it stood, and every click is reported`() {
+        val actor = MapTarget.Actor("protester", "protest-text", Rectangle(100f, 100f, 80f, 80f))
+
+        map.controller.click(actor)
+
+        assertEquals(OpenCard.ActorText("protest-text", actor.bounds), map.controller.openCard)
+        assertEquals(listOf<MapTarget>(actor), map.clicked)
+    }
+
+    @Test
+    fun `a prop a stage hides cannot be hit`() {
+        val prop = map.layout.drawOrder.filterIsInstance<MapDrawItem.Prop>().single().bounds
+
+        assertNull(map.layout.hitTest(prop.centerX(), prop.centerY()) { false })
+    }
+
+    @Test
     fun `the card never covers its building, even after a click at the closest zoom`() {
         map.camera.stepZoom(2, 800f, 450f)
         map.frames(FRAMES_TO_SETTLE)

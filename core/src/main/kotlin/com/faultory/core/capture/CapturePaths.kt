@@ -1,8 +1,10 @@
 package com.faultory.core.capture
 
 import com.faultory.core.config.CaptureSettings
+import com.faultory.core.save.MapProgressRepository
 import com.faultory.core.save.PlayerPreferences
 import com.faultory.core.save.SavePathResolver
+import com.faultory.core.save.beginVisit
 
 /**
  * Where a tainted capture run's saves, encounter progress, preferences and exported frames live -
@@ -26,3 +28,9 @@ fun persistenceRootFor(settings: CaptureSettings): String =
 /** The preferences of a player who has stored none: an active capture run starts without hints. */
 fun defaultPreferencesFor(settings: CaptureSettings): PlayerPreferences =
     PlayerPreferences(hintsEnabled = !settings.isActive)
+
+private const val CAPTURE_VISIT_NUMBER = 1L
+
+/** The visit the map shows: the next one of [progress], or in capture always the same one. */
+fun mapVisitNumberFor(settings: CaptureSettings, progress: MapProgressRepository): Long =
+    if (settings.isActive) CAPTURE_VISIT_NUMBER else progress.beginVisit()

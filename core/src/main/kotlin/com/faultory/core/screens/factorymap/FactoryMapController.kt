@@ -1,6 +1,7 @@
 package com.faultory.core.screens.factorymap
 
 import com.badlogic.gdx.Input
+import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.screens.worldview.ChromeVisibility
 
@@ -17,6 +18,9 @@ interface MapActions {
 
     /** A card was just opened and needs room next to what it belongs to. */
     fun cardOpened()
+
+    /** Something on the map was clicked. */
+    fun clicked(target: MapTarget)
 }
 
 /** What the card and the signs of one level show. */
@@ -39,6 +43,9 @@ sealed interface OpenCard {
     data class Level(val levelId: String) : OpenCard
 
     data class Text(val propId: String, val textId: String) : OpenCard
+
+    /** An actor's text, beside where the actor stood when clicked. */
+    data class ActorText(val textId: String, val bounds: Rectangle) : OpenCard
 }
 
 enum class ConfirmationKind { RESTART, REPLAY }
@@ -98,6 +105,7 @@ class FactoryMapController(
             clockSeconds - lastClickSeconds <= DOUBLE_CLICK_SECONDS
         lastClick = target.takeUnless { isDouble }
         lastClickSeconds = clockSeconds
+        target?.let(actions::clicked)
         when (target) {
             null -> closeCard()
             is MapTarget.Level -> {
@@ -106,6 +114,7 @@ class FactoryMapController(
             }
 
             is MapTarget.Prop -> propTextIds[target.propId]?.let { open(OpenCard.Text(target.propId, it)) }
+            is MapTarget.Actor -> open(OpenCard.ActorText(target.textId, target.bounds))
         }
     }
 
@@ -198,7 +207,7 @@ class FactoryMapController(
     private fun pressEnter() {
         when (val current = openCard) {
             is OpenCard.Level -> play(current.levelId)
-            is OpenCard.Text -> Unit
+            is OpenCard.Text, is OpenCard.ActorText -> Unit
             null -> selectFocus()?.let { openLevelCard(it) }
         }
     }

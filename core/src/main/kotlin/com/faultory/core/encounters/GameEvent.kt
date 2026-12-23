@@ -633,3 +633,78 @@ data class InteractionAbandonedEvent(
 ) : ActorEvent {
     override val counterName: String get() = "interaction.abandoned"
 }
+
+// ---------------------------------------------------------------------------
+// Factory map
+// ---------------------------------------------------------------------------
+
+/**
+ * Something on the factory map, which belongs to no level. A player who idles on the map adds to
+ * these counters, so they suit map scenery only, never unlocks.
+ */
+sealed interface MapEvent : GameEvent {
+    override val levelId: String? get() = null
+
+    companion object {
+        /** Starts the [GameEvent.counterName] of every map event. */
+        const val COUNTER_PREFIX = "map."
+    }
+}
+
+data object MapOpenedEvent : MapEvent {
+    override val counterName: String get() = "map.opened"
+}
+
+data class MapActorEnteredEvent(val actorId: String) : MapEvent {
+    override val counterName: String get() = "map.actorEntered"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("actor", actorId)
+    }
+}
+
+data class MapActorLeftEvent(val actorId: String) : MapEvent {
+    override val counterName: String get() = "map.actorLeft"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("actor", actorId)
+    }
+}
+
+data class MapMeetingStartedEvent(val meetingId: String) : MapEvent {
+    override val counterName: String get() = "map.meetingStarted"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("meeting", meetingId)
+    }
+}
+
+data class MapMeetingEndedEvent(val meetingId: String) : MapEvent {
+    override val counterName: String get() = "map.meetingEnded"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("meeting", meetingId)
+    }
+}
+
+data class MapElementClickedEvent(val elementId: String) : MapEvent {
+    override val counterName: String get() = "map.elementClicked"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("element", elementId)
+    }
+}
+
+data class MapStageChangedEvent(val elementId: String) : MapEvent {
+    override val counterName: String get() = "map.stageChanged"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("element", elementId)
+    }
+}

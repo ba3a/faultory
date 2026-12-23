@@ -13,6 +13,9 @@ class FactoryMapInput(
     private val layout: MapLayout,
     private val hud: MapHud,
     private val pointerState: PointerState,
+    /** The actor with a text at a world point; actors are small, so they are hit first. */
+    private val actorAt: (Float, Float) -> MapTarget.Actor? = { _, _ -> null },
+    private val isPropShown: (String) -> Boolean = { true },
     private val onControl: (MapControl) -> Unit
 ) : InputAdapter() {
     /** True while a click is being handled, so a card it opens is anchored at the pointer. */
@@ -74,5 +77,6 @@ class FactoryMapInput(
             hud.controlAt(pointerState.uiX, pointerState.uiY) != null ||
             hud.placedCard()?.bounds?.contains(pointerState.uiX, pointerState.uiY) == true
 
-    private fun worldTarget(): MapTarget? = layout.hitTest(pointerState.worldX, pointerState.worldY)
+    private fun worldTarget(): MapTarget? = actorAt(pointerState.worldX, pointerState.worldY)
+        ?: layout.hitTest(pointerState.worldX, pointerState.worldY, isPropShown)
 }

@@ -17,7 +17,6 @@ import com.badlogic.gdx.graphics.PixmapIO
  */
 class FrameRecorder(outDir: String) {
     private val directory: FileHandle = Gdx.files.absolute(outDir).also { it.mkdirs() }
-    private var frameIndex: Int = 0
 
     fun captureFrame() {
         val pixmap = Pixmap.createFromFrameBuffer(0, 0, Gdx.graphics.backBufferWidth, Gdx.graphics.backBufferHeight)
@@ -32,6 +31,8 @@ class FrameRecorder(outDir: String) {
     }
 
     private companion object {
+        /** One sequence per process: the map and each level record with a recorder of their own. */
+        private var frameIndex: Int = 0
         private const val FRAME_DIGITS = 6
         private const val COMPRESSION_LEVEL = 6
     }

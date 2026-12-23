@@ -7,8 +7,8 @@ import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
 import com.faultory.core.factorymap.BeltCargo
 import com.faultory.core.factorymap.FactoryMapScene
+import com.faultory.core.factorymap.MapActorState
 import com.faultory.core.graphics.SpriteAction
-import com.faultory.core.scenery.SceneryColor
 import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.screens.worldview.ChromeVisibility
 import com.faultory.core.screens.shopfloor.ShopFloorPalette
@@ -16,7 +16,7 @@ import com.faultory.core.screens.shopfloor.SpritePlacement
 import com.faultory.core.screens.worldview.RenderLayer
 
 /**
- * The belts, then the cargo, buildings and props, far to near, all through the sprite batch so
+ * The belts, then the cargo, actors, buildings and props, far to near, all through the sprite batch so
  * shapes and art sort together. Art replaces a shape wherever the skin has some. A locked building
  * draws in greyscale and does not animate, nor does a belt that is not running; the thing pointed at is
  * brightened.
@@ -32,6 +32,7 @@ class MapSceneLayer(
     private val belts = beltTiles.map(::MapBeltArt)
     private val color = Color()
     private val cargoPlacement = SpritePlacement()
+    private val actorBounds = Rectangle()
 
     /** While true every part adds the same light instead of its own colour. */
     private var isBrightening = false
@@ -43,9 +44,14 @@ class MapSceneLayer(
         this.ctx = ctx
         drawBelts()
         layout.forEachFarToNear(
-            others = scene.cargo,
+            others = scene.movers,
             bottomOf = { (it.y - HALF) * TILE },
-            onOther = { drawCargo(ctx, it) }
+            onOther = {
+                when (it) {
+                    is BeltCargo -> drawCargo(ctx, it)
+                    is MapActorState -> drawActor(ctx, it)
+                }
+            }
         ) { item ->
             when (item) {
                 is MapDrawItem.Building -> drawBuilding(ctx, item)
@@ -87,7 +93,7 @@ class MapSceneLayer(
         val mask = SpriteAction.faultOverlayFor(cargo.faultReason)?.let { overlay ->
             ctx.frameLookup.overlayRegion(
                 definition,
-                "${cargo.animationId}#fault",
+                cargo.faultAnimationId,
                 overlay.id,
                 cargo.heading,
                 ctx.delta
@@ -116,15 +122,34 @@ class MapSceneLayer(
         )
     }
 
+    /** Art spans the actor's width and keeps its shape; else a block of its colour. */
+    private fun drawActor(ctx: MapRenderContext, actor: MapActorState) {
+        val bounds = actor.worldBounds(actorBounds)
+        val region = art.actor(actor, ctx.delta)
+        if (region != null) {
+            paintArt(ctx, region, bounds)
+        } else {
+            Color.rgba8888ToColor(color, actor.colorRgba)
+            fill(color, bounds.x, bounds.y, bounds.width, bounds.height)
+        }
+    }
+
     private fun drawBuilding(ctx: MapRenderContext, item: MapDrawItem.Building) {
         val levelId = item.box.levelId
         val card = controller.levelCard(levelId)
         val isLocked = card?.isLocked == true
         val isHighlighted = isPointedAt(
-            controller.selectedLevelId == levelId || controller.hovered == MapTarget.Level(levelId)
+            controller.selectedLevelId == levelId || (controller.hovered as? MapTarget.Level)?.levelId == levelId
         )
         val region = item.skin?.let {
-            art.building(levelId, it, isLocked, isWorking = card?.isWorking == true, ctx.delta)
+            art.building(
+                levelId,
+                it,
+                isLocked,
+                isWorking = card?.isWorking == true,
+                ctx.delta,
+                scene.buildingAction(levelId)
+            )
         }
         if (isLocked) ctx.spriteBatch.shader = ctx.graphics.greyscale
         paintBuilding(ctx, item, region)
@@ -159,17 +184,18 @@ class MapSceneLayer(
     }
 
     private fun drawProp(ctx: MapRenderContext, prop: MapPropBox) {
-        val region = art.prop(prop.propId, prop.skin, ctx.delta)
+        if (!scene.isPropVisible(prop.propId)) return
+        val region = art.prop(prop.propId, prop.skin, ctx.delta, scene.propAction(prop.propId))
         fun paint() {
             if (region != null) {
                 paintArt(ctx, region, prop.bounds)
             } else {
-                Color.rgba8888ToColor(color, SceneryColor.parseOrNull(prop.fallbackColor) ?: MISSING_COLOR)
+                Color.rgba8888ToColor(color, prop.colorRgba)
                 fill(color, prop.bounds.x, prop.bounds.y, prop.bounds.width, prop.bounds.height)
             }
         }
         paint()
-        if (isPointedAt(controller.hovered == MapTarget.Prop(prop.propId))) brighten(ctx, ::paint)
+        if (isPointedAt((controller.hovered as? MapTarget.Prop)?.propId == prop.propId)) brighten(ctx, ::paint)
     }
 
     /** Brightening is a hover highlight, so it hides with the outline. */
@@ -213,6 +239,5 @@ class MapSceneLayer(
         const val DOOR_HEIGHT_SHARE = 0.75f
         const val WINDOW_SHARE = 0.4f
         const val RIDGE = 6f
-        const val MISSING_COLOR = 0xFF00FFFF.toInt()
     }
 }
