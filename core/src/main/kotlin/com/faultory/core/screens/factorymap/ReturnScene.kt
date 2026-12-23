@@ -1,5 +1,6 @@
 package com.faultory.core.screens.factorymap
 
+import com.faultory.core.factorymap.ReturnSceneTiming
 import com.faultory.core.save.MapProgressRepository
 import com.faultory.core.save.MapSeenState
 
@@ -56,7 +57,7 @@ interface ReturnStage {
  * by one, its new belts start, then the camera glides to the unlocked building, which unlocks. No
  * LibGDX objects, so it runs in tests.
  */
-class ReturnScene(private val stage: ReturnStage) {
+class ReturnScene(private val stage: ReturnStage, private val timing: ReturnSceneTiming) {
     private var script: ReturnScript? = null
     private var elapsed = 0f
     private var beltsAt = 0f
@@ -72,14 +73,14 @@ class ReturnScene(private val stage: ReturnStage) {
         if (next == null) return
         script = next
         elapsed = 0f
-        beltsAt = MOVE_SECONDS + (next.stars - next.starsBefore) * STAR_SECONDS
-        glideAt = beltsAt + if (next.beltIds.isEmpty()) 0f else BELT_SECONDS
-        unlockAt = glideAt + MOVE_SECONDS
-        endsAt = if (next.unlockedLevelId == null) glideAt + HOLD_SECONDS else unlockAt + UNLOCK_SECONDS
+        beltsAt = timing.moveSeconds + (next.stars - next.starsBefore) * timing.starSeconds
+        glideAt = beltsAt + if (next.beltIds.isEmpty()) 0f else timing.beltSeconds
+        unlockAt = glideAt + timing.moveSeconds
+        endsAt = if (next.unlockedLevelId == null) glideAt + timing.holdSeconds else unlockAt + timing.unlockSeconds
         isBeltHeld = true
         isGlideDue = next.unlockedLevelId != null
         stage.holdBelts(next.beltIds)
-        stage.moveCameraTo(next.finishedLevelId, MOVE_SECONDS)
+        stage.moveCameraTo(next.finishedLevelId, timing.moveSeconds)
     }
 
     fun update(deltaSeconds: Float) {
@@ -95,7 +96,7 @@ class ReturnScene(private val stage: ReturnStage) {
         }
         if (isGlideDue && elapsed >= glideAt) {
             isGlideDue = false
-            stage.moveCameraTo(requireNotNull(playing.unlockedLevelId), MOVE_SECONDS)
+            stage.moveCameraTo(requireNotNull(playing.unlockedLevelId), timing.moveSeconds)
         }
     }
 
@@ -120,15 +121,15 @@ class ReturnScene(private val stage: ReturnStage) {
     /** How far the level's building has unlocked, 0 to 1; null while it is not unlocking. */
     fun unlockProgress(levelId: String): Float? =
         if (script?.unlockedLevelId == levelId && elapsed >= unlockAt) {
-            (elapsed - unlockAt) / UNLOCK_SECONDS
+            (elapsed - unlockAt) / timing.unlockSeconds
         } else {
             null
         }
 
     /** The first new star shows as the camera lands, each next one a step later. */
     private fun starsNow(playing: ReturnScript): Int {
-        if (elapsed < MOVE_SECONDS) return playing.starsBefore
-        val appeared = 1 + ((elapsed - MOVE_SECONDS) / STAR_SECONDS).toInt()
+        if (elapsed < timing.moveSeconds) return playing.starsBefore
+        val appeared = 1 + ((elapsed - timing.moveSeconds) / timing.starSeconds).toInt()
         return minOf(playing.stars, playing.starsBefore + appeared)
     }
 
@@ -136,14 +137,5 @@ class ReturnScene(private val stage: ReturnStage) {
         script = null
         stage.holdBelts(emptySet())
         stage.moveCameraTo(playing.unlockedLevelId ?: playing.finishedLevelId, 0f)
-    }
-
-    private companion object {
-        const val MOVE_SECONDS = 0.8f
-        const val STAR_SECONDS = 0.35f
-        const val BELT_SECONDS = 0.6f
-        const val UNLOCK_SECONDS = 1f
-        /** Lets the last change be seen when no building unlocks. */
-        const val HOLD_SECONDS = 0.6f
     }
 }

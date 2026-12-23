@@ -24,6 +24,8 @@ import com.faultory.core.shop.ShopProduct
 import com.faultory.core.shop.ShopProductState
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.UpgradeOption
+import java.math.BigDecimal
+import java.math.RoundingMode
 
 /**
  * The rules for putting things on the grid and changing them there: can an object stand on these
@@ -270,8 +272,9 @@ internal class PlacementSystem(
     }
 
     /**
-     * What selling [objectId] pays back: everything invested in it during prep, half of that
-     * (rounded down) once the shift has started. Null when the unit cannot be sold.
+     * What selling [objectId] pays back: everything invested in it during prep, the floor tuning's
+     * refund share of that (rounded down) once the shift has started. Null when the unit cannot be
+     * sold.
      */
     fun saleQuote(objectId: String, isShiftStarted: Boolean): Int? =
         sellableUnit(objectId)?.let { refundFor(it, isShiftStarted) }
@@ -297,8 +300,12 @@ internal class PlacementSystem(
     private fun sellableUnit(objectId: String): PlacedShopObject? =
         access.findObjectById(objectId)?.takeUnless { it is PlacedShopObject.Worker && it.isSpawned }
 
-    private fun refundFor(unit: PlacedShopObject, isShiftStarted: Boolean): Int =
-        if (isShiftStarted) unit.investedCash / 2 else unit.investedCash
+    private fun refundFor(unit: PlacedShopObject, isShiftStarted: Boolean): Int {
+        if (!isShiftStarted) return unit.investedCash
+        // The share's decimal value: as floats, 0.7 of 100 falls just below 70 and would pay 69.
+        val share = BigDecimal(access.floorTuning.shiftRefundShare.toString())
+        return share.multiply(unit.investedCash.toBigDecimal()).setScale(0, RoundingMode.DOWN).toInt()
+    }
 
     /** The catalog price of one unit, or null for an unknown id. */
     fun costFor(

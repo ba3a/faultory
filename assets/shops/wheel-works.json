@@ -89,6 +89,7 @@
     "unitLyingBaseSeconds": 1.4,
     "unitLyingJitterSeconds": 0.6,
     "unitStandingSeconds": 0.4,
-    "destroyProductSeconds": 1.0
+    "destroyProductSeconds": 1.0,
+    "shiftRefundShare": 0.5
   }
 }

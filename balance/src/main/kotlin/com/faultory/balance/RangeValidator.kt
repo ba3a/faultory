@@ -97,6 +97,9 @@ object RangeValidator {
                 warnings += "$bPath/qualityThresholdPercent=${blueprint.qualityThresholdPercent} outside [0,100]"
             }
             val ft = blueprint.floorTuning
+            if (ft.shiftRefundShare !in 0f..1f) {
+                warnings += "$bPath/floorTuning/shiftRefundShare outside [0,1]"
+            }
             if (ft.conveyorSpeedTilesPerSecond <= 0f) {
                 warnings += "$bPath/floorTuning/conveyorSpeedTilesPerSecond must be positive"
             }

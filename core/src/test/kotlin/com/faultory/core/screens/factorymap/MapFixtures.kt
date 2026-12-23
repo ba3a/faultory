@@ -65,7 +65,7 @@ internal class MapHarness(visibility: ChromeVisibility = AllVisible) {
     }
     val pointer = PointerState(uiViewport, worldViewport, camera.bounds)
     val controls = mutableListOf<MapControl>()
-    val returnScene = ReturnScene(object : ReturnStage {
+    val returnScene = ReturnScene(timing = FIXTURE_MAP.returnScene, stage = object : ReturnStage {
         override fun moveCameraTo(levelId: String, seconds: Float) = Unit
 
         override fun holdBelts(beltIds: Set<String>) = Unit

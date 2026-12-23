@@ -139,7 +139,7 @@ class FactoryMapScreen(
     private val seenState: MapSeenState
     private val lastFinishedLevelId: String?
 
-    private val returnScene = ReturnScene(object : ReturnStage {
+    private val returnScene = ReturnScene(timing = map.returnScene, stage = object : ReturnStage {
         override fun moveCameraTo(levelId: String, seconds: Float) {
             glideTo(levelId, seconds)
         }

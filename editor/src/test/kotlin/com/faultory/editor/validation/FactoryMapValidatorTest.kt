@@ -82,6 +82,29 @@ class FactoryMapValidatorTest {
     }
 
     @Test
+    fun `a belt speed or a return scene time of 0 or less is an error`() {
+        val timing = valid.returnScene
+        val cases = listOf<Pair<String, (Float) -> FactoryMap>>(
+            "beltTilesPerSecond" to { value -> valid.copy(beltTilesPerSecond = value) },
+            "returnScene.moveSeconds" to { value -> valid.copy(returnScene = timing.copy(moveSeconds = value)) },
+            "returnScene.starSeconds" to { value -> valid.copy(returnScene = timing.copy(starSeconds = value)) },
+            "returnScene.beltSeconds" to { value -> valid.copy(returnScene = timing.copy(beltSeconds = value)) },
+            "returnScene.unlockSeconds" to { value -> valid.copy(returnScene = timing.copy(unlockSeconds = value)) },
+            "returnScene.holdSeconds" to { value -> valid.copy(returnScene = timing.copy(holdSeconds = value)) },
+        )
+        cases.forEach { (field, withValue) ->
+            listOf(0f, -1f, Float.NaN).forEach { value ->
+                val issues = FactoryMapIssues.of(document.copy(factoryMap = withValue(value)))
+                    .filter { it.issue.fieldName == field }
+
+                assertEquals(1, issues.size, "$field=$value")
+                assertEquals(Severity.ERROR, issues.single().issue.severity)
+                assertEquals(setOf<AssetSelection>(AssetSelection.MapRoot), issues.single().about)
+            }
+        }
+    }
+
+    @Test
     fun `an action outside the catalog of the actor or element is an error`() {
         val stage = Stage(Condition.Always, action = "fly")
 

@@ -126,6 +126,22 @@ class FactoryMapSceneTest {
     }
 
     @Test
+    fun `cargo rides at the map's belt speed, a tile and a half a second by default`() {
+        // One item per 20 tiles, so the one that entered first stays the leading one.
+        val delivered = save(ProductDeliveryStats("wheel", goodCount = 1))
+        fun travelled(speed: Float?): Float {
+            val authored = if (speed == null) map else map.copy(beltTilesPerSecond = speed)
+            val scene = sceneOn(authored, levels, savesOf(delivered))
+            val before = scene.cargo.maxOf { it.x }
+            scene.update(2f)
+            return scene.cargo.maxOf { it.x } - before
+        }
+
+        assertEquals(3f, travelled(null))
+        assertEquals(8f, travelled(4f))
+    }
+
+    @Test
     fun `cargo follows the belt round a corner`() {
         val bent = map.copy(
             belts = listOf(

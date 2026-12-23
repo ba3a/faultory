@@ -16,6 +16,8 @@
         ]
     },
     "seed": 1,
+    "beltTilesPerSecond": 1.5,
+    "returnScene": { "moveSeconds": 0.8, "starSeconds": 0.35, "beltSeconds": 0.6, "unlockSeconds": 1.0, "holdSeconds": 0.6 },
     "buildings": [
         { "id": "wheel-works-building", "levelId": "wheel-works", "area": { "x": 4, "y": 14, "width": 9, "height": 7 }, "skin": "building_wheel_works" },
         { "id": "spring-shop-building", "levelId": "spring-shop", "area": { "x": 18, "y": 14, "width": 9, "height": 7 }, "skin": "building_spring_shop" },

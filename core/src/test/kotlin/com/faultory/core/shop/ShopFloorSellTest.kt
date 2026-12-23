@@ -47,6 +47,24 @@ class ShopFloorSellTest {
     }
 
     @Test
+    fun `the authored share sets the refund after the start only, rounded down from its decimal value`() {
+        val shopFloor = floor(cash = 500, shiftRefundShare = 0.7f)
+        val worker = buy(shopFloor, PlacedShopObjectKind.WORKER, WORKER, TileCoordinate(2, 6))
+
+        assertEquals(85, shopFloor.saleQuote(worker.id, isShiftStarted = false))
+        // 59.5 rounds down.
+        assertEquals(59, shopFloor.saleQuote(worker.id, isShiftStarted = true))
+    }
+
+    @Test
+    fun `a whole refund does not lose a coin to the float product`() {
+        val machine = PlacedShopObject.Machine("machine-1", BENCH, TileCoordinate(2, 6), investedCash = 100)
+        val shopFloor = floor(ShopFloorSnapshot(placements = listOf(machine)), shiftRefundShare = 0.7f)
+
+        assertEquals(70, shopFloor.saleQuote("machine-1", isShiftStarted = true))
+    }
+
+    @Test
     fun `upgrades count as invested money and survive a save`() {
         val shopFloor = floor(cash = 500)
         val machine = buy(shopFloor, PlacedShopObjectKind.MACHINE, BENCH, TileCoordinate(2, 6))
@@ -382,6 +400,7 @@ class ShopFloorSellTest {
         snapshot: ShopFloorSnapshot = ShopFloorSnapshot(),
         cash: Int = snapshot.cash,
         floorRect: TileRect? = null,
+        shiftRefundShare: Float = FloorTuning().shiftRefundShare,
         belts: List<ConveyorBelt> = listOf(
             ConveyorBelt(
                 id = "belt",
@@ -393,7 +412,8 @@ class ShopFloorSellTest {
             id = "sell",
             qualityThresholdPercent = 90f,
             shiftLengthSeconds = 600f,
-            conveyorBelts = belts
+            conveyorBelts = belts,
+            floorTuning = FloorTuning(shiftRefundShare = shiftRefundShare)
         )
         return ShopFloor(
             blueprint = if (floorRect == null) blueprint else blueprint.copy(floor = floorRect),

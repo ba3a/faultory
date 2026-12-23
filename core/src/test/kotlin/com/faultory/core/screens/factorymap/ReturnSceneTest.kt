@@ -1,6 +1,7 @@
 package com.faultory.core.screens.factorymap
 
 import com.badlogic.gdx.files.FileHandle
+import com.faultory.core.factorymap.ReturnSceneTiming
 import com.faultory.core.save.InMemoryMapProgressRepository
 import com.faultory.core.save.LocalMapProgressRepository
 import com.faultory.core.save.MapProgress
@@ -53,7 +54,7 @@ class ReturnSceneTest {
 
     private fun script() = ReturnScript("a", starsBefore = 1, stars = 3, beltIds = setOf("from-a"), "d")
 
-    private fun playing() = ReturnScene(stage).apply { start(script()) }
+    private fun playing() = ReturnScene(stage, ReturnSceneTiming()).apply { start(script()) }
 
     @Test
     fun `the first visit shows the state without a scene, and remembers it`() {
@@ -160,6 +161,54 @@ class ReturnSceneTest {
     }
 
     @Test
+    fun `the default timing is the authored one of the shipped scene`() {
+        assertEquals(
+            ReturnSceneTiming(
+                moveSeconds = 0.8f,
+                starSeconds = 0.35f,
+                beltSeconds = 0.6f,
+                unlockSeconds = 1f,
+                holdSeconds = 0.6f
+            ),
+            ReturnSceneTiming()
+        )
+    }
+
+    @Test
+    fun `authored timing sets every step of the scene`() {
+        val timing = ReturnSceneTiming(
+            moveSeconds = 2f,
+            starSeconds = 1f,
+            beltSeconds = 3f,
+            unlockSeconds = 4f,
+            holdSeconds = 5f
+        )
+        val scene = ReturnScene(stage, timing).apply { start(script()) }
+
+        assertEquals("a" to 2f, stage.moves.single())
+        scene.update(2.5f)
+        assertEquals(2, scene.shown(card("a").copy(stars = 3)).stars)
+        scene.update(1f)
+        assertEquals(3, scene.shown(card("a").copy(stars = 3)).stars)
+        assertEquals(setOf("from-a"), stage.held)
+        scene.update(1f)
+        assertEquals(emptySet(), stage.held)
+        assertEquals(1, stage.moves.size)
+        scene.update(3f)
+        assertEquals("d" to 2f, stage.moves.last())
+        scene.update(4f)
+        assertEquals(0.625f, scene.unlockProgress("d"))
+        scene.update(2.5f)
+        assertFalse(scene.isPlaying)
+
+        val nothingUnlocks = ReturnScene(stage, timing).apply { start(script().copy(unlockedLevelId = null)) }
+        nothingUnlocks.update(11.9f)
+        assertTrue(nothingUnlocks.isPlaying)
+        nothingUnlocks.update(0.2f)
+        assertFalse(nothingUnlocks.isPlaying)
+    }
+
+    @Test
     fun `a skip reaches the final state at once`() {
         val scene = playing()
 
@@ -176,7 +225,7 @@ class ReturnSceneTest {
 
     @Test
     fun `a scene with nothing to unlock ends on the finished building`() {
-        val scene = ReturnScene(stage).apply { start(script().copy(unlockedLevelId = null)) }
+        val scene = ReturnScene(stage, ReturnSceneTiming()).apply { start(script().copy(unlockedLevelId = null)) }
 
         scene.update(10f)
 

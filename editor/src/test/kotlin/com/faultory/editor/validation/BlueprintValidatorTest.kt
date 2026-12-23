@@ -48,6 +48,23 @@ class BlueprintValidatorTest {
     }
 
     @Test
+    fun `a refund share outside 0 to 1 is an error`() {
+        listOf(-0.1f, 1.1f, Float.NaN).forEach { share ->
+            mutateBlueprint { it.copy(floorTuning = it.floorTuning.copy(shiftRefundShare = share)) }
+
+            val issues = validate(AssetSelection.Blueprint(blueprintKey))
+
+            assertEquals(listOf("floorTuning.shiftRefundShare"), issues.map { it.fieldName }, "$share")
+            assertEquals(Severity.ERROR, issues.single().severity)
+        }
+        listOf(0f, 1f).forEach { share ->
+            mutateBlueprint { it.copy(floorTuning = it.floorTuning.copy(shiftRefundShare = share)) }
+
+            assertTrue(validate(AssetSelection.Blueprint(blueprintKey)).isEmpty(), "$share")
+        }
+    }
+
+    @Test
     fun `belt with fewer than two checkpoints is an error`() {
         mutateBlueprint {
             it.copy(conveyorBelts = listOf(ConveyorBelt(id = "stub", checkpoints = listOf(TileCoordinate(0, 0)))))

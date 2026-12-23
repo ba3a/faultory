@@ -14,6 +14,16 @@ class OverlayApplierTest {
     // --- SET op ---
 
     @Test
+    fun `a refund share outside 0 to 1 is a warning`() {
+        val path = "blueprint/wheel-works/floorTuning/shiftRefundShare"
+        fun warningsFor(share: Float) =
+            OverlayApplier.apply(base, listOf(PatchOperation(PatchOp.SET, path, JsonPrimitive(share)))).warnings
+
+        assertTrue(warningsFor(1f).isEmpty())
+        assertTrue(warningsFor(1.5f).single().endsWith("floorTuning/shiftRefundShare outside [0,1]"))
+    }
+
+    @Test
     fun `SET replaces a catalog worker field`() {
         val result = OverlayApplier.apply(base, listOf(
             PatchOperation(PatchOp.SET, "catalog/workers/target-intern/hireCost", JsonPrimitive(999))

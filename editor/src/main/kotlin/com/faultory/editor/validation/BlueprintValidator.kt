@@ -16,11 +16,24 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
         val blueprint = context.document.blueprints[selection.shopAssetPath] ?: return emptyList()
 
         val issues = mutableListOf<ValidationIssue>()
+        issues += tuningIssues(blueprint)
         issues += beltIssues(blueprint)
         issues += floorIssues(blueprint)
         issues += cameraIssues(blueprint)
         issues += SceneryIssues.of(blueprint, context.document)
         return issues
+    }
+
+    private fun tuningIssues(blueprint: ShopBlueprint): List<ValidationIssue> {
+        val share = blueprint.floorTuning.shiftRefundShare
+        if (share in 0f..1f) return emptyList()
+        return listOf(
+            ValidationIssue(
+                Severity.ERROR,
+                "Refund share must be from 0 to 1 (got $share)",
+                fieldName = "floorTuning.shiftRefundShare",
+            ),
+        )
     }
 
     private fun beltIssues(blueprint: ShopBlueprint): List<ValidationIssue> {

@@ -68,6 +68,7 @@ internal class BeltTraffic(
         val spacing: Double
     )
 
+    private val tilesPerSecond = map.beltTilesPerSecond.toDouble()
     private val belts: List<RunningBelt>
     private val runningIds: Set<String>
     private val pool = ArrayList<BeltCargo>()
@@ -106,7 +107,7 @@ internal class BeltTraffic(
 
     fun update(deltaSeconds: Float) {
         if (belts.isEmpty()) return
-        travelled += deltaSeconds * BELT_TILES_PER_SECOND
+        travelled += deltaSeconds * tilesPerSecond
         place()
     }
 
@@ -175,7 +176,6 @@ internal class BeltTraffic(
     }
 
     private companion object {
-        const val BELT_TILES_PER_SECOND = 1.5
         const val HALF_TILE = 0.5f
         /** [Orientation.step] builds a record on each call. */
         val STEPS = Orientation.entries.map(Orientation::step)

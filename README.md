@@ -117,7 +117,7 @@ and the clock; building, assigning, rotating, upgrading, selling and the camera 
 | Left-drag a hired worker onto a machine or a tile beside a belt | operate the machine / do QA there; valid targets are outlined |
 | Right-click a worker > assign | pick a target with a click instead, or take the nearest QA post |
 | **Auto-assign** button in the bank | send each idle worker to a free machine, if only one machine type is within reach |
-| Right-click a unit > **Sell $N** | sell a hired worker or a machine: full refund in prep, half after |
+| Right-click a unit > **Sell $N** | sell a hired worker or a machine: full refund in prep, then the shop's refund share (`floorTuning.shiftRefundShare`, half by default) |
 | `Esc` | cancel a worker drag, close an item card or the upgrade window, or return to the factory map |
 | Rest the pointer on a bank card for 0.6 s | show its item card: price, stats, upgrades; it closes when the pointer leaves |
 | Right-click a bank card | keep its item card open until `Esc` or a click elsewhere (that click only closes it) |

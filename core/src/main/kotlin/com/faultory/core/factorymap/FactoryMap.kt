@@ -26,7 +26,24 @@ data class FactoryMap(
     val actors: List<MapActor> = emptyList(),
     val routes: List<MapRoute> = emptyList(),
     val meetings: List<MapMeeting> = emptyList(),
-    val props: List<MapProp> = emptyList()
+    val props: List<MapProp> = emptyList(),
+    /** How fast cargo rides the map's belts. */
+    val beltTilesPerSecond: Float = 1.5f,
+    val returnScene: ReturnSceneTiming = ReturnSceneTiming()
+)
+
+/** How long each step of the scene that plays on a return to the map takes. */
+@Serializable
+data class ReturnSceneTiming(
+    /** One camera move to a building. */
+    val moveSeconds: Float = 0.8f,
+    /** From one new star to the next. */
+    val starSeconds: Float = 0.35f,
+    /** The new belts run this long before the camera leaves. */
+    val beltSeconds: Float = 0.6f,
+    val unlockSeconds: Float = 1f,
+    /** Lets the last change be seen when no building unlocks. */
+    val holdSeconds: Float = 0.6f
 )
 
 /** A width and height in tiles; unlike a [TileRect] it may be a fraction of a tile. */

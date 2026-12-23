@@ -52,7 +52,8 @@ object FactoryMapIssues {
         of(document).filter { selection in it.about }.map { it.issue }
 
     fun of(document: EditorDocument): List<MapIssue> =
-        buildingIssues(document) +
+        timingIssues(document) +
+            buildingIssues(document) +
             beltLinkIssues(document) +
             beltPathIssues(document) +
             cameraLimitIssues(document) +
@@ -61,6 +62,22 @@ object FactoryMapIssues {
             meetingIssues(document) +
             stageConditionIssues(document) +
             actionIssues(document)
+
+    /** The map's speed and the return scene's times: each must be above 0. */
+    private fun timingIssues(document: EditorDocument): List<MapIssue> {
+        val map = document.factoryMap
+        val scene = map.returnScene
+        return listOf(
+            "beltTilesPerSecond" to map.beltTilesPerSecond,
+            "returnScene.moveSeconds" to scene.moveSeconds,
+            "returnScene.starSeconds" to scene.starSeconds,
+            "returnScene.beltSeconds" to scene.beltSeconds,
+            "returnScene.unlockSeconds" to scene.unlockSeconds,
+            "returnScene.holdSeconds" to scene.holdSeconds,
+        ).filterNot { (_, value) -> value > 0f }.map { (field, value) ->
+            issue("$field must be above 0 (got $value)", listOf(AssetSelection.MapRoot), field)
+        }
+    }
 
     private fun buildingIssues(document: EditorDocument): List<MapIssue> = buildList {
         val buildings = document.factoryMap.buildings
