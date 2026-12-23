@@ -861,20 +861,16 @@ class Inspector(
             if (editor.isNull) {
                 val nullField = VisTextField("null").apply { isDisabled = true }
                 table.add(nullField).growX().pad(2f)
-                if (editor.canInflate) {
-                    val setButton = VisTextButton("Set").apply {
-                        addListener(object : ChangeListener() {
-                            override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                                editor.inflate()
-                                onChange()
-                                rebuild()
-                            }
-                        })
-                    }
-                    table.add(setButton).pad(2f).row()
-                } else {
-                    table.row()
+                val setButton = VisTextButton("Set").apply {
+                    addListener(object : ChangeListener() {
+                        override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
+                            editor.inflate()
+                            onChange()
+                            rebuild()
+                        }
+                    })
                 }
+                table.add(setButton).pad(2f).row()
             } else {
                 val sub = VisTable().apply { top().left() }
                 for (child in editor.children) {

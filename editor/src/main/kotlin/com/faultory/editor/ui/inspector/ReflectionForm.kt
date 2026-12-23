@@ -45,18 +45,18 @@ object ReflectionForm {
             val name = current.getElementName(index)
             val elementDescriptor = current.getElementDescriptor(index)
             val value = json[name]
-            val editor = editorFor(ownerChain, name, elementDescriptor, value) ?: continue
-            editors += editor
+            editors += editorFor(ownerChain, name, elementDescriptor, value)
         }
         return editors
     }
 
+    /** Fails on a field it has no editor for: a dropped field would be invisible to the author. */
     private fun editorFor(
         ownerChain: List<SerialDescriptor>,
         name: String,
         descriptor: SerialDescriptor,
         value: JsonElement?,
-    ): PropertyEditor? {
+    ): PropertyEditor {
         val idReferenceTarget = IdReferenceRegistry.lookupByDescriptors(ownerChain, name)
         if (idReferenceTarget != null) {
             val referenceEditor = idReferenceEditorFor(name, descriptor, value, idReferenceTarget)
@@ -66,72 +66,72 @@ object ReflectionForm {
         if (descriptor.isNullable) optionalEditorFor(name, descriptor, value)?.let { return it }
 
         if (descriptor.isNullable && value is JsonNull) {
-            val inflate: (() -> NullableEditor.Inflated)? =
-                if (descriptor.kind == StructureKind.CLASS) {
-                    {
-                        val template = Defaults.defaultJsonObject(descriptor)
-                        val children = editorsFrom(ownerChain + descriptor, template)
-                        NullableEditor.Inflated(template, children)
-                    }
-                } else {
-                    null
-                }
-            return NullableEditor(name, inflate)
+            if (descriptor.kind != StructureKind.CLASS) unsupported(ownerChain, name, descriptor)
+            return NullableEditor(name) {
+                val template = Defaults.defaultJsonObject(descriptor)
+                NullableEditor.Inflated(template, editorsFrom(ownerChain + descriptor, template))
+            }
         }
-        val primitive = value as? JsonPrimitive
         return when (descriptor.kind) {
-            PolymorphicKind.SEALED -> (value as? JsonObject)?.let { sealedEditorFor(name, descriptor, it) }
-            PrimitiveKind.STRING -> stringEditorFor(name, descriptor, primitive?.content.orEmpty())
-            PrimitiveKind.INT -> IntEditor(name, primitive?.intOrZero() ?: 0)
-            PrimitiveKind.LONG -> LongEditor(name, primitive?.longOrZero() ?: 0L)
-            PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> FloatEditor(name, primitive?.floatOrZero() ?: 0f)
-            PrimitiveKind.BOOLEAN -> BooleanEditor(name, primitive?.booleanOrNull ?: false)
+            PolymorphicKind.SEALED -> sealedEditorFor(name, descriptor, objectOf(name, value))
+            StructureKind.CLASS ->
+                ClassEditor(name, editorsFrom(ownerChain + descriptor, objectOf(name, value)))
+            StructureKind.LIST -> listEditorFor(ownerChain, name, descriptor, value as? JsonArray)
+            else -> primitiveEditorFor(name, descriptor, value as? JsonPrimitive)
+        } ?: unsupported(ownerChain, name, descriptor)
+    }
+
+    /** The editor of one plain value, or null for a kind that is not one. */
+    private fun primitiveEditorFor(name: String, descriptor: SerialDescriptor, value: JsonPrimitive?): PropertyEditor? =
+        when (descriptor.kind) {
+            PrimitiveKind.STRING -> stringEditorFor(name, descriptor, value?.content.orEmpty())
+            PrimitiveKind.INT -> IntEditor(name, value?.intOrZero() ?: 0)
+            PrimitiveKind.LONG -> LongEditor(name, value?.longOrZero() ?: 0L)
+            PrimitiveKind.FLOAT, PrimitiveKind.DOUBLE -> FloatEditor(name, value?.floatOrZero() ?: 0f)
+            PrimitiveKind.BOOLEAN -> BooleanEditor(name, value?.booleanOrNull ?: false)
             SerialKind.ENUM -> EnumEditor(
                 fieldName = name,
-                value = primitive?.content ?: "",
+                value = value?.content.orEmpty(),
                 options = (0 until descriptor.elementsCount).map(descriptor::getElementName),
             )
-            StructureKind.CLASS -> {
-                val obj = value as? JsonObject ?: return null
-                ClassEditor(name, editorsFrom(ownerChain + descriptor, obj))
+            else -> null
+        }
+
+    /** The editor of a list of texts, objects or sealed values; null for any other list. */
+    private fun listEditorFor(
+        ownerChain: List<SerialDescriptor>,
+        name: String,
+        descriptor: SerialDescriptor,
+        value: JsonArray?,
+    ): PropertyEditor? {
+        val elementDescriptor = descriptor.getElementDescriptor(0)
+        return when (elementDescriptor.kind) {
+            PolymorphicKind.SEALED -> sealedListEditorFor(name, elementDescriptor, value)
+            PrimitiveKind.STRING -> {
+                val texts = value.orEmpty().map { (it as? JsonPrimitive)?.content.orEmpty() }
+                StringListEditor(name, texts.toMutableList())
             }
-            StructureKind.LIST -> {
-                val elementDescriptor = descriptor.getElementDescriptor(0)
-                when (elementDescriptor.kind) {
-                    PolymorphicKind.SEALED -> sealedListEditorFor(name, elementDescriptor, value)
-                    PrimitiveKind.STRING -> {
-                        val array = value as? JsonArray
-                        val values = array
-                            ?.map { (it as? JsonPrimitive)?.content.orEmpty() }
-                            ?.toMutableList()
-                            ?: mutableListOf()
-                        StringListEditor(name, values)
-                    }
-                    StructureKind.CLASS -> {
-                        val array = value as? JsonArray
-                        val elementChain = ownerChain + elementDescriptor
-                        val items = (array ?: JsonArray(emptyList()))
-                            .mapNotNull { it as? JsonObject }
-                            .map { obj ->
-                                ClassListEditor.Item(
-                                    original = obj,
-                                    editors = editorsFrom(elementChain, obj),
-                                )
-                            }
-                        val template = Defaults.defaultJsonObject(elementDescriptor)
-                        ClassListEditor(
-                            fieldName = name,
-                            template = template,
-                            newItemEditors = { editorsFrom(elementChain, template) },
-                            initialItems = items,
-                        )
-                    }
-                    else -> null
-                }
+            StructureKind.CLASS -> {
+                val elementChain = ownerChain + elementDescriptor
+                val template = Defaults.defaultJsonObject(elementDescriptor)
+                ClassListEditor(
+                    fieldName = name,
+                    template = template,
+                    newItemEditors = { editorsFrom(elementChain, template) },
+                    initialItems = value.orEmpty().mapNotNull { it as? JsonObject }.map { item ->
+                        ClassListEditor.Item(original = item, editors = editorsFrom(elementChain, item))
+                    },
+                )
             }
             else -> null
         }
     }
+
+    private fun objectOf(name: String, value: JsonElement?): JsonObject =
+        requireNotNull(value as? JsonObject) { "Field '$name' has no value to edit" }
+
+    private fun unsupported(ownerChain: List<SerialDescriptor>, name: String, descriptor: SerialDescriptor): Nothing =
+        error("The form has no editor for ${ownerChain.last().serialName}.$name (${descriptor.serialName})")
 
     private fun stringEditorFor(name: String, descriptor: SerialDescriptor, value: String): PropertyEditor =
         if (descriptor.serialName == MonthDaySerializer.descriptor.serialName) {

@@ -2,9 +2,17 @@ package com.faultory.editor.i18n
 
 import com.faultory.core.i18n.MessageKey
 import com.faultory.core.i18n.SupportedLocale
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import java.util.Locale
 
 /** The texts of every catalog entry, one bundle per translation file, as an immutable value. */
+@Serializable(with = TranslationsSerializer::class)
 data class Translations(val bundles: Map<Coord, Map<String, String>> = emptyMap()) {
 
     data class Coord(val category: String, val id: String, val locale: Locale) {
@@ -36,7 +44,35 @@ data class Translations(val bundles: Map<Coord, Map<String, String>> = emptyMap(
 
     fun deleteId(category: String, id: String): Translations =
         Translations(bundles.filterKeys { it.category != category || it.id != id })
+}
 
-    /** These texts with [other]'s bundles added, [other] winning where both have one. */
-    operator fun plus(other: Translations): Translations = Translations(bundles + other.bundles)
+/** Nested as category, id, locale, field: the parts of a translation file's path, then its content. */
+object TranslationsSerializer : KSerializer<Translations> {
+    private val texts = MapSerializer(String.serializer(), String.serializer())
+    private val byLocale = MapSerializer(String.serializer(), texts)
+    private val byId = MapSerializer(String.serializer(), byLocale)
+    private val byCategory = MapSerializer(String.serializer(), byId)
+
+    override val descriptor: SerialDescriptor =
+        SerialDescriptor("com.faultory.editor.i18n.Translations", byCategory.descriptor)
+
+    override fun serialize(encoder: Encoder, value: Translations) {
+        val nested = linkedMapOf<String, MutableMap<String, MutableMap<String, Map<String, String>>>>()
+        value.bundles.forEach { (coord, bundle) ->
+            nested.getOrPut(coord.category, ::linkedMapOf).getOrPut(coord.id, ::linkedMapOf)[coord.localeTag] = bundle
+        }
+        encoder.encodeSerializableValue(byCategory, nested)
+    }
+
+    override fun deserialize(decoder: Decoder): Translations {
+        val bundles = linkedMapOf<Translations.Coord, Map<String, String>>()
+        decoder.decodeSerializableValue(byCategory).forEach { (category, ids) ->
+            ids.forEach { (id, locales) ->
+                locales.forEach { (tag, bundle) ->
+                    bundles[Translations.Coord(category, id, Locale.forLanguageTag(tag))] = bundle
+                }
+            }
+        }
+        return Translations(bundles)
+    }
 }

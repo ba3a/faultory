@@ -1,5 +1,6 @@
 package com.faultory.editor.backup
 
+import com.faultory.editor.EditorFixtures
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
@@ -45,12 +46,10 @@ class BackupServiceExportTest {
     }
 
     @Test
-    fun `snapshot captures all catalogs and blueprints`() {
+    fun `snapshot captures the whole document`() {
         val bundle = BackupService(session).snapshot()
 
-        assertEquals(document.shopCatalog, bundle.shopCatalog)
-        assertEquals(document.levelCatalog, bundle.levelCatalog)
-        assertEquals(document.blueprints, bundle.blueprints)
+        assertEquals(document, bundle.document)
         assertEquals(BackupBundle.CURRENT_VERSION, bundle.version)
     }
 
@@ -75,6 +74,16 @@ class BackupServiceExportTest {
 
         val decoded = EditorJson.instance.decodeFromString<BackupBundle>(file.readText(Charsets.UTF_8))
         assertEquals(service.snapshot(), decoded)
+    }
+
+    @Test
+    fun `the shipped project round-trips with its texts`() {
+        val shipped = AssetRepository(EditorFixtures.shippedAssets()).load()
+        assertTrue(shipped.translations.bundles.isNotEmpty())
+
+        val decoded = BackupBundle.decode(EditorJson.instance.encodeToString(BackupBundle(document = shipped)))
+
+        assertEquals(shipped, decoded.document)
     }
 
     @Test

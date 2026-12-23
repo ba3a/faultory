@@ -256,7 +256,7 @@ class EditorHistoryTest {
     }
 
     @Test
-    fun `restoring a backup keeps the translations`() {
+    fun `restoring a backup brings its translations back`() {
         translate("Saved")
         session.save()
         val backup = BackupService(session).exportToDefaultDirectory()
@@ -264,7 +264,7 @@ class EditorHistoryTest {
 
         BackupService(session).restore(backup)
 
-        assertEquals("Unsaved", translation())
+        assertEquals("Saved", translation())
         assertEquals(session.document, repository.load())
     }
 

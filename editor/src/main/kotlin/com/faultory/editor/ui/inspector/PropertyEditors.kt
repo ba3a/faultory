@@ -146,19 +146,18 @@ class SealedListEditor(
 
 class NullableEditor(
     override val fieldName: String,
-    private val inflate: (() -> Inflated)? = null,
+    private val open: () -> Inflated,
 ) : PropertyEditor {
     data class Inflated(val template: JsonObject, val children: List<PropertyEditor>)
 
     private var inflated: Inflated? = null
 
     val isNull: Boolean get() = inflated == null
-    val canInflate: Boolean get() = inflate != null
     val template: JsonObject? get() = inflated?.template
     val children: List<PropertyEditor> get() = inflated?.children.orEmpty()
 
     fun inflate() {
-        if (inflated == null) inflated = inflate?.invoke()
+        if (inflated == null) inflated = open()
     }
 
     override fun equals(other: Any?): Boolean {

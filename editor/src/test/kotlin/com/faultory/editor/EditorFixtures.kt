@@ -5,6 +5,7 @@ import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.StandardCopyOption
 import kotlin.io.path.createTempDirectory
+import kotlin.io.path.exists
 
 /**
  * The `assets/` test fixture, copied into a fresh scratch project a test may freely write to. The
@@ -30,6 +31,11 @@ object EditorFixtures {
         }
         return dest
     }
+
+    /** The game's own `assets/`. Read it only: a test must never write there. */
+    fun shippedAssets(): Path = generateSequence(Paths.get("").toAbsolutePath()) { it.parent }
+        .map { it.resolve("assets") }
+        .first { it.resolve("content/factory-map.json").exists() }
 
     fun projectOf(assetsRoot: Path): Path = assetsRoot.parent
 }

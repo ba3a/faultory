@@ -1,19 +1,16 @@
 package com.faultory.editor.validation
 
+import com.faultory.editor.EditorFixtures
 import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 import java.nio.file.Path
-import java.nio.file.Paths
-import kotlin.io.path.exists
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /** The shipped map, plot and conditions open in the editor without an error. */
 class ShippedFactoryMapValidationTest {
-    private val root: Path = generateSequence(Paths.get("").toAbsolutePath()) { it.parent }
-        .map { it.resolve("assets") }
-        .first { it.resolve("content/factory-map.json").exists() }
+    private val root: Path = EditorFixtures.shippedAssets()
     private val document = AssetRepository(root).load()
 
     @Test

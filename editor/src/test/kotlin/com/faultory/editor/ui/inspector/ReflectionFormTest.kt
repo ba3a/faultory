@@ -26,11 +26,25 @@ import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TerrainRegion
 import com.faultory.core.shop.TileRect
 import com.faultory.editor.repository.EditorJson
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.fail
 
 class ReflectionFormTest {
+    @Serializable
+    private data class WithMap(val id: String, val shares: Map<String, Int>)
+
+    @Test
+    fun `a field without an editor fails by name instead of disappearing`() {
+        val failure = assertFailsWith<IllegalStateException> {
+            ReflectionForm.editorsFor(WithMap.serializer(), WithMap("a", emptyMap()))
+        }
+
+        assertTrue("WithMap.shares" in failure.message.orEmpty(), failure.message)
+    }
 
     @Test
     fun `ProductDefinition produces string and int editors in declared order`() {
@@ -100,9 +114,9 @@ class ReflectionFormTest {
         val nullables = editors.filterIsInstance<NullableEditor>()
         assertEquals(
             listOf(
-                NullableEditor("upgradeTree"),
-                NullableEditor("qaProfile"),
-                NullableEditor("recipe"),
+                NullableEditor("upgradeTree") { fail("not opened") },
+                NullableEditor("qaProfile") { fail("not opened") },
+                NullableEditor("recipe") { fail("not opened") },
             ),
             nullables,
         )

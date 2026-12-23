@@ -49,16 +49,12 @@ class EditorSession(
         notifyDirty()
     }
 
-    /**
-     * Replaces everything with [replacement], writes it at once and forgets the history. A backup
-     * carries no translations, so the ones on disk and in the session stay.
-     */
+    /** Replaces everything with [replacement], writes it at once and forgets the history. */
     fun restore(replacement: EditorDocument) {
-        val restored = replacement.copy(translations = savedDocument.translations + document.translations)
-        repository.write(restored, savedDocument)
-        savedDocument = restored
+        repository.write(replacement, savedDocument)
+        savedDocument = replacement
         history.clear()
-        show(restored)
+        show(replacement)
         bus.select(null)
         fireStructureChanged()
     }

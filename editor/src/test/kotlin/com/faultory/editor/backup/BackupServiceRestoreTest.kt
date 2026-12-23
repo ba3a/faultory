@@ -5,6 +5,11 @@ import com.faultory.core.shop.MachineSlot
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
+import com.faultory.editor.repository.EditorJson
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -17,6 +22,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -76,10 +82,10 @@ class BackupServiceRestoreTest {
         val restoreClock = Clock.fixed(Instant.parse("2026-05-01T10:00:00Z"), ZoneOffset.UTC)
         val result = BackupService(session, restoreClock).restore(backupFile)
 
-        val preRestoreBundle = com.faultory.editor.repository.EditorJson.instance.decodeFromString<BackupBundle>(
+        val preRestoreBundle = EditorJson.instance.decodeFromString<BackupBundle>(
             result.preRestoreSnapshot.toFile().readText(Charsets.UTF_8)
         )
-        assertEquals(mutatedCatalog, preRestoreBundle.shopCatalog)
+        assertEquals(mutatedCatalog, preRestoreBundle.document.shopCatalog)
     }
 
     @Test
@@ -110,6 +116,26 @@ class BackupServiceRestoreTest {
 
         assertFalse(Files.exists(tempRoot.resolve(extraPath)))
         assertFalse(document.blueprints.containsKey(extraPath))
+    }
+
+    @Test
+    fun `a backup that lacks a part or has another version changes nothing`() {
+        val whole = EditorJson.instance.encodeToJsonElement(BackupService(session).snapshot()).jsonObject
+        val parts = whole.getValue("document").jsonObject
+        val before = document
+        val broken = mapOf(
+            "encounterCatalog" to whole + ("document" to JsonObject(parts - "encounterCatalog")),
+            "version 3" to whole + ("version" to JsonPrimitive(3)),
+        )
+
+        broken.forEach { (problem, json) ->
+            val file = tempRoot.resolve("broken.json")
+            Files.writeString(file, JsonObject(json).toString())
+            val failure = assertFailsWith<IllegalArgumentException> { BackupService(session).restore(file) }
+            assertTrue(problem in failure.message.orEmpty(), failure.message)
+        }
+
+        assertEquals(before, document)
     }
 
     private fun mutateProduct(saleValue: Int) {

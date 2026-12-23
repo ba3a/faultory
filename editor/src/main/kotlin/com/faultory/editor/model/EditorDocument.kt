@@ -14,11 +14,14 @@ import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TileRect
 import com.faultory.editor.i18n.Translations
+import kotlinx.serialization.Serializable
 
 /**
  * All the data an editor session can edit, as one immutable value. An edit makes a new document that
  * shares every unchanged part with the old one, which is what makes the undo history cheap.
+ * A backup is this value serialized, so a new part of it is backed up without further work.
  */
+@Serializable
 data class EditorDocument(
     val shopCatalog: ShopCatalog,
     val levelCatalog: LevelCatalog,

@@ -7,6 +7,7 @@ import com.faultory.core.content.WorkerProfile
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.EncounterDefinition
 import com.faultory.core.encounters.EncounterEffect
+import com.faultory.core.factorymap.MapBuilding
 import com.faultory.core.factorymap.Stage
 import com.faultory.editor.EditorFixtures
 import com.faultory.editor.model.EditorSession
@@ -181,6 +182,8 @@ class ConditionFormTest {
         conditionEditor(machineEditors, "unlockCondition")
         val recipe = machineEditors.single { it.fieldName == "recipe" } as ClassEditor
         conditionEditor(recipe.children, "unlockCondition")
-        conditionEditor(ReflectionForm.editorsFor(Stage.serializer(), Stage(Condition.Always)), "condition")
+        val stage = EditorJson.instance.encodeToJsonElement(Stage.serializer(), Stage(Condition.Always)).jsonObject
+        val stageOwners = listOf(MapBuilding.serializer().descriptor, Stage.serializer().descriptor)
+        conditionEditor(ReflectionForm.editorsFrom(stageOwners, stage), "condition")
     }
 }
