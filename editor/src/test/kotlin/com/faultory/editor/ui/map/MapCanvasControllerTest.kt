@@ -12,6 +12,7 @@ import com.faultory.editor.model.SceneryKind
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 import com.faultory.editor.ui.tree.SelectionBus
+import com.faultory.editor.ui.tree.SelectionHold
 import java.nio.file.Path
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -281,5 +282,28 @@ class MapCanvasControllerTest {
         val limit = map.camera.limit
         drag(tile(limit.x + 5, limit.y + 5), tile(limit.x + 6, limit.y + 7))
         assertEquals(limit.copy(x = limit.x + 1, y = limit.y + 2), map.camera.limit)
+    }
+
+    @Test
+    fun `while the form holds an invalid value the canvas only asks`() {
+        var asked = 0
+        bus.hold = object : SelectionHold {
+            override val isHolding = true
+            override fun ask(proceed: () -> Unit, stay: () -> Unit) {
+                asked++
+                stay()
+            }
+
+            override fun discard() = Unit
+        }
+        val before = session.document
+        canvas.tool = MapTool.PLACE_PROP
+
+        assertFalse(canvas.press(tile(1, 1)))
+        canvas.secondaryClick(tile(1, 1))
+        canvas.delete()
+
+        assertEquals(3, asked)
+        assertEquals(before, session.document)
     }
 }

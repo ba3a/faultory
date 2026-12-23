@@ -3,10 +3,14 @@ package com.faultory.editor.validation
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.CountScope
 import com.faultory.core.factorymap.MapRoute
+import com.faultory.core.factorymap.Stage
+import com.faultory.core.graphics.InteractionCatalog
+import com.faultory.core.graphics.SkinActionCatalog
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
 import com.faultory.core.shop.tilesThrough
 import com.faultory.editor.model.EditorDocument
+import com.faultory.editor.model.MapActions
 import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.model.operands
 import com.faultory.editor.model.overlaps
@@ -17,7 +21,7 @@ import com.faultory.editor.ui.tree.AssetSelection
 /** The whole map: every rule's findings, and its scenery. */
 object FactoryMapValidator : Validator<AssetSelection.MapRoot> {
     override fun validate(selection: AssetSelection.MapRoot, context: ValidationContext): List<ValidationIssue> =
-        FactoryMapIssues.of(context.document).map { it.issue } +
+        FactoryMapIssues.of(context.document, context.interactions).map { it.issue } +
             SceneryIssues.ofSpec(context.document.factoryMap.scenery, context.document)
 }
 
@@ -26,7 +30,8 @@ object MapElementValidator : Validator<AssetSelection.MapElement> {
     override fun validate(selection: AssetSelection.MapElement, context: ValidationContext): List<ValidationIssue> {
         val ids = selection.kind.collection.ids(context.document)
         if (selection.id !in ids) return emptyList()
-        return idIssues(selection, ids) + FactoryMapIssues.about(selection, context.document)
+        return idIssues(selection, ids) +
+            FactoryMapIssues.about(selection, context.document, context.interactions)
     }
 
     private fun idIssues(selection: AssetSelection.MapElement, ids: List<String>): List<ValidationIssue> = buildList {
@@ -44,10 +49,13 @@ data class MapIssue(val about: Set<AssetSelection>, val issue: ValidationIssue)
 
 /** The rules that tie the factory map to the levels and its elements to each other. */
 object FactoryMapIssues {
-    fun about(selection: AssetSelection, document: EditorDocument): List<ValidationIssue> =
-        of(document).filter { selection in it.about }.map { it.issue }
+    fun about(
+        selection: AssetSelection,
+        document: EditorDocument,
+        interactions: InteractionCatalog = InteractionCatalog(),
+    ): List<ValidationIssue> = of(document, interactions).filter { selection in it.about }.map { it.issue }
 
-    fun of(document: EditorDocument): List<MapIssue> =
+    fun of(document: EditorDocument, interactions: InteractionCatalog = InteractionCatalog()): List<MapIssue> =
         buildingIssues(document) +
             beltLinkIssues(document) +
             beltPathIssues(document) +
@@ -55,7 +63,8 @@ object FactoryMapIssues {
             routeIssues(document) +
             skinIssues(document) +
             meetingIssues(document) +
-            stageConditionIssues(document)
+            stageConditionIssues(document) +
+            actionIssues(document, interactions)
 
     private fun buildingIssues(document: EditorDocument): List<MapIssue> = buildList {
         val buildings = document.factoryMap.buildings
@@ -97,7 +106,9 @@ object FactoryMapIssues {
         }
         belts.filter { it.fromLevelId to it.toLevelId !in links }.forEach {
             val message = "Belt '${it.id}' has no supply link from '${it.fromLevelId}' to '${it.toLevelId}'"
-            add(issue(message, listOf(element(MapElementKind.BELT, it.id))))
+            // The consumer's level too: removing a supplying level there leaves the belt behind.
+            val about = listOf(element(MapElementKind.BELT, it.id), AssetSelection.Level(it.toLevelId))
+            add(issue(message, about))
         }
     }
 
@@ -186,6 +197,39 @@ object FactoryMapIssues {
                 val message = "No route provides role '${it.id}' of meeting '${meeting.id}'"
                 issue(message, listOf(element(MapElementKind.MEETING, meeting.id)), "roles")
             }
+        }
+    }
+
+    private fun actionIssues(document: EditorDocument, interactions: InteractionCatalog): List<MapIssue> {
+        val map = document.factoryMap
+        val actions = MapActions(map, interactions)
+        fun check(
+            kind: MapElementKind,
+            id: String,
+            authored: List<Triple<String, String?, List<String>>>,
+        ) = authored.mapNotNull { (field, action, allowed) ->
+            if (action == null || action in allowed) return@mapNotNull null
+            val message = "$field of ${kind.label} '$id' names unknown action '$action'"
+            issue(message, listOf(element(kind, id)), field)
+        }
+        fun stages(stages: List<Stage>, allowed: (Stage) -> List<String>) =
+            stages.mapIndexed { index, stage -> Triple("stages[$index].action", stage.action, allowed(stage)) }
+
+        return map.buildings.flatMap { building ->
+            check(MapElementKind.BUILDING, building.id, stages(building.stages) { SkinActionCatalog.building })
+        } + map.props.flatMap { prop ->
+            check(MapElementKind.PROP, prop.id, stages(prop.stages) { SkinActionCatalog.prop })
+        } + map.routes.flatMap { route ->
+            val stops = route.stops.mapIndexed { index, stop ->
+                Triple("stops[$index].action", stop.action, actions.ofActors(route.actorIds))
+            }
+            val staged = stages(route.stages) { actions.ofActors(route.actorIds + it.actorIds.orEmpty()) }
+            check(MapElementKind.ROUTE, route.id, stops + staged)
+        } + map.meetings.flatMap { meeting ->
+            val roles = meeting.roles.mapIndexed { index, role ->
+                Triple("roles[$index].action", role.action, actions.ofMeetingRole(meeting.id, role.id))
+            }
+            check(MapElementKind.MEETING, meeting.id, roles)
         }
     }
 

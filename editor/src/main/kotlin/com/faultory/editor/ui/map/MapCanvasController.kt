@@ -91,6 +91,7 @@ class MapCanvasController(
 
     /** Takes hold of whatever the tool acts on at [tile]; false leaves the press to the view. */
     fun press(tile: TileCoordinate): Boolean {
+        if (isHeldByForm()) return false
         message = null
         session.history.beginGesture()
         drag = when (tool) {
@@ -116,6 +117,7 @@ class MapCanvasController(
 
     /** Removes the path point, or in the paint tool the topmost terrain region, at [tile]. */
     fun secondaryClick(tile: TileCoordinate) {
+        if (isHeldByForm()) return
         message = null
         session.history.endEdit()
         if (tool == MapTool.PAINT_TERRAIN) {
@@ -129,6 +131,7 @@ class MapCanvasController(
 
     /** Removes the selected path point, or else the selected element. */
     fun delete() {
+        if (isHeldByForm()) return
         message = null
         session.history.endEdit()
         val selection = bus.current as? AssetSelection.MapElement ?: return
@@ -139,6 +142,16 @@ class MapCanvasController(
         }
         session.delete(selection)
         bus.select(AssetSelection.MapRoot)
+    }
+
+    /**
+     * A canvas action re-renders the form. With an invalid value in it, the action only asks; the
+     * author repeats it after giving the value up.
+     */
+    private fun isHeldByForm(): Boolean {
+        if (!bus.isHeld) return false
+        bus.leave {}
+        return true
     }
 
     private fun pressSelect(tile: TileCoordinate): Drag? {

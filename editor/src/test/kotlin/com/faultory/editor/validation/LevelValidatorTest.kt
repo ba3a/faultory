@@ -53,6 +53,19 @@ class LevelValidatorTest {
     }
 
     @Test
+    fun `unknown recommended and supplying levels are errors`() {
+        val original = document.levelCatalog.levels.single()
+        val edited = original.copy(recommendedNextLevelId = "gone", supplyingLevelIds = listOf("lost"))
+        document = document.copy(levelCatalog = document.levelCatalog.copy(levels = listOf(edited)))
+
+        val fields = validate(AssetSelection.Level("wheel-works"))
+            .filter { it.severity == Severity.ERROR && "resolve to a level" in it.message }
+            .map { it.fieldName }
+
+        assertEquals(listOf("recommendedNextLevelId", "supplyingLevelIds[0]"), fields)
+    }
+
+    @Test
     fun `duplicate id is an error`() {
         val original = document.levelCatalog.levels.single()
         document = document.copy(levelCatalog = document.levelCatalog.copy(

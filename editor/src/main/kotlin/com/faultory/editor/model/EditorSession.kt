@@ -54,6 +54,7 @@ class EditorSession(
         repository.write(replacement, savedDocument)
         savedDocument = replacement
         history.clear()
+        bus.discardHeld()
         show(replacement)
         bus.select(null)
         fireStructureChanged()

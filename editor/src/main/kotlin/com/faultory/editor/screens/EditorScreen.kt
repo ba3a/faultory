@@ -98,6 +98,7 @@ class EditorScreen(
         session?.addDirtyListener(dirtyListener)
         session?.addStructureListener(structureListener)
         inspector?.addValidationListener(validationListener)
+        inspector?.onStay = { assetTree?.highlight(SelectionBus.current) }
     }
 
     private fun updateTitle(dirty: Boolean) {
@@ -116,8 +117,8 @@ class EditorScreen(
         menuBar.addMenu(fileMenu)
 
         val editMenu = Menu("Edit")
-        editMenu.addItem(menuItem("Undo") { session?.undo() }.setShortcut("Ctrl+Z"))
-        editMenu.addItem(menuItem("Redo") { session?.redo() }.setShortcut("Ctrl+Y"))
+        editMenu.addItem(menuItem("Undo") { undo() }.setShortcut("Ctrl+Z"))
+        editMenu.addItem(menuItem("Redo") { redo() }.setShortcut("Ctrl+Y"))
         editMenu.addSeparator()
         CatalogCollection.creatable.forEach { collection ->
             editMenu.addItem(menuItem("New ${collection.label}…") { openCreateDialog(collection) })
@@ -232,7 +233,7 @@ class EditorScreen(
     private fun openRenameDialog(selection: AssetSelection) {
         val session = session ?: return
         val currentId = currentIdOf(selection, session) ?: return
-        RenameDialog(
+        val dialog = RenameDialog(
             title = "Rename ${labelFor(selection)}",
             prompt = "New id (will cascade through references and i18n files)",
             initialValue = currentId,
@@ -244,7 +245,8 @@ class EditorScreen(
                     is RenameResult.InvalidId -> ConfirmDialog.info(stage, "Rename failed", result.message)
                 }
             },
-        ).showOn(stage)
+        )
+        SelectionBus.leave { dialog.showOn(stage) }
     }
 
     /** The id a rename starts from; null when [selection] has none. */
@@ -273,6 +275,7 @@ class EditorScreen(
             message = "Permanently remove this asset and update referrers.\n\n$refsSummary",
             confirmText = "Delete",
             onConfirm = {
+                SelectionBus.discardHeld()
                 when (val result = session.delete(selection)) {
                     DeleteResult.Success -> SelectionBus.select(null)
                     is DeleteResult.NotFound -> ConfirmDialog.info(stage, "Delete failed", result.message)
@@ -310,7 +313,7 @@ class EditorScreen(
             ConfirmDialog.info(stage, "New ${collection.label}", "No assets loaded.")
             return
         }
-        NewIdDialog(
+        val dialog = NewIdDialog(
             title = "New ${collection.label.replaceFirstChar(Char::uppercase)}",
             prompt = "New ${collection.label} id:",
             onConfirm = { newId ->
@@ -320,7 +323,8 @@ class EditorScreen(
                     is CreateResult.InvalidId -> ConfirmDialog.info(stage, "Create failed", result.message)
                 }
             },
-        ).showOn(stage)
+        )
+        SelectionBus.leave { dialog.showOn(stage) }
     }
 
     private fun openDuplicateDialog() {
@@ -330,8 +334,8 @@ class EditorScreen(
             ConfirmDialog.info(stage, "Duplicate", "Select an asset to duplicate.")
             return
         }
-        DuplicateDialog.open(stage, selection, session::duplicate) { newSelection ->
-            SelectionBus.select(newSelection)
+        SelectionBus.leave {
+            DuplicateDialog.open(stage, selection, session::duplicate) { SelectionBus.select(it) }
         }
     }
 
@@ -369,11 +373,18 @@ class EditorScreen(
             if (!isCtrlPressed() || stage.actors.any { it is Window }) return false
             val redo = keycode == Input.Keys.Y || keycode == Input.Keys.Z && isShiftPressed()
             if (!redo && keycode != Input.Keys.Z) return false
-            if (redo) session?.redo() else session?.undo()
+            if (redo) redo() else undo()
             event.stop()
             return true
         }
     }
+
+    /** With an invalid value in the form, undo drops that value and nothing else. */
+    private fun undo() {
+        if (SelectionBus.isHeld) SelectionBus.discardHeld() else session?.undo()
+    }
+
+    private fun redo() = SelectionBus.leave { session?.redo() }
 
     private fun isCtrlPressed(): Boolean = isEitherPressed(Input.Keys.CONTROL_LEFT, Input.Keys.CONTROL_RIGHT)
 

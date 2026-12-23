@@ -73,18 +73,18 @@ class AssetTree(
                 if (node.isLink) return
                 val target = node.selection ?: return
                 selection.set(node)
-                selectionBus.select(target)
-                onContextMenu?.invoke(target)
+                selectionBus.select(target) { onContextMenu?.invoke(target) }
             }
         })
     }
 
     /** Shows [current] as selected, without selecting it anew: after a rebuild or a canvas pick. */
     fun highlight(current: AssetSelection?) {
-        val node = current?.let { primaryIndex[it] } ?: return
-        node.expandTo()
+        val node = current?.let { primaryIndex[it] }
+        if (current != null && node == null) return
+        node?.expandTo()
         selection.setProgrammaticChangeEvents(false)
-        selection.set(node)
+        if (node == null) selection.clear() else selection.set(node)
         selection.setProgrammaticChangeEvents(true)
     }
 

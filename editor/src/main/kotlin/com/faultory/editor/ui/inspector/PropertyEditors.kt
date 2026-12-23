@@ -1,6 +1,5 @@
 package com.faultory.editor.ui.inspector
 
-import com.faultory.core.encounters.MonthDaySerializer
 import com.faultory.core.i18n.MessageKey
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -55,16 +54,17 @@ data class OptionalEditor(
 ) : PropertyEditor {
     enum class Kind { TEXT, INT, LONG, FLOAT, FLAG }
 
+    fun parses(text: String): Boolean = text.isEmpty() || when (kind) {
+        Kind.INT -> text.toIntOrNull() != null
+        Kind.LONG -> text.toLongOrNull() != null
+        Kind.FLOAT -> text.toFloatOrNull() != null
+        Kind.TEXT, Kind.FLAG -> true
+    }
+
     /** Takes [text] in; an unparseable or unchanged one is ignored. True when the value changed. */
     fun apply(text: String): Boolean {
         val next = text.takeIf { it.isNotEmpty() }
-        val parses = next == null || when (kind) {
-            Kind.INT -> next.toIntOrNull() != null
-            Kind.LONG -> next.toLongOrNull() != null
-            Kind.FLOAT -> next.toFloatOrNull() != null
-            Kind.TEXT, Kind.FLAG -> true
-        }
-        if (!parses || next == value) return false
+        if (!parses(text) || next == value) return false
         value = next
         return true
     }
@@ -81,17 +81,11 @@ data class OptionalEditor(
     }
 }
 
-/** A day written `MM-dd`. A half-typed one is not taken, so the value always decodes. */
+/** A day written `MM-dd`. [FormState] keeps a half-typed one out, so the value always decodes. */
 data class DateEditor(
     override val fieldName: String,
     var value: String,
-) : PropertyEditor {
-    fun apply(text: String): Boolean {
-        if (text == value || MonthDaySerializer.parseOrNull(text) == null) return false
-        value = text
-        return true
-    }
-}
+) : PropertyEditor
 
 /**
  * A sealed value: its [type], picked from [options], and the editors of that type's fields. [open]
@@ -110,6 +104,7 @@ class SealedEditor(
 
     val type: String get() = form.type
     val children: List<PropertyEditor> get() = form.children
+    val template: JsonObject get() = form.template
 
     fun select(type: String): Boolean {
         if (type == this.type) return false
@@ -144,13 +139,15 @@ class SealedListEditor(
     }
 }
 
+/** An optional block: [open] fills an empty one with defaults. */
 class NullableEditor(
     override val fieldName: String,
+    initial: Inflated? = null,
     private val open: () -> Inflated,
 ) : PropertyEditor {
     data class Inflated(val template: JsonObject, val children: List<PropertyEditor>)
 
-    private var inflated: Inflated? = null
+    private var inflated: Inflated? = initial
 
     val isNull: Boolean get() = inflated == null
     val template: JsonObject? get() = inflated?.template
@@ -158,6 +155,10 @@ class NullableEditor(
 
     fun inflate() {
         if (inflated == null) inflated = open()
+    }
+
+    fun clear() {
+        inflated = null
     }
 
     override fun equals(other: Any?): Boolean {

@@ -65,13 +65,10 @@ object ReflectionForm {
 
         if (descriptor.isNullable) optionalEditorFor(name, descriptor, value)?.let { return it }
 
-        if (descriptor.isNullable && value is JsonNull) {
-            if (descriptor.kind != StructureKind.CLASS) unsupported(ownerChain, name, descriptor)
-            return NullableEditor(name) {
-                val template = Defaults.defaultJsonObject(descriptor)
-                NullableEditor.Inflated(template, editorsFrom(ownerChain + descriptor, template))
-            }
+        if (descriptor.isNullable && descriptor.kind == StructureKind.CLASS) {
+            return nullableEditorFor(ownerChain + descriptor, name, descriptor, value as? JsonObject)
         }
+        if (descriptor.isNullable && value is JsonNull) unsupported(ownerChain, name, descriptor)
         return when (descriptor.kind) {
             PolymorphicKind.SEALED -> sealedEditorFor(name, descriptor, objectOf(name, value))
             StructureKind.CLASS ->
@@ -79,6 +76,16 @@ object ReflectionForm {
             StructureKind.LIST -> listEditorFor(ownerChain, name, descriptor, value as? JsonArray)
             else -> primitiveEditorFor(name, descriptor, value as? JsonPrimitive)
         } ?: unsupported(ownerChain, name, descriptor)
+    }
+
+    private fun nullableEditorFor(
+        chain: List<SerialDescriptor>,
+        name: String,
+        descriptor: SerialDescriptor,
+        value: JsonObject?,
+    ): NullableEditor {
+        fun inflated(json: JsonObject) = NullableEditor.Inflated(json, editorsFrom(chain, json))
+        return NullableEditor(name, value?.let(::inflated)) { inflated(Defaults.defaultJsonObject(descriptor)) }
     }
 
     /** The editor of one plain value, or null for a kind that is not one. */

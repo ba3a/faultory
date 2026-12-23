@@ -223,6 +223,18 @@ class PlotEditingTest {
         .map { it.message }
 
     @Test
+    fun `a counter key no condition can read is a warning on its encounter`() {
+        fun warnings(counterKey: String): List<String> {
+            val encounter = EncounterDefinition("e", Condition.Never, EncounterEffect.IncrementCounter(counterKey))
+            session.edit { it.copy(encounterCatalog = EncounterCatalog(listOf(encounter))) }
+            return messages(AssetSelection.Encounter("e"))
+        }
+
+        assertTrue(warnings("loose").single().contains("no condition can read"))
+        assertEquals(emptyList(), warnings("met.__all__.boss"))
+    }
+
+    @Test
     fun `unknown ids in conditions and effects are errors`() {
         session.edit {
             it.copy(

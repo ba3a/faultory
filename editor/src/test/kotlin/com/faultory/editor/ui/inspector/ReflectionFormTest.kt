@@ -151,7 +151,7 @@ class ReflectionFormTest {
 
         val editors = ReflectionForm.editorsFor(machine)
 
-        val upgradeTree = editors.filterIsInstance<ClassEditor>().single { it.fieldName == "upgradeTree" }
+        val upgradeTree = editors.filterIsInstance<NullableEditor>().single { it.fieldName == "upgradeTree" }
         assertEquals(
             listOf(
                 IdReferenceEditor("leftUpgradeId", "press-v2", CatalogType.MACHINE, isNullable = true),
@@ -160,7 +160,7 @@ class ReflectionFormTest {
             upgradeTree.children,
         )
 
-        val recipe = editors.filterIsInstance<ClassEditor>().single { it.fieldName == "recipe" }
+        val recipe = editors.filterIsInstance<NullableEditor>().single { it.fieldName == "recipe" }
         assertEquals(
             listOf(
                 "inputs",
@@ -186,7 +186,7 @@ class ReflectionFormTest {
         assertEquals(FloatEditor("defectChance", 0.1f), recipe.children.single { it.fieldName == "defectChance" })
         assertEquals(IntEditor("faultyProductCapacity", 3), recipe.children.single { it.fieldName == "faultyProductCapacity" })
 
-        val qaProfile = editors.filterIsInstance<ClassEditor>().single { it.fieldName == "qaProfile" }
+        val qaProfile = editors.filterIsInstance<NullableEditor>().single { it.fieldName == "qaProfile" }
         assertEquals(
             listOf(
                 FloatEditor("inspectionDurationSeconds", 1.5f),

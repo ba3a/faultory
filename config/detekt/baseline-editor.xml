@@ -5,7 +5,6 @@
     <ID>CyclomaticComplexMethod:EditorCommitter.kt$EditorCommitter$fun commit(editors: List&lt;PropertyEditor&gt;, original: JsonObject): JsonObject</ID>
     <ID>CyclomaticComplexMethod:Inspector.kt$Inspector$private fun actorFor(editor: PropertyEditor, onChange: () -&gt; Unit): com.badlogic.gdx.scenes.scene2d.Actor</ID>
     <ID>CyclomaticComplexMethod:MachineValidator.kt$MachineValidator$override fun validate( selection: AssetSelection.Machine, context: ValidationContext, ): List&lt;ValidationIssue&gt;</ID>
-    <ID>LongMethod:Inspector.kt$Inspector$fun rebuild()</ID>
     <ID>LongMethod:MachineValidator.kt$MachineValidator$override fun validate( selection: AssetSelection.Machine, context: ValidationContext, ): List&lt;ValidationIssue&gt;</ID>
     <ID>LongMethod:ReflectionFormTest.kt$ReflectionFormTest$@Test fun `MachineSpec nested classes produce ClassEditor with recursive fields`()</ID>
     <ID>LongParameterList:SkinStateService.kt$SkinStateService$( current: SkinDefinition, action: String, orientation: Orientation, partName: String, depth: Float, regionNames: List&lt;String&gt;, )</ID>

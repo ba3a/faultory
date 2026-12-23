@@ -1,6 +1,7 @@
 package com.faultory.editor.validation
 
 import com.faultory.core.encounters.EncounterEffect
+import com.faultory.core.encounters.readableCounterKey
 import com.faultory.editor.model.ConditionIdKind
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.EncounterCollection
@@ -21,8 +22,15 @@ object EncounterValidator : Validator<AssetSelection.Encounter> {
             }
         return idIssues(EncounterCollection, selection.id, document) +
             conditionIssues(encounter.condition, "condition", document) +
-            listOfNotNull(unknownTarget)
+            listOfNotNull(unknownTarget, unreadableKey(encounter.effect, document))
     }
+}
+
+private fun unreadableKey(effect: EncounterEffect, document: EditorDocument): ValidationIssue? {
+    val key = (effect as? EncounterEffect.IncrementCounter)?.counterKey ?: return null
+    if (readableCounterKey(key, document.levelCatalog.levels.map { it.id }) != null) return null
+    val message = "no condition can read counter key '$key': it is not <counterName>.<scope>[.<suffix>]"
+    return ValidationIssue(Severity.WARNING, message, fieldName = "effect")
 }
 
 object NamedConditionValidator : Validator<AssetSelection.NamedCondition> {

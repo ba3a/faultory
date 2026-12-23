@@ -84,20 +84,39 @@ class Inspector(
     private var currentPreview: SceneryPreviewActor? = null
     private var currentSelectionIssues: List<com.faultory.editor.validation.ValidationIssue> = emptyList()
     private var currentSkinIssues: List<com.faultory.editor.validation.ValidationIssue> = emptyList()
+    private val formState = FormState()
+    private var shownSelection: AssetSelection? = null
+    private var shownForm: FormObject? = null
+    private val pickers = PickerActors(
+        choices = { ReferenceChoices(document, session.repository.interactionCatalog) },
+        values = ::formValues,
+        typingField = ::typingField,
+    )
+    private val hold = FormHold(formState, { actor.stage }, ::discardInvalid)
+
+    /** Run when the author chooses to stay on a form that holds an invalid value. */
+    var onStay: () -> Unit by hold::onStay
 
     init {
         actor.top().left()
         actor.add(scroll).grow().pad(4f).row()
         actor.add(issuePanel.actor).growX().pad(4f).row()
         bus.addListener(listener)
+        bus.hold = hold
         FileDropBus.addListener(dropListener)
         render(bus.current)
     }
 
     fun dispose() {
         bus.removeListener(listener)
+        bus.hold = null
         FileDropBus.removeListener(dropListener)
         disposeAnimations()
+    }
+
+    /** Drops what the form holds that the document did not take, and shows the document again. */
+    fun discardInvalid() {
+        if (formState.isInvalid) render(shownSelection)
     }
 
     /**
@@ -127,6 +146,10 @@ class Inspector(
         content.clear()
         issuePanel.clear()
         disposeAnimations()
+        formState.clear()
+        pickers.forget()
+        shownSelection = selection
+        shownForm = null
         currentSkinIssues = emptyList()
         if (selection == null) {
             content.add(VisLabel("No selection")).pad(8f)
@@ -142,14 +165,16 @@ class Inspector(
             return
         }
         content.add(VisLabel(titleFor(selection))).colspan(2).left().pad(6f).row()
+        shownForm = bundle.form
         val onChangeWithValidation = {
             bundle.onChange()
+            pickers.refresh()
             // A typed textId brings its translations with it.
             appendLocalizable(selection) { refreshIssues(selection) }
             refreshIssues(selection)
             refreshPreview(selection)
         }
-        for (editor in bundle.editors) {
+        for (editor in bundle.form.editors) {
             when {
                 editor is StringEditor && editor.fieldName == "id" -> {
                     content.add(VisLabel("id")).left().pad(4f)
@@ -243,7 +268,7 @@ class Inspector(
             addListener(object : ChangeListener() {
                 override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
                     val stage = this@Inspector.actor.stage ?: return
-                    com.faultory.editor.ui.dialogs.RenameDialog(
+                    val dialog = com.faultory.editor.ui.dialogs.RenameDialog(
                         title = "Rename",
                         prompt = "New id (cascades through references)",
                         initialValue = currentId,
@@ -259,7 +284,8 @@ class Inspector(
                                     com.faultory.editor.ui.dialogs.ConfirmDialog.info(stage, "Rename failed", result.message)
                             }
                         },
-                    ).showOn(stage)
+                    )
+                    bus.leave { dialog.showOn(stage) }
                 }
             })
         }
@@ -333,7 +359,7 @@ class Inspector(
 
     private fun applyFix(fix: IssueFix) {
         when (fix) {
-            is IssueFix.ProposeBeltRoute -> proposeBeltRoute(fix)
+            is IssueFix.ProposeBeltRoute -> bus.leave { proposeBeltRoute(fix) }
         }
     }
 
@@ -353,13 +379,18 @@ class Inspector(
     }
 
     private fun republishIssues() {
-        val combined = currentSelectionIssues + currentSkinIssues
+        val combined = formState.issues + currentSelectionIssues + currentSkinIssues
         issuePanel.show(combined)
         publishIssues(combined)
     }
 
     private fun refreshIssues(selection: AssetSelection) {
-        val context = com.faultory.editor.validation.ValidationContext(document, assetsRoot, selection)
+        val context = com.faultory.editor.validation.ValidationContext(
+            document,
+            assetsRoot,
+            selection,
+            session.repository.interactionCatalog,
+        )
         currentSelectionIssues = com.faultory.editor.validation.ValidatorRegistry.validate(selection, context)
         republishIssues()
     }
@@ -370,7 +401,7 @@ class Inspector(
     }
 
     private data class EditorsBundle(
-        val editors: List<PropertyEditor>,
+        val form: FormObject,
         val onChange: () -> Unit,
     )
 
@@ -437,10 +468,8 @@ class Inspector(
     ): EditorsBundle? {
         if (instance == null) return null
         val original = EditorJson.instance.encodeToJsonElement(serializer, instance).jsonObject
-        val editors = customize(ReflectionForm.editorsFor(serializer, instance), original)
-        return EditorsBundle(editors) {
-            commit(EditorJson.instance.decodeFromJsonElement(serializer, EditorCommitter.commit(editors, original)))
-        }
+        val form = FormObject(customize(ReflectionForm.editorsFor(serializer, instance), original), original)
+        return EditorsBundle(form) { formState.submit(serializer, form, commit) }
     }
 
     private fun findProduct(id: String): ProductDefinition? =
@@ -475,21 +504,10 @@ class Inspector(
 
     private fun actorFor(editor: PropertyEditor, onChange: () -> Unit): com.badlogic.gdx.scenes.scene2d.Actor {
         return when (editor) {
-            is StringEditor -> typingField(editor.value, onChange) { text ->
-                (text != editor.value).also { if (it) editor.value = text }
-            }
-            is IntEditor -> typingField(editor.value.toString(), onChange) { text ->
-                val parsed = text.toIntOrNull()
-                (parsed != null && parsed != editor.value).also { if (it) editor.value = parsed!! }
-            }
-            is LongEditor -> typingField(editor.value.toString(), onChange) { text ->
-                val parsed = text.toLongOrNull()
-                (parsed != null && parsed != editor.value).also { if (it) editor.value = parsed!! }
-            }
-            is FloatEditor -> typingField(editor.value.toString(), onChange) { text ->
-                val parsed = text.toFloatOrNull()
-                (parsed != null && parsed != editor.value).also { if (it) editor.value = parsed!! }
-            }
+            is StringEditor -> parsedField(editor, editor.value, onChange)
+            is IntEditor -> parsedField(editor, editor.value.toString(), onChange)
+            is LongEditor -> parsedField(editor, editor.value.toString(), onChange)
+            is FloatEditor -> parsedField(editor, editor.value.toString(), onChange)
             is BooleanEditor -> VisCheckBox(null).apply {
                 isChecked = editor.value
                 addListener(object : ChangeListener() {
@@ -522,12 +540,12 @@ class Inspector(
             }
             is StringListEditor -> VisTable().apply { stringListActor(this, editor, onChange) }
             is OptionalEditor -> optionalActor(editor, onChange)
-            is IdReferenceEditor -> idReferenceActor(editor, onChange)
-            is IdReferenceListEditor -> VisTable().apply { idReferenceListActor(this, editor, onChange) }
+            is IdReferenceEditor -> pickers.single(editor, onChange)
+            is IdReferenceListEditor -> VisTable().apply { pickers.list(this, editor, onChange) }
             is ClassListEditor -> VisTable().apply { classListActor(this, editor, onChange) }
             is WorkerRoleProfilesEditor -> VisTable().apply { workerRoleProfilesActor(this, editor, onChange) }
             is LocalizableEditor -> localizableActor(editor, onChange)
-            is DateEditor -> typingField(editor.value, onChange) { editor.apply(it) }
+            is DateEditor -> parsedField(editor, editor.value, onChange)
             is SealedEditor -> VisTable().apply { sealedActor(this, editor, onChange) }
             is SealedListEditor -> VisTable().apply { sealedListActor(this, editor, onChange) }
         }
@@ -535,7 +553,7 @@ class Inspector(
 
     private fun optionalActor(editor: OptionalEditor, onChange: () -> Unit): com.badlogic.gdx.scenes.scene2d.Actor {
         val options = editor.options
-            ?: return typingField(editor.value.orEmpty(), onChange) { editor.apply(it) }
+            ?: return parsedField(editor, editor.value.orEmpty(), onChange)
         return VisSelectBox<String>().apply {
             items = GdxArray((listOf(NONE_OPTION) + options).toTypedArray())
             selected = editor.value?.takeIf { it in options } ?: NONE_OPTION
@@ -547,6 +565,10 @@ class Inspector(
             })
         }
     }
+
+    /** A typing field of [editor]'s value, which keeps a text that does not parse. */
+    private fun parsedField(editor: PropertyEditor, value: String, onChange: () -> Unit): VisTextField =
+        typingField(formState.rejectedText(editor) ?: value, onChange) { formState.type(editor, it) }
 
     /**
      * A text field whose typing is one history step until the focus leaves it. [apply] takes the text
@@ -730,122 +752,12 @@ class Inspector(
         rebuild()
     }
 
-    private fun idsFor(catalogType: CatalogType): List<String> {
-        return when (catalogType) {
-            CatalogType.PRODUCT -> document.shopCatalog.products.map { it.id }
-            CatalogType.WORKER -> document.shopCatalog.workers.map { it.id }
-            CatalogType.MACHINE -> document.shopCatalog.machines.map { it.id }
-            CatalogType.UPGRADE_TARGET -> idsFor(CatalogType.WORKER) + idsFor(CatalogType.MACHINE)
-            CatalogType.LEVEL -> document.levelCatalog.levels.map { it.id }
-            CatalogType.TERRAIN -> SceneryKind.TERRAIN.collection.ids(document)
-            CatalogType.TILE -> SceneryKind.TILE.collection.ids(document)
-            CatalogType.WALL -> SceneryKind.WALL.collection.ids(document)
-            CatalogType.STYLE -> SceneryKind.STYLE.collection.ids(document)
-            CatalogType.ACTOR -> ActorCollection.ids(document)
-            CatalogType.MEETING -> MeetingCollection.ids(document)
-            CatalogType.ENCOUNTER -> EncounterCollection.ids(document)
-            CatalogType.CONDITION -> NamedConditionCollection.ids(document)
-        }
-    }
-
-    private fun idReferenceActor(
-        editor: IdReferenceEditor,
-        onChange: () -> Unit,
-    ): com.badlogic.gdx.scenes.scene2d.Actor {
-        val catalogIds = idsFor(editor.catalogType)
-        val options = buildList {
-            if (editor.isNullable || editor.value.isEmpty()) add(NONE_OPTION)
-            addAll(catalogIds)
-            if (editor.value.isNotEmpty() && editor.value !in catalogIds) add(editor.value)
-        }
-        val select = VisSelectBox<String>()
-        select.items = GdxArray(options.toTypedArray())
-        select.selected = editor.value.ifEmpty { NONE_OPTION }
-        select.addListener(object : ChangeListener() {
-            override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                val selected = select.selected ?: return
-                val newValue = if (selected == NONE_OPTION) "" else selected
-                if (editor.value == newValue) return
-                editor.value = newValue
-                onChange()
-            }
-        })
-        return select
-    }
-
-    private fun idReferenceListActor(
-        table: VisTable,
-        editor: IdReferenceListEditor,
-        onChange: () -> Unit,
-    ) {
-        val catalogIds = idsFor(editor.catalogType)
-        fun rebuild() {
-            table.clear()
-            table.top().left()
-            editor.values.forEachIndexed { index, value ->
-                val options = buildList {
-                    addAll(catalogIds)
-                    if (value.isNotEmpty() && value !in catalogIds) add(value)
-                }
-                val select = VisSelectBox<String>().apply {
-                    items = GdxArray(options.toTypedArray())
-                    selected = if (value.isNotEmpty()) value else options.firstOrNull() ?: ""
-                    addListener(object : ChangeListener() {
-                        override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                            val choice = selected ?: return
-                            if (editor.values[index] == choice) return
-                            editor.values[index] = choice
-                            onChange()
-                        }
-                    })
-                }
-                val up = VisTextButton("\u2191").apply {
-                    isDisabled = index == 0
-                    addListener(object : ChangeListener() {
-                        override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                            editor.move(index, index - 1)
-                            onChange()
-                            rebuild()
-                        }
-                    })
-                }
-                val down = VisTextButton("\u2193").apply {
-                    isDisabled = index == editor.values.lastIndex
-                    addListener(object : ChangeListener() {
-                        override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                            editor.move(index, index + 1)
-                            onChange()
-                            rebuild()
-                        }
-                    })
-                }
-                val remove = VisTextButton("-").apply {
-                    addListener(object : ChangeListener() {
-                        override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                            editor.removeAt(index)
-                            onChange()
-                            rebuild()
-                        }
-                    })
-                }
-                table.add(select).growX().pad(2f)
-                table.add(up).pad(2f)
-                table.add(down).pad(2f)
-                table.add(remove).pad(2f).row()
-            }
-            val addButton = VisTextButton("+ add").apply {
-                isDisabled = catalogIds.isEmpty()
-                addListener(object : ChangeListener() {
-                    override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                        editor.add(catalogIds.firstOrNull() ?: "")
-                        onChange()
-                        rebuild()
-                    }
-                })
-            }
-            table.add(addButton).colspan(4).left().pad(2f).row()
-        }
-        rebuild()
+    /** The values around [editor] as the form holds them now; null when it no longer shows the field. */
+    private fun formValues(editor: PropertyEditor): FormValues? {
+        val selection = shownSelection ?: return null
+        val root = shownForm ?: return null
+        val local = root.objectOf(editor) ?: return null
+        return FormValues(selection, root.json(), local.json())
     }
 
     companion object {
@@ -858,26 +770,27 @@ class Inspector(
         fun rebuild() {
             table.clear()
             table.top().left()
+            fun button(text: String, change: () -> Unit) = VisTextButton(text).apply {
+                addListener(object : ChangeListener() {
+                    override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
+                        change()
+                        onChange()
+                        rebuild()
+                    }
+                })
+            }
             if (editor.isNull) {
                 val nullField = VisTextField("null").apply { isDisabled = true }
                 table.add(nullField).growX().pad(2f)
-                val setButton = VisTextButton("Set").apply {
-                    addListener(object : ChangeListener() {
-                        override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                            editor.inflate()
-                            onChange()
-                            rebuild()
-                        }
-                    })
-                }
-                table.add(setButton).pad(2f).row()
+                table.add(button("Add", editor::inflate)).pad(2f).row()
             } else {
                 val sub = VisTable().apply { top().left() }
                 for (child in editor.children) {
                     sub.add(VisLabel(child.fieldName)).left().pad(2f)
                     sub.add(actorFor(child, onChange)).growX().pad(2f).row()
                 }
-                table.add(sub).growX().pad(2f).row()
+                table.add(sub).growX().pad(2f)
+                table.add(button("Clear", editor::clear)).top().pad(2f).row()
             }
         }
         rebuild()

@@ -61,7 +61,7 @@ class FactoryMapValidatorTest {
         belts = listOf(belt),
         actors = listOf(MapActor("porter", MapActorKind.PERSON, "s", 1f, MapSize(1f, 1f), "#000000")),
         routes = listOf(route),
-        meetings = listOf(MapMeeting("dock", listOf(MeetingRole("loader", "load")), 1f, 1f)),
+        meetings = listOf(MapMeeting("dock", listOf(MeetingRole("loader", "idle")), 1f, 1f)),
     )
 
     @BeforeTest
@@ -79,6 +79,36 @@ class FactoryMapValidatorTest {
     @AfterTest
     fun tearDown() {
         EditorFixtures.projectOf(root).toFile().deleteRecursively()
+    }
+
+    @Test
+    fun `an action outside the catalog of the actor or element is an error`() {
+        val stage = Stage(Condition.Always, action = "fly")
+
+        assertError("stops[0].action", valid.copy(routes = listOf(route.copy(stops = listOf(
+            route.stops[0].copy(action = "fly"),
+        )))))
+        assertError("stages[0].action", valid.copy(routes = listOf(route.copy(stages = listOf(stage)))))
+        assertError("stages[0].action", valid.copy(buildings = listOf(press.copy(stages = listOf(stage)), coil)))
+        assertError("roles[0].action", valid.copy(
+            meetings = listOf(MapMeeting("dock", listOf(MeetingRole("loader", "fly")), 1f, 1f)),
+        ))
+    }
+
+    @Test
+    fun `adding or removing a supplying level without its belt is an error on that level`() {
+        val consumer = AssetSelection.Level("spring-shop")
+        fun errors(supplying: List<String>): List<String> {
+            val levels = document.levelCatalog.levels.map {
+                if (it.id == "spring-shop") it.copy(supplyingLevelIds = supplying) else it
+            }
+            val edited = document.copy(levelCatalog = document.levelCatalog.copy(levels = levels))
+            return FactoryMapIssues.about(consumer, edited).filter { it.severity == Severity.ERROR }.map { it.message }
+        }
+
+        assertEquals(emptyList(), errors(listOf("wheel-works")))
+        assertEquals(1, errors(emptyList()).size, "the belt is left without its link")
+        assertEquals(1, errors(listOf("wheel-works", "spring-shop")).size, "the new link has no belt")
     }
 
     private fun issues(map: FactoryMap, conditions: ConditionLibrary = ConditionLibrary()) =

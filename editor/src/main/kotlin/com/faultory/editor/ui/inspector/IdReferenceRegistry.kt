@@ -12,6 +12,8 @@ import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.factorymap.MapBelt
 import com.faultory.core.factorymap.MapBuilding
+import com.faultory.core.factorymap.MapMeeting
+import com.faultory.core.factorymap.MeetingRole
 import com.faultory.core.factorymap.MapProp
 import com.faultory.core.factorymap.MapRoute
 import com.faultory.core.factorymap.RouteStop
@@ -41,6 +43,14 @@ enum class CatalogType {
     MEETING,
     ENCOUNTER,
     CONDITION,
+    BLUEPRINT,
+    /** An action of the actors or the element that the field concerns. */
+    ACTION,
+    /** A role of the meeting that the same route stop names. */
+    MEETING_ROLE,
+    COUNTER_NAME,
+    /** A breakdown of the counter that the same condition names. */
+    COUNTER_SUFFIX,
 }
 
 object IdReferenceRegistry {
@@ -54,6 +64,14 @@ object IdReferenceRegistry {
         put(key(LevelDefinition::class, field = "availableMachineIds"), CatalogType.MACHINE)
         put(key(LevelDefinition::class, field = "availableUpgradeIds"), CatalogType.UPGRADE_TARGET)
         put(key(LevelDefinition::class, field = "targetProductIds"), CatalogType.PRODUCT)
+        put(key(LevelDefinition::class, field = "recommendedNextLevelId"), CatalogType.LEVEL)
+        put(key(LevelDefinition::class, field = "supplyingLevelIds"), CatalogType.LEVEL)
+        put(key(LevelDefinition::class, field = "shopAssetPath"), CatalogType.BLUEPRINT)
+        put(key(MapRoute::class, RouteStop::class, field = "action"), CatalogType.ACTION)
+        put(key(MapRoute::class, RouteStop::class, field = "role"), CatalogType.MEETING_ROLE)
+        put(key(MapMeeting::class, MeetingRole::class, field = "action"), CatalogType.ACTION)
+        put(key(Condition.CounterAtLeast::class, field = "counterName"), CatalogType.COUNTER_NAME)
+        put(key(Condition.CounterAtLeast::class, field = "suffix"), CatalogType.COUNTER_SUFFIX)
         put(key(WorkerProfile::class, BinaryUpgradeTree::class, field = "leftUpgradeId"), CatalogType.WORKER)
         put(key(WorkerProfile::class, BinaryUpgradeTree::class, field = "rightUpgradeId"), CatalogType.WORKER)
         put(key(MachineSpec::class, BinaryUpgradeTree::class, field = "leftUpgradeId"), CatalogType.MACHINE)
@@ -77,6 +95,7 @@ object IdReferenceRegistry {
         put(key(MapRoute::class, field = "actorIds"), CatalogType.ACTOR)
         for (owner in listOf(MapBuilding::class, MapRoute::class, MapProp::class)) {
             put(key(owner, Stage::class, field = "actorIds"), CatalogType.ACTOR)
+            put(key(owner, Stage::class, field = "action"), CatalogType.ACTION)
         }
         put(key(MapRoute::class, RouteStop::class, field = "meetingId"), CatalogType.MEETING)
         // A sealed subtype starts a new owner chain, so these hold at any depth of any condition.

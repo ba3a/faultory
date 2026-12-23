@@ -92,11 +92,21 @@ object LevelValidator : Validator<AssetSelection.Level> {
             }
         }
 
+        issues += levelIdIssues(level, document)
         issues += unlockConditionIssues(level.unlockCondition, "unlockCondition", document)
         issues += unlockConditionIssues(level.cleanerSpawnCondition, "cleanerSpawnCondition", document)
         issues += contentIssues(level, document, knownIds = workerIds + machineIds + productIds)
 
         return issues
+    }
+
+    private fun levelIdIssues(level: LevelDefinition, document: EditorDocument): List<ValidationIssue> {
+        val levelIds = document.levelCatalog.levels.map { it.id }.toSet()
+        val named = listOfNotNull(level.recommendedNextLevelId?.let { "recommendedNextLevelId" to it }) +
+            level.supplyingLevelIds.mapIndexed { index, id -> "supplyingLevelIds[$index]" to id }
+        return named.filter { it.second !in levelIds }.map { (field, id) ->
+            ValidationIssue(Severity.ERROR, "$field '$id' does not resolve to a level", fieldName = field)
+        }
     }
 
     private fun contentIssues(

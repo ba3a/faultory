@@ -64,7 +64,7 @@ class ConditionFormTest {
             is EnumEditor -> editor.value = editor.options.last()
             is IdReferenceEditor -> editor.value = "some-id"
             is OptionalEditor -> assertTrue(editor.apply("text"))
-            is DateEditor -> assertTrue(editor.apply("12-24"))
+            is DateEditor -> assertTrue(FormState().type(editor, "12-24"))
             is SealedEditor -> assertTrue(editor.select("never"))
             is SealedListEditor -> {
                 editor.add()
@@ -160,9 +160,12 @@ class ConditionFormTest {
     @Test
     fun `an unfinished date is not taken`() {
         val date = DateEditor("from", "01-01")
+        val state = FormState()
 
-        assertEquals(false, date.apply("12-"))
+        state.type(date, "12-")
+
         assertEquals("01-01", date.value)
+        assertTrue(state.isInvalid)
     }
 
     @Test
@@ -180,7 +183,7 @@ class ConditionFormTest {
         conditionEditor(ReflectionForm.editorsFor(document.shopCatalog.workers.first()), "unlockCondition")
         val machineEditors = ReflectionForm.editorsFor(machine)
         conditionEditor(machineEditors, "unlockCondition")
-        val recipe = machineEditors.single { it.fieldName == "recipe" } as ClassEditor
+        val recipe = machineEditors.single { it.fieldName == "recipe" } as NullableEditor
         conditionEditor(recipe.children, "unlockCondition")
         val stage = EditorJson.instance.encodeToJsonElement(Stage.serializer(), Stage(Condition.Always)).jsonObject
         val stageOwners = listOf(MapBuilding.serializer().descriptor, Stage.serializer().descriptor)

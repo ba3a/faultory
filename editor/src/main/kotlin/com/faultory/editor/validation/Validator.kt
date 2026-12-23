@@ -1,5 +1,6 @@
 package com.faultory.editor.validation
 
+import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.ui.tree.AssetSelection
 import java.nio.file.Path
@@ -26,6 +27,7 @@ data class ValidationContext(
     val document: EditorDocument,
     val assetsRoot: Path,
     val selection: AssetSelection,
+    val interactions: InteractionCatalog = InteractionCatalog(),
 )
 
 interface Validator<S : AssetSelection> {
