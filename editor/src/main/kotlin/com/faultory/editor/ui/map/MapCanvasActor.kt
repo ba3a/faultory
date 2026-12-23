@@ -3,15 +3,19 @@ package com.faultory.editor.ui.map
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.InputListener
 import com.badlogic.gdx.scenes.scene2d.ui.Widget
 import com.badlogic.gdx.utils.Disposable
+import com.faultory.core.config.GameConfig
+import com.faultory.core.factorymap.BuildingStatus
 import com.faultory.core.factorymap.unplacedAreas
 import com.faultory.core.factorymap.wallOpenings
 import com.faultory.core.scenery.SceneryColor
 import com.faultory.core.scenery.SceneryLayout
+import com.faultory.core.screens.factorymap.worldBounds
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
 import com.faultory.core.shop.tilesThrough
@@ -30,16 +34,21 @@ import kotlin.math.pow
  * The factory map, drawn from the session's document as it stands: scenery and walls, buildings,
  * belts, routes with their stops, and props, as shapes. The pointer goes to [controller]; a right or
  * middle drag, or a drag the tool declines, pans, and the wheel zooms.
+ *
+ * While [preview] is on, the game's scene moves on the map instead of the editing aids, and the
+ * pointer only pans and zooms.
  */
 class MapCanvasActor(
     private val session: EditorSession,
     private val controller: MapCanvasController,
+    private val preview: MapPreviewRun,
     private val bus: SelectionBus = SelectionBus,
 ) : Widget(), Disposable {
     private val painter = SceneryPainter(session.repository.rootPath)
     private val view = CanvasView()
     private var shown: Scene? = null
     private val tint = Color()
+    private val actorBounds = Rectangle()
 
     private class Scene(val document: EditorDocument, val layout: SceneryLayout, val cells: TileRect)
 
@@ -63,6 +72,11 @@ class MapCanvasActor(
         return Scene(document, layout, cells).also { shown = it }
     }
 
+    override fun act(delta: Float) {
+        super.act(delta)
+        preview.update(delta.coerceAtMost(MAX_PREVIEW_DELTA))
+    }
+
     override fun draw(batch: Batch, parentAlpha: Float) {
         validate()
         val scene = scene()
@@ -73,11 +87,18 @@ class MapCanvasActor(
         val previous = batch.packedColor
         painter.frame(batch, view, x, y)
         painter.scenery(scene.layout, scene.document.sceneryContent(), scene.cells)
+        val running = preview.current?.takeIf { it.document === scene.document }
         drawBelts(scene.document)
-        drawStanding(scene.document)
-        drawRoutes(scene.document)
-        drawFrames(scene.document)
-        drawNames(batch, scene.document)
+        running?.let(::drawCargo)
+        drawStanding(scene.document, running)
+        if (running == null) {
+            drawRoutes(scene.document)
+            drawFrames(scene.document)
+        } else {
+            drawActors(batch, running)
+            drawPropActions(batch, scene.document, running)
+        }
+        drawNames(batch, scene.document, running)
         batch.packedColor = previous
         batch.flush()
         clipEnd()
@@ -85,22 +106,58 @@ class MapCanvasActor(
 
     private fun drawBelts(document: EditorDocument) {
         document.factoryMap.belts.forEach { belt ->
-            val selected = bus.current == AssetSelection.MapElement(MapElementKind.BELT, belt.id)
+            val selected = !preview.isOn && isSelected(MapElementKind.BELT, belt.id)
             tilesThrough(belt.checkpoints).forEach { mark(it, BELT_INSET, if (selected) SELECTED else BELT) }
-            drawPoints(belt.checkpoints, selected)
+            if (!preview.isOn) drawPoints(belt.checkpoints, selected)
         }
     }
 
-    private fun drawStanding(document: EditorDocument) {
+    private fun drawCargo(running: MapPreview) {
+        running.scene.cargo.forEach { cargo ->
+            fill(cargo.x - CARGO_SIZE / 2f, cargo.y - CARGO_SIZE / 2f, CARGO_SIZE, CARGO_SIZE, CARGO)
+        }
+    }
+
+    /** Each actor as a block of its colour, with the action that a skin would play. */
+    private fun drawActors(batch: Batch, running: MapPreview) {
+        val actors = running.scene.actors
+        actors.forEach { actor ->
+            val bounds = actor.worldBounds(actorBounds)
+            Color.rgba8888ToColor(tint, actor.colorRgba)
+            val tile = GameConfig.tileSize
+            fill(bounds.x / tile, bounds.y / tile, bounds.width / tile, bounds.height / tile, tint)
+        }
+        val font = VisUI.getSkin().getFont("default-font")
+        font.color = Color.WHITE
+        actors.forEach { actor ->
+            val left = x + view.x(actor.x - actor.actor.size.width / 2f)
+            font.draw(batch, actor.action, left, y + view.y(actor.y))
+        }
+    }
+
+    private fun drawPropActions(batch: Batch, document: EditorDocument, running: MapPreview) {
+        val font = VisUI.getSkin().getFont("default-font")
+        font.color = Color.WHITE
+        document.factoryMap.props.filter { running.scene.isPropVisible(it.id) }.forEach { prop ->
+            val action = running.scene.propAction(prop.id) ?: return@forEach
+            val position = prop.position
+            font.draw(batch, action, x + view.x(position.x.toFloat()), y + view.y(position.y.toFloat()))
+        }
+    }
+
+    /** A running preview hides what a stage hides and greys the locked buildings. */
+    private fun drawStanding(document: EditorDocument, running: MapPreview?) {
         val map = document.factoryMap
         map.buildings.forEach { building ->
             val area = building.area
             val wall = area.height * WALL_SHARE
             fill(area.x.toFloat(), area.y.toFloat(), area.width.toFloat(), wall, WALL)
-            fill(area.x.toFloat(), area.y + wall, area.width.toFloat(), area.height - wall, ROOF)
+            val isLocked = running?.levels?.get(building.levelId)?.status == BuildingStatus.LOCKED
+            val roof = if (isLocked) UNPLACED else ROOF
+            fill(area.x.toFloat(), area.y + wall, area.width.toFloat(), area.height - wall, roof)
             frameIfSelected(MapElementKind.BUILDING, building.id, area)
         }
-        map.props.forEach { prop ->
+        map.props.filter { running?.scene?.isPropVisible(it.id) != false }.forEach { prop ->
             val rgba = SceneryColor.parseOrNull(prop.fallbackColor)
             if (rgba == null) tint.set(Color.MAGENTA) else Color.rgba8888ToColor(tint, rgba)
             val position = prop.position
@@ -143,8 +200,8 @@ class MapCanvasActor(
         MapArea.CAMERA_LIMIT -> Color.RED
     }
 
-    /** Level names on buildings and stand-ins. */
-    private fun drawNames(batch: Batch, document: EditorDocument) {
+    /** Level names on buildings and stand-ins; a preview adds stars and what stages make them play. */
+    private fun drawNames(batch: Batch, document: EditorDocument, running: MapPreview?) {
         val font = VisUI.getSkin().getFont("default-font")
         val map = document.factoryMap
         val names = map.buildings.map { it.levelId to it.area } +
@@ -153,13 +210,25 @@ class MapCanvasActor(
         names.forEach { (name, area) ->
             val left = x + view.x(area.x.toFloat()) + NAME_PAD
             val top = y + view.y((area.maxY + 1).toFloat()) - NAME_PAD
-            font.draw(batch, name, left, top)
+            font.draw(batch, running?.let { labelOf(it, name) } ?: name, left, top)
         }
     }
 
-    private fun frameIfSelected(kind: MapElementKind, id: String, area: TileRect) {
-        if (bus.current == AssetSelection.MapElement(kind, id)) painter.outline(area, SELECTED, HELD_LINE)
+    private fun labelOf(running: MapPreview, levelId: String): String {
+        val status = running.levels[levelId]
+        val notes = listOfNotNull(
+            status?.let { "${it.stars} stars" },
+            "locked".takeIf { status?.status == BuildingStatus.LOCKED },
+            running.scene.buildingAction(levelId),
+        )
+        return "$levelId (${notes.joinToString()})"
     }
+
+    private fun frameIfSelected(kind: MapElementKind, id: String, area: TileRect) {
+        if (!preview.isOn && isSelected(kind, id)) painter.outline(area, SELECTED, HELD_LINE)
+    }
+
+    private fun isSelected(kind: MapElementKind, id: String) = bus.current == AssetSelection.MapElement(kind, id)
 
     private fun mark(tile: TileCoordinate, inset: Float, color: Color) {
         fill(tile.x + inset, tile.y + inset, 1f - 2 * inset, 1f - 2 * inset, color)
@@ -192,7 +261,7 @@ class MapCanvasActor(
             lastY = y
             travelled = 0f
             stage?.keyboardFocus = this@MapCanvasActor
-            isPanning = button != Input.Buttons.LEFT || !controller.press(view.tileAt(x, y))
+            isPanning = button != Input.Buttons.LEFT || preview.isOn || !controller.press(view.tileAt(x, y))
             return true
         }
 
@@ -207,7 +276,7 @@ class MapCanvasActor(
             if (this.button == NO_BUTTON) return
             if (this.button == Input.Buttons.LEFT) {
                 controller.release()
-            } else if (this.button == Input.Buttons.RIGHT && travelled < CLICK_SLOP) {
+            } else if (this.button == Input.Buttons.RIGHT && travelled < CLICK_SLOP && !preview.isOn) {
                 controller.secondaryClick(view.tileAt(x, y))
             }
             this.button = NO_BUTTON
@@ -229,7 +298,7 @@ class MapCanvasActor(
         }
 
         override fun keyDown(event: InputEvent, keycode: Int): Boolean {
-            if (keycode != Input.Keys.FORWARD_DEL && keycode != Input.Keys.BACKSPACE) return false
+            if (preview.isOn || keycode != Input.Keys.FORWARD_DEL && keycode != Input.Keys.BACKSPACE) return false
             controller.delete()
             return true
         }
@@ -247,6 +316,9 @@ class MapCanvasActor(
         const val ROUTE_INSET = 0.38f
         const val POINT_INSET = 0.22f
         const val STOP_INSET = 0.34f
+        const val CARGO_SIZE = 0.4f
+        const val MAX_PREVIEW_DELTA = 0.1f
+        val CARGO = Color(0.95f, 0.8f, 0.35f, 1f)
         val BELT = Color(0.25f, 0.3f, 0.4f, 1f)
         val ROUTE = Color(0.35f, 0.75f, 0.95f, 0.85f)
         val POINT = Color(0.8f, 0.85f, 0.9f, 1f)
