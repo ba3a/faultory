@@ -8,7 +8,6 @@ import com.faultory.core.content.ProductDefinition
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.content.WorkerRoleProfile
-import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 
 /*
@@ -17,35 +16,33 @@ import com.faultory.editor.ui.tree.AssetSelection
  */
 
 object ProductCollection : CatalogCollection<ProductDefinition>("product", "Products") {
-    override fun entries(repository: AssetRepository) = repository.shopCatalog.products
+    override fun entries(document: EditorDocument) = document.shopCatalog.products
 
-    override fun store(repository: AssetRepository, entries: List<ProductDefinition>) {
-        repository.shopCatalog = repository.shopCatalog.copy(products = entries)
-    }
+    override fun store(document: EditorDocument, entries: List<ProductDefinition>) =
+        document.copy(shopCatalog = document.shopCatalog.copy(products = entries))
 
     override fun idOf(entry: ProductDefinition) = entry.id
 
     override fun withId(entry: ProductDefinition, id: String) = entry.copy(id = id)
 
-    override fun blank(repository: AssetRepository, id: String) =
+    override fun blank(document: EditorDocument, id: String) =
         ProductDefinition(id = id, saleValue = 0, skin = "product_$id")
 
     override fun selectionOf(id: String): AssetSelection = AssetSelection.Product(id)
 }
 
 object WorkerCollection : CatalogCollection<WorkerProfile>("worker", "Workers") {
-    override fun entries(repository: AssetRepository) = repository.shopCatalog.workers
+    override fun entries(document: EditorDocument) = document.shopCatalog.workers
 
-    override fun store(repository: AssetRepository, entries: List<WorkerProfile>) {
-        repository.shopCatalog = repository.shopCatalog.copy(workers = entries)
-    }
+    override fun store(document: EditorDocument, entries: List<WorkerProfile>) =
+        document.copy(shopCatalog = document.shopCatalog.copy(workers = entries))
 
     override fun idOf(entry: WorkerProfile) = entry.id
 
     override fun withId(entry: WorkerProfile, id: String) = entry.copy(id = id)
 
     /** A level-1 operator: the one role that needs no other field filled to be usable. */
-    override fun blank(repository: AssetRepository, id: String) = WorkerProfile(
+    override fun blank(document: EditorDocument, id: String) = WorkerProfile(
         id = id,
         level = 1,
         hireCost = 0,
@@ -60,11 +57,10 @@ object WorkerCollection : CatalogCollection<WorkerProfile>("worker", "Workers") 
 }
 
 object MachineCollection : CatalogCollection<MachineSpec>("machine", "Machines") {
-    override fun entries(repository: AssetRepository) = repository.shopCatalog.machines
+    override fun entries(document: EditorDocument) = document.shopCatalog.machines
 
-    override fun store(repository: AssetRepository, entries: List<MachineSpec>) {
-        repository.shopCatalog = repository.shopCatalog.copy(machines = entries)
-    }
+    override fun store(document: EditorDocument, entries: List<MachineSpec>) =
+        document.copy(shopCatalog = document.shopCatalog.copy(machines = entries))
 
     override fun idOf(entry: MachineSpec) = entry.id
 
@@ -74,8 +70,8 @@ object MachineCollection : CatalogCollection<MachineSpec>("machine", "Machines")
      * An automatic producer of the first product. A producer must have a recipe, and an automatic
      * one needs no operator, so the blank depends on nothing but one product.
      */
-    override fun blank(repository: AssetRepository, id: String): MachineSpec {
-        val productId = repository.shopCatalog.products.firstOrNull()?.id.orEmpty()
+    override fun blank(document: EditorDocument, id: String): MachineSpec {
+        val productId = document.shopCatalog.products.firstOrNull()?.id.orEmpty()
         return MachineSpec(
             id = id,
             level = 1,

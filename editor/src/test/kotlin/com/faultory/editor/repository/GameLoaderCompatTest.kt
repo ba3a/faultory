@@ -25,19 +25,21 @@ class GameLoaderCompatTest {
     fun `editor-written JSON decodes via FaultoryJson into equal models`() {
         val tempRoot = copyFixturesToTempDir()
         try {
-            val repo = AssetRepository(tempRoot)
+            val repository = AssetRepository(tempRoot)
+            val original = repository.load()
+            var repo = original
 
             val mutatedProduct = repo.shopCatalog.products.single().copy(saleValue = 99)
-            repo.shopCatalog = repo.shopCatalog.copy(products = listOf(mutatedProduct))
+            repo = repo.copy(shopCatalog = repo.shopCatalog.copy(products = listOf(mutatedProduct)))
 
             val mutatedLevel = repo.levelCatalog.levels.single().copy(shopAssetPath = "shops/edited.json")
-            repo.levelCatalog = repo.levelCatalog.copy(levels = listOf(mutatedLevel))
+            repo = repo.copy(levelCatalog = repo.levelCatalog.copy(levels = listOf(mutatedLevel)))
 
             val blueprintKey = repo.blueprints.keys.single()
             val mutatedBlueprint = repo.blueprints.getValue(blueprintKey).copy(displayName = "Wheel Works (edited)")
-            repo.blueprints[blueprintKey] = mutatedBlueprint
+            repo = repo.copy(blueprints = repo.blueprints + (blueprintKey to mutatedBlueprint))
 
-            repo.writeAll()
+            repository.write(repo, original)
 
             val shopCatalogText = tempRoot.resolve(AssetPaths.shopCatalog).readText(Charsets.UTF_8)
             val levelCatalogText = tempRoot.resolve(AssetPaths.levelCatalog).readText(Charsets.UTF_8)

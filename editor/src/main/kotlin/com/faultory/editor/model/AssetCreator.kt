@@ -1,6 +1,5 @@
 package com.faultory.editor.model
 
-import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 
 sealed class CreateResult {
@@ -14,22 +13,16 @@ sealed class CreateResult {
  * terrain, tile, wall piece or style to an empty catalog, which Duplicate cannot do. The entry starts
  * from [CatalogCollection.blank].
  */
-class AssetCreator(
-    private val repository: AssetRepository,
-    private val onMutated: () -> Unit = {},
-) {
-    fun create(collection: CatalogCollection<*>, id: String): CreateResult {
-        if (id.isBlank()) return CreateResult.InvalidId("New id must not be blank")
-        if (collection.contains(repository, id)) {
+class AssetCreator(private val document: EditorDocument) {
+    fun create(collection: CatalogCollection<*>, id: String): DocumentEdit<CreateResult> {
+        if (id.isBlank()) return DocumentEdit(CreateResult.InvalidId("New id must not be blank"), document)
+        if (collection.contains(document, id)) {
             val label = collection.label.replaceFirstChar(Char::uppercase)
-            return CreateResult.Collision("$label id '$id' already exists")
+            return DocumentEdit(CreateResult.Collision("$label id '$id' already exists"), document)
         }
-        add(collection, id)
-        onMutated()
-        return CreateResult.Success(collection.selectionOf(id))
+        return DocumentEdit(CreateResult.Success(collection.selectionOf(id)), add(collection, id))
     }
 
-    private fun <T : Any> add(collection: CatalogCollection<T>, id: String) {
-        collection.add(repository, collection.blank(repository, id))
-    }
+    private fun <T : Any> add(collection: CatalogCollection<T>, id: String): EditorDocument =
+        collection.add(document, collection.blank(document, id))
 }

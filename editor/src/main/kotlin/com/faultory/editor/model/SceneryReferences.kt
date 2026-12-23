@@ -2,7 +2,6 @@ package com.faultory.editor.model
 
 import com.faultory.core.content.TileCorners
 import com.faultory.core.shop.ScenerySpec
-import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 
 /**
@@ -11,7 +10,7 @@ import com.faultory.editor.ui.tree.AssetSelection
  * blueprint pins, styles by a blueprint's `styleId`. [IdRenamer], [IdDeleter] and
  * [ReferenceIndex] all go through here, so the three can never disagree about what a reference is.
  */
-class SceneryReferences(private val repository: AssetRepository) {
+class SceneryReferences(private val document: EditorDocument) {
 
     fun referencesTo(kind: SceneryKind, id: String): List<Reference> = when (kind) {
         SceneryKind.TERRAIN -> tileCornerReferences(id) + blueprintReferences(id) { spec, terrain ->
@@ -38,27 +37,24 @@ class SceneryReferences(private val repository: AssetRepository) {
     }
 
     /** Rewrites every reference to [oldId] so it names [newId] instead. */
-    fun rename(kind: SceneryKind, oldId: String, newId: String) {
+    fun rename(kind: SceneryKind, oldId: String, newId: String): EditorDocument {
         val swap = { value: String -> if (value == oldId) newId else value }
-        when (kind) {
-            SceneryKind.TERRAIN -> {
-                rewriteTileCorners(swap)
-                rewriteBlueprints { spec ->
+        return when (kind) {
+            SceneryKind.TERRAIN -> document.rewriteTileCorners(swap).rewriteBlueprints { spec ->
                     spec.copy(
                         floorTerrain = swap(spec.floorTerrain),
                         outsideTerrain = swap(spec.outsideTerrain),
                         regions = spec.regions.map { it.copy(terrain = swap(it.terrain)) },
                         patches = spec.patches.map { it.copy(terrain = swap(it.terrain)) }
                     )
-                }
             }
-            SceneryKind.TILE -> rewriteBlueprints { spec ->
+            SceneryKind.TILE -> document.rewriteBlueprints { spec ->
                 spec.copy(tilePins = spec.tilePins.map { it.copy(tileId = swap(it.tileId)) })
             }
-            SceneryKind.WALL -> rewriteBlueprints { spec ->
+            SceneryKind.WALL -> document.rewriteBlueprints { spec ->
                 spec.copy(wallPins = spec.wallPins.map { it.copy(wallId = swap(it.wallId)) })
             }
-            SceneryKind.STYLE -> rewriteBlueprints { spec -> spec.copy(styleId = spec.styleId?.let(swap)) }
+            SceneryKind.STYLE -> document.rewriteBlueprints { spec -> spec.copy(styleId = spec.styleId?.let(swap)) }
         }
     }
 
@@ -68,31 +64,30 @@ class SceneryReferences(private val repository: AssetRepository) {
      * and outside terrain, tile corners, a style id), which the validators then flag for a new
      * choice rather than the editor guessing one.
      */
-    fun delete(kind: SceneryKind, id: String) {
-        when (kind) {
-            SceneryKind.TERRAIN -> {
-                rewriteTileCorners { if (it == id) "" else it }
-                rewriteBlueprints { spec ->
-                    spec.copy(
-                        floorTerrain = spec.floorTerrain.takeUnless { it == id }.orEmpty(),
-                        outsideTerrain = spec.outsideTerrain.takeUnless { it == id }.orEmpty(),
-                        regions = spec.regions.filterNot { it.terrain == id },
-                        patches = spec.patches.filterNot { it.terrain == id }
-                    )
-                }
+    fun delete(kind: SceneryKind, id: String): EditorDocument = when (kind) {
+        SceneryKind.TERRAIN -> document
+            .rewriteTileCorners { if (it == id) "" else it }
+            .rewriteBlueprints { spec ->
+                spec.copy(
+                    floorTerrain = spec.floorTerrain.takeUnless { it == id }.orEmpty(),
+                    outsideTerrain = spec.outsideTerrain.takeUnless { it == id }.orEmpty(),
+                    regions = spec.regions.filterNot { it.terrain == id },
+                    patches = spec.patches.filterNot { it.terrain == id }
+                )
             }
-            SceneryKind.TILE -> rewriteBlueprints { spec ->
-                spec.copy(tilePins = spec.tilePins.filterNot { it.tileId == id })
-            }
-            SceneryKind.WALL -> rewriteBlueprints { spec ->
-                spec.copy(wallPins = spec.wallPins.filterNot { it.wallId == id })
-            }
-            SceneryKind.STYLE -> rewriteBlueprints { spec -> spec.copy(styleId = spec.styleId.takeUnless { it == id }) }
+        SceneryKind.TILE -> document.rewriteBlueprints { spec ->
+            spec.copy(tilePins = spec.tilePins.filterNot { it.tileId == id })
+        }
+        SceneryKind.WALL -> document.rewriteBlueprints { spec ->
+            spec.copy(wallPins = spec.wallPins.filterNot { it.wallId == id })
+        }
+        SceneryKind.STYLE -> document.rewriteBlueprints { spec ->
+            spec.copy(styleId = spec.styleId.takeUnless { it == id })
         }
     }
 
     private fun tileCornerReferences(terrain: String): List<Reference> =
-        repository.tileCatalog.tiles.filter { terrain in it.corners.terrainIds() }.map { tile ->
+        document.tileCatalog.tiles.filter { terrain in it.corners.terrainIds() }.map { tile ->
             Reference(
                 source = AssetSelection.Scenery(SceneryKind.TILE, tile.id),
                 field = "corners",
@@ -101,7 +96,7 @@ class SceneryReferences(private val repository: AssetRepository) {
         }
 
     private fun blueprintReferences(id: String, fieldsOf: (ScenerySpec, String) -> List<String>): List<Reference> =
-        repository.blueprints.flatMap { (path, blueprint) ->
+        document.blueprints.flatMap { (path, blueprint) ->
             fieldsOf(blueprint.scenery, id).map { field ->
                 Reference(
                     source = AssetSelection.Blueprint(path),
@@ -111,23 +106,20 @@ class SceneryReferences(private val repository: AssetRepository) {
             }
         }
 
-    private fun rewriteTileCorners(rewrite: (String) -> String) {
-        val tiles = repository.tileCatalog.tiles.map { tile ->
+    private fun EditorDocument.rewriteTileCorners(rewrite: (String) -> String): EditorDocument {
+        val tiles = tileCatalog.tiles.map { tile ->
             val corners = with(tile.corners) {
                 TileCorners(rewrite(northWest), rewrite(northEast), rewrite(southEast), rewrite(southWest))
             }
             if (corners == tile.corners) tile else tile.copy(corners = corners)
         }
-        repository.tileCatalog = repository.tileCatalog.copy(tiles = tiles)
+        return copy(tileCatalog = tileCatalog.copy(tiles = tiles))
     }
 
-    private fun rewriteBlueprints(rewrite: (ScenerySpec) -> ScenerySpec) {
-        for (path in repository.blueprints.keys.toList()) {
-            val blueprint = repository.blueprints[path] ?: continue
+    private fun EditorDocument.rewriteBlueprints(rewrite: (ScenerySpec) -> ScenerySpec): EditorDocument = copy(
+        blueprints = blueprints.mapValues { (_, blueprint) ->
             val scenery = rewrite(blueprint.scenery)
-            if (scenery != blueprint.scenery) {
-                repository.blueprints[path] = blueprint.copy(scenery = scenery)
-            }
+            if (scenery == blueprint.scenery) blueprint else blueprint.copy(scenery = scenery)
         }
-    }
+    )
 }

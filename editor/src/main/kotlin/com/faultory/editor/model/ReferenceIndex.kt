@@ -1,7 +1,6 @@
 package com.faultory.editor.model
 
 import com.faultory.core.content.LevelDefinition
-import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 
 data class Reference(
@@ -10,7 +9,7 @@ data class Reference(
     val description: String,
 )
 
-class ReferenceIndex(private val repository: AssetRepository) {
+class ReferenceIndex(private val document: EditorDocument) {
 
     fun findReferencesTo(target: AssetSelection): List<Reference> {
         return when (target) {
@@ -19,13 +18,13 @@ class ReferenceIndex(private val repository: AssetRepository) {
             is AssetSelection.Machine -> referencesToMachine(target.id)
             is AssetSelection.Level -> referencesToLevel(target.id)
             is AssetSelection.Blueprint -> referencesToBlueprint(target.shopAssetPath)
-            is AssetSelection.Scenery -> SceneryReferences(repository).referencesTo(target.kind, target.id)
+            is AssetSelection.Scenery -> SceneryReferences(document).referencesTo(target.kind, target.id)
         }
     }
 
     private fun referencesToProduct(productId: String): List<Reference> {
         val out = mutableListOf<Reference>()
-        repository.shopCatalog.machines.forEach { machine ->
+        document.shopCatalog.machines.forEach { machine ->
             machine.productIds.forEachIndexed { index, id ->
                 if (id == productId) {
                     out += Reference(
@@ -52,7 +51,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
                 }
             }
         }
-        repository.shopCatalog.workers.forEach { worker ->
+        document.shopCatalog.workers.forEach { worker ->
             worker.roleProfiles.forEachIndexed { rpIndex, profile ->
                 profile.acceptedProductIds.forEachIndexed { index, id ->
                     if (id == productId) {
@@ -65,7 +64,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
                 }
             }
         }
-        repository.levelCatalog.levels.forEach { level ->
+        document.levelCatalog.levels.forEach { level ->
             level.targetProductIds.forEachIndexed { index, id ->
                 if (id == productId) {
                     out += Reference(
@@ -81,7 +80,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
 
     private fun referencesToWorker(workerId: String): List<Reference> {
         val out = mutableListOf<Reference>()
-        repository.shopCatalog.machines.forEach { machine ->
+        document.shopCatalog.machines.forEach { machine ->
             machine.minimumOperatorWorkerIds.forEachIndexed { index, id ->
                 if (id == workerId) {
                     out += Reference(
@@ -92,7 +91,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
                 }
             }
         }
-        repository.levelCatalog.levels.forEach { level ->
+        document.levelCatalog.levels.forEach { level ->
             level.availableWorkerIds.forEachIndexed { index, id ->
                 if (id == workerId) {
                     out += Reference(
@@ -104,7 +103,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
             }
             out += upgradeListReferences(level, workerId)
         }
-        repository.shopCatalog.workers.forEach { worker ->
+        document.shopCatalog.workers.forEach { worker ->
             val tree = worker.upgradeTree ?: return@forEach
             if (tree.leftUpgradeId == workerId) {
                 out += Reference(
@@ -126,7 +125,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
 
     private fun referencesToMachine(machineId: String): List<Reference> {
         val out = mutableListOf<Reference>()
-        repository.levelCatalog.levels.forEach { level ->
+        document.levelCatalog.levels.forEach { level ->
             level.availableMachineIds.forEachIndexed { index, id ->
                 if (id == machineId) {
                     out += Reference(
@@ -138,7 +137,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
             }
             out += upgradeListReferences(level, machineId)
         }
-        repository.shopCatalog.machines.forEach { machine ->
+        document.shopCatalog.machines.forEach { machine ->
             val tree = machine.upgradeTree ?: return@forEach
             if (tree.leftUpgradeId == machineId) {
                 out += Reference(
@@ -155,7 +154,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
                 )
             }
         }
-        repository.blueprints.forEach { (path, blueprint) ->
+        document.blueprints.forEach { (path, blueprint) ->
             blueprint.machineSlots.forEachIndexed { index, slot ->
                 if (slot.installedMachineId == machineId) {
                     out += Reference(
@@ -181,7 +180,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
 
     private fun referencesToLevel(levelId: String): List<Reference> {
         val out = mutableListOf<Reference>()
-        repository.levelCatalog.levels.forEach { level ->
+        document.levelCatalog.levels.forEach { level ->
             if (level.recommendedNextLevelId == levelId) {
                 out += Reference(
                     source = AssetSelection.Level(level.id),
@@ -204,16 +203,16 @@ class ReferenceIndex(private val repository: AssetRepository) {
 
     /** Deleting a level leaves these conditions as authored; validation then reports them. */
     private fun conditionReferences(levelId: String): List<Reference> {
-        val levels = repository.levelCatalog.levels.flatMap { level ->
+        val levels = document.levelCatalog.levels.flatMap { level ->
             listOf(
                 Triple(AssetSelection.Level(level.id), "unlockCondition", level.unlockCondition),
                 Triple(AssetSelection.Level(level.id), "cleanerSpawnCondition", level.cleanerSpawnCondition),
             )
         }
-        val workers = repository.shopCatalog.workers.map {
+        val workers = document.shopCatalog.workers.map {
             Triple(AssetSelection.Worker(it.id), "unlockCondition", it.unlockCondition)
         }
-        val machines = repository.shopCatalog.machines.flatMap { machine ->
+        val machines = document.shopCatalog.machines.flatMap { machine ->
             listOfNotNull(
                 Triple(AssetSelection.Machine(machine.id), "unlockCondition", machine.unlockCondition),
                 machine.recipe?.let {
@@ -228,7 +227,7 @@ class ReferenceIndex(private val repository: AssetRepository) {
 
     private fun referencesToBlueprint(shopAssetPath: String): List<Reference> {
         val out = mutableListOf<Reference>()
-        repository.levelCatalog.levels.forEach { level ->
+        document.levelCatalog.levels.forEach { level ->
             if (level.shopAssetPath == shopAssetPath) {
                 out += Reference(
                     source = AssetSelection.Level(level.id),

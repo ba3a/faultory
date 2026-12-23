@@ -1,7 +1,8 @@
 package com.faultory.editor.validation
 
-import com.faultory.editor.repository.AssetRepository
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.ui.tree.AssetSelection
+import java.nio.file.Path
 
 enum class Severity { ERROR, WARNING, INFO }
 
@@ -12,7 +13,8 @@ data class ValidationIssue(
 )
 
 data class ValidationContext(
-    val repository: AssetRepository,
+    val document: EditorDocument,
+    val assetsRoot: Path,
     val selection: AssetSelection,
 )
 

@@ -2,6 +2,7 @@ package com.faultory.editor.validation
 
 import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.WorkerProfile
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 import java.nio.file.Files
@@ -18,12 +19,12 @@ import kotlin.test.assertTrue
 class WorkerValidatorTest {
 
     private lateinit var tempRoot: Path
-    private lateinit var repository: AssetRepository
+    private lateinit var document: EditorDocument
 
     @BeforeTest
     fun setUp() {
         tempRoot = copyFixturesToTempDir()
-        repository = AssetRepository(tempRoot)
+        document = AssetRepository(tempRoot).load()
     }
 
     @AfterTest
@@ -52,10 +53,10 @@ class WorkerValidatorTest {
 
     @Test
     fun `duplicate id is an error`() {
-        val original = repository.shopCatalog.workers.single()
-        repository.shopCatalog = repository.shopCatalog.copy(
+        val original = document.shopCatalog.workers.single()
+        document = document.copy(shopCatalog = document.shopCatalog.copy(
             workers = listOf(original, original.copy(hireCost = 999)),
-        )
+        ))
 
         val issues = validate(AssetSelection.Worker(original.id))
 
@@ -147,14 +148,14 @@ class WorkerValidatorTest {
 
     @Test
     fun `resolved upgrade ids produce no issues`() {
-        val original = repository.shopCatalog.workers.single()
+        val original = document.shopCatalog.workers.single()
         val upgraded = original.copy(id = "senior-inspector")
-        repository.shopCatalog = repository.shopCatalog.copy(
+        document = document.copy(shopCatalog = document.shopCatalog.copy(
             workers = listOf(
                 original.copy(upgradeTree = BinaryUpgradeTree(leftUpgradeId = "senior-inspector")),
                 upgraded,
             ),
-        )
+        ))
 
         val issues = validate(AssetSelection.Worker(original.id))
 
@@ -165,12 +166,12 @@ class WorkerValidatorTest {
     }
 
     private fun validate(selection: AssetSelection.Worker): List<ValidationIssue> {
-        return WorkerValidator.validate(selection, ValidationContext(repository, selection))
+        return WorkerValidator.validate(selection, ValidationContext(document, tempRoot, selection))
     }
 
     private fun replaceSingleWorker(mutator: (WorkerProfile) -> WorkerProfile) {
-        val worker = repository.shopCatalog.workers.single()
-        repository.shopCatalog = repository.shopCatalog.copy(workers = listOf(mutator(worker)))
+        val worker = document.shopCatalog.workers.single()
+        document = document.copy(shopCatalog = document.shopCatalog.copy(workers = listOf(mutator(worker))))
     }
 
     private fun fixtureRoot(): Path {

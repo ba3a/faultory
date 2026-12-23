@@ -3,24 +3,24 @@ package com.faultory.editor.ui.tree
 import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.LevelCatalog
 import com.faultory.editor.model.CatalogCollection
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.MachineCollection
 import com.faultory.editor.model.ProductCollection
 import com.faultory.editor.model.SceneryKind
 import com.faultory.editor.model.WorkerCollection
-import com.faultory.editor.repository.AssetRepository
 
 object TreeNodeFactories {
-    fun buildItemsNode(repository: AssetRepository): AssetTreeNode {
+    fun buildItemsNode(document: EditorDocument): AssetTreeNode {
         val itemsNode = AssetTreeNode(label = "Items", selection = null)
-        itemsNode.add(buildCatalogNode(repository, ProductCollection))
+        itemsNode.add(buildCatalogNode(document, ProductCollection))
         itemsNode.add(
-            buildCatalogNode(repository, WorkerCollection) { id ->
-                repository.shopCatalog.workers.firstOrNull { it.id == id }?.upgradeTree
+            buildCatalogNode(document, WorkerCollection) { id ->
+                document.shopCatalog.workers.firstOrNull { it.id == id }?.upgradeTree
             }
         )
         itemsNode.add(
-            buildCatalogNode(repository, MachineCollection) { id ->
-                repository.shopCatalog.machines.firstOrNull { it.id == id }?.upgradeTree
+            buildCatalogNode(document, MachineCollection) { id ->
+                document.shopCatalog.machines.firstOrNull { it.id == id }?.upgradeTree
             }
         )
         return itemsNode
@@ -47,9 +47,9 @@ object TreeNodeFactories {
     }
 
     /** One group per scenery catalog. */
-    fun buildSceneryNode(repository: AssetRepository): AssetTreeNode {
+    fun buildSceneryNode(document: EditorDocument): AssetTreeNode {
         val sceneryNode = AssetTreeNode(label = "Scenery", selection = null)
-        SceneryKind.entries.forEach { kind -> sceneryNode.add(buildCatalogNode(repository, kind.collection)) }
+        SceneryKind.entries.forEach { kind -> sceneryNode.add(buildCatalogNode(document, kind.collection)) }
         return sceneryNode
     }
 
@@ -57,18 +57,18 @@ object TreeNodeFactories {
      * The rows of one catalog group: its entries by id, then a row that creates a new one. The create
      * row is always there, so an empty catalog still offers a way to add its first entry.
      */
-    fun catalogRows(repository: AssetRepository, collection: CatalogCollection<*>): List<CatalogRow> =
-        collection.ids(repository).sorted().map { CatalogRow.Entry(it, collection.selectionOf(it)) } +
+    fun catalogRows(document: EditorDocument, collection: CatalogCollection<*>): List<CatalogRow> =
+        collection.ids(document).sorted().map { CatalogRow.Entry(it, collection.selectionOf(it)) } +
             CatalogRow.Create(collection)
 
     /** A group listing [collection]'s rows; [upgradeTreeOf] adds upgrade links under an entry that has them. */
     private fun buildCatalogNode(
-        repository: AssetRepository,
+        document: EditorDocument,
         collection: CatalogCollection<*>,
         upgradeTreeOf: (String) -> BinaryUpgradeTree? = { null },
     ): AssetTreeNode {
         val node = AssetTreeNode(label = collection.pluralLabel, selection = null)
-        catalogRows(repository, collection).forEach { row ->
+        catalogRows(document, collection).forEach { row ->
             node.add(
                 when (row) {
                     is CatalogRow.Entry -> AssetTreeNode(label = row.id, selection = row.selection).also {

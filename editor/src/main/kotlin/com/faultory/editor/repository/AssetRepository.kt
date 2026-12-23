@@ -7,8 +7,9 @@ import com.faultory.core.content.TerrainCatalog
 import com.faultory.core.content.TileCatalog
 import com.faultory.core.content.WallCatalog
 import com.faultory.core.graphics.InteractionCatalog
-import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.shop.ShopBlueprint
+import com.faultory.editor.i18n.TranslationStore
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.util.AtomicJsonWriter
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -19,57 +20,37 @@ import kotlin.io.path.isRegularFile
 import kotlin.io.path.readText
 
 class AssetRepository(val rootPath: Path) {
-    var shopCatalog: ShopCatalog = readShopCatalog()
-    var levelCatalog: LevelCatalog = readLevelCatalog()
-    var blueprints: MutableMap<String, ShopBlueprint> = readBlueprints()
+    private val translationStore = TranslationStore(rootPath)
+
     val interactionCatalog: InteractionCatalog = readInteractionCatalog()
-    var terrainCatalog: TerrainCatalog = readOptional(AssetPaths.terrainCatalog) ?: TerrainCatalog()
-    var tileCatalog: TileCatalog = readOptional(AssetPaths.tileCatalog) ?: TileCatalog()
-    var wallCatalog: WallCatalog = readOptional(AssetPaths.wallCatalog) ?: WallCatalog()
-    var sceneryStyleCatalog: SceneryStyleCatalog = readOptional(AssetPaths.sceneryStyleCatalog) ?: SceneryStyleCatalog()
 
-    /** The scenery catalogs as the game reads them, for laying out a blueprint's scenery. */
-    fun sceneryContent(): SceneryContent = SceneryContent(terrainCatalog, tileCatalog, wallCatalog, sceneryStyleCatalog)
+    fun load(): EditorDocument = EditorDocument(
+        shopCatalog = read(AssetPaths.shopCatalog),
+        levelCatalog = read(AssetPaths.levelCatalog),
+        blueprints = readBlueprints(),
+        terrainCatalog = readOptional(AssetPaths.terrainCatalog) ?: TerrainCatalog(),
+        tileCatalog = readOptional(AssetPaths.tileCatalog) ?: TileCatalog(),
+        wallCatalog = readOptional(AssetPaths.wallCatalog) ?: WallCatalog(),
+        sceneryStyleCatalog = readOptional(AssetPaths.sceneryStyleCatalog) ?: SceneryStyleCatalog(),
+        translations = translationStore.load(),
+    )
 
-    private val pendingFileDeletions: MutableSet<Path> = mutableSetOf()
-
-    fun queueFileDeletion(path: Path) {
-        pendingFileDeletions.add(path)
-    }
-
-    fun writeAll() {
-        writeShopCatalog()
-        writeLevelCatalog()
-        writeBlueprints()
-        writeJson(AssetPaths.terrainCatalog, terrainCatalog)
-        writeJson(AssetPaths.tileCatalog, tileCatalog)
-        writeJson(AssetPaths.wallCatalog, wallCatalog)
-        writeJson(AssetPaths.sceneryStyleCatalog, sceneryStyleCatalog)
-        for (path in pendingFileDeletions) {
-            runCatching { Files.deleteIfExists(path) }
-        }
-        pendingFileDeletions.clear()
-    }
-
-    private fun writeShopCatalog() {
-        val path = rootPath.resolve(AssetPaths.shopCatalog)
-        Files.createDirectories(path.parent)
-        AtomicJsonWriter.write(path, EditorJson.instance.encodeToString(shopCatalog))
-    }
-
-    private fun writeLevelCatalog() {
-        val path = rootPath.resolve(AssetPaths.levelCatalog)
-        Files.createDirectories(path.parent)
-        AtomicJsonWriter.write(path, EditorJson.instance.encodeToString(levelCatalog))
-    }
-
-    private fun writeBlueprints() {
-        val dir = rootPath.resolve(AssetPaths.shopsDir)
-        Files.createDirectories(dir)
-        for ((key, blueprint) in blueprints) {
-            val path = rootPath.resolve(key)
-            AtomicJsonWriter.write(path, EditorJson.instance.encodeToString(blueprint))
-        }
+    /**
+     * Makes the files match [document], given that they matched [previous]. A blueprint or
+     * translation that [previous] had and [document] does not loses its file. Deletions go first, so
+     * that a rename differing only in case does not delete the file it has just written.
+     */
+    fun write(document: EditorDocument, previous: EditorDocument) {
+        (previous.blueprints.keys - document.blueprints.keys).forEach { Files.deleteIfExists(rootPath.resolve(it)) }
+        writeJson(AssetPaths.shopCatalog, document.shopCatalog)
+        writeJson(AssetPaths.levelCatalog, document.levelCatalog)
+        Files.createDirectories(rootPath.resolve(AssetPaths.shopsDir))
+        document.blueprints.forEach { (path, blueprint) -> writeJson(path, blueprint) }
+        writeJson(AssetPaths.terrainCatalog, document.terrainCatalog)
+        writeJson(AssetPaths.tileCatalog, document.tileCatalog)
+        writeJson(AssetPaths.wallCatalog, document.wallCatalog)
+        writeJson(AssetPaths.sceneryStyleCatalog, document.sceneryStyleCatalog)
+        translationStore.write(document.translations, previous.translations)
     }
 
     private inline fun <reified T> writeJson(relativePath: String, value: T) {
@@ -88,15 +69,8 @@ class AssetRepository(val rootPath: Path) {
         return EditorJson.instance.decodeFromString<T>(path.readText(Charsets.UTF_8))
     }
 
-    private fun readShopCatalog(): ShopCatalog {
-        val path = rootPath.resolve(AssetPaths.shopCatalog)
-        return EditorJson.instance.decodeFromString(path.readText(Charsets.UTF_8))
-    }
-
-    private fun readLevelCatalog(): LevelCatalog {
-        val path = rootPath.resolve(AssetPaths.levelCatalog)
-        return EditorJson.instance.decodeFromString(path.readText(Charsets.UTF_8))
-    }
+    private inline fun <reified T> read(relativePath: String): T =
+        EditorJson.instance.decodeFromString(rootPath.resolve(relativePath).readText(Charsets.UTF_8))
 
     /**
      * Read-only, and empty rather than fatal when absent: the editor only needs it to know which
@@ -112,10 +86,10 @@ class AssetRepository(val rootPath: Path) {
         }.getOrDefault(InteractionCatalog())
     }
 
-    private fun readBlueprints(): MutableMap<String, ShopBlueprint> {
+    private fun readBlueprints(): Map<String, ShopBlueprint> {
         val dir = rootPath.resolve(AssetPaths.shopsDir)
         if (!Files.isDirectory(dir)) {
-            return linkedMapOf()
+            return emptyMap()
         }
         val result = linkedMapOf<String, ShopBlueprint>()
         Files.list(dir).use { stream ->

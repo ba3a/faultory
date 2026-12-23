@@ -2,6 +2,7 @@ package com.faultory.editor.validation
 
 import com.faultory.core.content.LevelContentCheck
 import com.faultory.core.content.LevelDefinition
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 import java.nio.file.Files
@@ -18,12 +19,12 @@ import kotlin.test.assertTrue
 class LevelValidatorTest {
 
     private lateinit var tempRoot: Path
-    private lateinit var repository: AssetRepository
+    private lateinit var document: EditorDocument
 
     @BeforeTest
     fun setUp() {
         tempRoot = copyFixturesToTempDir()
-        repository = AssetRepository(tempRoot)
+        document = AssetRepository(tempRoot).load()
     }
 
     @AfterTest
@@ -45,10 +46,10 @@ class LevelValidatorTest {
 
     @Test
     fun `duplicate id is an error`() {
-        val original = repository.levelCatalog.levels.single()
-        repository.levelCatalog = repository.levelCatalog.copy(
+        val original = document.levelCatalog.levels.single()
+        document = document.copy(levelCatalog = document.levelCatalog.copy(
             levels = listOf(original, original.copy(shopAssetPath = "shops/other.json")),
-        )
+        ))
 
         val issues = validate(AssetSelection.Level(original.id))
 
@@ -81,11 +82,11 @@ class LevelValidatorTest {
     @Test
     fun `an item that cannot work in the level is an error`() {
         replaceSingleLevel { it.copy(availableWorkerIds = emptyList()) }
-        val level = repository.levelCatalog.levels.single()
+        val level = document.levelCatalog.levels.single()
 
         val issues = validate(AssetSelection.Level("wheel-works"))
 
-        val problem = LevelContentCheck.problems(level, listOf(level), repository.shopCatalog).single()
+        val problem = LevelContentCheck.problems(level, listOf(level), document.shopCatalog).single()
         assertEquals(listOf(problem.message), issues.map { it.message })
         assertEquals("availableMachineIds[0]", issues.single().fieldName)
     }
@@ -105,12 +106,12 @@ class LevelValidatorTest {
     }
 
     private fun validate(selection: AssetSelection.Level): List<ValidationIssue> {
-        return LevelValidator.validate(selection, ValidationContext(repository, selection))
+        return LevelValidator.validate(selection, ValidationContext(document, tempRoot, selection))
     }
 
     private fun replaceSingleLevel(mutator: (LevelDefinition) -> LevelDefinition) {
-        val level = repository.levelCatalog.levels.single()
-        repository.levelCatalog = repository.levelCatalog.copy(levels = listOf(mutator(level)))
+        val level = document.levelCatalog.levels.single()
+        document = document.copy(levelCatalog = document.levelCatalog.copy(levels = listOf(mutator(level))))
     }
 
     private fun fixtureRoot(): Path {

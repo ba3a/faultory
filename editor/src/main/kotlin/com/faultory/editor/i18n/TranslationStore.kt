@@ -11,118 +11,60 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Locale
-import kotlin.io.path.exists
+import kotlin.io.path.isDirectory
+import kotlin.io.path.name
 import kotlin.io.path.readText
 
+/** Reads and writes the `i18n/<category>/<id>.<locale>.json` files. */
 class TranslationStore(private val rootPath: Path) {
 
-    data class Coord(val category: String, val id: String, val locale: Locale) {
-        val localeTag: String get() = locale.toLanguageTag()
-    }
-
-    private val cache: MutableMap<Coord, MutableMap<String, String>> = mutableMapOf()
-    private val dirtyCoords: MutableSet<Coord> = mutableSetOf()
-    private val pendingDeletions: MutableSet<Path> = mutableSetOf()
-
-    fun bundle(coord: Coord): MutableMap<String, String> {
-        return cache.getOrPut(coord) { loadFromDisk(coord) }
-    }
-
-    fun getValue(messageKey: MessageKey, category: String, id: String, locale: Locale): String {
-        val coord = Coord(category, id, locale)
-        val key = leafField(messageKey)
-        return bundle(coord)[key].orEmpty()
-    }
-
-    fun setValue(
-        messageKey: MessageKey,
-        category: String,
-        id: String,
-        locale: Locale,
-        value: String,
-    ): Boolean {
-        val coord = Coord(category, id, locale)
-        val map = bundle(coord)
-        val key = leafField(messageKey)
-        val current = map[key].orEmpty()
-        if (current == value) return false
-        if (value.isEmpty()) {
-            map.remove(key)
-        } else {
-            map[key] = value
-        }
-        dirtyCoords.add(coord)
-        pendingDeletions.remove(filePath(coord))
-        return true
-    }
-
-    fun renameId(category: String, oldId: String, newId: String) {
-        if (oldId == newId) return
-        SupportedLocale.all.forEach { locale ->
-            val oldCoord = Coord(category, oldId, locale)
-            val newCoord = Coord(category, newId, locale)
-            val data = bundle(oldCoord)
-            if (data.isNotEmpty()) {
-                cache[newCoord] = LinkedHashMap(data)
-                dirtyCoords.add(newCoord)
-            }
-            cache.remove(oldCoord)
-            dirtyCoords.remove(oldCoord)
-            val oldPath = filePath(oldCoord)
-            if (oldPath.exists()) {
-                pendingDeletions.add(oldPath)
+    fun load(): Translations {
+        val bundles = linkedMapOf<Translations.Coord, Map<String, String>>()
+        CatalogMessageKey.entries.map { it.category }.distinct().forEach { category ->
+            val dir = rootPath.resolve("i18n/$category")
+            if (!dir.isDirectory()) return@forEach
+            val files = Files.list(dir).use { it.sorted().toList() }
+            for (file in files) {
+                val coord = coordOf(category, file.name) ?: continue
+                bundles[coord] = read(file)
             }
         }
+        return Translations(bundles)
     }
 
-    fun deleteId(category: String, id: String) {
-        SupportedLocale.all.forEach { locale ->
-            val coord = Coord(category, id, locale)
-            cache.remove(coord)
-            dirtyCoords.remove(coord)
+    /**
+     * Makes the files match [translations], given that they matched [previous]: a bundle that is gone
+     * loses its file, and a changed or missing one is written.
+     */
+    fun write(translations: Translations, previous: Translations) {
+        (previous.bundles.keys - translations.bundles.keys).forEach { Files.deleteIfExists(filePath(it)) }
+        for ((coord, bundle) in translations.bundles) {
             val path = filePath(coord)
-            if (path.exists()) pendingDeletions.add(path)
-        }
-    }
-
-    fun flush() {
-        for (coord in dirtyCoords) {
-            val data = cache[coord] ?: continue
-            val path = filePath(coord)
-            if (data.isEmpty()) {
-                pendingDeletions.add(path)
-                continue
-            }
+            if (previous.bundles[coord] == bundle && Files.exists(path)) continue
             Files.createDirectories(path.parent)
-            val obj = JsonObject(data.mapValues { JsonPrimitive(it.value) })
+            val obj = JsonObject(bundle.mapValues { JsonPrimitive(it.value) })
             AtomicJsonWriter.write(path, EditorJson.instance.encodeToString(JsonObject.serializer(), obj))
         }
-        dirtyCoords.clear()
-        for (path in pendingDeletions) {
-            runCatching { Files.deleteIfExists(path) }
-        }
-        pendingDeletions.clear()
     }
 
-    fun hasPendingChanges(): Boolean = dirtyCoords.isNotEmpty() || pendingDeletions.isNotEmpty()
+    private fun coordOf(category: String, fileName: String): Translations.Coord? =
+        SupportedLocale.all.firstNotNullOfOrNull { locale ->
+            val suffix = ".${locale.toLanguageTag()}.json"
+            if (!fileName.endsWith(suffix)) return@firstNotNullOfOrNull null
+            Translations.Coord(category, fileName.removeSuffix(suffix), locale)
+        }
 
-    private fun loadFromDisk(coord: Coord): MutableMap<String, String> {
-        val path = filePath(coord)
-        if (!path.exists()) return linkedMapOf()
+    private fun read(path: Path): Map<String, String> {
         val element = EditorJson.instance.parseToJsonElement(path.readText(Charsets.UTF_8))
-        if (element !is JsonObject) return linkedMapOf()
+        require(element is JsonObject) { "Translation file $path is not a JSON object" }
         val map = linkedMapOf<String, String>()
-        for ((k, v) in element.entries) {
-            val text = (v as? JsonPrimitive)?.contentOrNull
-                ?: v.jsonPrimitive.contentOrNull
-                ?: continue
-            map[k] = text
+        for ((key, value) in element.entries) {
+            map[key] = value.jsonPrimitive.contentOrNull ?: continue
         }
         return map
     }
 
-    private fun filePath(coord: Coord): Path =
+    private fun filePath(coord: Translations.Coord): Path =
         rootPath.resolve("i18n/${coord.category}/${coord.id}.${coord.localeTag}.json")
 
     companion object {

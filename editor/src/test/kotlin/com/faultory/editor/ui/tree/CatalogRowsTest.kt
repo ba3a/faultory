@@ -7,6 +7,7 @@ import com.faultory.core.content.TileCatalog
 import com.faultory.core.content.WallCatalog
 import com.faultory.editor.EditorFixtures
 import com.faultory.editor.model.CatalogCollection
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import java.nio.file.Path
 import kotlin.test.AfterTest
@@ -17,12 +18,12 @@ import kotlin.test.assertEquals
 /** Every catalog group in the asset tree must offer a way to add an entry, even when it is empty. */
 class CatalogRowsTest {
     private lateinit var tempRoot: Path
-    private lateinit var repository: AssetRepository
+    private lateinit var document: EditorDocument
 
     @BeforeTest
     fun setUp() {
         tempRoot = EditorFixtures.copyToTempDir("catalog-rows-")
-        repository = AssetRepository(tempRoot)
+        document = AssetRepository(tempRoot).load()
     }
 
     @AfterTest
@@ -32,16 +33,17 @@ class CatalogRowsTest {
 
     @Test
     fun `an empty catalog still offers a create row`() {
-        repository.shopCatalog = ShopCatalog(workers = emptyList(), machines = emptyList(), products = emptyList())
-        repository.terrainCatalog = TerrainCatalog()
-        repository.tileCatalog = TileCatalog()
-        repository.wallCatalog = WallCatalog()
-        repository.sceneryStyleCatalog = SceneryStyleCatalog()
+        val empty = ShopCatalog(workers = emptyList(), machines = emptyList(), products = emptyList())
+        document = document.copy(shopCatalog = empty)
+        document = document.copy(terrainCatalog = TerrainCatalog())
+        document = document.copy(tileCatalog = TileCatalog())
+        document = document.copy(wallCatalog = WallCatalog())
+        document = document.copy(sceneryStyleCatalog = SceneryStyleCatalog())
 
         CatalogCollection.creatable.forEach { collection ->
             assertEquals(
                 listOf<CatalogRow>(CatalogRow.Create(collection)),
-                TreeNodeFactories.catalogRows(repository, collection),
+                TreeNodeFactories.catalogRows(document, collection),
                 collection.label,
             )
         }
@@ -50,9 +52,9 @@ class CatalogRowsTest {
     @Test
     fun `a filled catalog lists its entries by id, then the create row`() {
         CatalogCollection.creatable.forEach { collection ->
-            val expected = collection.ids(repository).sorted()
+            val expected = collection.ids(document).sorted()
                 .map { CatalogRow.Entry(it, collection.selectionOf(it)) } + CatalogRow.Create(collection)
-            assertEquals(expected, TreeNodeFactories.catalogRows(repository, collection), collection.label)
+            assertEquals(expected, TreeNodeFactories.catalogRows(document, collection), collection.label)
         }
     }
 }

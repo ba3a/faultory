@@ -1,6 +1,7 @@
 package com.faultory.editor.validation
 
 import com.faultory.core.content.ProductDefinition
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 import java.nio.file.Files
@@ -17,12 +18,12 @@ import kotlin.test.assertTrue
 class ProductValidatorTest {
 
     private lateinit var tempRoot: Path
-    private lateinit var repository: AssetRepository
+    private lateinit var document: EditorDocument
 
     @BeforeTest
     fun setUp() {
         tempRoot = copyFixturesToTempDir()
-        repository = AssetRepository(tempRoot)
+        document = AssetRepository(tempRoot).load()
     }
 
     @AfterTest
@@ -56,10 +57,10 @@ class ProductValidatorTest {
 
     @Test
     fun `duplicate id is an error`() {
-        val original = repository.shopCatalog.products.single()
-        repository.shopCatalog = repository.shopCatalog.copy(
+        val original = document.shopCatalog.products.single()
+        document = document.copy(shopCatalog = document.shopCatalog.copy(
             products = listOf(original, original.copy(saleValue = 999)),
-        )
+        ))
 
         val issues = validate(AssetSelection.Product(original.id))
 
@@ -97,12 +98,12 @@ class ProductValidatorTest {
     }
 
     private fun validate(selection: AssetSelection.Product): List<ValidationIssue> {
-        return ProductValidator.validate(selection, ValidationContext(repository, selection))
+        return ProductValidator.validate(selection, ValidationContext(document, tempRoot, selection))
     }
 
     private fun replaceSingleProduct(mutator: (ProductDefinition) -> ProductDefinition) {
-        val product = repository.shopCatalog.products.single()
-        repository.shopCatalog = repository.shopCatalog.copy(products = listOf(mutator(product)))
+        val product = document.shopCatalog.products.single()
+        document = document.copy(shopCatalog = document.shopCatalog.copy(products = listOf(mutator(product))))
     }
 
     private fun fixtureRoot(): Path {

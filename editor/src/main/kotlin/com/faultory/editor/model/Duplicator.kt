@@ -1,7 +1,6 @@
 package com.faultory.editor.model
 
 import com.faultory.editor.repository.AssetPaths
-import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 
 sealed class DuplicateResult {
@@ -11,14 +10,9 @@ sealed class DuplicateResult {
     data class InvalidId(val message: String) : DuplicateResult()
 }
 
-class Duplicator(
-    private val repository: AssetRepository,
-    private val onMutated: () -> Unit = {},
-) {
-    fun duplicate(selection: AssetSelection, newId: String): DuplicateResult {
-        if (newId.isBlank()) {
-            return DuplicateResult.InvalidId("New id must not be blank")
-        }
+class Duplicator(private val document: EditorDocument) {
+    fun duplicate(selection: AssetSelection, newId: String): DocumentEdit<DuplicateResult> {
+        if (newId.isBlank()) return refused(DuplicateResult.InvalidId("New id must not be blank"))
         return when (selection) {
             is AssetSelection.Product -> duplicateEntry(ProductCollection, selection.id, newId)
             is AssetSelection.Worker -> duplicateEntry(WorkerCollection, selection.id, newId)
@@ -29,48 +23,52 @@ class Duplicator(
         }
     }
 
+    private fun refused(result: DuplicateResult) = DocumentEdit(result, document)
+
     private fun <T : Any> duplicateEntry(
         collection: CatalogCollection<T>,
         originalId: String,
         newId: String,
-    ): DuplicateResult {
+    ): DocumentEdit<DuplicateResult> {
         val label = collection.label.replaceFirstChar(Char::uppercase)
-        val original = collection.find(repository, originalId)
-            ?: return DuplicateResult.NotFound("$label '$originalId' not found")
-        if (collection.contains(repository, newId)) {
-            return DuplicateResult.Collision("$label id '$newId' already exists")
+        val original = collection.find(document, originalId)
+            ?: return refused(DuplicateResult.NotFound("$label '$originalId' not found"))
+        if (collection.contains(document, newId)) {
+            return refused(DuplicateResult.Collision("$label id '$newId' already exists"))
         }
-        collection.add(repository, collection.withId(original, newId))
-        onMutated()
-        return DuplicateResult.Success(collection.selectionOf(newId))
+        return DocumentEdit(
+            DuplicateResult.Success(collection.selectionOf(newId)),
+            collection.add(document, collection.withId(original, newId)),
+        )
     }
 
-    private fun duplicateLevel(originalId: String, newId: String): DuplicateResult {
-        val catalog = repository.levelCatalog
+    private fun duplicateLevel(originalId: String, newId: String): DocumentEdit<DuplicateResult> {
+        val catalog = document.levelCatalog
         val original = catalog.levels.firstOrNull { it.id == originalId }
-            ?: return DuplicateResult.NotFound("Level '$originalId' not found")
+            ?: return refused(DuplicateResult.NotFound("Level '$originalId' not found"))
         if (catalog.levels.any { it.id == newId }) {
-            return DuplicateResult.Collision("Level id '$newId' already exists")
+            return refused(DuplicateResult.Collision("Level id '$newId' already exists"))
         }
-        val duplicate = original.copy(id = newId)
-        repository.levelCatalog = catalog.copy(levels = catalog.levels + duplicate)
-        onMutated()
-        return DuplicateResult.Success(AssetSelection.Level(newId))
+        val levels = catalog.levels + original.copy(id = newId)
+        return DocumentEdit(
+            DuplicateResult.Success(AssetSelection.Level(newId)),
+            document.copy(levelCatalog = catalog.copy(levels = levels)),
+        )
     }
 
-    private fun duplicateBlueprint(shopAssetPath: String, newId: String): DuplicateResult {
-        val original = repository.blueprints[shopAssetPath]
-            ?: return DuplicateResult.NotFound("Blueprint '$shopAssetPath' not found")
+    private fun duplicateBlueprint(shopAssetPath: String, newId: String): DocumentEdit<DuplicateResult> {
+        val original = document.blueprints[shopAssetPath]
+            ?: return refused(DuplicateResult.NotFound("Blueprint '$shopAssetPath' not found"))
         val newPath = "${AssetPaths.shopsDir}/$newId.${AssetPaths.blueprintExtension}"
-        if (repository.blueprints.containsKey(newPath)) {
-            return DuplicateResult.Collision("Blueprint at '$newPath' already exists")
+        if (newPath in document.blueprints) {
+            return refused(DuplicateResult.Collision("Blueprint at '$newPath' already exists"))
         }
-        if (repository.blueprints.values.any { it.id == newId }) {
-            return DuplicateResult.Collision("Blueprint id '$newId' already exists")
+        if (document.blueprints.values.any { it.id == newId }) {
+            return refused(DuplicateResult.Collision("Blueprint id '$newId' already exists"))
         }
-        val duplicate = original.copy(id = newId)
-        repository.blueprints[newPath] = duplicate
-        onMutated()
-        return DuplicateResult.Success(AssetSelection.Blueprint(newPath))
+        return DocumentEdit(
+            DuplicateResult.Success(AssetSelection.Blueprint(newPath)),
+            document.copy(blueprints = document.blueprints + (newPath to original.copy(id = newId))),
+        )
     }
 }

@@ -13,14 +13,14 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
         selection: AssetSelection.Blueprint,
         context: ValidationContext,
     ): List<ValidationIssue> {
-        val blueprint = context.repository.blueprints[selection.shopAssetPath] ?: return emptyList()
+        val blueprint = context.document.blueprints[selection.shopAssetPath] ?: return emptyList()
 
         val issues = mutableListOf<ValidationIssue>()
         issues += machineSlotIssues(blueprint)
         issues += beltIssues(blueprint)
         issues += floorIssues(blueprint)
         issues += cameraIssues(blueprint)
-        issues += SceneryIssues.of(blueprint, context.repository)
+        issues += SceneryIssues.of(blueprint, context.document)
         return issues
     }
 

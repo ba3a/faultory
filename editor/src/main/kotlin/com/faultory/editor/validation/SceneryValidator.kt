@@ -13,21 +13,21 @@ import com.faultory.editor.model.StyleCollection
 import com.faultory.editor.model.TerrainCollection
 import com.faultory.editor.model.TileCollection
 import com.faultory.editor.model.WallCollection
-import com.faultory.editor.repository.AssetRepository
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.ui.tree.AssetSelection
 
 /** Validates whichever scenery entry is selected, through the checks for its kind. */
 object SceneryValidator : Validator<AssetSelection.Scenery> {
     override fun validate(selection: AssetSelection.Scenery, context: ValidationContext): List<ValidationIssue> {
-        val repository = context.repository
-        val ids = selection.kind.collection.ids(repository)
+        val document = context.document
+        val ids = selection.kind.collection.ids(document)
         if (selection.id !in ids) return emptyList()
         val id = selection.id
         val kindIssues = when (selection.kind) {
-            SceneryKind.TERRAIN -> issuesOf(TerrainCollection, id, repository, TerrainValidator::issues)
-            SceneryKind.TILE -> issuesOf(TileCollection, id, repository, TileValidator::issues)
-            SceneryKind.WALL -> issuesOf(WallCollection, id, repository, WallValidator::issues)
-            SceneryKind.STYLE -> issuesOf(StyleCollection, id, repository, SceneryStyleValidator::issues)
+            SceneryKind.TERRAIN -> issuesOf(TerrainCollection, id, context, TerrainValidator::issues)
+            SceneryKind.TILE -> issuesOf(TileCollection, id, context, TileValidator::issues)
+            SceneryKind.WALL -> issuesOf(WallCollection, id, context, WallValidator::issues)
+            SceneryKind.STYLE -> issuesOf(StyleCollection, id, context, SceneryStyleValidator::issues)
         }
         return idIssues(selection.kind, id, ids) + kindIssues
     }
@@ -35,9 +35,9 @@ object SceneryValidator : Validator<AssetSelection.Scenery> {
     private fun <T : Any> issuesOf(
         collection: SceneryCollection<T>,
         id: String,
-        repository: AssetRepository,
-        check: (T, AssetRepository) -> List<ValidationIssue>,
-    ): List<ValidationIssue> = collection.find(repository, id)?.let { check(it, repository) }.orEmpty()
+        context: ValidationContext,
+        check: (T, ValidationContext) -> List<ValidationIssue>,
+    ): List<ValidationIssue> = collection.find(context.document, id)?.let { check(it, context) }.orEmpty()
 
     private fun idIssues(kind: SceneryKind, id: String, ids: List<String>): List<ValidationIssue> = buildList {
         if (id.isBlank()) add(ValidationIssue(Severity.ERROR, "${kind.label} id must not be blank", fieldName = "id"))
@@ -48,7 +48,8 @@ object SceneryValidator : Validator<AssetSelection.Scenery> {
 }
 
 object TerrainValidator {
-    fun issues(terrain: TerrainDefinition, repository: AssetRepository): List<ValidationIssue> = buildList {
+    fun issues(terrain: TerrainDefinition, context: ValidationContext): List<ValidationIssue> = buildList {
+        val document = context.document
         if (SceneryColor.parseOrNull(terrain.fallbackColor) == null) {
             add(
                 ValidationIssue(
@@ -58,7 +59,7 @@ object TerrainValidator {
                 )
             )
         }
-        val hasFullTile = repository.tileCatalog.tiles.any { it.corners.isFull && it.corners.northWest == terrain.id }
+        val hasFullTile = document.tileCatalog.tiles.any { it.corners.isFull && it.corners.northWest == terrain.id }
         if (!hasFullTile) {
             add(
                 ValidationIssue(
@@ -73,8 +74,9 @@ object TerrainValidator {
 object TileValidator {
     private const val TILE_PIXELS = 40
 
-    fun issues(tile: TileDefinition, repository: AssetRepository): List<ValidationIssue> = buildList {
-        val terrains = repository.terrainCatalog.terrains.map { it.id }.toSet()
+    fun issues(tile: TileDefinition, context: ValidationContext): List<ValidationIssue> = buildList {
+        val (document, assetsRoot) = context
+        val terrains = document.terrainCatalog.terrains.map { it.id }.toSet()
         listOf(
             "northWest" to tile.corners.northWest,
             "northEast" to tile.corners.northEast,
@@ -88,7 +90,7 @@ object TileValidator {
         }
         addAll(PieceChecks.weightIssues(tile.weight))
         addAll(PieceChecks.skinIssues(tile.skin))
-        val size = tile.skin.takeIf(String::isNotBlank)?.let { RawArtProbe.idleFrameSize(repository.rootPath, it) }
+        val size = tile.skin.takeIf(String::isNotBlank)?.let { RawArtProbe.idleFrameSize(assetsRoot, it) }
         when {
             tile.skin.isBlank() -> Unit
             size == null -> add(PieceChecks.noArtYet())
@@ -106,13 +108,14 @@ object TileValidator {
 object WallValidator {
     private const val TILE_PIXELS = 40
 
-    fun issues(wall: WallDefinition, repository: AssetRepository): List<ValidationIssue> = buildList {
+    fun issues(wall: WallDefinition, context: ValidationContext): List<ValidationIssue> = buildList {
+        val (document, assetsRoot) = context
         addAll(PieceChecks.weightIssues(wall.weight))
         addAll(PieceChecks.skinIssues(wall.skin))
-        val size = wall.skin.takeIf(String::isNotBlank)?.let { RawArtProbe.idleFrameSize(repository.rootPath, it) }
+        val size = wall.skin.takeIf(String::isNotBlank)?.let { RawArtProbe.idleFrameSize(assetsRoot, it) }
         if (wall.skin.isNotBlank() && size == null) add(PieceChecks.noArtYet())
         if (size != null) floorEdgeIssue(wall.segment, size)?.let(::add)
-        val authored = repository.wallCatalog.walls.map { it.segment }.toSet()
+        val authored = document.wallCatalog.walls.map { it.segment }.toSet()
         val missing = WallSegment.entries.filter { it !in authored }
         if (missing.isNotEmpty()) {
             add(
@@ -142,8 +145,8 @@ object WallValidator {
 }
 
 object SceneryStyleValidator {
-    fun issues(style: SceneryStyle, repository: AssetRepository): List<ValidationIssue> =
-        TagWeightChecks.issues(style.tagWeights, "tagWeights", repository)
+    fun issues(style: SceneryStyle, context: ValidationContext): List<ValidationIssue> =
+        TagWeightChecks.issues(style.tagWeights, "tagWeights", context.document)
 }
 
 /** Checks shared by everything that carries tag weights: a scenery style and a blueprint's own. */
@@ -151,10 +154,10 @@ object TagWeightChecks {
     fun issues(
         tagWeights: List<com.faultory.core.content.TagWeight>,
         field: String,
-        repository: AssetRepository,
+        document: EditorDocument,
     ): List<ValidationIssue> = buildList {
-        val carried = repository.tileCatalog.tiles.flatMap { it.tags }.toSet() +
-            repository.wallCatalog.walls.flatMap { it.tags }
+        val carried = document.tileCatalog.tiles.flatMap { it.tags }.toSet() +
+            document.wallCatalog.walls.flatMap { it.tags }
         tagWeights.forEachIndexed { index, tagWeight ->
             if (tagWeight.tag.isBlank()) {
                 add(ValidationIssue(Severity.ERROR, "Tag must not be blank", fieldName = "$field[$index].tag"))

@@ -7,7 +7,7 @@ object ProductValidator : Validator<AssetSelection.Product> {
         selection: AssetSelection.Product,
         context: ValidationContext,
     ): List<ValidationIssue> {
-        val products = context.repository.shopCatalog.products
+        val products = context.document.shopCatalog.products
         val product = products.firstOrNull { it.id == selection.id } ?: return emptyList()
 
         val issues = mutableListOf<ValidationIssue>()

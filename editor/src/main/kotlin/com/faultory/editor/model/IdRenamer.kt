@@ -7,9 +7,7 @@ import com.faultory.core.content.ProductDefinition
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.shop.MachineSlot
 import com.faultory.core.shop.ShopBlueprint
-import com.faultory.editor.i18n.TranslationStore
 import com.faultory.editor.repository.AssetPaths
-import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 
 sealed class RenameResult {
@@ -19,14 +17,10 @@ sealed class RenameResult {
     data class InvalidId(val message: String) : RenameResult()
 }
 
-class IdRenamer(
-    private val repository: AssetRepository,
-    private val translationStore: TranslationStore,
-    private val onMutated: () -> Unit = {},
-) {
+class IdRenamer(private val document: EditorDocument) {
 
-    fun rename(selection: AssetSelection, newId: String): RenameResult {
-        if (newId.isBlank()) return RenameResult.InvalidId("New id must not be blank")
+    fun rename(selection: AssetSelection, newId: String): DocumentEdit<RenameResult> {
+        if (newId.isBlank()) return refused(RenameResult.InvalidId("New id must not be blank"))
         return when (selection) {
             is AssetSelection.Product -> renameProduct(selection.id, newId)
             is AssetSelection.Worker -> renameWorker(selection.id, newId)
@@ -37,135 +31,143 @@ class IdRenamer(
         }
     }
 
-    private fun <T : Any> renameScenery(collection: SceneryCollection<T>, oldId: String, newId: String): RenameResult {
+    private fun refused(result: RenameResult) = DocumentEdit(result, document)
+
+    private fun renamed(selection: AssetSelection, next: EditorDocument = document) =
+        DocumentEdit<RenameResult>(RenameResult.Success(selection), next)
+
+    private fun <T : Any> renameScenery(
+        collection: SceneryCollection<T>,
+        oldId: String,
+        newId: String,
+    ): DocumentEdit<RenameResult> {
         val selection = AssetSelection.Scenery(collection.kind, newId)
-        if (oldId == newId) return RenameResult.Success(selection)
+        if (oldId == newId) return renamed(selection)
         val label = collection.kind.label.replaceFirstChar(Char::uppercase)
-        val original = collection.find(repository, oldId)
-            ?: return RenameResult.NotFound("$label '$oldId' not found")
-        if (collection.contains(repository, newId)) {
-            return RenameResult.Collision("$label id '$newId' already exists")
+        val original = collection.find(document, oldId)
+            ?: return refused(RenameResult.NotFound("$label '$oldId' not found"))
+        if (collection.contains(document, newId)) {
+            return refused(RenameResult.Collision("$label id '$newId' already exists"))
         }
-        collection.replace(repository, oldId, collection.withId(original, newId))
-        SceneryReferences(repository).rename(collection.kind, oldId, newId)
-        onMutated()
-        return RenameResult.Success(selection)
+        val replaced = collection.replace(document, oldId, collection.withId(original, newId))
+        return renamed(selection, SceneryReferences(replaced).rename(collection.kind, oldId, newId))
     }
 
-    private fun renameProduct(oldId: String, newId: String): RenameResult {
-        if (oldId == newId) return RenameResult.Success(AssetSelection.Product(newId))
-        val catalog = repository.shopCatalog
+    private fun renameProduct(oldId: String, newId: String): DocumentEdit<RenameResult> {
+        if (oldId == newId) return renamed(AssetSelection.Product(newId))
+        val catalog = document.shopCatalog
         val original = catalog.products.firstOrNull { it.id == oldId }
-            ?: return RenameResult.NotFound("Product '$oldId' not found")
+            ?: return refused(RenameResult.NotFound("Product '$oldId' not found"))
         if (catalog.products.any { it.id == newId }) {
-            return RenameResult.Collision("Product id '$newId' already exists")
+            return refused(RenameResult.Collision("Product id '$newId' already exists"))
         }
         val products = catalog.products.toMutableList()
         products[products.indexOf(original)] = original.copy(id = newId)
         val machines = catalog.machines.map { renameProductRefsInMachine(it, oldId, newId) }
         val workers = catalog.workers.map { renameProductRefsInWorker(it, oldId, newId) }
-        repository.shopCatalog = catalog.copy(products = products, machines = machines, workers = workers)
-        val levels = repository.levelCatalog.levels.map { renameProductRefsInLevel(it, oldId, newId) }
-        repository.levelCatalog = repository.levelCatalog.copy(levels = levels)
-        translationStore.renameId("products", oldId, newId)
-        onMutated()
-        return RenameResult.Success(AssetSelection.Product(newId))
+        val levels = document.levelCatalog.levels.map { renameProductRefsInLevel(it, oldId, newId) }
+        return renamed(
+            AssetSelection.Product(newId),
+            document.copy(
+                shopCatalog = catalog.copy(products = products, machines = machines, workers = workers),
+                levelCatalog = document.levelCatalog.copy(levels = levels),
+                translations = document.translations.renameId("products", oldId, newId),
+            ),
+        )
     }
 
-    private fun renameWorker(oldId: String, newId: String): RenameResult {
-        if (oldId == newId) return RenameResult.Success(AssetSelection.Worker(newId))
-        val catalog = repository.shopCatalog
+    private fun renameWorker(oldId: String, newId: String): DocumentEdit<RenameResult> {
+        if (oldId == newId) return renamed(AssetSelection.Worker(newId))
+        val catalog = document.shopCatalog
         val original = catalog.workers.firstOrNull { it.id == oldId }
-            ?: return RenameResult.NotFound("Worker '$oldId' not found")
+            ?: return refused(RenameResult.NotFound("Worker '$oldId' not found"))
         if (catalog.workers.any { it.id == newId }) {
-            return RenameResult.Collision("Worker id '$newId' already exists")
+            return refused(RenameResult.Collision("Worker id '$newId' already exists"))
         }
         val workers = catalog.workers.toMutableList()
         workers[workers.indexOf(original)] = original.copy(id = newId)
         val withRefs = workers.map { renameWorkerRefsInWorker(it, oldId, newId) }
         val machines = catalog.machines.map { renameWorkerRefsInMachine(it, oldId, newId) }
-        val levels = repository.levelCatalog.levels.map { renameWorkerRefsInLevel(it, oldId, newId) }
-        repository.shopCatalog = catalog.copy(workers = withRefs, machines = machines)
-        repository.levelCatalog = repository.levelCatalog.copy(levels = levels)
-        translationStore.renameId("workers", oldId, newId)
-        onMutated()
-        return RenameResult.Success(AssetSelection.Worker(newId))
+        val levels = document.levelCatalog.levels.map { renameWorkerRefsInLevel(it, oldId, newId) }
+        return renamed(
+            AssetSelection.Worker(newId),
+            document.copy(
+                shopCatalog = catalog.copy(workers = withRefs, machines = machines),
+                levelCatalog = document.levelCatalog.copy(levels = levels),
+                translations = document.translations.renameId("workers", oldId, newId),
+            ),
+        )
     }
 
-    private fun renameMachine(oldId: String, newId: String): RenameResult {
-        if (oldId == newId) return RenameResult.Success(AssetSelection.Machine(newId))
-        val catalog = repository.shopCatalog
+    private fun renameMachine(oldId: String, newId: String): DocumentEdit<RenameResult> {
+        if (oldId == newId) return renamed(AssetSelection.Machine(newId))
+        val catalog = document.shopCatalog
         val original = catalog.machines.firstOrNull { it.id == oldId }
-            ?: return RenameResult.NotFound("Machine '$oldId' not found")
+            ?: return refused(RenameResult.NotFound("Machine '$oldId' not found"))
         if (catalog.machines.any { it.id == newId }) {
-            return RenameResult.Collision("Machine id '$newId' already exists")
+            return refused(RenameResult.Collision("Machine id '$newId' already exists"))
         }
         val machines = catalog.machines.toMutableList()
         machines[machines.indexOf(original)] = original.copy(id = newId)
         val withRefs = machines.map { renameMachineRefsInMachine(it, oldId, newId) }
-        val levels = repository.levelCatalog.levels.map { renameMachineRefsInLevel(it, oldId, newId) }
-        val blueprintEntries = repository.blueprints.entries.toList()
-        for ((path, blueprint) in blueprintEntries) {
-            repository.blueprints[path] = renameMachineRefsInBlueprint(blueprint, oldId, newId)
-        }
-        repository.shopCatalog = catalog.copy(machines = withRefs)
-        repository.levelCatalog = repository.levelCatalog.copy(levels = levels)
-        translationStore.renameId("machines", oldId, newId)
-        onMutated()
-        return RenameResult.Success(AssetSelection.Machine(newId))
+        val levels = document.levelCatalog.levels.map { renameMachineRefsInLevel(it, oldId, newId) }
+        val blueprints = document.blueprints.mapValues { renameMachineRefsInBlueprint(it.value, oldId, newId) }
+        return renamed(
+            AssetSelection.Machine(newId),
+            document.copy(
+                shopCatalog = catalog.copy(machines = withRefs),
+                levelCatalog = document.levelCatalog.copy(levels = levels),
+                blueprints = blueprints,
+                translations = document.translations.renameId("machines", oldId, newId),
+            ),
+        )
     }
 
-    private fun renameLevel(oldId: String, newId: String): RenameResult {
-        if (oldId == newId) return RenameResult.Success(AssetSelection.Level(newId))
-        val catalog = repository.levelCatalog
+    private fun renameLevel(oldId: String, newId: String): DocumentEdit<RenameResult> {
+        if (oldId == newId) return renamed(AssetSelection.Level(newId))
+        val catalog = document.levelCatalog
         val original = catalog.levels.firstOrNull { it.id == oldId }
-            ?: return RenameResult.NotFound("Level '$oldId' not found")
+            ?: return refused(RenameResult.NotFound("Level '$oldId' not found"))
         if (catalog.levels.any { it.id == newId }) {
-            return RenameResult.Collision("Level id '$newId' already exists")
+            return refused(RenameResult.Collision("Level id '$newId' already exists"))
         }
         val levels = catalog.levels.toMutableList()
         levels[levels.indexOf(original)] = original.copy(id = newId)
         val withRefs = levels.map { renameLevelRefsInLevel(it, oldId, newId) }
-        val workers = repository.shopCatalog.workers.map { renameLevelRefsInWorker(it, oldId, newId) }
-        val machines = repository.shopCatalog.machines.map { renameLevelRefsInMachine(it, oldId, newId) }
-        repository.levelCatalog = catalog.copy(levels = withRefs)
-        repository.shopCatalog = repository.shopCatalog.copy(workers = workers, machines = machines)
-        translationStore.renameId("levels", oldId, newId)
-        onMutated()
-        return RenameResult.Success(AssetSelection.Level(newId))
+        val workers = document.shopCatalog.workers.map { renameLevelRefsInWorker(it, oldId, newId) }
+        val machines = document.shopCatalog.machines.map { renameLevelRefsInMachine(it, oldId, newId) }
+        return renamed(
+            AssetSelection.Level(newId),
+            document.copy(
+                shopCatalog = document.shopCatalog.copy(workers = workers, machines = machines),
+                levelCatalog = catalog.copy(levels = withRefs),
+                translations = document.translations.renameId("levels", oldId, newId),
+            ),
+        )
     }
 
-    private fun renameBlueprint(oldPath: String, newId: String): RenameResult {
-        val original = repository.blueprints[oldPath]
-            ?: return RenameResult.NotFound("Blueprint at '$oldPath' not found")
+    private fun renameBlueprint(oldPath: String, newId: String): DocumentEdit<RenameResult> {
+        val original = document.blueprints[oldPath]
+            ?: return refused(RenameResult.NotFound("Blueprint at '$oldPath' not found"))
         val newPath = "${AssetPaths.shopsDir}/$newId.${AssetPaths.blueprintExtension}"
-        if (original.id == newId && oldPath == newPath) {
-            return RenameResult.Success(AssetSelection.Blueprint(newPath))
+        if (original.id == newId && oldPath == newPath) return renamed(AssetSelection.Blueprint(newPath))
+        if (newPath != oldPath && newPath in document.blueprints) {
+            return refused(RenameResult.Collision("Blueprint at '$newPath' already exists"))
         }
-        if (newPath != oldPath && repository.blueprints.containsKey(newPath)) {
-            return RenameResult.Collision("Blueprint at '$newPath' already exists")
-        }
-        if (repository.blueprints.entries.any { it.key != oldPath && it.value.id == newId }) {
-            return RenameResult.Collision("Blueprint id '$newId' already exists")
+        if (document.blueprints.entries.any { it.key != oldPath && it.value.id == newId }) {
+            return refused(RenameResult.Collision("Blueprint id '$newId' already exists"))
         }
         val updated = original.copy(id = newId)
-        if (newPath != oldPath) {
-            val rebuilt = linkedMapOf<String, ShopBlueprint>()
-            for ((p, b) in repository.blueprints) {
-                if (p == oldPath) rebuilt[newPath] = updated else rebuilt[p] = b
-            }
-            repository.blueprints.clear()
-            repository.blueprints.putAll(rebuilt)
-            repository.queueFileDeletion(repository.rootPath.resolve(oldPath))
-            val levels = repository.levelCatalog.levels.map { level ->
-                if (level.shopAssetPath == oldPath) level.copy(shopAssetPath = newPath) else level
-            }
-            repository.levelCatalog = repository.levelCatalog.copy(levels = levels)
-        } else {
-            repository.blueprints[oldPath] = updated
+        val blueprints = document.blueprints.entries.associate { (path, blueprint) ->
+            if (path == oldPath) newPath to updated else path to blueprint
         }
-        onMutated()
-        return RenameResult.Success(AssetSelection.Blueprint(newPath))
+        val levels = document.levelCatalog.levels.map { level ->
+            if (level.shopAssetPath == oldPath) level.copy(shopAssetPath = newPath) else level
+        }
+        return renamed(
+            AssetSelection.Blueprint(newPath),
+            document.copy(blueprints = blueprints, levelCatalog = document.levelCatalog.copy(levels = levels)),
+        )
     }
 
     private fun renameProductRefsInMachine(machine: MachineSpec, oldId: String, newId: String): MachineSpec {

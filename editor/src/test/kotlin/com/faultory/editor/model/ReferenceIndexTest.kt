@@ -18,14 +18,13 @@ import kotlin.test.assertTrue
 class ReferenceIndexTest {
 
     private lateinit var tempRoot: Path
-    private lateinit var repository: AssetRepository
-    private lateinit var index: ReferenceIndex
+    private lateinit var document: EditorDocument
+    private val index: ReferenceIndex get() = ReferenceIndex(document)
 
     @BeforeTest
     fun setUp() {
         tempRoot = copyFixturesToTempDir()
-        repository = AssetRepository(tempRoot)
-        index = ReferenceIndex(repository)
+        document = AssetRepository(tempRoot).load()
     }
 
     @AfterTest
@@ -35,15 +34,15 @@ class ReferenceIndexTest {
 
     @Test
     fun `product referenced from machine recipe and worker acceptedProductIds`() {
-        val worker = repository.shopCatalog.workers.single()
+        val worker = document.shopCatalog.workers.single()
         val newProfiles = worker.roleProfiles.map { profile ->
             if (profile.role == WorkerRole.PRODUCER_OPERATOR) {
                 profile.copy(acceptedProductIds = listOf("wheel"))
             } else profile
         }
-        repository.shopCatalog = repository.shopCatalog.copy(
+        document = document.copy(shopCatalog = document.shopCatalog.copy(
             workers = listOf(worker.copy(roleProfiles = newProfiles)),
-        )
+        ))
 
         val refs = index.findReferencesTo(AssetSelection.Product("wheel"))
 
@@ -54,10 +53,10 @@ class ReferenceIndexTest {
 
     @Test
     fun `product in machine productIds is reported`() {
-        val machine = repository.shopCatalog.machines.single()
-        repository.shopCatalog = repository.shopCatalog.copy(
+        val machine = document.shopCatalog.machines.single()
+        document = document.copy(shopCatalog = document.shopCatalog.copy(
             machines = listOf(machine.copy(productIds = listOf("wheel"))),
-        )
+        ))
 
         val refs = index.findReferencesTo(AssetSelection.Product("wheel"))
 
@@ -75,14 +74,14 @@ class ReferenceIndexTest {
 
     @Test
     fun `worker upgrade tree reference is reported`() {
-        val worker = repository.shopCatalog.workers.single()
+        val worker = document.shopCatalog.workers.single()
         val advanced = worker.copy(id = "senior-inspector")
-        repository.shopCatalog = repository.shopCatalog.copy(
+        document = document.copy(shopCatalog = document.shopCatalog.copy(
             workers = listOf(
                 worker.copy(upgradeTree = BinaryUpgradeTree(leftUpgradeId = "senior-inspector")),
                 advanced,
             ),
-        )
+        ))
 
         val refs = index.findReferencesTo(AssetSelection.Worker("senior-inspector"))
 
@@ -94,9 +93,9 @@ class ReferenceIndexTest {
 
     @Test
     fun `machine is referenced from level availableMachineIds and blueprint slot`() {
-        val machine = repository.shopCatalog.machines.single()
-        val (path, blueprint) = repository.blueprints.entries.single()
-        repository.blueprints[path] = blueprint.copy(
+        val machine = document.shopCatalog.machines.single()
+        val (path, blueprint) = document.blueprints.entries.single()
+        document = document.copy(blueprints = document.blueprints + (path to blueprint.copy(
             machineSlots = listOf(
                 com.faultory.core.shop.MachineSlot(
                     id = "slot-1",
@@ -106,7 +105,7 @@ class ReferenceIndexTest {
                     y = 0f,
                 ),
             ),
-        )
+        )))
 
         val refs = index.findReferencesTo(AssetSelection.Machine(machine.id))
 
@@ -117,14 +116,14 @@ class ReferenceIndexTest {
 
     @Test
     fun `machine upgrade tree reference is reported`() {
-        val machine = repository.shopCatalog.machines.single()
+        val machine = document.shopCatalog.machines.single()
         val mk2 = machine.copy(id = "wheel-press-mk2")
-        repository.shopCatalog = repository.shopCatalog.copy(
+        document = document.copy(shopCatalog = document.shopCatalog.copy(
             machines = listOf(
                 machine.copy(upgradeTree = BinaryUpgradeTree(rightUpgradeId = "wheel-press-mk2")),
                 mk2,
             ),
-        )
+        ))
 
         val refs = index.findReferencesTo(AssetSelection.Machine("wheel-press-mk2"))
 
@@ -136,10 +135,10 @@ class ReferenceIndexTest {
 
     @Test
     fun `workers and machines are referenced from level availableUpgradeIds`() {
-        val level = repository.levelCatalog.levels.single()
-        repository.levelCatalog = repository.levelCatalog.copy(
+        val level = document.levelCatalog.levels.single()
+        document = document.copy(levelCatalog = document.levelCatalog.copy(
             levels = listOf(level.copy(availableUpgradeIds = listOf("senior-inspector", "wheel-press-mk2"))),
-        )
+        ))
 
         val worker = index.findReferencesTo(AssetSelection.Worker("senior-inspector"))
         val machine = index.findReferencesTo(AssetSelection.Machine("wheel-press-mk2"))
@@ -150,11 +149,11 @@ class ReferenceIndexTest {
 
     @Test
     fun `level recommendedNextLevelId is reported`() {
-        val level = repository.levelCatalog.levels.single()
+        val level = document.levelCatalog.levels.single()
         val follow = level.copy(id = "follow-up", recommendedNextLevelId = null)
-        repository.levelCatalog = repository.levelCatalog.copy(
+        document = document.copy(levelCatalog = document.levelCatalog.copy(
             levels = listOf(level.copy(recommendedNextLevelId = "follow-up"), follow),
-        )
+        ))
 
         val refs = index.findReferencesTo(AssetSelection.Level("follow-up"))
 
@@ -166,7 +165,7 @@ class ReferenceIndexTest {
 
     @Test
     fun `blueprint is referenced from level shopAssetPath`() {
-        val (path, _) = repository.blueprints.entries.single()
+        val (path, _) = document.blueprints.entries.single()
 
         val refs = index.findReferencesTo(AssetSelection.Blueprint(path))
 

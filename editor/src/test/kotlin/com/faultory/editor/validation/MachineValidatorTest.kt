@@ -5,6 +5,7 @@ import com.faultory.core.content.FaultyProductStrategy
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.QaMachineProfile
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 import java.nio.file.Files
@@ -21,12 +22,12 @@ import kotlin.test.assertTrue
 class MachineValidatorTest {
 
     private lateinit var tempRoot: Path
-    private lateinit var repository: AssetRepository
+    private lateinit var document: EditorDocument
 
     @BeforeTest
     fun setUp() {
         tempRoot = copyFixturesToTempDir()
-        repository = AssetRepository(tempRoot)
+        document = AssetRepository(tempRoot).load()
     }
 
     @AfterTest
@@ -48,10 +49,10 @@ class MachineValidatorTest {
 
     @Test
     fun `duplicate id is an error`() {
-        val original = repository.shopCatalog.machines.single()
-        repository.shopCatalog = repository.shopCatalog.copy(
+        val original = document.shopCatalog.machines.single()
+        document = document.copy(shopCatalog = document.shopCatalog.copy(
             machines = listOf(original, original.copy(installCost = 999)),
-        )
+        ))
 
         val issues = validate(AssetSelection.Machine(original.id))
 
@@ -143,14 +144,14 @@ class MachineValidatorTest {
 
     @Test
     fun `resolved upgrade id produces no upgrade issues`() {
-        val original = repository.shopCatalog.machines.single()
+        val original = document.shopCatalog.machines.single()
         val upgraded = original.copy(id = "wheel-press-mk2")
-        repository.shopCatalog = repository.shopCatalog.copy(
+        document = document.copy(shopCatalog = document.shopCatalog.copy(
             machines = listOf(
                 original.copy(upgradeTree = BinaryUpgradeTree(leftUpgradeId = "wheel-press-mk2")),
                 upgraded,
             ),
-        )
+        ))
 
         val issues = validate(AssetSelection.Machine(original.id))
 
@@ -158,12 +159,12 @@ class MachineValidatorTest {
     }
 
     private fun validate(selection: AssetSelection.Machine): List<ValidationIssue> {
-        return MachineValidator.validate(selection, ValidationContext(repository, selection))
+        return MachineValidator.validate(selection, ValidationContext(document, tempRoot, selection))
     }
 
     private fun replaceSingleMachine(mutator: (MachineSpec) -> MachineSpec) {
-        val machine = repository.shopCatalog.machines.single()
-        repository.shopCatalog = repository.shopCatalog.copy(machines = listOf(mutator(machine)))
+        val machine = document.shopCatalog.machines.single()
+        document = document.copy(shopCatalog = document.shopCatalog.copy(machines = listOf(mutator(machine))))
     }
 
     private fun fixtureRoot(): Path {

@@ -6,8 +6,6 @@ import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.shop.MachineSlot
 import com.faultory.core.shop.ShopBlueprint
-import com.faultory.editor.i18n.TranslationStore
-import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 
 sealed class DeleteResult {
@@ -18,13 +16,9 @@ sealed class DeleteResult {
     data class Refused(val message: String) : DeleteResult()
 }
 
-class IdDeleter(
-    private val repository: AssetRepository,
-    private val translationStore: TranslationStore,
-    private val onMutated: () -> Unit = {},
-) {
+class IdDeleter(private val document: EditorDocument) {
 
-    fun delete(selection: AssetSelection): DeleteResult {
+    fun delete(selection: AssetSelection): DocumentEdit<DeleteResult> {
         return when (selection) {
             is AssetSelection.Product -> deleteProduct(selection.id)
             is AssetSelection.Worker -> deleteWorker(selection.id)
@@ -35,101 +29,110 @@ class IdDeleter(
         }
     }
 
-    private fun deleteScenery(kind: SceneryKind, id: String): DeleteResult {
-        if (!kind.collection.remove(repository, id)) {
-            return DeleteResult.NotFound("${kind.label.replaceFirstChar(Char::uppercase)} '$id' not found")
+    private fun refused(result: DeleteResult) = DocumentEdit(result, document)
+
+    private fun deleted(next: EditorDocument) = DocumentEdit<DeleteResult>(DeleteResult.Success, next)
+
+    private fun deleteScenery(kind: SceneryKind, id: String): DocumentEdit<DeleteResult> {
+        if (!kind.collection.contains(document, id)) {
+            val label = kind.label.replaceFirstChar(Char::uppercase)
+            return refused(DeleteResult.NotFound("$label '$id' not found"))
         }
-        SceneryReferences(repository).delete(kind, id)
-        onMutated()
-        return DeleteResult.Success
+        return deleted(SceneryReferences(kind.collection.remove(document, id)).delete(kind, id))
     }
 
-    private fun deleteProduct(id: String): DeleteResult {
-        val catalog = repository.shopCatalog
+    private fun deleteProduct(id: String): DocumentEdit<DeleteResult> {
+        val catalog = document.shopCatalog
         val original = catalog.products.firstOrNull { it.id == id }
-            ?: return DeleteResult.NotFound("Product '$id' not found")
+            ?: return refused(DeleteResult.NotFound("Product '$id' not found"))
         val producers = catalog.machines.filter { it.recipe?.outputProductId == id }
         if (producers.isNotEmpty()) {
             val names = producers.joinToString { "'${it.id}'" }
-            return DeleteResult.Refused(
-                "Product '$id' is the recipe output of $names. " +
-                    "Change the recipe or delete the machine first."
+            return refused(
+                DeleteResult.Refused(
+                    "Product '$id' is the recipe output of $names. " +
+                        "Change the recipe or delete the machine first."
+                )
             )
         }
         val products = catalog.products.toMutableList().also { it.remove(original) }
         val machines = catalog.machines.map { stripProductFromMachine(it, id) }
         val workers = catalog.workers.map { stripProductFromWorker(it, id) }
-        repository.shopCatalog = catalog.copy(products = products, machines = machines, workers = workers)
-        val levels = repository.levelCatalog.levels.map { level ->
+        val levels = document.levelCatalog.levels.map { level ->
             level.copy(targetProductIds = level.targetProductIds.filterNot { it == id })
         }
-        repository.levelCatalog = repository.levelCatalog.copy(levels = levels)
-        translationStore.deleteId("products", id)
-        onMutated()
-        return DeleteResult.Success
+        return deleted(
+            document.copy(
+                shopCatalog = catalog.copy(products = products, machines = machines, workers = workers),
+                levelCatalog = document.levelCatalog.copy(levels = levels),
+                translations = document.translations.deleteId("products", id),
+            )
+        )
     }
 
-    private fun deleteWorker(id: String): DeleteResult {
-        val catalog = repository.shopCatalog
+    private fun deleteWorker(id: String): DocumentEdit<DeleteResult> {
+        val catalog = document.shopCatalog
         val original = catalog.workers.firstOrNull { it.id == id }
-            ?: return DeleteResult.NotFound("Worker '$id' not found")
+            ?: return refused(DeleteResult.NotFound("Worker '$id' not found"))
         val workers = catalog.workers.toMutableList().also { it.remove(original) }
             .map { stripWorkerFromWorker(it, id) }
         val machines = catalog.machines.map { stripWorkerFromMachine(it, id) }
-        val levels = repository.levelCatalog.levels.map { stripWorkerFromLevel(it, id) }
-        repository.shopCatalog = catalog.copy(workers = workers, machines = machines)
-        repository.levelCatalog = repository.levelCatalog.copy(levels = levels)
-        translationStore.deleteId("workers", id)
-        onMutated()
-        return DeleteResult.Success
+        val levels = document.levelCatalog.levels.map { stripWorkerFromLevel(it, id) }
+        return deleted(
+            document.copy(
+                shopCatalog = catalog.copy(workers = workers, machines = machines),
+                levelCatalog = document.levelCatalog.copy(levels = levels),
+                translations = document.translations.deleteId("workers", id),
+            )
+        )
     }
 
-    private fun deleteMachine(id: String): DeleteResult {
-        val catalog = repository.shopCatalog
+    private fun deleteMachine(id: String): DocumentEdit<DeleteResult> {
+        val catalog = document.shopCatalog
         val original = catalog.machines.firstOrNull { it.id == id }
-            ?: return DeleteResult.NotFound("Machine '$id' not found")
+            ?: return refused(DeleteResult.NotFound("Machine '$id' not found"))
         val machines = catalog.machines.toMutableList().also { it.remove(original) }
             .map { stripMachineFromMachine(it, id) }
-        val levels = repository.levelCatalog.levels.map { stripMachineFromLevel(it, id) }
-        for (path in repository.blueprints.keys.toList()) {
-            val blueprint = repository.blueprints[path] ?: continue
-            repository.blueprints[path] = stripMachineFromBlueprint(blueprint, id)
-        }
-        repository.shopCatalog = catalog.copy(machines = machines)
-        repository.levelCatalog = repository.levelCatalog.copy(levels = levels)
-        translationStore.deleteId("machines", id)
-        onMutated()
-        return DeleteResult.Success
+        val levels = document.levelCatalog.levels.map { stripMachineFromLevel(it, id) }
+        return deleted(
+            document.copy(
+                shopCatalog = catalog.copy(machines = machines),
+                levelCatalog = document.levelCatalog.copy(levels = levels),
+                blueprints = document.blueprints.mapValues { stripMachineFromBlueprint(it.value, id) },
+                translations = document.translations.deleteId("machines", id),
+            )
+        )
     }
 
-    private fun deleteLevel(id: String): DeleteResult {
-        val catalog = repository.levelCatalog
+    /** Conditions naming the level stay as authored; validation reports them. */
+    private fun deleteLevel(id: String): DocumentEdit<DeleteResult> {
+        val catalog = document.levelCatalog
         val original = catalog.levels.firstOrNull { it.id == id }
-            ?: return DeleteResult.NotFound("Level '$id' not found")
+            ?: return refused(DeleteResult.NotFound("Level '$id' not found"))
         val levels = catalog.levels.toMutableList().also { it.remove(original) }
             .map { stripLevelFromLevel(it, id) }
-        val workers = repository.shopCatalog.workers.map { stripLevelFromWorker(it, id) }
-        val machines = repository.shopCatalog.machines.map { stripLevelFromMachine(it, id) }
-        repository.levelCatalog = catalog.copy(levels = levels)
-        repository.shopCatalog = repository.shopCatalog.copy(workers = workers, machines = machines)
-        translationStore.deleteId("levels", id)
-        onMutated()
-        return DeleteResult.Success
+        return deleted(
+            document.copy(
+                levelCatalog = catalog.copy(levels = levels),
+                translations = document.translations.deleteId("levels", id),
+            )
+        )
     }
 
-    private fun deleteBlueprint(path: String): DeleteResult {
-        val blueprint = repository.blueprints[path]
-            ?: return DeleteResult.NotFound("Blueprint at '$path' not found")
-        repository.blueprints.remove(path)
-        repository.queueFileDeletion(repository.rootPath.resolve(path))
-        val levels = repository.levelCatalog.levels.map { level ->
+    /** Blueprints have no translations of their own. */
+    private fun deleteBlueprint(path: String): DocumentEdit<DeleteResult> {
+        if (path !in document.blueprints) {
+            return refused(DeleteResult.NotFound("Blueprint at '$path' not found"))
+        }
+        val levels = document.levelCatalog.levels.map { level ->
             if (level.shopAssetPath == path) level.copy(shopAssetPath = "") else level
         }
-        repository.levelCatalog = repository.levelCatalog.copy(levels = levels)
-        // Blueprints have no separate i18n category — id does not need TranslationStore cleanup.
-        @Suppress("UNUSED_VARIABLE") val _ignored = blueprint
-        onMutated()
-        return DeleteResult.Success
+        return deleted(
+            document.copy(
+                blueprints = document.blueprints - path,
+                levelCatalog = document.levelCatalog.copy(levels = levels),
+            )
+        )
     }
 
     private fun stripProductFromMachine(machine: MachineSpec, id: String): MachineSpec {
@@ -193,10 +196,6 @@ class IdDeleter(
         return if (recommended == level.recommendedNextLevelId && supplying == level.supplyingLevelIds) level
         else level.copy(recommendedNextLevelId = recommended, supplyingLevelIds = supplying)
     }
-
-    private fun stripLevelFromWorker(worker: WorkerProfile, id: String): WorkerProfile = worker
-
-    private fun stripLevelFromMachine(machine: MachineSpec, id: String): MachineSpec = machine
 
     private fun stripFromTree(tree: BinaryUpgradeTree, id: String): BinaryUpgradeTree {
         val left = if (tree.leftUpgradeId == id) null else tree.leftUpgradeId

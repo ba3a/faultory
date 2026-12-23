@@ -9,6 +9,9 @@ import com.faultory.core.i18n.MessageKey
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.editor.i18n.TranslationStore
 import com.faultory.editor.model.EditorSession
+import com.faultory.editor.model.MachineCollection
+import com.faultory.editor.model.ProductCollection
+import com.faultory.editor.model.WorkerCollection
 import kotlinx.serialization.KSerializer
 import com.faultory.editor.model.SceneryKind
 import com.faultory.editor.model.SceneryCollection
@@ -21,6 +24,7 @@ import com.faultory.editor.ui.tree.SelectionBus
 import com.faultory.editor.util.FileDropBus
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
+import com.badlogic.gdx.scenes.scene2d.utils.FocusListener
 import com.badlogic.gdx.utils.Array as GdxArray
 import com.kotcrab.vis.ui.widget.VisCheckBox
 import com.kotcrab.vis.ui.widget.VisLabel
@@ -33,6 +37,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import com.faultory.editor.ui.scrollWhileHovered
+import java.util.Locale
 
 class Inspector(
     private val session: EditorSession,
@@ -99,9 +104,11 @@ class Inspector(
         panel.onFilesDropped(drop.paths, point.x, point.y)
     }
 
-    private val repository get() = session.repository
+    private val document get() = session.document
+    private val assetsRoot get() = session.repository.rootPath
 
     private fun render(selection: AssetSelection?) {
+        session.history.endEdit()
         content.clear()
         issuePanel.clear()
         disposeAnimations()
@@ -141,7 +148,8 @@ class Inspector(
                 }
             }
         }
-        appendLocalizable(selection, onChangeWithValidation)
+        // Translations are not part of the form: committing it here could add a second history step.
+        appendLocalizable(selection) { refreshIssues(selection) }
         appendAnimations(selection)
         appendSceneryPreview(selection)
         refreshIssues(selection)
@@ -149,7 +157,7 @@ class Inspector(
 
     private fun appendSceneryPreview(selection: AssetSelection) {
         if (selection !is AssetSelection.Blueprint) return
-        val preview = SceneryPreviewActor(repository.rootPath)
+        val preview = SceneryPreviewActor(assetsRoot)
         currentPreview = preview
         refreshPreview(selection)
         content.add(VisLabel("Scenery preview")).colspan(2).left().pad(6f).row()
@@ -159,7 +167,7 @@ class Inspector(
     private fun refreshPreview(selection: AssetSelection) {
         val preview = currentPreview ?: return
         val blueprint = (selection as? AssetSelection.Blueprint)?.let { findBlueprint(it.shopAssetPath) } ?: return
-        preview.show(blueprint, repository.sceneryContent())
+        preview.show(blueprint, document.sceneryContent())
     }
 
     private fun appendLocalizable(selection: AssetSelection, onChange: () -> Unit) {
@@ -189,7 +197,7 @@ class Inspector(
         is AssetSelection.Worker -> selection.id
         is AssetSelection.Machine -> selection.id
         is AssetSelection.Level -> selection.id
-        is AssetSelection.Blueprint -> repository.blueprints[selection.shopAssetPath]?.id
+        is AssetSelection.Blueprint -> document.blueprints[selection.shopAssetPath]?.id
         is AssetSelection.Scenery -> selection.id
     }
 
@@ -236,8 +244,8 @@ class Inspector(
                     messageKey = editor.messageKey,
                     category = editor.category,
                     assetId = editor.assetId,
-                    store = session.translationStore,
-                    onConfirm = { changed -> if (changed) { session.markDirty(); onChange() } },
+                    translations = document.translations,
+                    onConfirm = { values -> if (translate(editor, values)) onChange() },
                 ).showOn(stage)
             }
         })
@@ -245,13 +253,21 @@ class Inspector(
         return table
     }
 
+    /** One history step for all the locales a translations dialog confirms. */
+    private fun translate(editor: LocalizableEditor, values: Map<Locale, String>): Boolean = session.edit { current ->
+        val translations = values.entries.fold(current.translations) { translations, (locale, value) ->
+            translations.withValue(editor.messageKey, editor.category, editor.assetId, locale, value)
+        }
+        current.copy(translations = translations)
+    }
+
     private fun appendAnimations(selection: AssetSelection) {
         val targets = AnimationTargets.forSelection(
             selection = selection,
-            catalog = repository.shopCatalog,
-            blueprints = repository.blueprints,
-            interactions = repository.interactionCatalog,
-            scenery = repository.sceneryContent(),
+            catalog = document.shopCatalog,
+            blueprints = document.blueprints,
+            interactions = session.repository.interactionCatalog,
+            scenery = document.sceneryContent(),
         )
         if (targets.isEmpty()) return
 
@@ -259,7 +275,7 @@ class Inspector(
         targets.forEach { target ->
             content.add(VisLabel(target.heading)).colspan(2).left().pad(6f).row()
             val panel = AnimationsPanel(
-                assetsRoot = repository.rootPath,
+                assetsRoot = assetsRoot,
                 skinId = target.skinId,
                 actions = target.actions,
                 stageProvider = { actor.stage },
@@ -288,7 +304,7 @@ class Inspector(
     }
 
     private fun refreshIssues(selection: AssetSelection) {
-        val context = com.faultory.editor.validation.ValidationContext(repository, selection)
+        val context = com.faultory.editor.validation.ValidationContext(document, assetsRoot, selection)
         currentSelectionIssues = com.faultory.editor.validation.ValidatorRegistry.validate(selection, context)
         republishIssues()
     }
@@ -305,7 +321,7 @@ class Inspector(
 
     private fun buildEditors(selection: AssetSelection): EditorsBundle? = when (selection) {
         is AssetSelection.Product -> bundleFor(findProduct(selection.id), ProductDefinition.serializer()) {
-            session.updateProduct(selection.id, it)
+            session.update(ProductCollection, selection.id, it)
         }
         is AssetSelection.Worker -> bundleFor(
             instance = findWorker(selection.id),
@@ -316,9 +332,9 @@ class Inspector(
                 val rolesEditor = WorkerRoleProfilesEditor(initialProfiles = rolesArray)
                 editors.map { if (it.fieldName == "roleProfiles") rolesEditor else it }
             },
-        ) { session.updateWorker(selection.id, it) }
+        ) { session.update(WorkerCollection, selection.id, it) }
         is AssetSelection.Machine -> bundleFor(findMachine(selection.id), MachineSpec.serializer()) {
-            session.updateMachine(selection.id, it)
+            session.update(MachineCollection, selection.id, it)
         }
         is AssetSelection.Level -> bundleFor(findLevel(selection.id), LevelDefinition.serializer()) {
             session.updateLevel(selection.id, it)
@@ -330,8 +346,8 @@ class Inspector(
     }
 
     private fun <T : Any> sceneryBundle(collection: SceneryCollection<T>, id: String): EditorsBundle? =
-        bundleFor(collection.find(repository, id), collection.serializer) {
-            session.updateScenery(collection, id, it)
+        bundleFor(collection.find(document, id), collection.serializer) {
+            session.update(collection, id, it)
         }
 
     /**
@@ -354,18 +370,18 @@ class Inspector(
     }
 
     private fun findProduct(id: String): ProductDefinition? =
-        repository.shopCatalog.products.firstOrNull { it.id == id }
+        document.shopCatalog.products.firstOrNull { it.id == id }
 
     private fun findWorker(id: String): WorkerProfile? =
-        repository.shopCatalog.workers.firstOrNull { it.id == id }
+        document.shopCatalog.workers.firstOrNull { it.id == id }
 
     private fun findMachine(id: String): MachineSpec? =
-        repository.shopCatalog.machines.firstOrNull { it.id == id }
+        document.shopCatalog.machines.firstOrNull { it.id == id }
 
     private fun findLevel(id: String): LevelDefinition? =
-        repository.levelCatalog.levels.firstOrNull { it.id == id }
+        document.levelCatalog.levels.firstOrNull { it.id == id }
 
-    private fun findBlueprint(path: String): ShopBlueprint? = repository.blueprints[path]
+    private fun findBlueprint(path: String): ShopBlueprint? = document.blueprints[path]
 
     private fun titleFor(selection: AssetSelection): String = when (selection) {
         is AssetSelection.Product -> "Product: ${selection.id}"
@@ -378,44 +394,20 @@ class Inspector(
 
     private fun actorFor(editor: PropertyEditor, onChange: () -> Unit): com.badlogic.gdx.scenes.scene2d.Actor {
         return when (editor) {
-            is StringEditor -> VisTextField(editor.value).apply {
-                addListener(object : ChangeListener() {
-                    override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                        if (editor.value == text) return
-                        editor.value = text
-                        onChange()
-                    }
-                })
+            is StringEditor -> typingField(editor.value, onChange) { text ->
+                (text != editor.value).also { if (it) editor.value = text }
             }
-            is IntEditor -> VisTextField(editor.value.toString()).apply {
-                addListener(object : ChangeListener() {
-                    override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                        val parsed = text.toIntOrNull() ?: return
-                        if (editor.value == parsed) return
-                        editor.value = parsed
-                        onChange()
-                    }
-                })
+            is IntEditor -> typingField(editor.value.toString(), onChange) { text ->
+                val parsed = text.toIntOrNull()
+                (parsed != null && parsed != editor.value).also { if (it) editor.value = parsed!! }
             }
-            is LongEditor -> VisTextField(editor.value.toString()).apply {
-                addListener(object : ChangeListener() {
-                    override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                        val parsed = text.toLongOrNull() ?: return
-                        if (editor.value == parsed) return
-                        editor.value = parsed
-                        onChange()
-                    }
-                })
+            is LongEditor -> typingField(editor.value.toString(), onChange) { text ->
+                val parsed = text.toLongOrNull()
+                (parsed != null && parsed != editor.value).also { if (it) editor.value = parsed!! }
             }
-            is FloatEditor -> VisTextField(editor.value.toString()).apply {
-                addListener(object : ChangeListener() {
-                    override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                        val parsed = text.toFloatOrNull() ?: return
-                        if (editor.value == parsed) return
-                        editor.value = parsed
-                        onChange()
-                    }
-                })
+            is FloatEditor -> typingField(editor.value.toString(), onChange) { text ->
+                val parsed = text.toFloatOrNull()
+                (parsed != null && parsed != editor.value).also { if (it) editor.value = parsed!! }
             }
             is BooleanEditor -> VisCheckBox(null).apply {
                 isChecked = editor.value
@@ -454,6 +446,29 @@ class Inspector(
             is WorkerRoleProfilesEditor -> VisTable().apply { workerRoleProfilesActor(this, editor, onChange) }
             is LocalizableEditor -> localizableActor(editor, onChange)
         }
+    }
+
+    /**
+     * A text field whose typing is one history step until the focus leaves it. [apply] takes the text
+     * into the editor and returns whether that changed anything.
+     */
+    private fun typingField(initial: String, onChange: () -> Unit, apply: (String) -> Boolean): VisTextField {
+        val field = VisTextField(initial)
+        field.addListener(object : ChangeListener() {
+            override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
+                if (apply(field.text)) session.history.continuing(field) { onChange() }
+            }
+        })
+        field.addListener(object : FocusListener() {
+            override fun keyboardFocusChanged(
+                event: FocusEvent?,
+                actor: com.badlogic.gdx.scenes.scene2d.Actor?,
+                focused: Boolean,
+            ) {
+                if (!focused) session.history.endEdit()
+            }
+        })
+        return field
     }
 
     private fun classListActor(table: VisTable, editor: ClassListEditor, onChange: () -> Unit) {
@@ -557,15 +572,15 @@ class Inspector(
 
     private fun idsFor(catalogType: CatalogType): List<String> {
         return when (catalogType) {
-            CatalogType.PRODUCT -> repository.shopCatalog.products.map { it.id }
-            CatalogType.WORKER -> repository.shopCatalog.workers.map { it.id }
-            CatalogType.MACHINE -> repository.shopCatalog.machines.map { it.id }
+            CatalogType.PRODUCT -> document.shopCatalog.products.map { it.id }
+            CatalogType.WORKER -> document.shopCatalog.workers.map { it.id }
+            CatalogType.MACHINE -> document.shopCatalog.machines.map { it.id }
             CatalogType.UPGRADE_TARGET -> idsFor(CatalogType.WORKER) + idsFor(CatalogType.MACHINE)
-            CatalogType.LEVEL -> repository.levelCatalog.levels.map { it.id }
-            CatalogType.TERRAIN -> SceneryKind.TERRAIN.collection.ids(repository)
-            CatalogType.TILE -> SceneryKind.TILE.collection.ids(repository)
-            CatalogType.WALL -> SceneryKind.WALL.collection.ids(repository)
-            CatalogType.STYLE -> SceneryKind.STYLE.collection.ids(repository)
+            CatalogType.LEVEL -> document.levelCatalog.levels.map { it.id }
+            CatalogType.TERRAIN -> SceneryKind.TERRAIN.collection.ids(document)
+            CatalogType.TILE -> SceneryKind.TILE.collection.ids(document)
+            CatalogType.WALL -> SceneryKind.WALL.collection.ids(document)
+            CatalogType.STYLE -> SceneryKind.STYLE.collection.ids(document)
         }
     }
 
@@ -715,14 +730,8 @@ class Inspector(
             table.clear()
             table.top().left()
             editor.values.forEachIndexed { index, value ->
-                val field = VisTextField(value).apply {
-                    addListener(object : ChangeListener() {
-                        override fun changed(event: ChangeEvent?, actor: com.badlogic.gdx.scenes.scene2d.Actor?) {
-                            if (editor.values[index] == text) return
-                            editor.values[index] = text
-                            onChange()
-                        }
-                    })
+                val field = typingField(value, onChange) { text ->
+                    (text != editor.values[index]).also { if (it) editor.values[index] = text }
                 }
                 val up = VisTextButton("\u2191").apply {
                     isDisabled = index == 0

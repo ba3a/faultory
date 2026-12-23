@@ -11,7 +11,7 @@ import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopGrid
 import com.faultory.core.shop.TileCoordinate
-import com.faultory.editor.repository.AssetRepository
+import com.faultory.editor.model.EditorDocument
 
 /**
  * A blueprint's `scenery` block, checked against the scenery catalogs: every name resolves, the
@@ -20,24 +20,24 @@ import com.faultory.editor.repository.AssetRepository
  * degrades to its fallbacks - which is exactly why the editor has to catch it.
  */
 object SceneryIssues {
-    fun of(blueprint: ShopBlueprint, repository: AssetRepository): List<ValidationIssue> {
+    fun of(blueprint: ShopBlueprint, document: EditorDocument): List<ValidationIssue> {
         val spec = blueprint.scenery
-        return referenceIssues(spec, repository) +
+        return referenceIssues(spec, document) +
             patchIssues(spec) +
-            TagWeightChecks.issues(spec.tagWeights, "scenery.tagWeights", repository) +
-            styleCoverageIssues(spec, repository) +
-            tilePinIssues(blueprint, repository) +
-            wallPinIssues(blueprint, repository)
+            TagWeightChecks.issues(spec.tagWeights, "scenery.tagWeights", document) +
+            styleCoverageIssues(spec, document) +
+            tilePinIssues(blueprint, document) +
+            wallPinIssues(blueprint, document)
     }
 
     /**
      * A pinned tile is drawn whatever the terrains around it are - that is what a pin is for - so a
      * mismatch is only a warning: it is usually a terrain painted after the pin went down.
      */
-    private fun tilePinIssues(blueprint: ShopBlueprint, repository: AssetRepository): List<ValidationIssue> {
-        val map = TerrainMap(blueprint.scenery, blueprint.floor, repository.terrainCatalog)
+    private fun tilePinIssues(blueprint: ShopBlueprint, document: EditorDocument): List<ValidationIssue> {
+        val map = TerrainMap(blueprint.scenery, blueprint.floor, document.terrainCatalog)
         val extent = CameraBounds.of(blueprint.camera, SHOP_PLAY_WINDOW).sceneryExtent(CameraTuning.ZOOM_LADDER)
-        val tiles = repository.tileCatalog.tiles.associateBy { it.id }
+        val tiles = document.tileCatalog.tiles.associateBy { it.id }
         return blueprint.scenery.tilePins.mapIndexedNotNull { index, pin ->
             val tile = tiles[pin.tileId] ?: return@mapIndexedNotNull null
             val field = "scenery.tilePins[$index]"
@@ -61,10 +61,10 @@ object SceneryIssues {
     }
 
     /** A wall pin must sit on the ring, and a piece made for another segment will look wrong there. */
-    private fun wallPinIssues(blueprint: ShopBlueprint, repository: AssetRepository): List<ValidationIssue> {
+    private fun wallPinIssues(blueprint: ShopBlueprint, document: EditorDocument): List<ValidationIssue> {
         val floor = blueprint.floor
         val openings = WallRing.openingsThrough(floor, ShopGrid(blueprint).orderedBeltPaths)
-        val walls = repository.wallCatalog.walls.associateBy { it.id }
+        val walls = document.wallCatalog.walls.associateBy { it.id }
         return blueprint.scenery.wallPins.mapIndexedNotNull { index, pin ->
             val wall = walls[pin.wallId] ?: return@mapIndexedNotNull null
             val field = "scenery.wallPins[$index]"
@@ -83,8 +83,8 @@ object SceneryIssues {
         }
     }
 
-    private fun referenceIssues(spec: ScenerySpec, repository: AssetRepository): List<ValidationIssue> = buildList {
-        val terrains = repository.terrainCatalog.terrains.map { it.id }.toSet()
+    private fun referenceIssues(spec: ScenerySpec, document: EditorDocument): List<ValidationIssue> = buildList {
+        val terrains = document.terrainCatalog.terrains.map { it.id }.toSet()
         fun error(message: String, field: String) = add(ValidationIssue(Severity.ERROR, message, fieldName = field))
         fun requireTerrain(terrain: String, field: String) {
             if (terrain !in terrains) error("'$terrain' is not a terrain", field)
@@ -100,17 +100,17 @@ object SceneryIssues {
         }
         spec.patches.forEachIndexed { index, patch -> requireTerrain(patch.terrain, "scenery.patches[$index].terrain") }
         spec.styleId?.let { styleId ->
-            if (repository.sceneryStyleCatalog.styles.none { it.id == styleId }) {
+            if (document.sceneryStyleCatalog.styles.none { it.id == styleId }) {
                 error("'$styleId' is not a scenery style", "scenery.styleId")
             }
         }
-        val tiles = repository.tileCatalog.tiles.map { it.id }.toSet()
+        val tiles = document.tileCatalog.tiles.map { it.id }.toSet()
         spec.tilePins.forEachIndexed { index, pin ->
             if (pin.tileId !in tiles) {
                 error("'${pin.tileId}' is not a tile", "scenery.tilePins[$index]")
             }
         }
-        val walls = repository.wallCatalog.walls.map { it.id }.toSet()
+        val walls = document.wallCatalog.walls.map { it.id }.toSet()
         spec.wallPins.forEachIndexed { index, pin ->
             if (pin.wallId !in walls) {
                 error("'${pin.wallId}' is not a wall piece", "scenery.wallPins[$index]")
@@ -140,19 +140,19 @@ object SceneryIssues {
      * Only what the style takes away: a terrain or segment the catalog has no pieces for at all is
      * reported on the terrain or wall itself, not on every blueprint.
      */
-    private fun styleCoverageIssues(spec: ScenerySpec, repository: AssetRepository): List<ValidationIssue> {
-        val weights = StyleWeights.forSpec(spec, repository.sceneryStyleCatalog)
+    private fun styleCoverageIssues(spec: ScenerySpec, document: EditorDocument): List<ValidationIssue> {
+        val weights = StyleWeights.forSpec(spec, document.sceneryStyleCatalog)
         val styleName = spec.styleId?.let { "style '$it'" } ?: "this shop's tag weights"
         val usedTerrains = (listOf(spec.floorTerrain, spec.outsideTerrain) +
             spec.regions.map { it.terrain } + spec.patches.map { it.terrain }).distinct()
         val terrainIssues = usedTerrains.mapNotNull { terrain ->
-            val fullTiles = repository.tileCatalog.tiles.filter { it.corners.isFull && it.corners.northWest == terrain }
+            val fullTiles = document.tileCatalog.tiles.filter { it.corners.isFull && it.corners.northWest == terrain }
             val stripped = fullTiles.isNotEmpty() && fullTiles.none { weights.weightOf(it.weight, it.tags) > 0f }
             if (!stripped) return@mapNotNull null
             ValidationIssue(Severity.WARNING, "$styleName leaves terrain '$terrain' without a full tile", "scenery")
         }
         val wallIssues = WallSegment.entries.mapNotNull { segment ->
-            val pieces = repository.wallCatalog.walls.filter { it.segment == segment }
+            val pieces = document.wallCatalog.walls.filter { it.segment == segment }
             val stripped = pieces.isNotEmpty() && pieces.none { weights.weightOf(it.weight, it.tags) > 0f }
             if (!stripped) return@mapNotNull null
             ValidationIssue(Severity.WARNING, "$styleName leaves no piece for $segment walls", "scenery")

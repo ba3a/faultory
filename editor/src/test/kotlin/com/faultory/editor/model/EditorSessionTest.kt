@@ -20,6 +20,11 @@ class EditorSessionTest {
     private lateinit var tempRoot: Path
     private lateinit var repository: AssetRepository
     private lateinit var session: EditorSession
+    private var document: EditorDocument
+        get() = session.document
+        set(value) {
+            session.edit { value }
+        }
 
     @BeforeTest
     fun setUp() {
@@ -42,7 +47,7 @@ class EditorSessionTest {
     fun `a successful duplicate tells the tree exactly once`() {
         var structureChanges = 0
         session.addStructureListener { structureChanges++ }
-        val product = repository.shopCatalog.products.single()
+        val product = document.shopCatalog.products.single()
 
         val result = session.duplicate(AssetSelection.Product(product.id), "${product.id}-copy")
 
@@ -55,7 +60,7 @@ class EditorSessionTest {
     fun `a rejected duplicate leaves the tree and the dirty flag alone`() {
         var structureChanges = 0
         session.addStructureListener { structureChanges++ }
-        val product = repository.shopCatalog.products.single()
+        val product = document.shopCatalog.products.single()
 
         assertIs<DuplicateResult.Collision>(session.duplicate(AssetSelection.Product(product.id), product.id))
         assertIs<DuplicateResult.InvalidId>(session.duplicate(AssetSelection.Product(product.id), " "))
@@ -67,108 +72,108 @@ class EditorSessionTest {
 
     @Test
     fun `renaming and deleting a worker or machine updates the allowed upgrades`() {
-        val level = repository.levelCatalog.levels.single()
-        repository.levelCatalog = repository.levelCatalog.copy(
+        val level = document.levelCatalog.levels.single()
+        document = document.copy(levelCatalog = document.levelCatalog.copy(
             levels = listOf(level.copy(availableUpgradeIds = listOf("line-inspector", "wheel-press")))
-        )
+        ))
 
         session.rename(AssetSelection.Worker("line-inspector"), "lead")
         session.rename(AssetSelection.Machine("wheel-press"), "press")
-        assertEquals(listOf("lead", "press"), repository.levelCatalog.levels.single().availableUpgradeIds)
+        assertEquals(listOf("lead", "press"), document.levelCatalog.levels.single().availableUpgradeIds)
 
         session.delete(AssetSelection.Worker("lead"))
         session.delete(AssetSelection.Machine("press"))
-        assertEquals(emptyList(), repository.levelCatalog.levels.single().availableUpgradeIds)
+        assertEquals(emptyList(), document.levelCatalog.levels.single().availableUpgradeIds)
     }
 
     @Test
     fun `deleting a product that a recipe outputs is refused and changes nothing`() {
-        val catalog = repository.shopCatalog
+        val catalog = document.shopCatalog
         val output = catalog.machines.firstNotNullOf { it.recipe?.outputProductId }
 
         val result = session.delete(AssetSelection.Product(output))
 
         assertIs<DeleteResult.Refused>(result)
-        assertEquals(catalog, repository.shopCatalog)
+        assertEquals(catalog, document.shopCatalog)
         assertFalse(session.isDirty)
     }
 
     @Test
-    fun `updateProduct replaces entry by id and marks dirty`() {
-        val originalProduct = repository.shopCatalog.products.single()
+    fun `update of a product replaces entry by id and marks dirty`() {
+        val originalProduct = document.shopCatalog.products.single()
         val updated = originalProduct.copy(saleValue = 99)
 
-        session.updateProduct(originalProduct.id, updated)
+        session.update(ProductCollection, originalProduct.id, updated)
 
         assertTrue(session.isDirty)
-        assertEquals(99, repository.shopCatalog.products.single().saleValue)
+        assertEquals(99, document.shopCatalog.products.single().saleValue)
     }
 
     @Test
-    fun `updateProduct with new id preserves list slot`() {
-        val originalProduct = repository.shopCatalog.products.single()
+    fun `update of a product with new id preserves list slot`() {
+        val originalProduct = document.shopCatalog.products.single()
         val renamed = originalProduct.copy(id = "renamed-wheel")
 
-        session.updateProduct(originalProduct.id, renamed)
+        session.update(ProductCollection, originalProduct.id, renamed)
 
         assertTrue(session.isDirty)
-        assertEquals(listOf("renamed-wheel"), repository.shopCatalog.products.map { it.id })
+        assertEquals(listOf("renamed-wheel"), document.shopCatalog.products.map { it.id })
     }
 
     @Test
     fun `updateWorker marks dirty and mutates catalog`() {
-        val worker = repository.shopCatalog.workers.single()
+        val worker = document.shopCatalog.workers.single()
         val updated = worker.copy(hireCost = 42)
 
-        session.updateWorker(worker.id, updated)
+        session.update(WorkerCollection, worker.id, updated)
 
         assertTrue(session.isDirty)
-        assertEquals(42, repository.shopCatalog.workers.single().hireCost)
+        assertEquals(42, document.shopCatalog.workers.single().hireCost)
     }
 
     @Test
     fun `updateMachine marks dirty and mutates catalog`() {
-        val machine = repository.shopCatalog.machines.single()
+        val machine = document.shopCatalog.machines.single()
         val updated = machine.copy(installCost = 777)
 
-        session.updateMachine(machine.id, updated)
+        session.update(MachineCollection, machine.id, updated)
 
         assertTrue(session.isDirty)
-        assertEquals(777, repository.shopCatalog.machines.single().installCost)
+        assertEquals(777, document.shopCatalog.machines.single().installCost)
     }
 
     @Test
     fun `updateLevel marks dirty and mutates catalog`() {
-        val level = repository.levelCatalog.levels.single()
+        val level = document.levelCatalog.levels.single()
         val updated = level.copy(shopAssetPath = "shops/other.json")
 
         session.updateLevel(level.id, updated)
 
         assertTrue(session.isDirty)
-        assertEquals("shops/other.json", repository.levelCatalog.levels.single().shopAssetPath)
+        assertEquals("shops/other.json", document.levelCatalog.levels.single().shopAssetPath)
     }
 
     @Test
     fun `updateBlueprint marks dirty and replaces blueprint`() {
-        val (path, blueprint) = repository.blueprints.entries.single()
+        val (path, blueprint) = document.blueprints.entries.single()
         val updated = blueprint.copy(displayName = "Modified")
 
         session.updateBlueprint(path, updated)
 
         assertTrue(session.isDirty)
-        assertEquals("Modified", repository.blueprints.getValue(path).displayName)
+        assertEquals("Modified", document.blueprints.getValue(path).displayName)
     }
 
     @Test
     fun `save clears dirty flag and persists changes to disk`() {
-        val originalProduct = repository.shopCatalog.products.single()
-        session.updateProduct(originalProduct.id, originalProduct.copy(saleValue = 55))
+        val originalProduct = document.shopCatalog.products.single()
+        session.update(ProductCollection, originalProduct.id, originalProduct.copy(saleValue = 55))
         assertTrue(session.isDirty)
 
         session.save()
 
         assertFalse(session.isDirty)
-        val reloaded = AssetRepository(tempRoot)
+        val reloaded = repository.load()
         assertEquals(55, reloaded.shopCatalog.products.single().saleValue)
     }
 
@@ -177,9 +182,9 @@ class EditorSessionTest {
         val observed = mutableListOf<Boolean>()
         session.addDirtyListener { observed += it }
 
-        val product = repository.shopCatalog.products.single()
-        session.updateProduct(product.id, product.copy(saleValue = 1))
-        session.updateProduct(product.id, product.copy(saleValue = 2))
+        val product = document.shopCatalog.products.single()
+        session.update(ProductCollection, product.id, product.copy(saleValue = 1))
+        session.update(ProductCollection, product.id, product.copy(saleValue = 2))
         session.save()
 
         // initial subscribe (clean), mutate -> dirty, save -> clean
@@ -188,12 +193,12 @@ class EditorSessionTest {
 
     @Test
     fun `update with unknown id is a no-op and does not mark dirty`() {
-        val originalProduct = repository.shopCatalog.products.single()
+        val originalProduct = document.shopCatalog.products.single()
 
-        session.updateProduct("does-not-exist", originalProduct.copy(saleValue = 1))
+        session.update(ProductCollection, "does-not-exist", originalProduct.copy(saleValue = 1))
 
         assertFalse(session.isDirty)
-        assertEquals(originalProduct, repository.shopCatalog.products.single())
+        assertEquals(originalProduct, document.shopCatalog.products.single())
     }
 
     private fun fixtureRoot(): Path {

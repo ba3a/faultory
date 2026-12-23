@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.InputListener
 import com.badlogic.gdx.scenes.scene2d.Stage
+import com.badlogic.gdx.scenes.scene2d.ui.Window
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.utils.ScreenUtils
 import com.badlogic.gdx.utils.viewport.ScreenViewport
@@ -80,6 +81,7 @@ class EditorScreen(
 
         stage.addActor(root)
         stage.addListener(saveShortcutListener())
+        stage.addCaptureListener(historyShortcutListener())
         session?.addDirtyListener(dirtyListener)
         session?.addStructureListener(structureListener)
         inspector?.addValidationListener(validationListener)
@@ -101,6 +103,9 @@ class EditorScreen(
         menuBar.addMenu(fileMenu)
 
         val editMenu = Menu("Edit")
+        editMenu.addItem(menuItem("Undo") { session?.undo() }.setShortcut("Ctrl+Z"))
+        editMenu.addItem(menuItem("Redo") { session?.redo() }.setShortcut("Ctrl+Y"))
+        editMenu.addSeparator()
         CatalogCollection.creatable.forEach { collection ->
             editMenu.addItem(menuItem("New ${collection.label}…") { openCreateDialog(collection) })
         }
@@ -161,8 +166,7 @@ class EditorScreen(
     private fun performRestore(bundle: java.nio.file.Path) {
         val session = session ?: return
         try {
-            val result = BackupService(session.repository).restore(bundle)
-            SelectionBus.select(null)
+            val result = BackupService(session).restore(bundle)
             ConfirmDialog.info(
                 stage,
                 "Restore complete",
@@ -176,7 +180,7 @@ class EditorScreen(
     private fun exportBackup() {
         val session = session ?: return
         try {
-            val path = BackupService(session.repository).exportToDefaultDirectory()
+            val path = BackupService(session).exportToDefaultDirectory()
             ConfirmDialog.info(stage, "Backup", "Backup written to $path")
         } catch (t: Throwable) {
             ConfirmDialog.info(stage, "Backup failed", t.message ?: t.toString())
@@ -216,7 +220,7 @@ class EditorScreen(
             is AssetSelection.Worker -> selection.id
             is AssetSelection.Machine -> selection.id
             is AssetSelection.Level -> selection.id
-            is AssetSelection.Blueprint -> session.repository.blueprints[selection.shopAssetPath]?.id
+            is AssetSelection.Blueprint -> session.document.blueprints[selection.shopAssetPath]?.id
                 ?: return
             is AssetSelection.Scenery -> selection.id
         }
@@ -237,7 +241,7 @@ class EditorScreen(
 
     private fun openDeleteDialog(selection: AssetSelection) {
         val session = session ?: return
-        val refs = ReferenceIndex(session.repository).findReferencesTo(selection)
+        val refs = ReferenceIndex(session.document).findReferencesTo(selection)
         val refsSummary = if (refs.isEmpty()) "No incoming references." else
             "Will cascade through ${refs.size} reference(s):\n" +
                 refs.take(8).joinToString("\n") { " • ${it.description}" } +
@@ -272,7 +276,7 @@ class EditorScreen(
 
     private fun openFindReferences(selection: AssetSelection) {
         val session = session ?: return
-        FindReferencesDialog.open(stage, selection, ReferenceIndex(session.repository))
+        FindReferencesDialog.open(stage, selection, ReferenceIndex(session.document))
     }
 
     private fun openCreateDialog(collection: CatalogCollection<*>) {
@@ -328,12 +332,30 @@ class EditorScreen(
             }
             return false
         }
+    }
 
-        private fun isCtrlPressed(): Boolean {
-            val input = Gdx.input ?: return false
-            return input.isKeyPressed(Input.Keys.CONTROL_LEFT) ||
-                input.isKeyPressed(Input.Keys.CONTROL_RIGHT)
+    /**
+     * Undo and redo as capture listeners, so a focused text field does not apply its own undo. An
+     * open dialog keeps the keys: the document must not change under it.
+     */
+    private fun historyShortcutListener(): InputListener = object : InputListener() {
+        override fun keyDown(event: InputEvent, keycode: Int): Boolean {
+            if (!isCtrlPressed() || stage.actors.any { it is Window }) return false
+            val redo = keycode == Input.Keys.Y || keycode == Input.Keys.Z && isShiftPressed()
+            if (!redo && keycode != Input.Keys.Z) return false
+            if (redo) session?.redo() else session?.undo()
+            event.stop()
+            return true
         }
+    }
+
+    private fun isCtrlPressed(): Boolean = isEitherPressed(Input.Keys.CONTROL_LEFT, Input.Keys.CONTROL_RIGHT)
+
+    private fun isShiftPressed(): Boolean = isEitherPressed(Input.Keys.SHIFT_LEFT, Input.Keys.SHIFT_RIGHT)
+
+    private fun isEitherPressed(left: Int, right: Int): Boolean {
+        val input = Gdx.input ?: return false
+        return input.isKeyPressed(left) || input.isKeyPressed(right)
     }
 
     private fun buildLeftPanel() {
@@ -342,7 +364,7 @@ class EditorScreen(
             leftPanel.add(VisLabel("No assets loaded")).pad(8f)
             return
         }
-        val tree = AssetTree(session.repository)
+        val tree = AssetTree(session.document)
         tree.onContextMenu = { selection ->
             SelectionBus.select(selection)
             showTreeContextMenu(selection)

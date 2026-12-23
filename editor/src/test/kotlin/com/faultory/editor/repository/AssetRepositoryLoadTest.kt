@@ -11,7 +11,6 @@ import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 class AssetRepositoryLoadTest {
     private fun fixtureRoot(): Path {
@@ -22,7 +21,7 @@ class AssetRepositoryLoadTest {
 
     @Test
     fun `loads shop catalog products workers and machines from fixtures`() {
-        val repo = AssetRepository(fixtureRoot())
+        val repo = AssetRepository(fixtureRoot()).load()
 
         assertEquals(listOf("wheel"), repo.shopCatalog.products.map { it.id })
         assertEquals(22, repo.shopCatalog.products.single().saleValue)
@@ -40,7 +39,7 @@ class AssetRepositoryLoadTest {
 
     @Test
     fun `loads level catalog from fixtures`() {
-        val repo = AssetRepository(fixtureRoot())
+        val repo = AssetRepository(fixtureRoot()).load()
 
         val level = repo.levelCatalog.levels.single()
         assertEquals("wheel-works", level.id)
@@ -51,7 +50,7 @@ class AssetRepositoryLoadTest {
 
     @Test
     fun `enumerates blueprints keyed by shopAssetPath`() {
-        val repo = AssetRepository(fixtureRoot())
+        val repo = AssetRepository(fixtureRoot()).load()
 
         assertEquals(setOf("shops/wheel-works.json"), repo.blueprints.keys)
         val blueprint = assertNotNull(repo.blueprints["shops/wheel-works.json"])
@@ -61,37 +60,30 @@ class AssetRepositoryLoadTest {
     }
 
     @Test
-    fun `working copies are mutable vars`() {
-        val repo = AssetRepository(fixtureRoot())
-
-        val swapped = repo.shopCatalog.copy(products = emptyList())
-        repo.shopCatalog = swapped
-        assertTrue(repo.shopCatalog.products.isEmpty())
-    }
-
-    @Test
-    fun `writeAll round-trips catalogs and blueprints through disk`() {
+    fun `write round-trips catalogs and blueprints through disk`() {
         val tempRoot = copyFixturesToTempDir()
         try {
-            val repo = AssetRepository(tempRoot)
+            val repository = AssetRepository(tempRoot)
+            val original = repository.load()
+            var repo = original
 
             val mutatedProduct = repo.shopCatalog.products.single().copy(saleValue = 99)
-            repo.shopCatalog = repo.shopCatalog.copy(products = listOf(mutatedProduct))
+            repo = repo.copy(shopCatalog = repo.shopCatalog.copy(products = listOf(mutatedProduct)))
 
             val mutatedLevel = repo.levelCatalog.levels.single().copy(shopAssetPath = "shops/edited.json")
-            repo.levelCatalog = repo.levelCatalog.copy(levels = listOf(mutatedLevel))
+            repo = repo.copy(levelCatalog = repo.levelCatalog.copy(levels = listOf(mutatedLevel)))
 
             val blueprintKey = repo.blueprints.keys.single()
             val mutatedBlueprint = repo.blueprints.getValue(blueprintKey).copy(displayName = "Wheel Works (edited)")
-            repo.blueprints[blueprintKey] = mutatedBlueprint
+            repo = repo.copy(blueprints = repo.blueprints + (blueprintKey to mutatedBlueprint))
 
-            repo.writeAll()
+            repository.write(repo, original)
 
-            val reloaded = AssetRepository(tempRoot)
+            val reloaded = repository.load()
 
             assertEquals(repo.shopCatalog, reloaded.shopCatalog)
             assertEquals(repo.levelCatalog, reloaded.levelCatalog)
-            assertEquals(repo.blueprints.toMap(), reloaded.blueprints.toMap())
+            assertEquals(repo.blueprints, reloaded.blueprints)
             assertEquals(99, reloaded.shopCatalog.products.single().saleValue)
             assertEquals("shops/edited.json", reloaded.levelCatalog.levels.single().shopAssetPath)
             assertEquals("Wheel Works (edited)", reloaded.blueprints.getValue(blueprintKey).displayName)

@@ -8,7 +8,7 @@ object MachineValidator : Validator<AssetSelection.Machine> {
         selection: AssetSelection.Machine,
         context: ValidationContext,
     ): List<ValidationIssue> {
-        val catalog = context.repository.shopCatalog
+        val catalog = context.document.shopCatalog
         val machines = catalog.machines
         val machine = machines.firstOrNull { it.id == selection.id } ?: return emptyList()
 
@@ -42,9 +42,9 @@ object MachineValidator : Validator<AssetSelection.Machine> {
             )
         }
 
-        issues += conditionIssues(machine.unlockCondition, "unlockCondition", context.repository)
+        issues += conditionIssues(machine.unlockCondition, "unlockCondition", context.document)
         machine.recipe?.let {
-            issues += conditionIssues(it.unlockCondition, "recipe.unlockCondition", context.repository)
+            issues += conditionIssues(it.unlockCondition, "recipe.unlockCondition", context.document)
         }
 
         val productIds = catalog.products.map { it.id }.toSet()

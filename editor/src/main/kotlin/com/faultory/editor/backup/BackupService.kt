@@ -1,11 +1,9 @@
 package com.faultory.editor.backup
 
-import com.faultory.editor.repository.AssetPaths
-import com.faultory.editor.repository.AssetRepository
+import com.faultory.editor.model.EditorDocument
+import com.faultory.editor.model.EditorSession
 import com.faultory.editor.repository.EditorJson
 import com.faultory.editor.util.AtomicJsonWriter
-import kotlin.io.path.extension
-import kotlin.io.path.isRegularFile
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import java.nio.file.Files
@@ -17,18 +15,18 @@ import java.time.format.DateTimeFormatter
 import kotlin.io.path.readText
 
 class BackupService(
-    private val repository: AssetRepository,
+    private val session: EditorSession,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    fun snapshot(): BackupBundle {
-        return BackupBundle(
-            shopCatalog = repository.shopCatalog,
-            levelCatalog = repository.levelCatalog,
-            blueprints = repository.blueprints.toMap(),
-            terrainCatalog = repository.terrainCatalog,
-            tileCatalog = repository.tileCatalog,
-            wallCatalog = repository.wallCatalog,
-            sceneryStyleCatalog = repository.sceneryStyleCatalog,
+    fun snapshot(): BackupBundle = with(session.document) {
+        BackupBundle(
+            shopCatalog = shopCatalog,
+            levelCatalog = levelCatalog,
+            blueprints = blueprints,
+            terrainCatalog = terrainCatalog,
+            tileCatalog = tileCatalog,
+            wallCatalog = wallCatalog,
+            sceneryStyleCatalog = sceneryStyleCatalog,
         )
     }
 
@@ -40,45 +38,31 @@ class BackupService(
         return file
     }
 
-    fun exportToDefaultDirectory(): Path = exportTo(repository.rootPath.resolve(DEFAULT_DIR))
+    fun exportToDefaultDirectory(): Path = exportTo(session.repository.rootPath.resolve(DEFAULT_DIR))
 
     data class RestoreResult(val restoredFrom: Path, val preRestoreSnapshot: Path)
 
     fun restore(bundleFile: Path): RestoreResult {
         val bundle = EditorJson.instance.decodeFromString<BackupBundle>(bundleFile.readText(Charsets.UTF_8))
-        val backupsDir = repository.rootPath.resolve(DEFAULT_DIR)
+        val backupsDir = session.repository.rootPath.resolve(DEFAULT_DIR)
         Files.createDirectories(backupsDir)
         val timestamp = TIMESTAMP_FORMAT.format(Instant.now(clock))
         val preRestore = backupsDir.resolve("pre-restore-$timestamp.json")
         AtomicJsonWriter.write(preRestore, EditorJson.instance.encodeToString(snapshot()))
 
-        repository.shopCatalog = bundle.shopCatalog
-        repository.levelCatalog = bundle.levelCatalog
-        repository.terrainCatalog = bundle.terrainCatalog
-        repository.tileCatalog = bundle.tileCatalog
-        repository.wallCatalog = bundle.wallCatalog
-        repository.sceneryStyleCatalog = bundle.sceneryStyleCatalog
-        repository.blueprints.clear()
-        bundle.blueprints.forEach { (path, blueprint) -> repository.blueprints[path] = blueprint }
-        repository.writeAll()
-        deleteOrphanBlueprints(bundle.blueprints.keys)
+        session.restore(
+            EditorDocument(
+                shopCatalog = bundle.shopCatalog,
+                levelCatalog = bundle.levelCatalog,
+                blueprints = bundle.blueprints,
+                terrainCatalog = bundle.terrainCatalog,
+                tileCatalog = bundle.tileCatalog,
+                wallCatalog = bundle.wallCatalog,
+                sceneryStyleCatalog = bundle.sceneryStyleCatalog,
+            )
+        )
 
         return RestoreResult(restoredFrom = bundleFile, preRestoreSnapshot = preRestore)
-    }
-
-    private fun deleteOrphanBlueprints(expectedPaths: Set<String>) {
-        val dir = repository.rootPath.resolve(AssetPaths.shopsDir)
-        if (!Files.isDirectory(dir)) return
-        Files.list(dir).use { stream ->
-            stream
-                .filter { it.isRegularFile() && it.extension == AssetPaths.blueprintExtension }
-                .forEach { file ->
-                    val key = "${AssetPaths.shopsDir}/${file.fileName}"
-                    if (key !in expectedPaths) {
-                        Files.deleteIfExists(file)
-                    }
-                }
-        }
     }
 
     companion object {

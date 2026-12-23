@@ -1,5 +1,7 @@
 package com.faultory.editor.backup
 
+import com.faultory.editor.model.EditorSession
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.repository.EditorJson
 import kotlinx.serialization.decodeFromString
@@ -23,11 +25,18 @@ class BackupServiceExportTest {
 
     private lateinit var tempRoot: Path
     private lateinit var repository: AssetRepository
+    private lateinit var session: EditorSession
+    private var document: EditorDocument
+        get() = session.document
+        set(value) {
+            session.edit { value }
+        }
 
     @BeforeTest
     fun setUp() {
         tempRoot = copyFixturesToTempDir()
         repository = AssetRepository(tempRoot)
+        session = EditorSession(repository)
     }
 
     @AfterTest
@@ -37,11 +46,11 @@ class BackupServiceExportTest {
 
     @Test
     fun `snapshot captures all catalogs and blueprints`() {
-        val bundle = BackupService(repository).snapshot()
+        val bundle = BackupService(session).snapshot()
 
-        assertEquals(repository.shopCatalog, bundle.shopCatalog)
-        assertEquals(repository.levelCatalog, bundle.levelCatalog)
-        assertEquals(repository.blueprints, bundle.blueprints)
+        assertEquals(document.shopCatalog, bundle.shopCatalog)
+        assertEquals(document.levelCatalog, bundle.levelCatalog)
+        assertEquals(document.blueprints, bundle.blueprints)
         assertEquals(BackupBundle.CURRENT_VERSION, bundle.version)
     }
 
@@ -49,7 +58,7 @@ class BackupServiceExportTest {
     fun `exportTo writes timestamped file inside target directory`() {
         val fixedInstant = Instant.parse("2026-04-23T12:34:56Z")
         val clock = Clock.fixed(fixedInstant, ZoneOffset.UTC)
-        val service = BackupService(repository, clock)
+        val service = BackupService(session, clock)
 
         val target = tempRoot.resolve("backups")
         val produced = service.exportTo(target)
@@ -60,7 +69,7 @@ class BackupServiceExportTest {
 
     @Test
     fun `exported bundle round-trips via EditorJson`() {
-        val service = BackupService(repository)
+        val service = BackupService(session)
 
         val file = service.exportTo(tempRoot.resolve("backups"))
 
@@ -71,7 +80,7 @@ class BackupServiceExportTest {
     @Test
     fun `exportTo creates missing directories`() {
         val target = tempRoot.resolve("nested/backups/dir")
-        val produced = BackupService(repository).exportTo(target)
+        val produced = BackupService(session).exportTo(target)
 
         assertTrue(Files.isRegularFile(produced))
         assertEquals(target, produced.parent)
@@ -79,7 +88,7 @@ class BackupServiceExportTest {
 
     @Test
     fun `exportToDefaultDirectory writes under repository root`() {
-        val produced = BackupService(repository).exportToDefaultDirectory()
+        val produced = BackupService(session).exportToDefaultDirectory()
 
         assertEquals(tempRoot.resolve(BackupService.DEFAULT_DIR), produced.parent)
         assertTrue(Files.isRegularFile(produced))
@@ -87,7 +96,7 @@ class BackupServiceExportTest {
 
     @Test
     fun `encoding is deterministic for the same snapshot`() {
-        val service = BackupService(repository)
+        val service = BackupService(session)
         val bundle = service.snapshot()
 
         val a = EditorJson.instance.encodeToString(bundle)

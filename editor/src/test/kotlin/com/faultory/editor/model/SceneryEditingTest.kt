@@ -36,6 +36,11 @@ class SceneryEditingTest {
     private lateinit var tempRoot: Path
     private lateinit var repository: AssetRepository
     private lateinit var session: EditorSession
+    private var document: EditorDocument
+        get() = session.document
+        set(value) {
+            session.edit { value }
+        }
     private val blueprintKey = "shops/wheel-works.json"
 
     @BeforeTest
@@ -52,18 +57,18 @@ class SceneryEditingTest {
 
     @Test
     fun `the scenery catalogs load, and write back in a form the game reads`() {
-        assertEquals(listOf("floor", "yard"), TerrainCollection.ids(repository))
-        assertEquals(listOf("floor_full", "yard_full"), TileCollection.ids(repository))
-        assertEquals(listOf("brick_far"), WallCollection.ids(repository))
-        assertEquals(listOf("plain"), StyleCollection.ids(repository))
+        assertEquals(listOf("floor", "yard"), TerrainCollection.ids(document))
+        assertEquals(listOf("floor_full", "yard_full"), TileCollection.ids(document))
+        assertEquals(listOf("brick_far"), WallCollection.ids(document))
+        assertEquals(listOf("plain"), StyleCollection.ids(document))
 
-        repository.writeAll()
+        session.save()
 
-        assertEquals(repository.terrainCatalog, decode(AssetPaths.terrainCatalog, TerrainCatalog.serializer()))
-        assertEquals(repository.tileCatalog, decode(AssetPaths.tileCatalog, TileCatalog.serializer()))
-        assertEquals(repository.wallCatalog, decode(AssetPaths.wallCatalog, WallCatalog.serializer()))
+        assertEquals(document.terrainCatalog, decode(AssetPaths.terrainCatalog, TerrainCatalog.serializer()))
+        assertEquals(document.tileCatalog, decode(AssetPaths.tileCatalog, TileCatalog.serializer()))
+        assertEquals(document.wallCatalog, decode(AssetPaths.wallCatalog, WallCatalog.serializer()))
         assertEquals(
-            repository.sceneryStyleCatalog,
+            document.sceneryStyleCatalog,
             decode(AssetPaths.sceneryStyleCatalog, SceneryStyleCatalog.serializer())
         )
     }
@@ -78,7 +83,7 @@ class SceneryEditingTest {
         )
         catalogs.forEach { Files.delete(tempRoot.resolve(it)) }
 
-        val bare = AssetRepository(tempRoot)
+        val bare = repository.load()
 
         assertTrue(bare.terrainCatalog.terrains.isEmpty() && bare.tileCatalog.tiles.isEmpty())
         assertTrue(bare.wallCatalog.walls.isEmpty() && bare.sceneryStyleCatalog.styles.isEmpty())
@@ -93,7 +98,7 @@ class SceneryEditingTest {
 
         assertIs<CreateResult.Success>(result)
         assertEquals(AssetSelection.Scenery(SceneryKind.TILE, "floor_cracked"), result.newSelection)
-        val tile = TileCollection.find(repository, "floor_cracked")!!
+        val tile = TileCollection.find(document, "floor_cracked")!!
         assertEquals("tile_floor_cracked", tile.skin)
         assertTrue(tile.corners.isFull && tile.corners.northWest == "floor")
         assertEquals(1, structureChanges, "the tree must learn about the new entry")
@@ -104,16 +109,16 @@ class SceneryEditingTest {
     fun `creating rejects a blank or taken id`() {
         assertIs<CreateResult.InvalidId>(session.create(SceneryKind.WALL.collection, " "))
         assertIs<CreateResult.Collision>(session.create(SceneryKind.TERRAIN.collection, "yard"))
-        assertEquals(2, TerrainCollection.ids(repository).size)
+        assertEquals(2, TerrainCollection.ids(document).size)
     }
 
     @Test
     fun `every kind can be created, even into an empty catalog`() {
-        repository.wallCatalog = WallCatalog()
+        document = document.copy(wallCatalog = WallCatalog())
         SceneryKind.entries.forEach { kind ->
             assertIs<CreateResult.Success>(session.create(kind.collection, "new_${kind.label}"), kind.label)
         }
-        assertEquals(WallSegment.FAR, WallCollection.find(repository, "new_wall")!!.segment)
+        assertEquals(WallSegment.FAR, WallCollection.find(document, "new_wall")!!.segment)
     }
 
     @Test
@@ -122,8 +127,8 @@ class SceneryEditingTest {
         val result = session.duplicate(selection, "brick_far_2")
 
         assertIs<DuplicateResult.Success>(result)
-        val original = WallCollection.find(repository, "brick_far")!!
-        assertEquals(original.copy(id = "brick_far_2"), WallCollection.find(repository, "brick_far_2"))
+        val original = WallCollection.find(document, "brick_far")!!
+        assertEquals(original.copy(id = "brick_far_2"), WallCollection.find(document, "brick_far_2"))
     }
 
     @Test
@@ -136,8 +141,8 @@ class SceneryEditingTest {
         assertEquals("grass", scenery.outsideTerrain)
         assertEquals("grass", scenery.regions.single().terrain)
         assertEquals("grass", scenery.patches.single().terrain)
-        assertEquals("grass", TileCollection.find(repository, "yard_full")!!.corners.southWest)
-        assertEquals(listOf("floor", "grass"), TerrainCollection.ids(repository))
+        assertEquals("grass", TileCollection.find(document, "yard_full")!!.corners.southWest)
+        assertEquals(listOf("floor", "grass"), TerrainCollection.ids(document))
     }
 
     @Test
@@ -169,7 +174,7 @@ class SceneryEditingTest {
         val scenery = blueprint().scenery
         assertEquals("", scenery.outsideTerrain)
         assertTrue(scenery.regions.isEmpty() && scenery.patches.isEmpty())
-        assertEquals("", TileCollection.find(repository, "yard_full")!!.corners.northEast)
+        assertEquals("", TileCollection.find(document, "yard_full")!!.corners.northEast)
         assertEquals("floor", scenery.floorTerrain)
     }
 
@@ -195,7 +200,7 @@ class SceneryEditingTest {
     @Test
     fun `find references reports tile corners and blueprint fields`() {
         withScenery { it.copy(styleId = "plain") }
-        val index = ReferenceIndex(repository)
+        val index = ReferenceIndex(document)
 
         val terrainRefs = index.findReferencesTo(AssetSelection.Scenery(SceneryKind.TERRAIN, "floor"))
         val styleRefs = index.findReferencesTo(AssetSelection.Scenery(SceneryKind.STYLE, "plain"))
@@ -208,17 +213,17 @@ class SceneryEditingTest {
 
     @Test
     fun `a backup carries the scenery catalogs and restores them`() {
-        val backup = BackupService(repository).exportToDefaultDirectory()
-        val original = repository.sceneryContent()
+        val backup = BackupService(session).exportToDefaultDirectory()
+        val original = document.sceneryContent()
         session.delete(AssetSelection.Scenery(SceneryKind.TERRAIN, "yard"))
         session.create(SceneryKind.STYLE.collection, "extra")
 
-        BackupService(repository).restore(backup)
+        BackupService(session).restore(backup)
 
-        assertEquals(original, repository.sceneryContent())
+        assertEquals(original, document.sceneryContent())
     }
 
-    private fun blueprint(): ShopBlueprint = repository.blueprints.getValue(blueprintKey)
+    private fun blueprint(): ShopBlueprint = document.blueprints.getValue(blueprintKey)
 
     private fun paintedWithYard(spec: com.faultory.core.shop.ScenerySpec) = spec.copy(
         regions = listOf(TerrainRegion(TileRect(0, 0, 2, 2), "yard")),
@@ -226,7 +231,8 @@ class SceneryEditingTest {
     )
 
     private fun withScenery(change: (com.faultory.core.shop.ScenerySpec) -> com.faultory.core.shop.ScenerySpec) {
-        repository.blueprints[blueprintKey] = blueprint().copy(scenery = change(blueprint().scenery))
+        val changed = blueprint().copy(scenery = change(blueprint().scenery))
+        document = document.copy(blueprints = document.blueprints + (blueprintKey to changed))
     }
 
     private fun <T> decode(path: String, serializer: kotlinx.serialization.KSerializer<T>): T =

@@ -6,11 +6,11 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.faultory.editor.model.CatalogCollection
-import com.faultory.editor.repository.AssetRepository
+import com.faultory.editor.model.EditorDocument
 import com.kotcrab.vis.ui.widget.VisTree
 
 class AssetTree(
-    repository: AssetRepository,
+    document: EditorDocument,
     private val selectionBus: SelectionBus = SelectionBus,
 ) : VisTree<AssetTreeNode, AssetSelection>() {
 
@@ -22,9 +22,9 @@ class AssetTree(
     private val primaryIndex: Map<AssetSelection, AssetTreeNode>
 
     init {
-        val itemsNode = TreeNodeFactories.buildItemsNode(repository)
-        val scenesNode = TreeNodeFactories.buildScenesNode(repository.levelCatalog)
-        val sceneryNode = TreeNodeFactories.buildSceneryNode(repository)
+        val itemsNode = TreeNodeFactories.buildItemsNode(document)
+        val scenesNode = TreeNodeFactories.buildScenesNode(document.levelCatalog)
+        val sceneryNode = TreeNodeFactories.buildSceneryNode(document)
         add(itemsNode)
         add(scenesNode)
         add(sceneryNode)
@@ -33,6 +33,7 @@ class AssetTree(
         sceneryNode.expandAll()
 
         primaryIndex = buildPrimaryIndex()
+        highlight(selectionBus.current)
 
         addListener(object : ChangeListener() {
             override fun changed(event: ChangeEvent, actor: Actor) {
@@ -70,6 +71,15 @@ class AssetTree(
                 onContextMenu?.invoke(target)
             }
         })
+    }
+
+    /** Shows [current] as selected in a rebuilt tree, without selecting it anew. */
+    private fun highlight(current: AssetSelection?) {
+        val node = current?.let { primaryIndex[it] } ?: return
+        node.expandTo()
+        selection.setProgrammaticChangeEvents(false)
+        selection.set(node)
+        selection.setProgrammaticChangeEvents(true)
     }
 
     private fun buildPrimaryIndex(): Map<AssetSelection, AssetTreeNode> {

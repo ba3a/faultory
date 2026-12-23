@@ -13,6 +13,7 @@ import com.faultory.editor.model.StyleCollection
 import com.faultory.editor.model.TerrainCollection
 import com.faultory.editor.model.TileCollection
 import com.faultory.editor.model.WallCollection
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 import java.nio.file.Files
@@ -25,13 +26,13 @@ import kotlin.test.assertTrue
 
 class SceneryValidatorTest {
     private lateinit var tempRoot: Path
-    private lateinit var repository: AssetRepository
+    private lateinit var document: EditorDocument
     private val blueprintKey = "shops/wheel-works.json"
 
     @BeforeTest
     fun setUp() {
         tempRoot = EditorFixtures.copyToTempDir("scenery-validator-")
-        repository = AssetRepository(tempRoot)
+        document = AssetRepository(tempRoot).load()
     }
 
     @AfterTest
@@ -41,8 +42,8 @@ class SceneryValidatorTest {
 
     @Test
     fun `a malformed fallback colour is an error`() {
-        val yard = TerrainCollection.find(repository, "yard")!!
-        TerrainCollection.replace(repository, "yard", yard.copy(fallbackColor = "green"))
+        val yard = TerrainCollection.find(document, "yard")!!
+        document = TerrainCollection.replace(document, "yard", yard.copy(fallbackColor = "green"))
 
         val issues = validate(SceneryKind.TERRAIN, "yard")
         assertTrue(issues.any { it.severity == Severity.ERROR && it.fieldName == "fallbackColor" })
@@ -50,7 +51,7 @@ class SceneryValidatorTest {
 
     @Test
     fun `a terrain with no full tile is a warning`() {
-        TileCollection.remove(repository, "yard_full")
+        document = TileCollection.remove(document, "yard_full")
 
         assertTrue(validate(SceneryKind.TERRAIN, "yard").any { it.severity == Severity.WARNING })
         assertTrue(validate(SceneryKind.TERRAIN, "floor").none { it.severity == Severity.WARNING })
@@ -58,9 +59,9 @@ class SceneryValidatorTest {
 
     @Test
     fun `a tile corner naming no terrain is an error on that corner`() {
-        val tile = TileCollection.find(repository, "floor_full")!!
+        val tile = TileCollection.find(document, "floor_full")!!
         val corners = TileCorners("floor", "lava", "floor", "floor")
-        TileCollection.replace(repository, "floor_full", tile.copy(corners = corners))
+        document = TileCollection.replace(document, "floor_full", tile.copy(corners = corners))
 
         val issues = validate(SceneryKind.TILE, "floor_full")
 
@@ -69,10 +70,10 @@ class SceneryValidatorTest {
 
     @Test
     fun `weights, blank skins and missing art are reported`() {
-        val tile = TileCollection.find(repository, "floor_full")!!
-        TileCollection.replace(repository, "floor_full", tile.copy(weight = -1f, skin = ""))
-        val wall = WallCollection.find(repository, "brick_far")!!
-        WallCollection.replace(repository, "brick_far", wall.copy(weight = 0f))
+        val tile = TileCollection.find(document, "floor_full")!!
+        document = TileCollection.replace(document, "floor_full", tile.copy(weight = -1f, skin = ""))
+        val wall = WallCollection.find(document, "brick_far")!!
+        document = WallCollection.replace(document, "brick_far", wall.copy(weight = 0f))
 
         val tileIssues = validate(SceneryKind.TILE, "floor_full")
         val wallIssues = validate(SceneryKind.WALL, "brick_far")
@@ -98,9 +99,8 @@ class SceneryValidatorTest {
 
     @Test
     fun `a style multiplier below zero is an error and an unknown tag a warning`() {
-        val style = StyleCollection.find(repository, "plain")!!
-        StyleCollection.replace(
-            repository,
+        val style = StyleCollection.find(document, "plain")!!
+        document = StyleCollection.replace(document,
             "plain",
             style.copy(tagWeights = listOf(TagWeight("brick", -1f), TagWeight("brik", 1f)))
         )
@@ -135,9 +135,9 @@ class SceneryValidatorTest {
 
     @Test
     fun `a style that strips a terrain or wall segment of every piece is a warning`() {
-        val style = StyleCollection.find(repository, "plain")!!
+        val style = StyleCollection.find(document, "plain")!!
         val excluding = listOf(TagWeight("brick", 0f), TagWeight("grassy", 0f))
-        StyleCollection.replace(repository, "plain", style.copy(tagWeights = excluding))
+        document = StyleCollection.replace(document, "plain", style.copy(tagWeights = excluding))
         withScenery { it.copy(styleId = "plain") }
 
         val warnings = validateBlueprint().filter { it.severity == Severity.WARNING }.map { it.message }
@@ -191,17 +191,18 @@ class SceneryValidatorTest {
 
     private fun validate(kind: SceneryKind, id: String): List<ValidationIssue> {
         val selection = AssetSelection.Scenery(kind, id)
-        return ValidatorRegistry.validate(selection, ValidationContext(repository, selection))
+        return ValidatorRegistry.validate(selection, ValidationContext(document, tempRoot, selection))
     }
 
     private fun validateBlueprint(): List<ValidationIssue> {
         val selection = AssetSelection.Blueprint(blueprintKey)
-        return ValidatorRegistry.validate(selection, ValidationContext(repository, selection))
+        return ValidatorRegistry.validate(selection, ValidationContext(document, tempRoot, selection))
     }
 
     private fun withScenery(change: (ScenerySpec) -> ScenerySpec) {
-        val blueprint = repository.blueprints.getValue(blueprintKey)
-        repository.blueprints[blueprintKey] = blueprint.copy(scenery = change(blueprint.scenery))
+        val blueprint = document.blueprints.getValue(blueprintKey)
+        val changed = blueprint.copy(scenery = change(blueprint.scenery))
+        document = document.copy(blueprints = document.blueprints + (blueprintKey to changed))
     }
 
     /** A PNG header is all [com.faultory.editor.graphics.RawArtProbe] reads. */

@@ -20,6 +20,11 @@ class CatalogCreationTest {
     private lateinit var tempRoot: Path
     private lateinit var repository: AssetRepository
     private lateinit var session: EditorSession
+    private var document: EditorDocument
+        get() = session.document
+        set(value) {
+            session.edit { value }
+        }
 
     @BeforeTest
     fun setUp() {
@@ -41,7 +46,7 @@ class CatalogCreationTest {
 
             assertIs<CreateResult.Success>(result, collection.label)
             assertEquals(collection.selectionOf(id), result.newSelection)
-            val context = ValidationContext(repository, result.newSelection)
+            val context = ValidationContext(document, tempRoot, result.newSelection)
             val errors = ValidatorRegistry.validate(result.newSelection, context)
                 .filter { it.severity == Severity.ERROR }
             assertEquals(emptyList(), errors, collection.label)
@@ -50,22 +55,23 @@ class CatalogCreationTest {
 
     @Test
     fun `products, workers and machines can be created into an empty shop catalog`() {
-        repository.shopCatalog = ShopCatalog(workers = emptyList(), machines = emptyList(), products = emptyList())
+        val empty = ShopCatalog(workers = emptyList(), machines = emptyList(), products = emptyList())
+        document = document.copy(shopCatalog = empty)
 
         listOf(ProductCollection, WorkerCollection, MachineCollection).forEach { collection ->
             assertIs<CreateResult.Success>(session.create(collection, "first"), collection.label)
         }
 
-        assertEquals(listOf("first"), ProductCollection.ids(repository))
-        assertEquals(listOf("first"), WorkerCollection.ids(repository))
-        assertEquals(listOf("first"), MachineCollection.ids(repository))
-        assertEquals("product_first", ProductCollection.find(repository, "first")!!.skin)
-        assertEquals("first", MachineCollection.find(repository, "first")!!.recipe!!.outputProductId)
+        assertEquals(listOf("first"), ProductCollection.ids(document))
+        assertEquals(listOf("first"), WorkerCollection.ids(document))
+        assertEquals(listOf("first"), MachineCollection.ids(document))
+        assertEquals("product_first", ProductCollection.find(document, "first")!!.skin)
+        assertEquals("first", MachineCollection.find(document, "first")!!.recipe!!.outputProductId)
     }
 
     @Test
     fun `a product id taken already is a collision`() {
-        val existing = ProductCollection.ids(repository).first()
+        val existing = ProductCollection.ids(document).first()
         assertIs<CreateResult.Collision>(session.create(ProductCollection, existing))
         assertTrue(session.create(ProductCollection, " ") is CreateResult.InvalidId)
         assertEquals(AssetSelection.Product("x"), ProductCollection.selectionOf("x"))

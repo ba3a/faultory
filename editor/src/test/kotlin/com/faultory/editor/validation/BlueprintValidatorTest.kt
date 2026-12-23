@@ -7,6 +7,7 @@ import com.faultory.core.shop.MachineSlot
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TileRect
 import com.faultory.core.shop.WorkerSpawnPoint
+import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.repository.AssetRepository
 import com.faultory.editor.ui.tree.AssetSelection
 import java.nio.file.Files
@@ -23,13 +24,13 @@ import kotlin.test.assertTrue
 class BlueprintValidatorTest {
 
     private lateinit var tempRoot: Path
-    private lateinit var repository: AssetRepository
+    private lateinit var document: EditorDocument
     private val blueprintKey = "shops/wheel-works.json"
 
     @BeforeTest
     fun setUp() {
         tempRoot = copyFixturesToTempDir()
-        repository = AssetRepository(tempRoot)
+        document = AssetRepository(tempRoot).load()
     }
 
     @AfterTest
@@ -233,12 +234,12 @@ class BlueprintValidatorTest {
     }
 
     private fun validate(selection: AssetSelection.Blueprint): List<ValidationIssue> {
-        return BlueprintValidator.validate(selection, ValidationContext(repository, selection))
+        return BlueprintValidator.validate(selection, ValidationContext(document, tempRoot, selection))
     }
 
     private fun mutateBlueprint(mutator: (ShopBlueprint) -> ShopBlueprint) {
-        val current = repository.blueprints.getValue(blueprintKey)
-        repository.blueprints[blueprintKey] = mutator(current)
+        val current = document.blueprints.getValue(blueprintKey)
+        document = document.copy(blueprints = document.blueprints + (blueprintKey to mutator(current)))
     }
 
     private fun fixtureRoot(): Path {

@@ -4,21 +4,22 @@ import com.badlogic.gdx.Input
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.faultory.core.i18n.MessageKey
 import com.faultory.core.i18n.SupportedLocale
-import com.faultory.editor.i18n.TranslationStore
+import com.faultory.editor.i18n.Translations
 import com.kotcrab.vis.ui.widget.VisDialog
 import com.kotcrab.vis.ui.widget.VisLabel
 import com.kotcrab.vis.ui.widget.VisTextField
+import java.util.Locale
 
 class TranslationsDialog(
     title: String,
     private val messageKey: MessageKey,
     private val category: String,
     private val assetId: String,
-    private val store: TranslationStore,
-    private val onConfirm: (changed: Boolean) -> Unit = {},
+    translations: Translations,
+    private val onConfirm: (Map<Locale, String>) -> Unit,
 ) : VisDialog(title) {
 
-    private data class Row(val locale: java.util.Locale, val field: VisTextField)
+    private data class Row(val locale: Locale, val field: VisTextField)
 
     private val rows: List<Row>
 
@@ -31,7 +32,7 @@ class TranslationsDialog(
         contentTable.add(VisLabel("Value")).left().row()
 
         rows = SupportedLocale.all.map { locale ->
-            val current = store.getValue(messageKey, category, assetId, locale)
+            val current = translations.value(messageKey, category, assetId, locale)
             val field = VisTextField(current).apply { messageText = "" }
             contentTable.add(VisLabel(locale.toLanguageTag())).left().pad(4f)
             contentTable.add(field).growX().minWidth(280f).pad(4f).row()
@@ -45,18 +46,7 @@ class TranslationsDialog(
     }
 
     override fun result(obj: Any?) {
-        when (obj) {
-            CONFIRM -> {
-                var changed = false
-                rows.forEach { row ->
-                    if (store.setValue(messageKey, category, assetId, row.locale, row.field.text)) {
-                        changed = true
-                    }
-                }
-                onConfirm(changed)
-            }
-            CANCEL -> { /* no-op */ }
-        }
+        if (obj == CONFIRM) onConfirm(rows.associate { it.locale to it.field.text })
     }
 
     fun showOn(stage: Stage): TranslationsDialog {

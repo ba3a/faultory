@@ -8,7 +8,7 @@ object WorkerValidator : Validator<AssetSelection.Worker> {
         selection: AssetSelection.Worker,
         context: ValidationContext,
     ): List<ValidationIssue> {
-        val workers = context.repository.shopCatalog.workers
+        val workers = context.document.shopCatalog.workers
         val worker = workers.firstOrNull { it.id == selection.id } ?: return emptyList()
 
         val issues = mutableListOf<ValidationIssue>()
@@ -41,7 +41,7 @@ object WorkerValidator : Validator<AssetSelection.Worker> {
             )
         }
 
-        issues += conditionIssues(worker.unlockCondition, "unlockCondition", context.repository)
+        issues += conditionIssues(worker.unlockCondition, "unlockCondition", context.document)
 
         worker.roleProfiles.forEachIndexed { index, profile ->
             validateRoleProfile(profile, index, issues)
