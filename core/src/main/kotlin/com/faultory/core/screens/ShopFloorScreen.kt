@@ -122,7 +122,8 @@ class ShopFloorScreen(
         colors = game.colors,
         frameLookup = frameLookup,
         skinRegistry = game.skinRegistry,
-        productOrientations = productOrientations
+        productOrientations = productOrientations,
+        art = game.interfaceArt()
     )
     private val machineDrag = MachineDragController(
         shopFloor = shopFloor,
@@ -385,6 +386,7 @@ class ShopFloorScreen(
 
         ScreenUtils.clear(game.colors { floor.clear })
         renderContext.delta = effectiveDelta
+        renderContext.art.update(effectiveDelta)
         renderContext.frame = frameFactory.capture()
 
         worldViewport.apply()

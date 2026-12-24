@@ -6,6 +6,8 @@ import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.graphics.InterfaceActionResolver
+import com.faultory.core.theme.UiSlot
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.PurchaseOffer
 import com.faultory.core.i18n.LocaleManager
@@ -30,21 +32,37 @@ class HudRenderer(
     private var lastSelectedKey: PurchaseOffer? = null
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
-        renderer.color = ctx.colors { hud.band }
-        renderer.rect(
+        val band = Rectangle(
             0f,
             GameConfig.virtualHeight - GameConfig.hudHeight,
             GameConfig.virtualWidth,
             GameConfig.hudHeight
         )
+        ctx.art.box(ctx.artPen, UiSlot.PANEL, band) {
+            renderer.color = ctx.colors { hud.band }
+            renderer.rect(band.x, band.y, band.width, band.height)
+        }
 
         drawQualityMeter(ctx)
 
         for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
             val bounds = buttonBounds(button)
-            renderer.color = fillColor(ctx, button)
-            renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+            ctx.art.box(ctx.artPen, UiSlot.BUTTON, bounds, actionFor(button), markColor(ctx, button)) {
+                renderer.color = fillColor(ctx, button)
+                renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+            }
         }
+    }
+
+    private fun actionFor(button: HudButton): String =
+        InterfaceActionResolver.actionFor(isHovered = hoverState.hoveredHudButton == button)
+
+    /** The states a button shows by colour, which its art must show too. */
+    private fun markColor(ctx: ShopFloorRenderContext, button: HudButton): Color? = when {
+        hoverState.hoveredHudButton == button -> ctx.colors { hud.buttonBorderHovered }
+        button == HudButton.START_SHIFT -> ctx.colors { hud.buttonStart }
+        button == HudButton.PAUSE && shiftLifecycle.isPaused -> ctx.colors { hud.buttonPaused }
+        else -> null
     }
 
     private fun fillColor(ctx: ShopFloorRenderContext, button: HudButton): Color = when {
@@ -58,8 +76,10 @@ class HudRenderer(
         val renderer = ctx.shapeRenderer
         val director = shiftLifecycle.dayDirector
         val bar = QualityMeter.bounds()
-        renderer.color = ctx.colors { hud.meterTrack }
-        renderer.rect(bar.x, bar.y, bar.width, bar.height)
+        ctx.art.box(ctx.artPen, UiSlot.METER, bar) {
+            renderer.color = ctx.colors { hud.meterTrack }
+            renderer.rect(bar.x, bar.y, bar.width, bar.height)
+        }
         renderer.color = ctx.colors { if (director.meetsQuality) hud.meterPassing else hud.meterFailing }
         renderer.rect(bar.x, bar.y, QualityMeter.fillWidth(director.qualityPercent), bar.height)
         renderer.color = ctx.colors { hud.meterThreshold }
@@ -75,9 +95,12 @@ class HudRenderer(
         val renderer = ctx.shapeRenderer
         for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
             val bounds = buttonBounds(button)
-            renderer.color =
-                ctx.colors { if (hoverState.hoveredHudButton == button) hud.buttonBorderHovered else hud.buttonBorder }
-            renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+            ctx.art.outline(UiSlot.BUTTON, actionFor(button)) {
+                renderer.color = ctx.colors {
+                    if (hoverState.hoveredHudButton == button) hud.buttonBorderHovered else hud.buttonBorder
+                }
+                renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+            }
         }
     }
 

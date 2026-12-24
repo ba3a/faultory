@@ -1,8 +1,11 @@
 package com.faultory.core.screens.shopfloor
 
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.utils.Align
 import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
+import com.faultory.core.graphics.InterfaceActionResolver
+import com.faultory.core.theme.UiSlot
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
@@ -20,16 +23,26 @@ class BankPanelRenderer(
 ) : ShopFloorLayer {
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
-        renderer.color = ctx.colors { bank.band }
-        renderer.rect(0f, 0f, GameConfig.virtualWidth, GameConfig.bankHeight)
+        val band = Rectangle(0f, 0f, GameConfig.virtualWidth, GameConfig.bankHeight)
+        ctx.art.box(ctx.artPen, UiSlot.PANEL, band) {
+            renderer.color = ctx.colors { bank.band }
+            renderer.rect(band.x, band.y, band.width, band.height)
+        }
 
         for (entry in bankPanel.entries) {
-            renderer.color = when {
-                entry.key == bankPanel.selectedKey -> ctx.colors { bank.cardSelected }
-                entry.key == bankPanel.hoveredKey -> ctx.colors { bank.cardHovered }
-                else -> ctx.colors { bank.card }
+            val mark = when (entry.key) {
+                bankPanel.selectedKey -> ctx.colors { accents.highlight }
+                bankPanel.hoveredKey -> ctx.colors { bank.cardHovered }
+                else -> null
             }
-            renderer.rect(entry.bounds.x, entry.bounds.y, entry.bounds.width, entry.bounds.height)
+            ctx.art.box(ctx.artPen, UiSlot.CARD, entry.bounds, actionFor(entry), mark) {
+                renderer.color = when {
+                    entry.key == bankPanel.selectedKey -> ctx.colors { bank.cardSelected }
+                    entry.key == bankPanel.hoveredKey -> ctx.colors { bank.cardHovered }
+                    else -> ctx.colors { bank.card }
+                }
+                renderer.rect(entry.bounds.x, entry.bounds.y, entry.bounds.width, entry.bounds.height)
+            }
 
             renderer.color = if (entry.key.kind == PlacedShopObjectKind.WORKER) {
                 ctx.colors { bank.workerStripe }
@@ -40,28 +53,42 @@ class BankPanelRenderer(
         }
         drawBadgeFills(ctx)
 
-        renderer.color = if (bankPanel.isAutoAssignHovered && shopFloor.hasIdleWorker()) {
-            ctx.colors { bank.cardHovered }
-        } else {
-            ctx.colors { bank.card }
-        }
         val button = bankPanel.autoAssignBounds
-        renderer.rect(button.x, button.y, button.width, button.height)
+        val isHighlighted = bankPanel.isAutoAssignHovered && shopFloor.hasIdleWorker()
+        val mark = if (isHighlighted) ctx.colors { bank.cardHovered } else null
+        ctx.art.box(ctx.artPen, UiSlot.BUTTON, button, autoAssignAction(), mark) {
+            renderer.color = if (isHighlighted) ctx.colors { bank.cardHovered } else ctx.colors { bank.card }
+            renderer.rect(button.x, button.y, button.width, button.height)
+        }
     }
+
+    private fun actionFor(entry: BankEntry): String = InterfaceActionResolver.actionFor(
+        isAvailable = bankCardPrice(entry, shopFloor, catalogLookup.workerProfilesById).affordable,
+        isHovered = entry.key == bankPanel.hoveredKey
+    )
+
+    private fun autoAssignAction(): String = InterfaceActionResolver.actionFor(
+        isAvailable = shopFloor.hasIdleWorker(),
+        isHovered = bankPanel.isAutoAssignHovered
+    )
 
     override fun drawLine(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
         for (entry in bankPanel.entries) {
-            renderer.color = if (entry.key == bankPanel.selectedKey) {
-                ctx.colors { accents.highlight }
-            } else {
-                ctx.colors { bank.cardBorder }
+            ctx.art.outline(UiSlot.CARD, actionFor(entry)) {
+                renderer.color = if (entry.key == bankPanel.selectedKey) {
+                    ctx.colors { accents.highlight }
+                } else {
+                    ctx.colors { bank.cardBorder }
+                }
+                renderer.rect(entry.bounds.x, entry.bounds.y, entry.bounds.width, entry.bounds.height)
             }
-            renderer.rect(entry.bounds.x, entry.bounds.y, entry.bounds.width, entry.bounds.height)
         }
-        renderer.color = ctx.colors { bank.cardBorder }
-        val button = bankPanel.autoAssignBounds
-        renderer.rect(button.x, button.y, button.width, button.height)
+        ctx.art.outline(UiSlot.BUTTON, autoAssignAction()) {
+            renderer.color = ctx.colors { bank.cardBorder }
+            val button = bankPanel.autoAssignBounds
+            renderer.rect(button.x, button.y, button.width, button.height)
+        }
     }
 
     override fun drawText(ctx: ShopFloorRenderContext) {

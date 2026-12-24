@@ -6,6 +6,7 @@ import com.faultory.core.graphics.SpriteKind.MACHINE
 import com.faultory.core.graphics.SpriteKind.PRODUCT
 import com.faultory.core.graphics.SpriteKind.PROP
 import com.faultory.core.graphics.SpriteKind.TILE
+import com.faultory.core.graphics.SpriteKind.UI
 import com.faultory.core.graphics.SpriteKind.VEHICLE
 import com.faultory.core.graphics.SpriteKind.WORKER
 import com.faultory.core.shop.BeltTileShape
@@ -14,9 +15,10 @@ import com.faultory.core.shop.ProductFaultReason
 /**
  * What a skin is drawn for, which decides the actions it may author. [TILE] is a static grid piece
  * of the scenery - a ground tile or a shop wall piece - drawn with nothing but [SpriteAction.IDLE].
- * [BUILDING], [VEHICLE] and [PROP] stand on the factory map only; its people are [WORKER]s.
+ * [BUILDING], [VEHICLE] and [PROP] stand on the factory map only; its people are [WORKER]s. [UI] is
+ * the art of an interface part, which the theme's slots name.
  */
-enum class SpriteKind { WORKER, MACHINE, PRODUCT, BELT, TILE, BUILDING, VEHICLE, PROP }
+enum class SpriteKind { WORKER, MACHINE, PRODUCT, BELT, TILE, BUILDING, VEHICLE, PROP, UI }
 
 /**
  * Every animation action the runtime can request, declared once.
@@ -39,7 +41,7 @@ enum class SpriteAction(
     /** Action id to borrow when this one is unauthored, tried before `idle`; see [SkinFrameResolver]. */
     val standInId: String? = null
 ) {
-    IDLE("idle", setOf(WORKER, MACHINE, PRODUCT, BELT, TILE, BUILDING, VEHICLE, PROP)),
+    IDLE("idle", setOf(WORKER, MACHINE, PRODUCT, BELT, TILE, BUILDING, VEHICLE, PROP, UI)),
     WALK("walk", setOf(WORKER)),
     CARRY("carry", setOf(WORKER), standInId = "walk"),
     BELT_ENTER("belt_enter", setOf(WORKER), standInId = "belt_ride"),
@@ -77,7 +79,12 @@ enum class SpriteAction(
 
     DRIVE("drive", setOf(VEHICLE)),
     LOADING("loading", setOf(VEHICLE)),
-    UNLOADING("unloading", setOf(VEHICLE));
+    UNLOADING("unloading", setOf(VEHICLE)),
+
+    HOVER("hover", setOf(UI), standInId = "idle"),
+
+    /** An empty star, and a button, card or menu row that cannot be used. */
+    DISABLED("disabled", setOf(UI), standInId = "idle");
 
     companion object {
         /** The ids a [kind] can request, in declaration (authoring) order, leading with `idle`. */

@@ -36,6 +36,8 @@ import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.EventBus
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.factorymap.FactoryMapAssetLoader
+import com.faultory.core.graphics.ArtSource
+import com.faultory.core.graphics.SkinArtSource
 import com.faultory.core.graphics.SkinDefinition
 import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.graphics.InteractionCatalogAssetLoader
@@ -63,6 +65,7 @@ import com.faultory.core.save.TutorialProgressRepository
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.screens.BootScreen
 import com.faultory.core.screens.FactoryMapScreen
+import com.faultory.core.screens.worldview.InterfaceArt
 import com.faultory.core.screens.shopfloor.ShiftLifecycleHost
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopBlueprint
@@ -97,6 +100,13 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
 
     lateinit var mapProgressRepository: MapProgressRepository
         private set
+
+    /** Interface art, shared so that a missing skin is reported once. */
+    private val artSource: ArtSource by lazy {
+        SkinArtSource(skinRegistry::get, skinRegistry::atlas) { skinId ->
+            Gdx.app.error("FaultoryGame", "Interface art '$skinId' is missing; the shape is drawn instead.")
+        }
+    }
 
     /** The interface theme, read before the first draw. */
     lateinit var colors: ThemeColors
@@ -293,6 +303,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             dateSource = CaptureMode.settings.dateSource
         )
     }
+
+    /** A screen's own interface art, whose animations start with it. */
+    fun interfaceArt(): InterfaceArt = InterfaceArt(colors.theme.art, artSource)
 
     private fun readAsset(path: String): String? =
         Gdx.files.internal(path).takeIf { it.exists() }?.readString(Charsets.UTF_8.name())

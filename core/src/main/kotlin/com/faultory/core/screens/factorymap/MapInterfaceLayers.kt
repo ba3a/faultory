@@ -3,10 +3,13 @@ package com.faultory.core.screens.factorymap
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.utils.Align
+import com.faultory.core.graphics.InterfaceActionResolver
+import com.faultory.core.graphics.SpriteAction
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
 import com.faultory.core.screens.worldview.RenderLayer
+import com.faultory.core.theme.UiSlot
 
 /** [text] wrapped to [area]'s width, hanging from its top edge. */
 private fun MapRenderContext.drawWrapped(text: String, tint: Color, area: Rectangle, align: Int) {
@@ -25,6 +28,33 @@ private fun MapRenderContext.drawCentred(text: String, tint: Color, bounds: Rect
     )
 }
 
+/** A panel of the map's interface. */
+internal fun MapRenderContext.panel(area: Rectangle) {
+    art.box(artPen, UiSlot.PANEL, area) {
+        shapeRenderer.color = colors { map.panel }
+        shapeRenderer.rect(area)
+    }
+}
+
+private fun MapRenderContext.panelBorder(area: Rectangle) {
+    art.outline(UiSlot.PANEL) {
+        shapeRenderer.color = colors { map.panelBorder }
+        shapeRenderer.rect(area)
+    }
+}
+
+private fun MapRenderContext.button(
+    area: Rectangle,
+    fill: Color,
+    action: String = SpriteAction.IDLE.id,
+    mark: Color? = null
+) {
+    art.box(artPen, UiSlot.BUTTON, area, action, mark) {
+        shapeRenderer.color = fill
+        shapeRenderer.rect(area)
+    }
+}
+
 /** The open card beside its building. */
 class MapCardLayer(private val hud: MapHud) : RenderLayer<MapRenderContext> {
     private var card: PlacedCard? = null
@@ -35,11 +65,14 @@ class MapCardLayer(private val hud: MapHud) : RenderLayer<MapRenderContext> {
 
     override fun drawFill(ctx: MapRenderContext) {
         val shown = card ?: return
-        ctx.shapeRenderer.color = ctx.colors { map.panel }
-        ctx.shapeRenderer.rect(shown.bounds)
+        ctx.panel(shown.bounds)
         for (button in shown.layout.buttons) {
-            ctx.shapeRenderer.color = ctx.colors { if (button.isEnabled) map.button else map.buttonDisabled }
-            ctx.shapeRenderer.rect(onScreen(shown, button))
+            ctx.button(
+                onScreen(shown, button),
+                ctx.colors { if (button.isEnabled) map.button else map.buttonDisabled },
+                InterfaceActionResolver.actionFor(isAvailable = button.isEnabled),
+                mark = if (button.isEnabled) null else ctx.colors { map.buttonDisabled }
+            )
         }
         shown.layout.stars?.let { stars ->
             val y = shown.bounds.y + shown.bounds.height - shown.layout.starsTop - MapCardLayout.STAR_ROW_HEIGHT / 2f
@@ -49,8 +82,7 @@ class MapCardLayer(private val hud: MapHud) : RenderLayer<MapRenderContext> {
 
     override fun drawLine(ctx: MapRenderContext) {
         val shown = card ?: return
-        ctx.shapeRenderer.color = ctx.colors { map.panelBorder }
-        ctx.shapeRenderer.rect(shown.bounds)
+        ctx.panelBorder(shown.bounds)
     }
 
     override fun drawText(ctx: MapRenderContext) {
@@ -90,13 +122,16 @@ class MapControlsLayer(
     private val isTutorialReplayed: () -> Boolean
 ) : RenderLayer<MapRenderContext> {
     override fun drawFill(ctx: MapRenderContext) {
-        ctx.shapeRenderer.color = ctx.colors { map.panel }
-        MapControl.entries.forEach { ctx.shapeRenderer.rect(MapHud.controlBounds(it)) }
+        MapControl.entries.forEach { ctx.button(MapHud.controlBounds(it), ctx.colors { map.panel }) }
     }
 
     override fun drawLine(ctx: MapRenderContext) {
-        ctx.shapeRenderer.color = ctx.colors { map.panelBorder }
-        MapControl.entries.forEach { ctx.shapeRenderer.rect(MapHud.controlBounds(it)) }
+        MapControl.entries.forEach { control ->
+            ctx.art.outline(UiSlot.BUTTON) {
+                ctx.shapeRenderer.color = ctx.colors { map.panelBorder }
+                ctx.shapeRenderer.rect(MapHud.controlBounds(control))
+            }
+        }
     }
 
     override fun drawText(ctx: MapRenderContext) {
@@ -131,18 +166,14 @@ class MapControlsLayer(
 class MapConfirmationLayer(private val controller: FactoryMapController) : RenderLayer<MapRenderContext> {
     override fun drawFill(ctx: MapRenderContext) {
         if (controller.confirmation == null) return
-        ctx.shapeRenderer.color = ctx.colors { map.panel }
-        ctx.shapeRenderer.rect(MapHud.dialogBounds)
-        ctx.shapeRenderer.color = ctx.colors { map.button }
-        ctx.shapeRenderer.rect(MapHud.confirmBounds)
-        ctx.shapeRenderer.color = ctx.colors { map.buttonDisabled }
-        ctx.shapeRenderer.rect(MapHud.cancelBounds)
+        ctx.panel(MapHud.dialogBounds)
+        ctx.button(MapHud.confirmBounds, ctx.colors { map.button })
+        ctx.button(MapHud.cancelBounds, ctx.colors { map.buttonDisabled })
     }
 
     override fun drawLine(ctx: MapRenderContext) {
         if (controller.confirmation == null) return
-        ctx.shapeRenderer.color = ctx.colors { map.panelBorder }
-        ctx.shapeRenderer.rect(MapHud.dialogBounds)
+        ctx.panelBorder(MapHud.dialogBounds)
     }
 
     override fun drawText(ctx: MapRenderContext) {

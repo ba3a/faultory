@@ -180,5 +180,58 @@
     "font": {
         "file": "fonts/ui.ttf",
         "size": 16
+    },
+    "art": {
+        "panel": {
+            "skin": null,
+            "insets": {
+                "left": 0,
+                "right": 0,
+                "top": 0,
+                "bottom": 0
+            }
+        },
+        "button": {
+            "skin": null,
+            "insets": {
+                "left": 0,
+                "right": 0,
+                "top": 0,
+                "bottom": 0
+            }
+        },
+        "card": {
+            "skin": null,
+            "insets": {
+                "left": 0,
+                "right": 0,
+                "top": 0,
+                "bottom": 0
+            }
+        },
+        "meter": {
+            "skin": null
+        },
+        "star": {
+            "skin": null
+        },
+        "lock": {
+            "skin": null
+        },
+        "mapMarker": {
+            "skin": null
+        },
+        "hintPointer": {
+            "skin": null
+        },
+        "menuRow": {
+            "skin": null,
+            "insets": {
+                "left": 0,
+                "right": 0,
+                "top": 0,
+                "bottom": 0
+            }
+        }
     }
 }

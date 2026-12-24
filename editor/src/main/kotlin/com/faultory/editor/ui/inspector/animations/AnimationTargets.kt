@@ -6,8 +6,11 @@ import com.faultory.core.factorymap.MapActorKind
 import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.graphics.SkinActionCatalog
 import com.faultory.core.graphics.SkinReferences
+import com.faultory.core.graphics.SpriteKind
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.shop.ShopBlueprint
+import com.faultory.core.theme.UiSlot
+import com.faultory.core.theme.UiTheme
 import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.model.SceneryKind
 import com.faultory.editor.ui.tree.AssetSelection
@@ -17,6 +20,8 @@ data class AnimationTarget(
     val skinId: String,
     val actions: List<String>,
     val label: String? = null,
+    /** Set for the art of an interface slot, which is drawn facing south only. */
+    val kind: SpriteKind? = null,
 ) {
     val heading: String get() = label?.let { "Animations - $it" } ?: "Animations"
 }
@@ -35,6 +40,7 @@ object AnimationTargets {
         interactions: InteractionCatalog = InteractionCatalog(),
         scenery: SceneryContent = SceneryContent(),
         map: FactoryMap? = null,
+        theme: UiTheme = UiTheme(),
     ): List<AnimationTarget> = when (selection) {
         // Interaction halves are authored per interaction rather than as fixed constants, so the
         // rows a worker offers depend on what the interaction catalog currently defines.
@@ -64,7 +70,9 @@ object AnimationTargets {
 
         AssetSelection.MapRoot, is AssetSelection.Encounter, is AssetSelection.NamedCondition,
         is AssetSelection.InterfaceTexts, is AssetSelection.Hint, AssetSelection.TutorialRoot,
-        is AssetSelection.Interaction, AssetSelection.InteractionsRoot, AssetSelection.InterfaceTheme -> emptyList()
+        is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> emptyList()
+
+        AssetSelection.InterfaceTheme -> interfaceTargets(theme.art)
 
         // Ground tiles and wall pieces are one static frame each; terrains and styles have no art.
         is AssetSelection.Scenery -> when (selection.kind) {
@@ -73,6 +81,20 @@ object AnimationTargets {
             SceneryKind.TERRAIN, SceneryKind.STYLE -> null
         }.toTargets(SkinActionCatalog.tile)
     }
+
+    /** One grid per distinct skin, since slots may share one. */
+    private fun interfaceTargets(art: UiTheme.Art): List<AnimationTarget> =
+        UiSlot.entries
+            .mapNotNull { slot -> slot.skin(art)?.let { it to slot.label } }
+            .groupBy({ it.first }, { it.second })
+            .map { (skinId, slots) ->
+                AnimationTarget(
+                    skinId = skinId,
+                    actions = SkinActionCatalog.ui,
+                    label = "$skinId (${slots.joinToString()})",
+                    kind = SpriteKind.UI,
+                )
+            }
 
     /** A map person is drawn like a shop worker; routes and meetings have no skin of their own. */
     private fun mapTargets(map: FactoryMap, selection: AssetSelection.MapElement): List<AnimationTarget> {

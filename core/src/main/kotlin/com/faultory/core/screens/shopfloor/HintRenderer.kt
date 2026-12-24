@@ -1,23 +1,27 @@
 package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Rectangle
+import com.faultory.core.theme.UiSlot
 import com.faultory.core.tutorial.HintGesture
 import com.faultory.core.tutorial.HintStep
 import kotlin.math.PI
 import kotlin.math.cos
 
-/** Draws [HintOverlay.layout] in the chrome view. Everything, the mouse included, is shapes. */
+/** Draws [HintOverlay.layout] in the chrome view. The mouse is shapes; the pointer and the line box may take art. */
 class HintRenderer(private val overlay: HintOverlay) : ShopFloorLayer {
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val layout = overlay.layout ?: return
         val renderer = ctx.shapeRenderer
+        layout.arrows.forEach { drawArrow(ctx, it) }
         renderer.color = ctx.colors { hints.accent }
-        layout.arrows.forEach { drawArrow(renderer, it) }
         layout.icon?.let { drawMouseButtons(renderer, it) }
         layout.line?.let {
-            renderer.color = ctx.colors { hints.box }
-            renderer.rect(it.box.x, it.box.y, it.box.width, it.box.height)
+            ctx.art.box(ctx.artPen, UiSlot.PANEL, it.box) {
+                renderer.color = ctx.colors { hints.box }
+                renderer.rect(it.box.x, it.box.y, it.box.width, it.box.height)
+            }
         }
     }
 
@@ -34,7 +38,7 @@ class HintRenderer(private val overlay: HintOverlay) : ShopFloorLayer {
         renderer.color = ctx.colors { hints.outline }
         layout.icon?.let { drawIconOutline(renderer, it) }
         layout.line?.let { line ->
-            outline(renderer, line.box, 0f)
+            ctx.art.outline(UiSlot.PANEL) { outline(renderer, line.box, 0f) }
             val cross = line.close
             renderer.line(cross.x + CROSS_INSET, cross.y + CROSS_INSET, right(cross), top(cross))
             renderer.line(cross.x + CROSS_INSET, top(cross), right(cross), cross.y + CROSS_INSET)
@@ -72,7 +76,8 @@ class HintRenderer(private val overlay: HintOverlay) : ShopFloorLayer {
         renderer.rect(target.x - grow, target.y - grow, target.width + grow * 2f, target.height + grow * 2f)
     }
 
-    private fun drawArrow(renderer: ShapeRenderer, arrow: HintArrow) {
+    private fun drawArrow(ctx: ShopFloorRenderContext, arrow: HintArrow) {
+        val renderer = ctx.shapeRenderer
         val bob = wave() * PULSE_REACH
         val tipX = arrow.tipX - arrow.directionX * bob
         val tipY = arrow.tipY - arrow.directionY * bob
@@ -80,7 +85,12 @@ class HintRenderer(private val overlay: HintOverlay) : ShopFloorLayer {
         val baseY = tipY - arrow.directionY * HintArrow.LENGTH
         val sideX = -arrow.directionY * HintArrow.LENGTH / 2f
         val sideY = arrow.directionX * HintArrow.LENGTH / 2f
-        renderer.triangle(tipX, tipY, baseX + sideX, baseY + sideY, baseX - sideX, baseY - sideY)
+        val area = HintArrow(tipX, tipY, arrow.directionX, arrow.directionY).bounds
+        val degrees = MathUtils.atan2(arrow.directionY, arrow.directionX) * MathUtils.radiansToDegrees - ART_DEGREES
+        ctx.art.icon(ctx.artPen, UiSlot.HINT_POINTER, area, degrees = degrees) {
+            renderer.color = ctx.colors { hints.accent }
+            renderer.triangle(tipX, tipY, baseX + sideX, baseY + sideY, baseX - sideX, baseY - sideY)
+        }
     }
 
     /** The pressed button: the right half for a right-click, else the left. Control-click presses the left. */
@@ -129,6 +139,8 @@ class HintRenderer(private val overlay: HintOverlay) : ShopFloorLayer {
 
     private companion object {
         const val CONTROL_KEY_LABEL = "ctrl"
+        /** Pointer art points down. */
+        const val ART_DEGREES = -90f
         const val PULSE_SECONDS = 1.8f
         const val PULSE_REACH = 5f
         const val INNER_GLOW = 2f

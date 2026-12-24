@@ -23,7 +23,7 @@ object UiThemeValidator : Validator<AssetSelection.InterfaceTheme> {
         val theme = context.document.uiTheme
         val colors = theme.colorTexts().filterValues { SceneryColor.parseOrNull(it) == null }
             .map { (path, text) -> error("$path: '$text' must be #RRGGBB or #RRGGBBAA", path) }
-        return colors +
+        return colors + insetIssues(theme.art, context.assetsRoot) +
             listOfNotNull(
                 error("map.roofs must name a colour", "map.roofs").takeIf { theme.map.roofs.isEmpty() },
                 error("font.size must be above 0", "font.size").takeIf { theme.font.size <= 0 },

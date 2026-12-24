@@ -6,6 +6,9 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.faultory.core.graphics.SkinFrameLookup
 import com.faultory.core.graphics.SkinRegistry
+import com.faultory.core.screens.worldview.ArtPen
+import com.faultory.core.screens.worldview.FillPassPen
+import com.faultory.core.screens.worldview.InterfaceArt
 import com.faultory.core.screens.worldview.SceneryRenderContext
 import com.faultory.core.screens.worldview.VisibleWorldRect
 import com.faultory.core.theme.ThemeColors
@@ -16,8 +19,10 @@ class MapRenderContext(
     val font: BitmapFont,
     override val frameLookup: SkinFrameLookup,
     override val skinRegistry: SkinRegistry?,
-    val colors: ThemeColors
+    val colors: ThemeColors,
+    val art: InterfaceArt = InterfaceArt()
 ) : SceneryRenderContext {
+    val artPen: ArtPen = FillPassPen(shapeRenderer, spriteBatch)
     /** Lives as long as this context; whoever drops the context disposes them. */
     val graphics = MapGraphics()
     override var delta: Float = 0f

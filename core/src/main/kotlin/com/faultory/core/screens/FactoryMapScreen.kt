@@ -288,7 +288,8 @@ class FactoryMapScreen(
             font = game.renderContext.uiFont,
             frameLookup = frameLookup,
             skinRegistry = game.skinRegistry,
-            colors = game.colors
+            colors = game.colors,
+            art = game.interfaceArt()
         )
         updateViewports(Gdx.graphics.width, Gdx.graphics.height)
         val script = seeMap(
@@ -334,6 +335,7 @@ class FactoryMapScreen(
         }
         camera.writeVisibleWorld(context.visibleWorld)
         context.delta = effectiveDelta
+        context.art.update(effectiveDelta)
 
         ScreenUtils.clear(game.colors { map.clear })
         worldViewport.apply()

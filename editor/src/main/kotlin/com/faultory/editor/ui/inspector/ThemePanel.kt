@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.utils.Disposable
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.theme.FontImportService
+import com.faultory.editor.theme.NinePatchPreview
 import com.faultory.editor.theme.ThemeSamplePanel
 import com.faultory.editor.ui.dialogs.ConfirmDialog
 import com.kotcrab.vis.ui.widget.VisTable
@@ -17,12 +18,13 @@ import java.io.IOException
 import java.nio.file.Path
 import com.badlogic.gdx.utils.Array as GdxArray
 
-/** Under the theme's form: the font import and a sample of the theme. */
+/** Under the theme's form: the font import, a sample of the theme and its nine-patch art. */
 class ThemePanel(
     private val session: EditorSession,
     private val onImported: () -> Unit,
 ) : Disposable {
     private val sample = ThemeSamplePanel(session.repository.rootPath)
+    private val ninePatches = NinePatchPreview(session.repository.rootPath)
     private val fonts = FontImportService(session.repository.rootPath)
 
     val actor = VisTable()
@@ -35,11 +37,18 @@ class ThemePanel(
         actor.left()
         actor.add(importButton).left().pad(PAD).row()
         actor.add(sample.actor).left().row()
+        actor.add(ninePatches.actor).left().row()
     }
 
-    fun refresh() = sample.show(session.document)
+    fun refresh() {
+        sample.show(session.document)
+        ninePatches.show(session.document.uiTheme.art)
+    }
 
-    override fun dispose() = sample.dispose()
+    override fun dispose() {
+        sample.dispose()
+        ninePatches.dispose()
+    }
 
     private fun chooseFont() {
         val stage = actor.stage ?: return

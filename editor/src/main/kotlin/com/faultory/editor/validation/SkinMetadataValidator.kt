@@ -2,13 +2,20 @@ package com.faultory.editor.validation
 
 import com.faultory.core.graphics.ActionClip
 import com.faultory.core.graphics.SkinDefinition
+import com.faultory.core.graphics.SpriteKind
 import com.faultory.core.shop.Orientation
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.readLines
 
 object SkinMetadataValidator {
-    fun validate(skin: SkinDefinition, regionNames: Collection<String>): List<ValidationIssue> {
+    /** Interface art ([SpriteKind.UI]) is drawn facing south, so it needs no other orientation. */
+    fun validate(
+        skin: SkinDefinition,
+        regionNames: Collection<String>,
+        kind: SpriteKind? = null,
+    ): List<ValidationIssue> {
+        val required = if (kind == SpriteKind.UI) listOf(Orientation.SOUTH) else Orientation.entries
         val regionSet = regionNames.toSet()
         val issues = mutableListOf<ValidationIssue>()
 
@@ -22,7 +29,7 @@ object SkinMetadataValidator {
         }
 
         for ((actionName, clip) in skin.actions) {
-            issues += validateClip(actionName, clip, regionSet)
+            issues += validateClip(actionName, clip, regionSet, required)
         }
 
         return issues
@@ -45,6 +52,7 @@ object SkinMetadataValidator {
         actionName: String,
         clip: ActionClip,
         regionSet: Set<String>,
+        required: List<Orientation>,
     ): List<ValidationIssue> {
         val issues = mutableListOf<ValidationIssue>()
 
@@ -62,11 +70,13 @@ object SkinMetadataValidator {
             val fieldPath = "actions.$actionName.frames.$orientation"
 
             if (frames == null) {
-                issues += ValidationIssue(
-                    Severity.WARNING,
-                    "Action '$actionName' is missing orientation $orientation",
-                    fieldName = fieldPath,
-                )
+                if (orientation in required) {
+                    issues += ValidationIssue(
+                        Severity.WARNING,
+                        "Action '$actionName' is missing orientation $orientation",
+                        fieldName = fieldPath,
+                    )
+                }
                 continue
             }
 

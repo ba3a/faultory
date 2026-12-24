@@ -69,6 +69,7 @@ class SpriteActionTest {
         assertEquals(listOf("idle", "locked", "working", "unlocking"), SpriteAction.idsFor(SpriteKind.BUILDING))
         assertEquals(listOf("idle", "drive", "loading", "unloading"), SpriteAction.idsFor(SpriteKind.VEHICLE))
         assertEquals(listOf("idle"), SpriteAction.idsFor(SpriteKind.PROP))
+        assertEquals(listOf("idle", "hover", "disabled"), SpriteAction.idsFor(SpriteKind.UI))
     }
 
     @Test
@@ -79,6 +80,7 @@ class SpriteActionTest {
         assertEquals(SpriteAction.idsFor(SpriteKind.BUILDING), SkinActionCatalog.building)
         assertEquals(SpriteAction.idsFor(SpriteKind.VEHICLE), SkinActionCatalog.vehicle)
         assertEquals(SpriteAction.idsFor(SpriteKind.PROP), SkinActionCatalog.prop)
+        assertEquals(SpriteAction.idsFor(SpriteKind.UI), SkinActionCatalog.ui)
         assertEquals(
             mapOf(
                 "carry" to listOf("walk"),
@@ -87,7 +89,9 @@ class SpriteActionTest {
                 "pursue" to listOf("walk"),
                 "fall" to listOf("lie"),
                 // A stand-in's own stand-in follows it, so an unauthored load still walks.
-                "load" to listOf("carry", "walk")
+                "load" to listOf("carry", "walk"),
+                "hover" to listOf("idle"),
+                "disabled" to listOf("idle")
             ),
             SpriteAction.standIns
         )

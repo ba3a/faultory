@@ -3,6 +3,8 @@ package com.faultory.core.screens.factorymap
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Rectangle
+import com.faultory.core.graphics.InterfaceActionResolver
+import com.faultory.core.theme.UiSlot
 
 private const val STAR_POINTS = 5
 private const val STAR_INNER = 0.45f
@@ -44,7 +46,17 @@ private fun ShapeRenderer.star(centerX: Float, centerY: Float, radius: Float) {
 internal fun MapRenderContext.starSlots(earned: Int, centerX: Float, centerY: Float, radius: Float) {
     val spacing = radius * STAR_SPACING
     for (slot in 0 until STAR_SLOTS) {
-        shapeRenderer.color = colors { if (slot < earned) map.starEarned else map.starEmpty }
-        shapeRenderer.star(centerX + (slot - 1) * spacing, centerY, radius)
+        val isEarned = slot < earned
+        val x = centerX + (slot - 1) * spacing
+        art.icon(
+            artPen,
+            UiSlot.STAR,
+            Rectangle(x - radius, centerY - radius, 2 * radius, 2 * radius),
+            InterfaceActionResolver.actionFor(isAvailable = isEarned),
+            borrowedTint = if (isEarned) null else colors { map.starEmpty }
+        ) {
+            shapeRenderer.color = colors { if (isEarned) map.starEarned else map.starEmpty }
+            shapeRenderer.star(x, centerY, radius)
+        }
     }
 }

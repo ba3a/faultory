@@ -1,5 +1,6 @@
 package com.faultory.core.screens.factorymap
 
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.utils.Align
 import com.faultory.core.config.GameConfig
 import com.faultory.core.i18n.CatalogMessageKey
@@ -44,8 +45,7 @@ class MapLabelLayer(
     }
 
     override fun drawFill(ctx: MapRenderContext) {
-        ctx.shapeRenderer.color = ctx.colors { map.panel }
-        for (label in labels) ctx.shapeRenderer.rect(label.x, label.y, label.width, label.height)
+        for (label in labels) ctx.panel(Rectangle(label.x, label.y, label.width, label.height))
     }
 
     override fun drawText(ctx: MapRenderContext) {

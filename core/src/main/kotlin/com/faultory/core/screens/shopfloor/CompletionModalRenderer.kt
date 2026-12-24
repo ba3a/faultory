@@ -3,6 +3,8 @@ package com.faultory.core.screens.shopfloor
 import com.faultory.core.config.GameConfig
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.graphics.InterfaceActionResolver
+import com.faultory.core.theme.UiSlot
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
 import com.faultory.core.save.CompletedRunStats
@@ -24,8 +26,11 @@ class CompletionModalRenderer(
         renderer.color = ctx.colors { completion.overlay }
         renderer.rect(0f, 0f, GameConfig.virtualWidth, GameConfig.virtualHeight)
 
-        renderer.color = ctx.colors { completion.background }
-        renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+        val panel = bounds
+        ctx.art.box(ctx.artPen, UiSlot.PANEL, panel) {
+            renderer.color = ctx.colors { completion.background }
+            renderer.rect(panel.x, panel.y, panel.width, panel.height)
+        }
 
         renderer.color = ctx.colors {
             if (shiftLifecycle.dayDirector.hasPassed) completion.headerPassed else completion.headerFailed
@@ -33,24 +38,30 @@ class CompletionModalRenderer(
         renderer.rect(bounds.x, bounds.y + bounds.height - 16f, bounds.width, 16f)
 
         for (button in buttons()) {
-            renderer.color = ctx.colors {
-                if (hoverState.hoveredCompletionAction == button.action) completion.buttonHovered else completion.button
+            val isHovered = hoverState.hoveredCompletionAction == button.action
+            val mark = if (isHovered) ctx.colors { accents.highlight } else null
+            val action = InterfaceActionResolver.actionFor(isHovered = isHovered)
+            ctx.art.box(ctx.artPen, UiSlot.BUTTON, button.bounds, action, mark) {
+                renderer.color = ctx.colors { if (isHovered) completion.buttonHovered else completion.button }
+                renderer.rect(button.bounds.x, button.bounds.y, button.bounds.width, button.bounds.height)
             }
-            renderer.rect(button.bounds.x, button.bounds.y, button.bounds.width, button.bounds.height)
         }
     }
 
     override fun drawLine(ctx: ShopFloorRenderContext) {
         if (!shiftLifecycle.isShiftEnded) return
         val renderer = ctx.shapeRenderer
-        renderer.color = ctx.colors { completion.border }
-        renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+        ctx.art.outline(UiSlot.PANEL) {
+            renderer.color = ctx.colors { completion.border }
+            renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+        }
 
         for (button in buttons()) {
-            renderer.color = ctx.colors {
-                if (hoverState.hoveredCompletionAction == button.action) accents.highlight else completion.buttonBorder
+            val isHovered = hoverState.hoveredCompletionAction == button.action
+            ctx.art.outline(UiSlot.BUTTON, InterfaceActionResolver.actionFor(isHovered = isHovered)) {
+                renderer.color = ctx.colors { if (isHovered) accents.highlight else completion.buttonBorder }
+                renderer.rect(button.bounds.x, button.bounds.y, button.bounds.width, button.bounds.height)
             }
-            renderer.rect(button.bounds.x, button.bounds.y, button.bounds.width, button.bounds.height)
         }
     }
 

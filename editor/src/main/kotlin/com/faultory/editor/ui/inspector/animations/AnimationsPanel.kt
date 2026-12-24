@@ -10,6 +10,7 @@ import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.Array as GdxArray
 import com.faultory.core.graphics.SkinDefinition
 import com.faultory.core.graphics.SpriteAction
+import com.faultory.core.graphics.SpriteKind
 import com.faultory.core.shop.Orientation
 import com.faultory.editor.graphics.AtlasBaker
 import com.faultory.editor.graphics.FrameBatchPlanner
@@ -46,6 +47,7 @@ class AnimationsPanel(
     private val stageProvider: () -> Stage?,
     private val onValidationIssues: (List<ValidationIssue>) -> Unit,
     private val lastUploadDirectory: LastUploadDirectory = LastUploadDirectory(),
+    private val kind: SpriteKind? = null,
 ) : Disposable {
 
     val actor: VisTable = VisTable()
@@ -763,7 +765,7 @@ class AnimationsPanel(
             return
         }
         val regions = regionNames ?: atlas?.regions?.map { it.name }?.distinct() ?: emptyList()
-        val issues = SkinMetadataValidator.validate(currentSkin, regions)
+        val issues = SkinMetadataValidator.validate(currentSkin, regions, kind)
         val errorCount = issues.count { it.severity == Severity.ERROR }
         val warnCount = issues.count { it.severity == Severity.WARNING }
         if (statusLabel.text.isNullOrBlank()) {

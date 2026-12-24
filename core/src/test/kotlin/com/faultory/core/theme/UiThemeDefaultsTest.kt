@@ -22,7 +22,7 @@ class UiThemeDefaultsTest {
     @Test
     fun `every default is drawn as the old value was`() {
         val colours = leaves(spelledOut.encodeToJsonElement(UiTheme.serializer(), themeWithAllDefaults()))
-            .filterKeys { !it.startsWith("font.") }
+            .filterKeys { !it.startsWith("font.") && !it.startsWith("art.") }
 
         assertEquals(expected.keys, colours.keys)
         for ((path, old) in expected) {
@@ -33,6 +33,13 @@ class UiThemeDefaultsTest {
     @Test
     fun `the default font is the old one`() {
         assertEquals(UiTheme.Font(file = "fonts/ui.ttf", size = 16), UiTheme().font)
+    }
+
+    @Test
+    fun `the shipped theme names no interface art`() {
+        val theme = readUiTheme { TestAssets.root.resolve(it).readText() }
+
+        assertEquals(emptyList(), UiSlot.entries.mapNotNull { it.skin(theme.art) })
     }
 
     @Test

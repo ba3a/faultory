@@ -62,10 +62,24 @@ A locked building and a belt that is not running do not animate: they are drawn 
 `SkinReferences.referencedMapSkinIds` lists what boot loads for the map; a new map element with a
 skin goes there, and in `AnimationTargets` so the editor can author it.
 
+## Interface art
+
+Interface parts are `SpriteKind.UI`: `idle`, `hover` and `disabled`, resolved facing `SOUTH`
+(`InterfaceActionResolver`); `hover` and `disabled` borrow `idle`. The theme's `art` block maps each
+`UiSlot` to an optional skin and holds the nine-patch insets (not the skin, so undo covers them and
+`syncSkin` cannot lose them).
+
+Renderers never look up the skin or branch on it. They call `InterfaceArt.box` or `icon` from
+`drawFill` with today's shape as the fallback, and `outline` for its line-pass border. Art is drawn by
+interrupting the filled pass (`FillPassPen`), because a `LayerView` runs all fills before any sprite:
+art in the sprite pass would cover the fills of the layers above it.
+
+`SkinReferences.atlasPathsFor(art.skinIds(), ...)` is what boot loads for the slots.
+
 ## When a resolver learns a new action, add a SpriteAction entry
 
 `SkinActionCatalog`'s per-kind lists (`worker` / `machine` / `product` / `belt` / `tile` /
-`building` / `vehicle` / `prop`) and
+`building` / `vehicle` / `prop` / `ui`) and
 `SkinFrameResolver`'s stand-in chain both **derive** from `SpriteAction`, so one entry catalogues
 the action and gives it its fallback — nothing to keep in sync by hand. `SkinActionCatalog` is what
 the editor turns into animation grid rows (`AnimationTargets` maps a selected asset to its grids;

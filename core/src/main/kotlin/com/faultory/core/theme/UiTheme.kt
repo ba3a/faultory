@@ -24,7 +24,8 @@ data class UiTheme(
     val menu: Menu = Menu(),
     val hints: Hints = Hints(),
     val capture: Capture = Capture(),
-    val font: Font = Font()
+    val font: Font = Font(),
+    val art: Art = Art()
 ) {
     /** The boot screen and its progress bar. */
     @Serializable
@@ -253,4 +254,30 @@ data class UiTheme(
         val file: String = "fonts/ui.ttf",
         val size: Int = 16
     )
+
+    /** The skins that interface parts draw instead of their shapes. An empty slot keeps its shape. */
+    @Serializable
+    data class Art(
+        val panel: NinePatch = NinePatch(),
+        val button: NinePatch = NinePatch(),
+        val card: NinePatch = NinePatch(),
+        val meter: Stretched = Stretched(),
+        val star: Stretched = Stretched(),
+        val lock: Stretched = Stretched(),
+        val mapMarker: Stretched = Stretched(),
+        val hintPointer: Stretched = Stretched(),
+        val menuRow: NinePatch = NinePatch()
+    )
+
+    /** Art whose corners keep their size. */
+    @Serializable
+    data class NinePatch(val skin: String? = null, val insets: Insets = Insets())
+
+    /** Art stretched over its whole area. */
+    @Serializable
+    data class Stretched(val skin: String? = null)
+
+    /** The widths of a nine-patch frame's edges, in pixels of the frame. */
+    @Serializable
+    data class Insets(val left: Int = 0, val right: Int = 0, val top: Int = 0, val bottom: Int = 0)
 }

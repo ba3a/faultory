@@ -77,6 +77,8 @@ Check every new feature:
 - **Camera?** Move it through `CameraRig`; a scripted move is a timeline `camera` cue.
 - **Colour or font?** New colours go in the theme (`core.theme.UiTheme`, `assets/content/ui-theme.json`),
   never in code (`ColorLiteralTest`).
+- **Panel, button, card or icon?** Draw its shape through `InterfaceArt` with a theme slot
+  (`UiSlot`), from the fill pass, so art can replace it.
 
 ## Design and refactoring
 

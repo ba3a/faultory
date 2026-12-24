@@ -189,6 +189,15 @@ class SkinActionCatalogTest {
     }
 
     @Test
+    fun `every interface action a resolver can return is authorable`() {
+        for (isAvailable in listOf(true, false)) {
+            for (isHovered in listOf(true, false)) {
+                assertContains(SkinActionCatalog.ui, InterfaceActionResolver.actionFor(isAvailable, isHovered))
+            }
+        }
+    }
+
+    @Test
     fun `the product catalog covers both fault overlays`() {
         assertContains(SkinActionCatalog.product, SpriteAction.FAULT_DEFECT.id)
         assertContains(SkinActionCatalog.product, SpriteAction.FAULT_SABOTAGE.id)
@@ -201,6 +210,7 @@ class SkinActionCatalogTest {
             SkinActionCatalog.machine,
             SkinActionCatalog.product,
             SkinActionCatalog.belt,
+            SkinActionCatalog.ui,
             SkinActionCatalog.building,
             SkinActionCatalog.vehicle,
             SkinActionCatalog.prop

@@ -20,6 +20,8 @@ import com.faultory.core.factorymap.MapBelt
 import com.faultory.core.factorymap.MapBuilding
 import com.faultory.core.factorymap.MapProp
 import com.faultory.core.factorymap.MapSize
+import com.faultory.core.theme.UiTheme
+import com.faultory.core.theme.skinIds
 import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
@@ -138,6 +140,21 @@ class SkinReferencesTest {
             listOf("actor_van", "belt_brass", "building_a", AssetPaths.defaultBeltSkin, "prop_tree").sorted(),
             SkinReferences.referencedMapSkinIds(map, SceneryContent())
         )
+    }
+
+    @Test
+    fun `the interface's skins and atlases are those its slots name`() {
+        val art = UiTheme.Art(
+            panel = UiTheme.NinePatch("ui_panel"),
+            button = UiTheme.NinePatch(""),
+            star = UiTheme.Stretched("ui_star"),
+            lock = UiTheme.Stretched("ui_star")
+        )
+        val definitions = mapOf("ui_star" to SkinDefinition("textures/ui.atlas", emptyMap()))
+
+        val ids = art.skinIds()
+        assertEquals(listOf("ui_panel", "ui_star"), ids)
+        assertEquals(listOf("textures/ui.atlas"), SkinReferences.atlasPathsFor(ids, definitions::get))
     }
 
     @Test

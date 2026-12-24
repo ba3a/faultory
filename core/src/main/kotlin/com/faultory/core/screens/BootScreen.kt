@@ -26,6 +26,7 @@ import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopFloorFactory
 import com.faultory.core.shop.systems.LessonChanceOracle
 import com.faultory.core.shop.systems.RandomChanceOracle
+import com.faultory.core.theme.skinIds
 
 class BootScreen(
     private val game: FaultoryGame,
@@ -110,7 +111,7 @@ class BootScreen(
         val scenery = game.sceneryContent()
         val mapSkinIds = SkinReferences.referencedMapSkinIds(factoryMap(), scenery)
         val levelSkinIds = levelBlueprint()?.let { SkinReferences.referencedLevelSkinIds(it, scenery) }.orEmpty()
-        (mapSkinIds + levelSkinIds).distinct().forEach { skinId ->
+        (mapSkinIds + levelSkinIds + game.colors.theme.art.skinIds()).distinct().forEach { skinId ->
             val path = AssetPaths.skinPath(skinId)
             if (assetManager.isLoaded(path)) return@forEach
             if (!Gdx.files.internal(path).exists()) return@forEach
@@ -142,6 +143,7 @@ class BootScreen(
                 addAll(SkinReferences.referencedAtlasPaths(catalog, definitionLookup))
             }
             addAll(SkinReferences.referencedAtlasPaths(factoryMap(), game.sceneryContent(), definitionLookup))
+            addAll(SkinReferences.atlasPathsFor(game.colors.theme.art.skinIds(), definitionLookup))
             levelBlueprint()?.let { blueprint ->
                 addAll(SkinReferences.referencedAtlasPaths(blueprint, game.sceneryContent(), definitionLookup))
             }

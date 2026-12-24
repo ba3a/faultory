@@ -13,6 +13,7 @@ import com.faultory.editor.model.PropCollection
 import com.faultory.editor.model.RouteCollection
 import com.faultory.editor.ui.dialogs.TranslationsDialog
 import com.faultory.editor.ui.inspector.animations.AnimationTargets
+import com.faultory.editor.ui.inspector.animations.AnimationTarget
 import com.faultory.editor.ui.inspector.animations.AnimationsPanel
 import com.faultory.editor.ui.tree.AssetSelection
 import com.faultory.editor.ui.tree.SelectionBus
@@ -59,6 +60,8 @@ class Inspector(
     private val dropListener: (FileDropBus.Drop) -> Unit = { routeDrop(it) }
     private val currentAnimations = mutableListOf<AnimationsPanel>()
     private val localizable = VisTable().apply { top().left() }
+    private val animations = VisTable().apply { top().left() }
+    private var shownTargets: List<AnimationTarget> = emptyList()
     private var currentSelectionIssues: List<com.faultory.editor.validation.ValidationIssue> = emptyList()
     private var currentSkinIssues: List<com.faultory.editor.validation.ValidationIssue> = emptyList()
     private val formState = FormState()
@@ -158,7 +161,7 @@ class Inspector(
             pickers.refresh()
             // A typed textId brings its translations with it.
             appendLocalizable(selection) { refreshIssues(selection) }
-            if (selection == AssetSelection.InterfaceTheme) themePanel.refresh()
+            refreshTheme(selection)
             refreshIssues(selection)
         }
         for (editor in bundle.form.editors) {
@@ -177,12 +180,24 @@ class Inspector(
                 }
             }
         }
+        appendBelowForm(selection)
+    }
+
+    private fun appendBelowForm(selection: AssetSelection) {
         // Translations are not part of the form: committing it here could add a second history step.
         content.add(localizable).colspan(2).growX().left().row()
         appendLocalizable(selection) { refreshIssues(selection) }
+        content.add(animations).colspan(2).growX().left().row()
         appendAnimations(selection)
         appendThemeSample(selection)
         refreshIssues(selection)
+    }
+
+    private fun refreshTheme(selection: AssetSelection) {
+        if (selection != AssetSelection.InterfaceTheme) return
+        themePanel.refresh()
+        // A slot that names another skin needs another grid.
+        if (animationTargets(selection) != shownTargets) appendAnimations(selection)
     }
 
     private fun appendThemeSample(selection: AssetSelection) {
@@ -335,32 +350,46 @@ class Inspector(
         current.copy(translations = translations)
     }
 
+    private fun animationTargets(selection: AssetSelection): List<AnimationTarget> = AnimationTargets.forSelection(
+        selection = selection,
+        catalog = document.shopCatalog,
+        blueprints = document.blueprints,
+        interactions = document.interactionCatalog,
+        scenery = document.sceneryContent(),
+        map = document.factoryMap,
+        theme = document.uiTheme,
+    )
+
     private fun appendAnimations(selection: AssetSelection) {
-        val targets = AnimationTargets.forSelection(
-            selection = selection,
-            catalog = document.shopCatalog,
-            blueprints = document.blueprints,
-            interactions = document.interactionCatalog,
-            scenery = document.sceneryContent(),
-            map = document.factoryMap,
-        )
+        val targets = animationTargets(selection)
+        disposeAnimations()
+        animations.clear()
+        shownTargets = targets
+        currentSkinIssues = emptyList()
 
         val skinIssues = mutableMapOf<String, List<com.faultory.editor.validation.ValidationIssue>>()
         targets.forEach { target ->
-            content.add(VisLabel(target.heading)).colspan(2).left().pad(6f).row()
+            animations.add(VisLabel(target.heading)).left().pad(6f).row()
             val panel = AnimationsPanel(
                 assetsRoot = assetsRoot,
                 skinId = target.skinId,
                 actions = target.actions,
+                kind = target.kind,
                 stageProvider = { actor.stage },
                 onValidationIssues = { issues ->
                     skinIssues[target.skinId] = issues
                     currentSkinIssues = skinIssues.values.flatten()
-                    republishIssues()
+                    if (selection == AssetSelection.InterfaceTheme) {
+                        // New frames change the preview and what the insets may be.
+                        themePanel.refresh()
+                        refreshIssues(selection)
+                    } else {
+                        republishIssues()
+                    }
                 },
             )
             currentAnimations += panel
-            content.add(panel.actor).colspan(2).growX().left().pad(4f).row()
+            animations.add(panel.actor).growX().left().pad(4f).row()
         }
     }
 

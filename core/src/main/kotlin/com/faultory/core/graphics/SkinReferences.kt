@@ -78,7 +78,7 @@ object SkinReferences {
         definitionLookup: (String) -> SkinDefinition?
     ): List<String> = atlasPathsFor(referencedLevelSkinIds(blueprint, scenery), definitionLookup)
 
-    private fun atlasPathsFor(
+    fun atlasPathsFor(
         skinIds: List<String>,
         definitionLookup: (String) -> SkinDefinition?
     ): List<String> =

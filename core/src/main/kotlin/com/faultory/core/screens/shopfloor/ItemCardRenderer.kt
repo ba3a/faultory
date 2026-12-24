@@ -2,19 +2,24 @@ package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.utils.Align
+import com.faultory.core.theme.UiSlot
 
 /** Draws [ItemCardOverlay.layout] in the chrome view. */
 class ItemCardRenderer(private val overlay: ItemCardOverlay) : ShopFloorLayer {
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val box = overlay.layout?.box ?: return
-        ctx.shapeRenderer.color = ctx.colors { itemCard.fill }
-        ctx.shapeRenderer.rect(box.x, box.y, box.width, box.height)
+        ctx.art.box(ctx.artPen, UiSlot.PANEL, box) {
+            ctx.shapeRenderer.color = ctx.colors { itemCard.fill }
+            ctx.shapeRenderer.rect(box.x, box.y, box.width, box.height)
+        }
     }
 
     override fun drawLine(ctx: ShopFloorRenderContext) {
         val box = overlay.layout?.box ?: return
-        ctx.shapeRenderer.color = ctx.colors { itemCard.border }
-        ctx.shapeRenderer.rect(box.x, box.y, box.width, box.height)
+        ctx.art.outline(UiSlot.PANEL) {
+            ctx.shapeRenderer.color = ctx.colors { itemCard.border }
+            ctx.shapeRenderer.rect(box.x, box.y, box.width, box.height)
+        }
     }
 
     override fun drawText(ctx: ShopFloorRenderContext) {

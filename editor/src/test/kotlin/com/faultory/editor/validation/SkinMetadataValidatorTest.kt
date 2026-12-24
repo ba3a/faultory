@@ -2,6 +2,7 @@ package com.faultory.editor.validation
 
 import com.faultory.core.graphics.ActionClip
 import com.faultory.core.graphics.SkinDefinition
+import com.faultory.core.graphics.SpriteKind
 import com.faultory.core.shop.Orientation
 import java.nio.file.Files
 import kotlin.io.path.createTempDirectory
@@ -224,5 +225,15 @@ idle_west_000
   offset: 0, 0
   index: -1
 """.trimStart()
+    }
+
+    @Test
+    fun `interface art needs no orientation but south`() {
+        val skin = SkinDefinition(
+            atlas = "textures/ui.atlas",
+            actions = mapOf("idle" to ActionClip(mapOf(Orientation.SOUTH to listOf("frame")))),
+        )
+
+        assertEquals(emptyList(), SkinMetadataValidator.validate(skin, listOf("frame"), SpriteKind.UI))
     }
 }

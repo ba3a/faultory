@@ -3,6 +3,7 @@ package com.faultory.core.screens.factorymap
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.screens.worldview.RenderLayer
+import com.faultory.core.theme.UiSlot
 
 enum class MapSign { LOCK, STAR_SLOTS, MARKER, PULSING_OUTLINE, IN_PROGRESS }
 
@@ -55,14 +56,23 @@ class MapSignLayer(
     }
 
     private fun drawMarker(ctx: MapRenderContext, bounds: Rectangle) {
-        ctx.shapeRenderer.color = ctx.colors { map.recommended }
         val x = bounds.centerX()
         val tip = bounds.y + bounds.height + MARKER_LIFT + pulse() * PULSE_GROWTH
-        ctx.shapeRenderer.triangle(x, tip, x - MARKER, tip + MARKER, x + MARKER, tip + MARKER)
+        ctx.art.icon(ctx.artPen, UiSlot.MAP_MARKER, Rectangle(x - MARKER, tip, 2 * MARKER, MARKER)) {
+            ctx.shapeRenderer.color = ctx.colors { map.recommended }
+            ctx.shapeRenderer.triangle(x, tip, x - MARKER, tip + MARKER, x + MARKER, tip + MARKER)
+        }
+    }
+
+    private fun drawLock(ctx: MapRenderContext, x: Float, y: Float) {
+        val plate = LOCK * PLATE_RADIUS
+        ctx.art.icon(ctx.artPen, UiSlot.LOCK, Rectangle(x - plate, y - plate, 2 * plate, 2 * plate)) {
+            drawPadlock(ctx, x, y)
+        }
     }
 
     /** A padlock on a dark plate. */
-    private fun drawLock(ctx: MapRenderContext, x: Float, y: Float) {
+    private fun drawPadlock(ctx: MapRenderContext, x: Float, y: Float) {
         val shapes = ctx.shapeRenderer
         shapes.color = ctx.colors { map.sign }
         shapes.circle(x, y, LOCK * PLATE_RADIUS)

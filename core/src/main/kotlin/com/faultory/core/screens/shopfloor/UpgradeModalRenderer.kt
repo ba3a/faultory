@@ -1,6 +1,8 @@
 package com.faultory.core.screens.shopfloor
 
 import com.faultory.core.config.GameConfig
+import com.faultory.core.graphics.InterfaceActionResolver
+import com.faultory.core.theme.UiSlot
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
@@ -18,17 +20,22 @@ class UpgradeModalRenderer(
         renderer.color = ctx.colors { upgrade.overlay }
         renderer.rect(0f, 0f, GameConfig.virtualWidth, GameConfig.virtualHeight)
 
-        renderer.color = ctx.colors { upgrade.background }
-        renderer.rect(modal.bounds.x, modal.bounds.y, modal.bounds.width, modal.bounds.height)
+        ctx.art.box(ctx.artPen, UiSlot.PANEL, modal.bounds) {
+            renderer.color = ctx.colors { upgrade.background }
+            renderer.rect(modal.bounds.x, modal.bounds.y, modal.bounds.width, modal.bounds.height)
+        }
 
         modal.options.forEachIndexed { index, option ->
             val affordable = shopFloor.cash >= option.cost
-            renderer.color = when {
-                index == upgradeFlow.hoveredOptionIndex && affordable -> ctx.colors { upgrade.optionHovered }
-                index == upgradeFlow.hoveredOptionIndex -> ctx.colors { upgrade.optionUnaffordable }
-                else -> ctx.colors { upgrade.option }
+            val stateColor = when {
+                index != upgradeFlow.hoveredOptionIndex -> null
+                affordable -> ctx.colors { upgrade.optionHovered }
+                else -> ctx.colors { upgrade.optionUnaffordable }
             }
-            renderer.rect(option.bounds.x, option.bounds.y, option.bounds.width, option.bounds.height)
+            ctx.art.box(ctx.artPen, UiSlot.CARD, option.bounds, actionFor(index, option), stateColor) {
+                renderer.color = stateColor ?: ctx.colors { upgrade.option }
+                renderer.rect(option.bounds.x, option.bounds.y, option.bounds.width, option.bounds.height)
+            }
 
             renderer.color = when (option.kind) {
                 PlacedShopObjectKind.WORKER -> ctx.colors { upgrade.workerStripe }
@@ -41,16 +48,25 @@ class UpgradeModalRenderer(
     override fun drawLine(ctx: ShopFloorRenderContext) {
         val modal = upgradeFlow.modal ?: return
         val renderer = ctx.shapeRenderer
-        renderer.color = ctx.colors { upgrade.border }
-        renderer.rect(modal.bounds.x, modal.bounds.y, modal.bounds.width, modal.bounds.height)
+        ctx.art.outline(UiSlot.PANEL) {
+            renderer.color = ctx.colors { upgrade.border }
+            renderer.rect(modal.bounds.x, modal.bounds.y, modal.bounds.width, modal.bounds.height)
+        }
 
         modal.options.forEachIndexed { index, option ->
-            renderer.color = ctx.colors {
-                if (index == upgradeFlow.hoveredOptionIndex) accents.highlight else upgrade.optionBorder
+            ctx.art.outline(UiSlot.CARD, actionFor(index, option)) {
+                renderer.color = ctx.colors {
+                    if (index == upgradeFlow.hoveredOptionIndex) accents.highlight else upgrade.optionBorder
+                }
+                renderer.rect(option.bounds.x, option.bounds.y, option.bounds.width, option.bounds.height)
             }
-            renderer.rect(option.bounds.x, option.bounds.y, option.bounds.width, option.bounds.height)
         }
     }
+
+    private fun actionFor(index: Int, option: LaidOutUpgradeOption): String = InterfaceActionResolver.actionFor(
+        isAvailable = shopFloor.cash >= option.cost,
+        isHovered = index == upgradeFlow.hoveredOptionIndex
+    )
 
     override fun drawText(ctx: ShopFloorRenderContext) {
         val modal = upgradeFlow.modal ?: return

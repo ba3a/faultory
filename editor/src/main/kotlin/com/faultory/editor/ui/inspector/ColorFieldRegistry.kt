@@ -14,12 +14,15 @@ object ColorFieldRegistry {
         for (owner in listOf(TerrainDefinition::class, MapActor::class, MapProp::class)) {
             add(serializer(owner.java).descriptor.serialName to "fallbackColor")
         }
-        // Every part of the theme but the font holds colours and nothing else.
+        // Every part of the theme but the font and the art holds colours and nothing else.
         val theme = UiTheme.serializer().descriptor
-        val font = UiTheme.Font.serializer().descriptor.serialName
+        val colorless = setOf(
+            UiTheme.Font.serializer().descriptor.serialName,
+            UiTheme.Art.serializer().descriptor.serialName
+        )
         for (index in 0 until theme.elementsCount) {
             val part = theme.getElementDescriptor(index)
-            if (part.serialName == font) continue
+            if (part.serialName in colorless) continue
             for (field in 0 until part.elementsCount) add(part.serialName to part.getElementName(field))
         }
     }

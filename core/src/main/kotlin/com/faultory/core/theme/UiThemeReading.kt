@@ -10,7 +10,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-private const val FONT_FIELD = "font"
+/** The parts of the theme that hold no colours. */
+private val COLORLESS_FIELDS = setOf("font", "art")
 
 /** Writes a field that holds its default too, which [FaultoryJson] leaves out. */
 private val SPELLED_OUT = Json(FaultoryJson.instance) { encodeDefaults = true }
@@ -22,7 +23,7 @@ fun themeRgba(text: String): Int =
 /** Every colour text of the theme by its path, such as `map.roofs.0`. */
 fun UiTheme.colorTexts(): Map<String, String> {
     val parts = SPELLED_OUT.encodeToJsonElement(UiTheme.serializer(), this) as JsonObject
-    return buildMap { parts.filterKeys { it != FONT_FIELD }.forEach { (name, part) -> collect(name, part) } }
+    return buildMap { parts.filterKeys { it !in COLORLESS_FIELDS }.forEach { (name, part) -> collect(name, part) } }
 }
 
 private fun MutableMap<String, String>.collect(path: String, element: JsonElement) {

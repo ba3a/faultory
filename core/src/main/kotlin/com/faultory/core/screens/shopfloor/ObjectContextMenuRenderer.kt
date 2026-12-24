@@ -1,31 +1,47 @@
 package com.faultory.core.screens.shopfloor
 
+import com.faultory.core.graphics.InterfaceActionResolver
+import com.faultory.core.theme.UiSlot
+
 class ObjectContextMenuRenderer(
     private val workerAssignment: WorkerAssignmentController
 ) : ShopFloorLayer {
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val contextMenu = workerAssignment.contextMenu ?: return
         val renderer = ctx.shapeRenderer
-        renderer.color = ctx.colors { menu.background }
-        renderer.rect(contextMenu.bounds.x, contextMenu.bounds.y, contextMenu.bounds.width, contextMenu.bounds.height)
+        val bounds = contextMenu.bounds
+        ctx.art.box(ctx.artPen, UiSlot.PANEL, bounds) {
+            renderer.color = ctx.colors { menu.background }
+            renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+        }
         for (option in contextMenu.options) {
-            renderer.color = ctx.colors {
-                if (workerAssignment.hoveredContextAction == option.action) menu.optionHovered else menu.option
+            val isHovered = workerAssignment.hoveredContextAction == option.action
+            val mark = if (isHovered) ctx.colors { accents.highlight } else null
+            ctx.art.box(ctx.artPen, UiSlot.MENU_ROW, option.bounds, actionFor(option), mark) {
+                renderer.color = ctx.colors { if (isHovered) menu.optionHovered else menu.option }
+                renderer.rect(option.bounds.x, option.bounds.y, option.bounds.width, option.bounds.height)
             }
-            renderer.rect(option.bounds.x, option.bounds.y, option.bounds.width, option.bounds.height)
         }
     }
+
+    private fun actionFor(option: ObjectContextMenuOption): String =
+        InterfaceActionResolver.actionFor(isHovered = workerAssignment.hoveredContextAction == option.action)
 
     override fun drawLine(ctx: ShopFloorRenderContext) {
         val contextMenu = workerAssignment.contextMenu ?: return
         val renderer = ctx.shapeRenderer
-        renderer.color = ctx.colors { menu.border }
-        renderer.rect(contextMenu.bounds.x, contextMenu.bounds.y, contextMenu.bounds.width, contextMenu.bounds.height)
+        val bounds = contextMenu.bounds
+        ctx.art.outline(UiSlot.PANEL) {
+            renderer.color = ctx.colors { menu.border }
+            renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
+        }
         for (option in contextMenu.options) {
-            renderer.color = ctx.colors {
-                if (workerAssignment.hoveredContextAction == option.action) accents.highlight else menu.optionBorder
+            ctx.art.outline(UiSlot.MENU_ROW, actionFor(option)) {
+                renderer.color = ctx.colors {
+                    if (workerAssignment.hoveredContextAction == option.action) accents.highlight else menu.optionBorder
+                }
+                renderer.rect(option.bounds.x, option.bounds.y, option.bounds.width, option.bounds.height)
             }
-            renderer.rect(option.bounds.x, option.bounds.y, option.bounds.width, option.bounds.height)
         }
     }
 

@@ -120,6 +120,29 @@ Edit it in the asset editor under **Interface theme**: pick or type colours, imp
 `.otf` file, and check the sample panel. The editor warns about characters that the font lacks. An
 import writes the font file at once; undo restores only the theme field.
 
+## Interface art
+
+The theme's `art` block maps each slot to an optional skin. An empty slot keeps its drawn shape; the
+shipped theme names no art. A skin that is missing on disk also gives the shape, and is logged once.
+
+| Slot | Draws | Art |
+|---|---|---|
+| `panel` | HUD and bank bands, modals, menus, map cards and labels, item card, hint line | nine-patch |
+| `button` | HUD, completion, auto-assign and map buttons | nine-patch |
+| `card` | bank cards, upgrade options | nine-patch |
+| `menuRow` | context menu options | nine-patch |
+| `meter` | the quality meter's track; the fill and threshold stay drawn | stretched |
+| `star` | the factory map's star slots; an empty one uses `disabled` | stretched |
+| `lock` | a locked building | stretched |
+| `mapMarker` | the recommended building's marker | stretched |
+| `hintPointer` | a hint's arrow; draw it pointing down | stretched |
+
+A slot skin has the actions `idle`, `hover` and `disabled`, drawn facing south; the last two borrow
+`idle`. In **Interface theme**, name a skin, fill its animation grid, and set the nine-patch insets in
+pixels; the preview shows the result at several sizes. Art replaces the fill and the border of a
+part. A frame in the state's colour still marks hover, selection and similar states. Positions, sizes
+and hit areas do not change.
+
 ## Shift controls
 
 A level opens in **prep**: the floor runs and you can build, but the shift clock and belt supply
