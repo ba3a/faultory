@@ -9,18 +9,21 @@ import com.faultory.core.graphics.SkinFrameLookup
 import com.faultory.core.graphics.SkinRegistry
 import com.faultory.core.screens.worldview.SceneryRenderContext
 import com.faultory.core.screens.worldview.VisibleWorldRect
+import com.faultory.core.theme.ThemeColors
 
 class ShopFloorRenderContext(
     override val shapeRenderer: ShapeRenderer,
     override val spriteBatch: SpriteBatch,
     val font: BitmapFont,
-    val titleLayout: GlyphLayout,
-    val hintLayout: GlyphLayout,
+    val colors: ThemeColors,
     override val frameLookup: SkinFrameLookup,
     override val skinRegistry: SkinRegistry? = null,
     val productOrientations: ProductOrientationMemory = ProductOrientationMemory(),
     override var delta: Float = 0f
 ) : SceneryRenderContext {
+    val titleLayout = GlyphLayout()
+    val hintLayout = GlyphLayout()
+
     /**
      * This frame's resolved snapshot of the shop floor. Set at the top of
      * [com.faultory.core.screens.ShopFloorScreen] render, before any layer runs, exactly as [delta]

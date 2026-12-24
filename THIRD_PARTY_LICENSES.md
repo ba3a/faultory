@@ -11,4 +11,4 @@ terms of its own license, reproduced or linked below.
 - **Author:** Rosetta Type Foundry / David Brezina
 - **Copyright:** Copyright 2018 The Handjet Project Authors (https://github.com/rosettatype/Handjet/)
 - **License:** SIL Open Font License, Version 1.1 — see [`assets/fonts/OFL.txt`](assets/fonts/OFL.txt)
-- **Usage:** UI text rendering (`AssetPaths.uiFont`, loaded via FreeType in `FaultoryGame.createUiFont()`)
+- **Usage:** UI text rendering (`font.file` in `assets/content/ui-theme.json`, loaded via FreeType in `FaultoryGame.createUiFont()`)

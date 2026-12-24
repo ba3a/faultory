@@ -11,8 +11,9 @@ import com.faultory.core.factorymap.MapActorState
 import com.faultory.core.graphics.SpriteAction
 import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.screens.worldview.ChromeVisibility
-import com.faultory.core.screens.shopfloor.ShopFloorPalette
 import com.faultory.core.screens.shopfloor.SpritePlacement
+import com.faultory.core.screens.shopfloor.productFaultTint
+import com.faultory.core.screens.shopfloor.productFill
 import com.faultory.core.screens.worldview.RenderLayer
 
 /** What moves and changes what [MapSceneLayer] draws. */
@@ -83,8 +84,8 @@ class MapSceneLayer(
                 tint(ctx, Color.WHITE)
                 ctx.spriteBatch.draw(region, x, y, TILE, TILE)
             } else {
-                fill(MapPalette.belt, x, y, TILE, TILE)
-                fill(MapPalette.beltEdge, x + BELT_INSET, y + BELT_INSET, BELT_MARK, BELT_MARK)
+                fill(ctx.colors { map.belt }, x, y, TILE, TILE)
+                fill(ctx.colors { map.beltEdge }, x + BELT_INSET, y + BELT_INSET, BELT_MARK, BELT_MARK)
             }
         }
     }
@@ -99,7 +100,7 @@ class MapSceneLayer(
         }
         if (definition == null || region == null) {
             val size = TILE - 2 * CARGO_INSET
-            fill(ShopFloorPalette.productFill(cargo.faultReason), x + CARGO_INSET, y + CARGO_INSET, size, size)
+            fill(ctx.colors.productFill(cargo.faultReason), x + CARGO_INSET, y + CARGO_INSET, size, size)
             return
         }
         val mask = SpriteAction.faultOverlayFor(cargo.faultReason)?.let { overlay ->
@@ -111,7 +112,7 @@ class MapSceneLayer(
                 ctx.delta
             )
         }
-        val tint = if (mask == null) ShopFloorPalette.productFaultTint(cargo.faultReason) else null
+        val tint = if (mask == null) ctx.colors.productFaultTint(cargo.faultReason) else null
         drawStanding(ctx, region, x, y, tint ?: Color.WHITE)
         if (mask != null) drawStanding(ctx, mask, x, y, Color.WHITE)
     }
@@ -141,8 +142,7 @@ class MapSceneLayer(
         if (region != null) {
             paintArt(ctx, region, bounds)
         } else {
-            Color.rgba8888ToColor(color, actor.colorRgba)
-            fill(color, bounds.x, bounds.y, bounds.width, bounds.height)
+            fill(fallbackColor(actor.colorRgba), bounds.x, bounds.y, bounds.width, bounds.height)
         }
     }
 
@@ -181,7 +181,7 @@ class MapSceneLayer(
         val bounds = item.bounds
         when {
             region != null -> paintArt(ctx, region, bounds)
-            item.box.isUnplaced -> fill(MapPalette.unplaced, bounds.x, bounds.y, bounds.width, bounds.height)
+            item.box.isUnplaced -> fill(ctx.colors { map.unplaced }, bounds.x, bounds.y, bounds.width, bounds.height)
             else -> paintShape(item.box.levelId, bounds)
         }
     }
@@ -190,17 +190,18 @@ class MapSceneLayer(
     private fun paintShape(levelId: String, bounds: Rectangle) {
         val wallHeight = bounds.height * WALL_SHARE
         val roofHeight = bounds.height - wallHeight
-        val roof = MapPalette.roofs[Math.floorMod(levelId.hashCode(), MapPalette.roofs.size)]
-        fill(MapPalette.wall, bounds.x, bounds.y, bounds.width, wallHeight)
+        val roofs = ctx.colors.theme.map.roofs
+        val roof = ctx.colors[roofs[Math.floorMod(levelId.hashCode(), roofs.size)]]
+        fill(ctx.colors { map.wall }, bounds.x, bounds.y, bounds.width, wallHeight)
         fill(roof, bounds.x, bounds.y + wallHeight, bounds.width, roofHeight)
-        fill(MapPalette.ridge, bounds.x, bounds.y + wallHeight + roofHeight / 2f, bounds.width, RIDGE)
+        fill(ctx.colors { map.ridge }, bounds.x, bounds.y + wallHeight + roofHeight / 2f, bounds.width, RIDGE)
         val doorWidth = bounds.width * DOOR_SHARE
         val doorX = bounds.x + (bounds.width - doorWidth) / 2f
-        fill(MapPalette.door, doorX, bounds.y, doorWidth, wallHeight * DOOR_HEIGHT_SHARE)
+        fill(ctx.colors { map.door }, doorX, bounds.y, doorWidth, wallHeight * DOOR_HEIGHT_SHARE)
         val windowSize = wallHeight * WINDOW_SHARE
         val windowY = bounds.y + (wallHeight - windowSize) / 2f
-        fill(MapPalette.window, bounds.x + windowSize, windowY, windowSize, windowSize)
-        fill(MapPalette.window, bounds.x + bounds.width - 2 * windowSize, windowY, windowSize, windowSize)
+        fill(ctx.colors { map.window }, bounds.x + windowSize, windowY, windowSize, windowSize)
+        fill(ctx.colors { map.window }, bounds.x + bounds.width - 2 * windowSize, windowY, windowSize, windowSize)
     }
 
     private fun drawProp(ctx: MapRenderContext, prop: MapPropBox) {
@@ -210,8 +211,7 @@ class MapSceneLayer(
             if (region != null) {
                 paintArt(ctx, region, prop.bounds)
             } else {
-                Color.rgba8888ToColor(color, prop.colorRgba)
-                fill(color, prop.bounds.x, prop.bounds.y, prop.bounds.width, prop.bounds.height)
+                fill(fallbackColor(prop.colorRgba), prop.bounds.x, prop.bounds.y, prop.bounds.width, prop.bounds.height)
             }
         }
         paint()
@@ -229,6 +229,13 @@ class MapSceneLayer(
         ctx.spriteBatch.draw(region, bounds.x, bounds.y, bounds.width, height)
     }
 
+    /** An authored colour, or the theme's for one that is none. */
+    private fun fallbackColor(rgba: Int?): Color {
+        if (rgba == null) return ctx.colors { map.missingColor }
+        Color.rgba8888ToColor(color, rgba)
+        return color
+    }
+
     /** Repeats [paint] as added light, which brightens art and shapes alike. */
     private inline fun brighten(ctx: MapRenderContext, paint: () -> Unit) {
         val batch = ctx.spriteBatch
@@ -240,7 +247,7 @@ class MapSceneLayer(
     }
 
     private fun tint(ctx: MapRenderContext, own: Color) {
-        val shown = if (isBrightening) MapPalette.brighten else own
+        val shown = if (isBrightening) ctx.colors { map.brighten } else own
         ctx.spriteBatch.setColor(shown.r, shown.g, shown.b, shown.a * opacity)
     }
 

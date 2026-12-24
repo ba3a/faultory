@@ -36,7 +36,7 @@ class IdDeleter(private val document: EditorDocument) {
             is AssetSelection.Hint -> deleteHint(selection.id)
             is AssetSelection.Interaction -> deleteInteraction(selection.id)
             AssetSelection.InteractionsRoot, AssetSelection.TutorialRoot, AssetSelection.MapRoot,
-            is AssetSelection.InterfaceTexts ->
+            is AssetSelection.InterfaceTexts, AssetSelection.InterfaceTheme ->
                 refused(DeleteResult.Refused("The ${selection.typeName} cannot be deleted"))
         }
     }

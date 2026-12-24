@@ -8,6 +8,7 @@ import com.faultory.core.graphics.SkinFrameLookup
 import com.faultory.core.graphics.SkinRegistry
 import com.faultory.core.screens.worldview.SceneryRenderContext
 import com.faultory.core.screens.worldview.VisibleWorldRect
+import com.faultory.core.theme.ThemeColors
 
 class MapRenderContext(
     override val shapeRenderer: ShapeRenderer,
@@ -15,8 +16,10 @@ class MapRenderContext(
     val font: BitmapFont,
     override val frameLookup: SkinFrameLookup,
     override val skinRegistry: SkinRegistry?,
-    val graphics: MapGraphics
+    val colors: ThemeColors
 ) : SceneryRenderContext {
+    /** Lives as long as this context; whoever drops the context disposes them. */
+    val graphics = MapGraphics()
     override var delta: Float = 0f
     override val visibleWorld = VisibleWorldRect()
     val glyphs = GlyphLayout()

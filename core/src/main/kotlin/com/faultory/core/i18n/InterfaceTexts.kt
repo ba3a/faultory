@@ -32,6 +32,9 @@ class InterfaceTexts(private val resourceReader: (path: String) -> String?) {
         return textsOf(SupportedLocale.fallback)[key.path]?.takeIf { it.isNotEmpty() } ?: key.path
     }
 
+    /** Every text of every language. */
+    fun all(): List<String> = SupportedLocale.all.flatMap { textsOf(it).values }
+
     private fun textsOf(locale: Locale): Map<String, String> = cache.getOrPut(locale.toLanguageTag()) {
         val path = AssetPaths.interfaceTexts(locale.toLanguageTag())
         if (locale == SupportedLocale.fallback) {

@@ -39,7 +39,6 @@ import com.faultory.core.screens.factorymap.MapHighlightLayer
 import com.faultory.core.screens.factorymap.MapHud
 import com.faultory.core.screens.factorymap.MapLabelLayer
 import com.faultory.core.screens.factorymap.MapLayout
-import com.faultory.core.screens.factorymap.MapPalette
 import com.faultory.core.screens.factorymap.MapRenderContext
 import com.faultory.core.screens.factorymap.MapSceneLayer
 import com.faultory.core.screens.factorymap.MapSceneState
@@ -185,7 +184,8 @@ class FactoryMapScreen(
         visibility = chromeVisibility,
         cardText = { card -> cardTextOf(card, controller::levelCard) },
         textHeight = { text, width ->
-            titleGlyphs.apply { setText(game.renderContext.uiFont, text, MapPalette.text, width, Align.left, true) }
+            titleGlyphs
+                .apply { setText(game.renderContext.uiFont, text, game.colors { map.text }, width, Align.left, true) }
                 .height
         }
     )
@@ -231,7 +231,9 @@ class FactoryMapScreen(
     private var renderContext: MapRenderContext? = null
 
     private val groundView = LayerView(listOf(TerrainRenderer(sceneryLayout, sceneryContent.tiles.tiles)))
-    private val wallView = LayerView(listOf(WallRenderer(sceneryLayout, sceneryContent.walls.walls)))
+    private val wallView = LayerView(listOf(
+        WallRenderer(sceneryLayout, sceneryContent.walls.walls, game.colors { scenery.wall })
+    ))
     private val sceneView = LayerView(
         listOf(
             MapSceneLayer(
@@ -286,7 +288,7 @@ class FactoryMapScreen(
             font = game.renderContext.uiFont,
             frameLookup = frameLookup,
             skinRegistry = game.skinRegistry,
-            graphics = MapGraphics()
+            colors = game.colors
         )
         updateViewports(Gdx.graphics.width, Gdx.graphics.height)
         val script = seeMap(
@@ -333,7 +335,7 @@ class FactoryMapScreen(
         camera.writeVisibleWorld(context.visibleWorld)
         context.delta = effectiveDelta
 
-        ScreenUtils.clear(MapPalette.clear)
+        ScreenUtils.clear(game.colors { map.clear })
         worldViewport.apply()
         useProjection(worldCamera.combined)
         groundView.render(context)
@@ -350,7 +352,12 @@ class FactoryMapScreen(
         confirmationView.render(context)
         frameLookup.endFrame()
         captureRuntime.captureFrameIfRecording()
-        captureRuntime.overlay?.render(game.renderContext.spriteBatch, game.renderContext.uiFont, camera.currentShot())
+        captureRuntime.overlay?.render(
+            game.renderContext.spriteBatch,
+            game.renderContext.uiFont,
+            camera.currentShot(),
+            game.colors { capture.statusText }
+        )
     }
 
     private fun glideTo(levelId: String, seconds: Float) {

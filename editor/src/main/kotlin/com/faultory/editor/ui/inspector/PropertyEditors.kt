@@ -14,6 +14,7 @@ sealed interface PropertyEditor {
 data class StringEditor(
     override val fieldName: String,
     var value: String = "",
+    val isColor: Boolean = false,
 ) : PropertyEditor
 
 data class IntEditor(
@@ -180,6 +181,7 @@ data class ClassEditor(
 data class StringListEditor(
     override val fieldName: String,
     val values: MutableList<String>,
+    val isColor: Boolean = false,
 ) : PropertyEditor {
     fun add(value: String) {
         values.add(value)

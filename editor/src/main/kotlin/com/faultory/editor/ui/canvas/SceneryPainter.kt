@@ -11,10 +11,10 @@ import com.faultory.core.graphics.SkinFrameResolver
 import com.faultory.core.graphics.SpriteAction
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.scenery.SceneryLayout
-import com.faultory.core.scenery.SceneryPalette
 import com.faultory.core.scenery.WallFallback
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.TileRect
+import com.faultory.core.theme.themeRgba
 import com.faultory.editor.graphics.SkinStateService
 import com.faultory.editor.ui.inspector.WhitePixel
 import java.nio.file.Files
@@ -102,11 +102,12 @@ class SceneryPainter(private val assetsRoot: Path) : Disposable {
 
     private fun drawWalls(layout: SceneryLayout, content: SceneryContent) {
         val walls = content.walls.walls
+        val wallColor = themeRgba(content.colors.wall)
         for (cell in layout.walls) {
             val region = walls.getOrNull(cell.pieceIndex)?.let { regionFor(it.skin) }
             if (region == null) {
                 if (cell.fallback == WallFallback.COLOR) {
-                    Color.rgba8888ToColor(tint, SceneryPalette.WALL)
+                    Color.rgba8888ToColor(tint, wallColor)
                     fill(cell.x.toFloat(), cell.y.toFloat(), 1f, 1f, tint)
                 }
                 continue

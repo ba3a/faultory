@@ -1,6 +1,5 @@
 package com.faultory.core.screens.shopfloor
 
-import com.badlogic.gdx.graphics.Color
 import com.faultory.core.config.GameConfig
 import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.content.LevelDefinition
@@ -22,17 +21,21 @@ class CompletionModalRenderer(
     override fun drawFill(ctx: ShopFloorRenderContext) {
         if (!shiftLifecycle.isShiftEnded) return
         val renderer = ctx.shapeRenderer
-        renderer.color = OVERLAY
+        renderer.color = ctx.colors { completion.overlay }
         renderer.rect(0f, 0f, GameConfig.virtualWidth, GameConfig.virtualHeight)
 
-        renderer.color = MODAL_BG
+        renderer.color = ctx.colors { completion.background }
         renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
 
-        renderer.color = if (shiftLifecycle.dayDirector.hasPassed) HEADER_PASSED else HEADER_FAILED
+        renderer.color = ctx.colors {
+            if (shiftLifecycle.dayDirector.hasPassed) completion.headerPassed else completion.headerFailed
+        }
         renderer.rect(bounds.x, bounds.y + bounds.height - 16f, bounds.width, 16f)
 
         for (button in buttons()) {
-            renderer.color = if (hoverState.hoveredCompletionAction == button.action) BUTTON_FILL_HOVERED else BUTTON_FILL_DEFAULT
+            renderer.color = ctx.colors {
+                if (hoverState.hoveredCompletionAction == button.action) completion.buttonHovered else completion.button
+            }
             renderer.rect(button.bounds.x, button.bounds.y, button.bounds.width, button.bounds.height)
         }
     }
@@ -40,11 +43,13 @@ class CompletionModalRenderer(
     override fun drawLine(ctx: ShopFloorRenderContext) {
         if (!shiftLifecycle.isShiftEnded) return
         val renderer = ctx.shapeRenderer
-        renderer.color = MODAL_BORDER
+        renderer.color = ctx.colors { completion.border }
         renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
 
         for (button in buttons()) {
-            renderer.color = if (hoverState.hoveredCompletionAction == button.action) ShopFloorPalette.HIGHLIGHT_GOLD else BUTTON_BORDER_DEFAULT
+            renderer.color = ctx.colors {
+                if (hoverState.hoveredCompletionAction == button.action) accents.highlight else completion.buttonBorder
+            }
             renderer.rect(button.bounds.x, button.bounds.y, button.bounds.width, button.bounds.height)
         }
     }
@@ -60,11 +65,11 @@ class CompletionModalRenderer(
         val modalLeft = bounds.x + 32f
         var currentY = bounds.y + bounds.height - 34f
 
-        font.color = TITLE_TEXT
+        font.color = ctx.colors { completion.titleText }
         titleLayout.setText(font, Messages.text(if (completedRun.passed) UiMessageKey.COMPLETION_PASSED else UiMessageKey.COMPLETION_FAILED))
         font.draw(batch, titleLayout, modalLeft, currentY)
 
-        font.color = FAILURE_TEXT
+        font.color = ctx.colors { completion.failureText }
         val threshold = shiftLifecycle.dayDirector.qualityThresholdPercent
         for (line in failureLines(completedRun, level.starThresholds.oneStar, threshold)) {
             currentY -= 28f
@@ -73,7 +78,7 @@ class CompletionModalRenderer(
         }
 
         currentY -= 28f
-        font.color = BODY_TEXT
+        font.color = ctx.colors { completion.bodyText }
         hintLayout.setText(
             font,
             Messages.format(
@@ -111,17 +116,17 @@ class CompletionModalRenderer(
         font.draw(batch, hintLayout, modalLeft, currentY)
 
         currentY -= 32f
-        font.color = ShopFloorPalette.TEXT_HIGHLIGHT_GOLD
+        font.color = ctx.colors { accents.highlightText }
         titleLayout.setText(font, Messages.format(UiMessageKey.COMPLETION_STARS, starMeterText(completedRun.starsEarned)))
         font.draw(batch, titleLayout, modalLeft, currentY)
 
         currentY -= 38f
-        font.color = MIX_TITLE_TEXT
+        font.color = ctx.colors { completion.mixTitleText }
         titleLayout.setText(font, Messages.text(UiMessageKey.COMPLETION_MIX))
         font.draw(batch, titleLayout, modalLeft, currentY)
 
         currentY -= 30f
-        font.color = ShopFloorPalette.TEXT_SECONDARY
+        font.color = ctx.colors { accents.secondaryText }
         for (stats in completedRun.productDeliveryStats.sortedBy { productDisplayName(it.productId) }) {
             hintLayout.setText(
                 font,
@@ -138,7 +143,13 @@ class CompletionModalRenderer(
         }
 
         for (button in buttons()) {
-            font.color = if (hoverState.hoveredCompletionAction == button.action) ShopFloorPalette.TEXT_HIGHLIGHT_GOLD else BUTTON_TEXT
+            font.color = ctx.colors {
+                if (hoverState.hoveredCompletionAction == button.action) {
+                    accents.highlightText
+                } else {
+                    completion.buttonText
+                }
+            }
             titleLayout.setText(font, button.label)
             font.draw(
                 batch,
@@ -184,18 +195,5 @@ class CompletionModalRenderer(
                 }
             }
 
-        private val FAILURE_TEXT = Color(0.96f, 0.56f, 0.52f, 1f)
-        private val OVERLAY = Color(0.32f, 0.33f, 0.35f, 0.72f)
-        private val MODAL_BG = Color(0.11f, 0.13f, 0.15f, 0.98f)
-        private val HEADER_PASSED = Color(0.18f, 0.44f, 0.29f, 1f)
-        private val HEADER_FAILED = Color(0.48f, 0.19f, 0.18f, 1f)
-        private val BUTTON_FILL_HOVERED = Color(0.27f, 0.34f, 0.40f, 1f)
-        private val BUTTON_FILL_DEFAULT = Color(0.18f, 0.22f, 0.27f, 1f)
-        private val MODAL_BORDER = Color(0.88f, 0.90f, 0.92f, 1f)
-        private val BUTTON_BORDER_DEFAULT = Color(0.68f, 0.74f, 0.79f, 1f)
-        private val TITLE_TEXT = Color(0.96f, 0.97f, 0.98f, 1f)
-        private val BODY_TEXT = Color(0.80f, 0.84f, 0.88f, 1f)
-        private val MIX_TITLE_TEXT = Color(0.92f, 0.95f, 0.97f, 1f)
-        private val BUTTON_TEXT = Color(0.93f, 0.95f, 0.97f, 1f)
     }
 }

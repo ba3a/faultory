@@ -50,6 +50,7 @@ class AssetTree(
         val textsNode = TreeNodeFactories.buildInterfaceTextsNode()
         add(textsNode)
         textsNode.expandAll()
+        add(AssetTreeNode(label = "Interface theme", selection = AssetSelection.InterfaceTheme))
 
         primaryIndex = buildPrimaryIndex()
         highlight(selectionBus.current)

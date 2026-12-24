@@ -1,7 +1,6 @@
 package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.graphics.Color
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
@@ -31,7 +30,7 @@ class HudRenderer(
     private var lastSelectedKey: PurchaseOffer? = null
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
-        renderer.color = HUD_BAND
+        renderer.color = ctx.colors { hud.band }
         renderer.rect(
             0f,
             GameConfig.virtualHeight - GameConfig.hudHeight,
@@ -39,30 +38,31 @@ class HudRenderer(
             GameConfig.hudHeight
         )
 
-        drawQualityMeter(renderer)
+        drawQualityMeter(ctx)
 
         for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
             val bounds = buttonBounds(button)
-            renderer.color = fillColor(button)
+            renderer.color = fillColor(ctx, button)
             renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
         }
     }
 
-    private fun fillColor(button: HudButton): Color = when {
-        hoverState.hoveredHudButton == button -> BUTTON_FILL_HOVERED
-        button == HudButton.START_SHIFT -> BUTTON_FILL_START
-        button == HudButton.PAUSE && shiftLifecycle.isPaused -> BUTTON_FILL_PAUSED
-        else -> BUTTON_FILL_DEFAULT
+    private fun fillColor(ctx: ShopFloorRenderContext, button: HudButton): Color = when {
+        hoverState.hoveredHudButton == button -> ctx.colors { hud.buttonHovered }
+        button == HudButton.START_SHIFT -> ctx.colors { hud.buttonStart }
+        button == HudButton.PAUSE && shiftLifecycle.isPaused -> ctx.colors { hud.buttonPaused }
+        else -> ctx.colors { hud.button }
     }
 
-    private fun drawQualityMeter(renderer: ShapeRenderer) {
+    private fun drawQualityMeter(ctx: ShopFloorRenderContext) {
+        val renderer = ctx.shapeRenderer
         val director = shiftLifecycle.dayDirector
         val bar = QualityMeter.bounds()
-        renderer.color = METER_TRACK
+        renderer.color = ctx.colors { hud.meterTrack }
         renderer.rect(bar.x, bar.y, bar.width, bar.height)
-        renderer.color = if (director.meetsQuality) METER_PASSING else METER_FAILING
+        renderer.color = ctx.colors { if (director.meetsQuality) hud.meterPassing else hud.meterFailing }
         renderer.rect(bar.x, bar.y, QualityMeter.fillWidth(director.qualityPercent), bar.height)
-        renderer.color = METER_THRESHOLD
+        renderer.color = ctx.colors { hud.meterThreshold }
         renderer.rect(
             QualityMeter.thresholdX(director.qualityThresholdPercent) - METER_MARK_WIDTH / 2f,
             bar.y - METER_MARK_OVERHANG,
@@ -76,7 +76,7 @@ class HudRenderer(
         for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
             val bounds = buttonBounds(button)
             renderer.color =
-                if (hoverState.hoveredHudButton == button) BUTTON_BORDER_HOVERED else BUTTON_BORDER_DEFAULT
+                ctx.colors { if (hoverState.hoveredHudButton == button) hud.buttonBorderHovered else hud.buttonBorder }
             renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
         }
     }
@@ -87,11 +87,11 @@ class HudRenderer(
         val titleLayout = ctx.titleLayout
         val hintLayout = ctx.hintLayout
 
-        font.color = TITLE_TEXT
+        font.color = ctx.colors { hud.titleText }
         titleLayout.setText(font, Messages.catalog(CatalogMessageKey.LEVEL_DISPLAYNAME, level.id))
         font.draw(batch, titleLayout, 32f, GameConfig.virtualHeight - 28f)
 
-        font.color = ShopFloorPalette.TEXT_SECONDARY
+        font.color = ctx.colors { accents.secondaryText }
         hintLayout.setText(font, statusText())
         font.draw(batch, hintLayout, 32f, GameConfig.virtualHeight - 52f)
 
@@ -113,7 +113,7 @@ class HudRenderer(
         font.draw(batch, hintLayout, meter.x + meter.width + METER_LABEL_GAP, meter.y + meter.height)
 
         phaseKey()?.let { key ->
-            font.color = ShopFloorPalette.TEXT_HIGHLIGHT_GOLD
+            font.color = ctx.colors { accents.highlightText }
             hintLayout.setText(font, Messages.text(key))
             font.draw(batch, hintLayout, meter.x, meter.y - PHASE_LABEL_GAP)
         }
@@ -121,9 +121,9 @@ class HudRenderer(
         for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
             val bounds = buttonBounds(button)
             font.color = if (hoverState.hoveredHudButton == button) {
-                ShopFloorPalette.TEXT_HIGHLIGHT_GOLD
+                ctx.colors { accents.highlightText }
             } else {
-                BUTTON_TEXT_DEFAULT
+                ctx.colors { hud.buttonText }
             }
             titleLayout.setText(font, buttonLabel(button))
             font.draw(batch, titleLayout, bounds.x + (bounds.width - titleLayout.width) / 2f, bounds.y + 26f)
@@ -242,18 +242,5 @@ class HudRenderer(
         private const val PHASE_LABEL_GAP = 8f
         private const val METER_MARK_WIDTH = 3f
         private const val METER_MARK_OVERHANG = 3f
-        private val METER_TRACK = Color(0.22f, 0.26f, 0.30f, 1f)
-        private val METER_PASSING = Color(0.27f, 0.62f, 0.41f, 1f)
-        private val METER_FAILING = Color(0.72f, 0.29f, 0.27f, 1f)
-        private val METER_THRESHOLD = Color(0.98f, 0.88f, 0.61f, 1f)
-        private val HUD_BAND = Color(0.11f, 0.13f, 0.16f, 1f)
-        private val BUTTON_FILL_HOVERED = Color(0.24f, 0.31f, 0.37f, 1f)
-        private val BUTTON_FILL_DEFAULT = Color(0.16f, 0.20f, 0.24f, 1f)
-        private val BUTTON_FILL_START = Color(0.19f, 0.43f, 0.29f, 1f)
-        private val BUTTON_FILL_PAUSED = Color(0.45f, 0.36f, 0.16f, 1f)
-        private val BUTTON_BORDER_HOVERED = Color(0.98f, 0.88f, 0.61f, 1f)
-        private val BUTTON_BORDER_DEFAULT = Color(0.55f, 0.61f, 0.66f, 1f)
-        private val TITLE_TEXT = Color(0.95f, 0.96f, 0.97f, 1f)
-        private val BUTTON_TEXT_DEFAULT = Color(0.90f, 0.93f, 0.95f, 1f)
     }
 }

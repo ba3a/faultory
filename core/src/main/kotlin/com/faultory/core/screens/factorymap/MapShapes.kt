@@ -41,10 +41,10 @@ private fun ShapeRenderer.star(centerX: Float, centerY: Float, radius: Float) {
 }
 
 /** Three star slots centred on [centerX], the first [earned] of them filled. */
-internal fun ShapeRenderer.starSlots(earned: Int, centerX: Float, centerY: Float, radius: Float) {
+internal fun MapRenderContext.starSlots(earned: Int, centerX: Float, centerY: Float, radius: Float) {
     val spacing = radius * STAR_SPACING
     for (slot in 0 until STAR_SLOTS) {
-        color = if (slot < earned) MapPalette.starEarned else MapPalette.starEmpty
-        star(centerX + (slot - 1) * spacing, centerY, radius)
+        shapeRenderer.color = colors { if (slot < earned) map.starEarned else map.starEmpty }
+        shapeRenderer.star(centerX + (slot - 1) * spacing, centerY, radius)
     }
 }

@@ -15,8 +15,10 @@ import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TileRect
+import com.faultory.core.theme.UiTheme
 import com.faultory.core.tutorial.HintCatalog
 import com.faultory.editor.i18n.Translations
+import com.faultory.editor.theme.drawableScenery
 import kotlinx.serialization.Serializable
 
 /**
@@ -43,9 +45,16 @@ data class EditorDocument(
     val conditionLibrary: ConditionLibrary = ConditionLibrary(),
     val hintCatalog: HintCatalog = HintCatalog(),
     val interactionCatalog: InteractionCatalog = InteractionCatalog(),
+    val uiTheme: UiTheme = UiTheme(),
 ) {
     /** The scenery catalogs as the game reads them, for laying out a blueprint's scenery. */
-    fun sceneryContent(): SceneryContent = SceneryContent(terrainCatalog, tileCatalog, wallCatalog, sceneryStyleCatalog)
+    fun sceneryContent(): SceneryContent = SceneryContent(
+        terrainCatalog,
+        tileCatalog,
+        wallCatalog,
+        sceneryStyleCatalog,
+        uiTheme.drawableScenery()
+    )
 }
 
 /** The map of a project that has none yet: bare grounds with room for the camera around them. */

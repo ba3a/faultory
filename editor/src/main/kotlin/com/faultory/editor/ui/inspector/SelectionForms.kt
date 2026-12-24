@@ -8,6 +8,7 @@ import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.graphics.InteractionDefinition
 import com.faultory.core.shop.ShopBlueprint
+import com.faultory.core.theme.UiTheme
 import com.faultory.core.tutorial.HintCatalog
 import com.faultory.core.tutorial.HintDefinition
 import com.faultory.editor.model.EditorSession
@@ -70,7 +71,7 @@ class SelectionForms(
         is AssetSelection.NamedCondition -> plotBundle(NamedConditionCollection, selection.id)
         is AssetSelection.Hint, is AssetSelection.Interaction -> entryBundle(selection)
         is AssetSelection.InterfaceTexts, AssetSelection.MapRoot, AssetSelection.TutorialRoot,
-        AssetSelection.InteractionsRoot -> wholeBundle(selection)
+        AssetSelection.InteractionsRoot, AssetSelection.InterfaceTheme -> wholeBundle(selection)
     }
 
     /** A form of an entry of a catalog that has no family of its own. */
@@ -103,6 +104,10 @@ class SelectionForms(
             serializer = InteractionCatalog.serializer(),
             customize = { editors, _ -> editors.filterNot { it.fieldName == "interactions" } },
         ) { updated -> session.edit { it.copy(interactionCatalog = updated) } }
+        AssetSelection.InterfaceTheme -> bundleFor(
+            instance = document.uiTheme,
+            serializer = UiTheme.serializer(),
+        ) { updated -> session.edit { it.copy(uiTheme = updated) } }
         // The interface texts have a page of their own, not a form.
         else -> null
     }

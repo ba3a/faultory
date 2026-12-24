@@ -30,8 +30,8 @@ class MapActorState internal constructor(
     val textId: String? get() = route.route.textId
     val animationId = "map:actor:${route.route.id}:$number"
 
-    /** The fallback colour, parsed once. */
-    val colorRgba: Int = SceneryColor.parseOrNull(actor.fallbackColor) ?: MISSING_COLOR
+    /** The fallback colour, parsed once; null when it is not a colour. */
+    val colorRgba: Int? = SceneryColor.parseOrNull(actor.fallbackColor)
 
     /** Waiting for a meeting to start. */
     val isWaiting: Boolean get() = phase == ActorPhase.WAITING
@@ -61,8 +61,4 @@ class MapActorState internal constructor(
     /** How far this actor's lap lies from the authored one. */
     internal var shiftX = 0f
     internal var shiftY = 0f
-
-    private companion object {
-        const val MISSING_COLOR = 0xFF00FFFF.toInt()
-    }
 }

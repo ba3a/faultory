@@ -1,0 +1,184 @@
+{
+    "boot": {
+        "clear": "#0A0D12",
+        "progressBackground": "#232B33",
+        "progressFill": "#51A8B2",
+        "progressBorder": "#8C99A3"
+    },
+    "floor": {
+        "clear": "#0F1217",
+        "beltFill": "#33546B",
+        "beltOutline": "#5E89AA",
+        "gridLine": "#2D3842",
+        "wetTile": "#4CA5D88C",
+        "assignmentGlow": "#8CA88E",
+        "assignmentHover": "#F9E09B",
+        "previewValid": "#3DAF7F99",
+        "previewInvalid": "#C6493F8C",
+        "previewInvalidBorder": "#F7917F",
+        "orientationWorker": "#F7F9FC",
+        "orientationMachine": "#26282D",
+        "recipeInput": "#8CC6EA",
+        "recipeOutput": "#F4D156",
+        "failureBlink": "#F7473D"
+    },
+    "accents": {
+        "highlight": "#FCE59E",
+        "highlightText": "#FFEFB5",
+        "secondaryText": "#C1CCD6"
+    },
+    "machines": {
+        "fillUnknown": "#494F56",
+        "fillHumanProducer": "#BC723D",
+        "fillAutomaticProducer": "#CCA338",
+        "fillHumanQa": "#497CAD",
+        "fillSecurityCamera": "#6B4C8C",
+        "fillOther": "#339EA3",
+        "outlineUnknown": "#939EA8",
+        "outlineProducer": "#F9C966",
+        "outlineSecurityCamera": "#C69EF2",
+        "outlineOther": "#AADDE5"
+    },
+    "workers": {
+        "fillProducerOperator": "#DB8E4C",
+        "fillQa": "#38AFD1",
+        "fillSecurity": "#6B4C8C",
+        "fillCleaner": "#59C69E",
+        "fillUnknown": "#A8AFBA",
+        "outline": "#E2F2F9"
+    },
+    "products": {
+        "fill": "#DBE2BC",
+        "sabotaged": "#E53D47",
+        "defective": "#D37533",
+        "outlineOnBelt": "#F7F7DB",
+        "outlineOnFloor": "#E8EFF7"
+    },
+    "scenery": {
+        "wall": "#4A4F57",
+        "missingTerrain": "#FF00FF"
+    },
+    "map": {
+        "clear": "#0F1217",
+        "belt": "#383D44",
+        "beltEdge": "#8C9199",
+        "roofs": [
+            "#B74F3D",
+            "#3D84A3",
+            "#759347",
+            "#C18E38"
+        ],
+        "ridge": "#FFFFFF38",
+        "wall": "#C9B799",
+        "door": "#4C382D",
+        "window": "#72B7DB",
+        "unplaced": "#546075",
+        "brighten": "#FFFFFF2D",
+        "sign": "#1E2128",
+        "signMark": "#F4EDD6",
+        "progressSign": "#F2A82D",
+        "starEarned": "#FFD63D",
+        "starEmpty": "#727584",
+        "highlight": "#FFF9E5",
+        "recommended": "#FFCC33",
+        "missingColor": "#FF00FF",
+        "panel": "#1C212BF4",
+        "panelBorder": "#8C9BA8",
+        "button": "#337584",
+        "buttonDisabled": "#3D3F47",
+        "text": "#EFF2F4",
+        "mutedText": "#B7C1D1",
+        "disabledText": "#848993",
+        "hintText": "#FFC675"
+    },
+    "hud": {
+        "band": "#1C2128",
+        "meterTrack": "#38424C",
+        "meterPassing": "#449E68",
+        "meterFailing": "#B74944",
+        "meterThreshold": "#F9E09B",
+        "button": "#28333D",
+        "buttonHovered": "#3D4F5E",
+        "buttonStart": "#306D49",
+        "buttonPaused": "#725B28",
+        "buttonBorder": "#8C9BA8",
+        "buttonBorderHovered": "#F9E09B",
+        "titleText": "#F2F4F7",
+        "buttonText": "#E5EDF2"
+    },
+    "bank": {
+        "band": "#191C23",
+        "badge": "#F4D67A",
+        "badgeText": "#191C23",
+        "card": "#2D353F",
+        "cardHovered": "#3D4956",
+        "cardSelected": "#4F8EA0",
+        "cardBorder": "#707C89",
+        "workerStripe": "#35AFD1",
+        "machineStripe": "#BF8738",
+        "headerText": "#EDF2F7",
+        "titleText": "#F2F4F7",
+        "hintText": "#BCC9D6",
+        "dimmedText": "#727A84"
+    },
+    "itemCard": {
+        "fill": "#212833",
+        "border": "#8C9BA8",
+        "bodyText": "#EAF2F7",
+        "headingText": "#35AFD1",
+        "dimmedText": "#848E99",
+        "flavourText": "#BCAF8C"
+    },
+    "completion": {
+        "overlay": "#515459B7",
+        "background": "#1C2126F9",
+        "border": "#E0E5EA",
+        "headerPassed": "#2D7049",
+        "headerFailed": "#7A302D",
+        "button": "#2D3844",
+        "buttonHovered": "#445666",
+        "buttonBorder": "#ADBCC9",
+        "titleText": "#F4F7F9",
+        "bodyText": "#CCD6E0",
+        "mixTitleText": "#EAF2F7",
+        "buttonText": "#EDF2F7",
+        "failureText": "#F48E84"
+    },
+    "upgrade": {
+        "overlay": "#0C0F14B7",
+        "background": "#1C2126F9",
+        "border": "#E0E5EA",
+        "option": "#2D353F",
+        "optionHovered": "#4F8EA0",
+        "optionUnaffordable": "#663D42",
+        "optionBorder": "#707C89",
+        "workerStripe": "#35AFD1",
+        "machineStripe": "#BF8738",
+        "titleText": "#F4F7F9",
+        "optionTitleText": "#F2F4F7",
+        "optionHintText": "#BCC9D6",
+        "unaffordableText": "#F48C8C"
+    },
+    "menu": {
+        "background": "#232830F9",
+        "border": "#8C9BA8",
+        "option": "#303A47",
+        "optionHovered": "#475666",
+        "optionBorder": "#ADBCC9",
+        "optionText": "#EAF2F7"
+    },
+    "hints": {
+        "accent": "#F4D67A",
+        "softAccent": "#998751",
+        "outline": "#E5EDF2",
+        "box": "#212833",
+        "text": "#F9FCFF"
+    },
+    "capture": {
+        "statusText": "#FF6666"
+    },
+    "font": {
+        "file": "fonts/ui.ttf",
+        "size": 16
+    }
+}

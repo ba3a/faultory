@@ -35,21 +35,21 @@ class MapCardLayer(private val hud: MapHud) : RenderLayer<MapRenderContext> {
 
     override fun drawFill(ctx: MapRenderContext) {
         val shown = card ?: return
-        ctx.shapeRenderer.color = MapPalette.panel
+        ctx.shapeRenderer.color = ctx.colors { map.panel }
         ctx.shapeRenderer.rect(shown.bounds)
         for (button in shown.layout.buttons) {
-            ctx.shapeRenderer.color = if (button.isEnabled) MapPalette.button else MapPalette.buttonDisabled
+            ctx.shapeRenderer.color = ctx.colors { if (button.isEnabled) map.button else map.buttonDisabled }
             ctx.shapeRenderer.rect(onScreen(shown, button))
         }
         shown.layout.stars?.let { stars ->
             val y = shown.bounds.y + shown.bounds.height - shown.layout.starsTop - MapCardLayout.STAR_ROW_HEIGHT / 2f
-            ctx.shapeRenderer.starSlots(stars, shown.bounds.x + shown.bounds.width / 2f, y, STAR_RADIUS)
+            ctx.starSlots(stars, shown.bounds.x + shown.bounds.width / 2f, y, STAR_RADIUS)
         }
     }
 
     override fun drawLine(ctx: MapRenderContext) {
         val shown = card ?: return
-        ctx.shapeRenderer.color = MapPalette.panelBorder
+        ctx.shapeRenderer.color = ctx.colors { map.panelBorder }
         ctx.shapeRenderer.rect(shown.bounds)
     }
 
@@ -59,15 +59,15 @@ class MapCardLayer(private val hud: MapHud) : RenderLayer<MapRenderContext> {
         area.width = shown.bounds.width - 2 * MapCardLayout.PADDING
         for (line in shown.layout.lines) {
             val tint = when (line.style) {
-                CardLineStyle.TITLE, CardLineStyle.BODY -> MapPalette.text
-                CardLineStyle.SUBTITLE, CardLineStyle.LAST_RUN -> MapPalette.textMuted
-                CardLineStyle.HINT -> MapPalette.textHint
+                CardLineStyle.TITLE, CardLineStyle.BODY -> ctx.colors { map.text }
+                CardLineStyle.SUBTITLE, CardLineStyle.LAST_RUN -> ctx.colors { map.mutedText }
+                CardLineStyle.HINT -> ctx.colors { map.hintText }
             }
             area.height = shown.bounds.height - line.top
             ctx.drawWrapped(line.text, tint, area, Align.left)
         }
         for (button in shown.layout.buttons) {
-            val tint = if (button.isEnabled) MapPalette.text else MapPalette.textDisabled
+            val tint = ctx.colors { if (button.isEnabled) map.text else map.disabledText }
             ctx.drawCentred(button.label, tint, onScreen(shown, button))
         }
     }
@@ -90,12 +90,12 @@ class MapControlsLayer(
     private val isTutorialReplayed: () -> Boolean
 ) : RenderLayer<MapRenderContext> {
     override fun drawFill(ctx: MapRenderContext) {
-        ctx.shapeRenderer.color = MapPalette.panel
+        ctx.shapeRenderer.color = ctx.colors { map.panel }
         MapControl.entries.forEach { ctx.shapeRenderer.rect(MapHud.controlBounds(it)) }
     }
 
     override fun drawLine(ctx: MapRenderContext) {
-        ctx.shapeRenderer.color = MapPalette.panelBorder
+        ctx.shapeRenderer.color = ctx.colors { map.panelBorder }
         MapControl.entries.forEach { ctx.shapeRenderer.rect(MapHud.controlBounds(it)) }
     }
 
@@ -109,13 +109,13 @@ class MapControlsLayer(
 
                 MapControl.REPLAY_TUTORIAL -> Messages.text(UiMessageKey.FACTORY_MAP_REPLAY_TUTORIAL)
             }
-            ctx.drawCentred(label, MapPalette.text, MapHud.controlBounds(control))
+            ctx.drawCentred(label, ctx.colors { map.text }, MapHud.controlBounds(control))
         }
         if (isTutorialReplayed()) {
             val replay = MapHud.controlBounds(MapControl.REPLAY_TUTORIAL)
             ctx.drawWrapped(
                 Messages.text(UiMessageKey.FACTORY_MAP_TUTORIAL_REPLAYED),
-                MapPalette.textHint,
+                ctx.colors { map.hintText },
                 Rectangle(replay.x, replay.y - MESSAGE_DROP, replay.width, 0f),
                 Align.center
             )
@@ -131,17 +131,17 @@ class MapControlsLayer(
 class MapConfirmationLayer(private val controller: FactoryMapController) : RenderLayer<MapRenderContext> {
     override fun drawFill(ctx: MapRenderContext) {
         if (controller.confirmation == null) return
-        ctx.shapeRenderer.color = MapPalette.panel
+        ctx.shapeRenderer.color = ctx.colors { map.panel }
         ctx.shapeRenderer.rect(MapHud.dialogBounds)
-        ctx.shapeRenderer.color = MapPalette.button
+        ctx.shapeRenderer.color = ctx.colors { map.button }
         ctx.shapeRenderer.rect(MapHud.confirmBounds)
-        ctx.shapeRenderer.color = MapPalette.buttonDisabled
+        ctx.shapeRenderer.color = ctx.colors { map.buttonDisabled }
         ctx.shapeRenderer.rect(MapHud.cancelBounds)
     }
 
     override fun drawLine(ctx: MapRenderContext) {
         if (controller.confirmation == null) return
-        ctx.shapeRenderer.color = MapPalette.panelBorder
+        ctx.shapeRenderer.color = ctx.colors { map.panelBorder }
         ctx.shapeRenderer.rect(MapHud.dialogBounds)
     }
 
@@ -154,12 +154,12 @@ class MapConfirmationLayer(private val controller: FactoryMapController) : Rende
         val dialog = MapHud.dialogBounds
         ctx.drawWrapped(
             Messages.text(question),
-            MapPalette.text,
+            ctx.colors { map.text },
             Rectangle(dialog.x + PADDING, dialog.y, dialog.width - 2 * PADDING, dialog.height - PADDING),
             Align.center
         )
-        ctx.drawCentred(Messages.text(UiMessageKey.FACTORY_MAP_CONFIRM), MapPalette.text, MapHud.confirmBounds)
-        ctx.drawCentred(Messages.text(UiMessageKey.FACTORY_MAP_CANCEL), MapPalette.text, MapHud.cancelBounds)
+        ctx.drawCentred(Messages.text(UiMessageKey.FACTORY_MAP_CONFIRM), ctx.colors { map.text }, MapHud.confirmBounds)
+        ctx.drawCentred(Messages.text(UiMessageKey.FACTORY_MAP_CANCEL), ctx.colors { map.text }, MapHud.cancelBounds)
     }
 
     private companion object {

@@ -18,19 +18,18 @@ import kotlin.math.roundToInt
 class CaptureOverlayRenderer(private val settings: CaptureSettings, private val session: CaptureSession) {
     private val layout = GlyphLayout()
 
-    fun render(batch: SpriteBatch, font: BitmapFont, camera: CameraShot) {
+    fun render(batch: SpriteBatch, font: BitmapFont, camera: CameraShot, tint: Color) {
         val recordingLabel = if (session.isRecording) "REC" else "idle"
         val framing = "camera x=${camera.x.roundToInt()} y=${camera.y.roundToInt()} zoom=${camera.zoom}"
         val text = "CAPTURE ${settings.tier} seed=${settings.seed} preset=${session.preset} $recordingLabel $framing"
         batch.begin()
-        font.color = TEXT_COLOR
+        font.color = tint
         layout.setText(font, text)
         font.draw(batch, layout, TEXT_MARGIN, TEXT_MARGIN + layout.height)
         batch.end()
     }
 
     private companion object {
-        private val TEXT_COLOR = Color(1f, 0.4f, 0.4f, 1f)
         private const val TEXT_MARGIN = 8f
     }
 }

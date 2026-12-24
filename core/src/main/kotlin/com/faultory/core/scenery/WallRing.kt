@@ -21,7 +21,7 @@ data class WallCell(
 )
 
 enum class WallFallback {
-    /** A solid block of [SceneryPalette.WALL]: the wall is there even without art. */
+    /** A solid block of the theme's wall colour: the wall is there even without art. */
     COLOR,
 
     /** Nothing - an opening with no art is a plain gap, never a solid wall across a path. */

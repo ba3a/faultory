@@ -200,7 +200,7 @@ class EntitySpriteLayer(
             // With no mask art authored the base sprite is tinted instead, so a faulty product still
             // reads as faulty - the same information the shape renderer conveys through fill colour.
             val overlayRegion = overlayRegionFor(ctx, definition, product, orientation, delta)
-            val tint = if (overlayRegion == null) ShopFloorPalette.productFaultTint(product.faultReason) else null
+            val tint = if (overlayRegion == null) ctx.colors.productFaultTint(product.faultReason) else null
 
             val base = planned.obtain()
             val placed = fillAttachedSprite(base, product, frame, tint) ||

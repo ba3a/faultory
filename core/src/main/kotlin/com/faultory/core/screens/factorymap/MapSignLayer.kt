@@ -37,7 +37,7 @@ class MapSignLayer(
                 when (sign) {
                     MapSign.LOCK -> drawLock(ctx, bounds.centerX(), bounds.centerY())
                     MapSign.STAR_SLOTS ->
-                        ctx.shapeRenderer.starSlots(card.stars, bounds.centerX(), top + STAR_LIFT, STAR_RADIUS)
+                        ctx.starSlots(card.stars, bounds.centerX(), top + STAR_LIFT, STAR_RADIUS)
 
                     MapSign.PULSING_OUTLINE -> drawPulsingOutline(ctx, bounds)
                     MapSign.MARKER -> drawMarker(ctx, bounds)
@@ -50,12 +50,12 @@ class MapSignLayer(
     private fun pulse(): Float = (1f + MathUtils.sin(controller.clockSeconds * PULSE_RADIANS_PER_SECOND)) / 2f
 
     private fun drawPulsingOutline(ctx: MapRenderContext, bounds: Rectangle) {
-        ctx.shapeRenderer.color = MapPalette.recommended
+        ctx.shapeRenderer.color = ctx.colors { map.recommended }
         ctx.shapeRenderer.frame(bounds, OUTLINE + pulse() * PULSE_GROWTH)
     }
 
     private fun drawMarker(ctx: MapRenderContext, bounds: Rectangle) {
-        ctx.shapeRenderer.color = MapPalette.recommended
+        ctx.shapeRenderer.color = ctx.colors { map.recommended }
         val x = bounds.centerX()
         val tip = bounds.y + bounds.height + MARKER_LIFT + pulse() * PULSE_GROWTH
         ctx.shapeRenderer.triangle(x, tip, x - MARKER, tip + MARKER, x + MARKER, tip + MARKER)
@@ -64,22 +64,22 @@ class MapSignLayer(
     /** A padlock on a dark plate. */
     private fun drawLock(ctx: MapRenderContext, x: Float, y: Float) {
         val shapes = ctx.shapeRenderer
-        shapes.color = MapPalette.sign
+        shapes.color = ctx.colors { map.sign }
         shapes.circle(x, y, LOCK * PLATE_RADIUS)
-        shapes.color = MapPalette.signMark
+        shapes.color = ctx.colors { map.signMark }
         for (part in LOCK_PARTS) {
             shapes.rect(x + part.x * LOCK, y + part.y * LOCK, part.width * LOCK, part.height * LOCK)
         }
-        shapes.color = MapPalette.sign
+        shapes.color = ctx.colors { map.sign }
         shapes.circle(x, y - LOCK * KEYHOLE_DROP, LOCK * KEYHOLE_RADIUS)
     }
 
     /** A board with three dots: work going on. */
     private fun drawProgressSign(ctx: MapRenderContext, x: Float, y: Float) {
         val shapes = ctx.shapeRenderer
-        shapes.color = MapPalette.progressSign
+        shapes.color = ctx.colors { map.progressSign }
         shapes.rect(x - SIGN, y, SIGN * 2, SIGN)
-        shapes.color = MapPalette.sign
+        shapes.color = ctx.colors { map.sign }
         for (dot in -1..1) {
             shapes.circle(x + dot * SIGN * DOT_SPACING, y + SIGN / 2, SIGN * DOT_RADIUS)
         }
@@ -117,7 +117,7 @@ class MapHighlightLayer(
     private val controller: FactoryMapController
 ) : RenderLayer<MapRenderContext> {
     override fun drawFill(ctx: MapRenderContext) {
-        ctx.shapeRenderer.color = MapPalette.highlight
+        ctx.shapeRenderer.color = ctx.colors { map.highlight }
         val selected = controller.selectedLevelId
         selected?.let { frame(ctx, it) }
         val hovered = (controller.hovered as? MapTarget.Level)?.levelId

@@ -7,7 +7,6 @@ import com.faultory.core.config.GameConfig
 import com.faultory.core.content.WallDefinition
 import com.faultory.core.graphics.SpriteAction
 import com.faultory.core.scenery.SceneryLayout
-import com.faultory.core.scenery.SceneryPalette
 import com.faultory.core.scenery.WallCell
 import com.faultory.core.scenery.WallFallback
 import com.faultory.core.shop.Orientation
@@ -21,11 +20,11 @@ import com.faultory.core.shop.Orientation
  */
 class WallRenderer(
     private val layout: SceneryLayout,
-    private val walls: List<WallDefinition>
+    private val walls: List<WallDefinition>,
+    private val fallbackColor: Color
 ) : RenderLayer<SceneryRenderContext> {
     private val regions = arrayOfNulls<TextureRegion>(walls.size)
     private val animationIds = Array(walls.size) { "$ANIMATION_PREFIX${walls[it].id}" }
-    private val fallbackColor = Color(SceneryPalette.WALL)
 
     override fun prepare(ctx: SceneryRenderContext) {
         regions.fill(null)

@@ -64,7 +64,7 @@ object AnimationTargets {
 
         AssetSelection.MapRoot, is AssetSelection.Encounter, is AssetSelection.NamedCondition,
         is AssetSelection.InterfaceTexts, is AssetSelection.Hint, AssetSelection.TutorialRoot,
-        is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> emptyList()
+        is AssetSelection.Interaction, AssetSelection.InteractionsRoot, AssetSelection.InterfaceTheme -> emptyList()
 
         // Ground tiles and wall pieces are one static frame each; terrains and styles have no art.
         is AssetSelection.Scenery -> when (selection.kind) {

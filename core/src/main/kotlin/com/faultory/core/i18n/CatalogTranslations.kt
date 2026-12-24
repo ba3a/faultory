@@ -28,6 +28,10 @@ class CatalogTranslations(
         return id
     }
 
+    /** Every text of [id] in [locale], empty for a missing or broken file. */
+    fun all(category: String, id: String, locale: Locale): Collection<String> =
+        runCatching { bundleFor(category, id, locale).values }.getOrDefault(emptyList())
+
     private fun bundleFor(category: String, id: String, locale: Locale): Map<String, String> {
         val cacheKey = CacheKey(locale.toLanguageTag(), category, id)
         return cache.getOrPut(cacheKey) { loadBundle(category, id, locale) }

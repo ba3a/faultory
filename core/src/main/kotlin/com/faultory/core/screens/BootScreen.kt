@@ -44,7 +44,7 @@ class BootScreen(
     }
 
     override fun render(delta: Float) {
-        ScreenUtils.clear(BootPalette.clear.r, BootPalette.clear.g, BootPalette.clear.b, BootPalette.clear.a)
+        ScreenUtils.clear(game.colors { boot.clear })
 
         val done = game.assetManager.update()
         if (game.factoryMapFailure.cause != null) {
@@ -224,14 +224,14 @@ class BootScreen(
         val y = (GameConfig.virtualHeight - barHeight) / 2f
 
         renderer.begin(ShapeRenderer.ShapeType.Filled)
-        renderer.color = BootPalette.progressBarBackground
+        renderer.color = game.colors { boot.progressBackground }
         renderer.rect(x, y, barWidth, barHeight)
-        renderer.color = BootPalette.progressBarFill
+        renderer.color = game.colors { boot.progressFill }
         renderer.rect(x, y, barWidth * progress.coerceIn(0f, 1f), barHeight)
         renderer.end()
 
         renderer.begin(ShapeRenderer.ShapeType.Line)
-        renderer.color = BootPalette.progressBarBorder
+        renderer.color = game.colors { boot.progressBorder }
         renderer.rect(x, y, barWidth, barHeight)
         renderer.end()
     }

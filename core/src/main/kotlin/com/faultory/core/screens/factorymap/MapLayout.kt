@@ -38,12 +38,8 @@ data class MapPropBox(
     val fallbackColor: String,
     val skin: String
 ) {
-    /** [fallbackColor] parsed once; magenta when it is not a colour. */
-    val colorRgba: Int = SceneryColor.parseOrNull(fallbackColor) ?: MISSING_COLOR
-
-    private companion object {
-        const val MISSING_COLOR = 0xFF00FFFF.toInt()
-    }
+    /** [fallbackColor] parsed once; null when it is not a colour. */
+    val colorRgba: Int? = SceneryColor.parseOrNull(fallbackColor)
 }
 
 /** One thing in the depth-sorted pass. */

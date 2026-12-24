@@ -1,6 +1,5 @@
 package com.faultory.core.screens.shopfloor
 
-import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.utils.Align
 import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
@@ -21,30 +20,30 @@ class BankPanelRenderer(
 ) : ShopFloorLayer {
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
-        renderer.color = BANK_BAND
+        renderer.color = ctx.colors { bank.band }
         renderer.rect(0f, 0f, GameConfig.virtualWidth, GameConfig.bankHeight)
 
         for (entry in bankPanel.entries) {
             renderer.color = when {
-                entry.key == bankPanel.selectedKey -> CARD_FILL_SELECTED
-                entry.key == bankPanel.hoveredKey -> CARD_FILL_HOVERED
-                else -> CARD_FILL_DEFAULT
+                entry.key == bankPanel.selectedKey -> ctx.colors { bank.cardSelected }
+                entry.key == bankPanel.hoveredKey -> ctx.colors { bank.cardHovered }
+                else -> ctx.colors { bank.card }
             }
             renderer.rect(entry.bounds.x, entry.bounds.y, entry.bounds.width, entry.bounds.height)
 
             renderer.color = if (entry.key.kind == PlacedShopObjectKind.WORKER) {
-                CARD_BAND_WORKER
+                ctx.colors { bank.workerStripe }
             } else {
-                CARD_BAND_MACHINE
+                ctx.colors { bank.machineStripe }
             }
             renderer.rect(entry.bounds.x, entry.bounds.y + entry.bounds.height - 10f, entry.bounds.width, 10f)
         }
         drawBadgeFills(ctx)
 
         renderer.color = if (bankPanel.isAutoAssignHovered && shopFloor.hasIdleWorker()) {
-            CARD_FILL_HOVERED
+            ctx.colors { bank.cardHovered }
         } else {
-            CARD_FILL_DEFAULT
+            ctx.colors { bank.card }
         }
         val button = bankPanel.autoAssignBounds
         renderer.rect(button.x, button.y, button.width, button.height)
@@ -54,13 +53,13 @@ class BankPanelRenderer(
         val renderer = ctx.shapeRenderer
         for (entry in bankPanel.entries) {
             renderer.color = if (entry.key == bankPanel.selectedKey) {
-                ShopFloorPalette.HIGHLIGHT_GOLD
+                ctx.colors { accents.highlight }
             } else {
-                CARD_BORDER_DEFAULT
+                ctx.colors { bank.cardBorder }
             }
             renderer.rect(entry.bounds.x, entry.bounds.y, entry.bounds.width, entry.bounds.height)
         }
-        renderer.color = CARD_BORDER_DEFAULT
+        renderer.color = ctx.colors { bank.cardBorder }
         val button = bankPanel.autoAssignBounds
         renderer.rect(button.x, button.y, button.width, button.height)
     }
@@ -71,7 +70,7 @@ class BankPanelRenderer(
         val titleLayout = ctx.titleLayout
         val hintLayout = ctx.hintLayout
 
-        font.color = HEADER_TEXT
+        font.color = ctx.colors { bank.headerText }
         titleLayout.setText(font, Messages.text(UiMessageKey.BANK_WORKERS))
         font.draw(batch, titleLayout, BankPanel.WORKER_SECTION_X, GameConfig.bankHeight - 18f)
 
@@ -87,17 +86,17 @@ class BankPanelRenderer(
             val textX = entry.bounds.x + UiMetrics.bankCardTextInset
             val textWidth = entry.bounds.width - 2 * UiMetrics.bankCardTextInset
 
-            font.color = if (affordable) ENTRY_TITLE_TEXT else ENTRY_DIMMED_TEXT
+            font.color = ctx.colors { if (affordable) bank.titleText else bank.dimmedText }
             titleLayout.setText(
                 font, Messages.catalog(nameKey, entry.key.catalogId), font.color, textWidth, Align.left, true
             )
             font.draw(batch, titleLayout, textX, entry.bounds.y + entry.bounds.height - TITLE_TOP_INSET)
 
-            font.color = if (affordable) ENTRY_HINT_TEXT else ENTRY_DIMMED_TEXT
+            font.color = ctx.colors { if (affordable) bank.hintText else bank.dimmedText }
             hintLayout.setText(font, Messages.text(kindKey))
             font.draw(batch, hintLayout, textX, entry.bounds.y + KIND_BASELINE)
 
-            font.color = if (affordable) ShopFloorPalette.TEXT_HIGHLIGHT_GOLD else ENTRY_DIMMED_TEXT
+            font.color = ctx.colors { if (affordable) accents.highlightText else bank.dimmedText }
             hintLayout.setText(font, Messages.format(UiMessageKey.BANK_PRICE, price))
             font.draw(batch, hintLayout, textX, entry.bounds.y + PRICE_BASELINE)
         }
@@ -117,7 +116,7 @@ class BankPanelRenderer(
     private fun drawBadgeFills(ctx: ShopFloorRenderContext) {
         ctx.hintLayout.setText(ctx.font, Messages.text(UiMessageKey.BANK_NEW))
         val width = ctx.hintLayout.width + 2 * BADGE_PADDING
-        ctx.shapeRenderer.color = BADGE_FILL
+        ctx.shapeRenderer.color = ctx.colors { bank.badge }
         for (entry in newEntries()) {
             ctx.shapeRenderer.rect(
                 entry.bounds.x + entry.bounds.width - width - BADGE_INSET,
@@ -129,7 +128,7 @@ class BankPanelRenderer(
     }
 
     private fun drawBadgeLabels(ctx: ShopFloorRenderContext) {
-        ctx.font.color = BADGE_TEXT
+        ctx.font.color = ctx.colors { bank.badgeText }
         ctx.hintLayout.setText(ctx.font, Messages.text(UiMessageKey.BANK_NEW))
         val width = ctx.hintLayout.width + 2 * BADGE_PADDING
         for (entry in newEntries()) {
@@ -146,7 +145,7 @@ class BankPanelRenderer(
         val button = bankPanel.autoAssignBounds
         val font = ctx.font
         val layout = ctx.titleLayout
-        font.color = if (shopFloor.hasIdleWorker()) ENTRY_TITLE_TEXT else ENTRY_DIMMED_TEXT
+        font.color = ctx.colors { if (shopFloor.hasIdleWorker()) bank.titleText else bank.dimmedText }
         layout.setText(
             font,
             Messages.text(UiMessageKey.BANK_AUTO_ASSIGN),
@@ -170,18 +169,5 @@ class BankPanelRenderer(
         private const val BADGE_PADDING = 4f
         private const val BADGE_INSET = 4f
         private const val BADGE_HEIGHT = 18f
-        private val BADGE_FILL = Color(0.96f, 0.84f, 0.48f, 1f)
-        private val BADGE_TEXT = Color(0.10f, 0.11f, 0.14f, 1f)
-        private val BANK_BAND = Color(0.10f, 0.11f, 0.14f, 1f)
-        private val CARD_FILL_SELECTED = Color(0.31f, 0.56f, 0.63f, 1f)
-        private val CARD_FILL_HOVERED = Color(0.24f, 0.29f, 0.34f, 1f)
-        private val CARD_FILL_DEFAULT = Color(0.18f, 0.21f, 0.25f, 1f)
-        private val CARD_BAND_WORKER = Color(0.21f, 0.69f, 0.82f, 1f)
-        private val CARD_BAND_MACHINE = Color(0.75f, 0.53f, 0.22f, 1f)
-        private val CARD_BORDER_DEFAULT = Color(0.44f, 0.49f, 0.54f, 1f)
-        private val HEADER_TEXT = Color(0.93f, 0.95f, 0.97f, 1f)
-        private val ENTRY_TITLE_TEXT = Color(0.95f, 0.96f, 0.97f, 1f)
-        private val ENTRY_HINT_TEXT = Color(0.74f, 0.79f, 0.84f, 1f)
-        private val ENTRY_DIMMED_TEXT = Color(0.45f, 0.48f, 0.52f, 1f)
     }
 }

@@ -8,6 +8,7 @@ import com.faultory.core.content.TileCatalog
 import com.faultory.core.content.WallCatalog
 import com.faultory.core.i18n.LocaleList
 import com.faultory.core.shop.ShopBlueprint
+import com.faultory.core.theme.UiTheme
 import com.faultory.editor.i18n.TranslationStore
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.util.AtomicJsonWriter
@@ -37,6 +38,7 @@ class AssetRepository(val rootPath: Path) {
             wallCatalog = readOptional(AssetPaths.wallCatalog) ?: WallCatalog(),
             sceneryStyleCatalog = readOptional(AssetPaths.sceneryStyleCatalog) ?: SceneryStyleCatalog(),
             translations = translationStore.load(locales.locales()),
+            uiTheme = readOptional(AssetPaths.uiTheme) ?: UiTheme(),
         ).withMapContent()
     }
 
@@ -75,6 +77,7 @@ class AssetRepository(val rootPath: Path) {
         writeJson(AssetPaths.conditionLibrary, document.conditionLibrary)
         writeJson(AssetPaths.hintCatalog, document.hintCatalog)
         writeJson(AssetPaths.interactionCatalog, document.interactionCatalog)
+        writeJson(AssetPaths.uiTheme, document.uiTheme)
         translationStore.write(document.translations, previous.translations)
     }
 

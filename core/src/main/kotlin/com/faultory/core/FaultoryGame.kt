@@ -46,6 +46,7 @@ import com.faultory.core.i18n.CatalogTranslations
 import com.faultory.core.i18n.InterfaceTexts
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.SupportedLocale
+import com.faultory.core.i18n.gameTexts
 import com.faultory.core.render.RenderContext
 import com.faultory.core.save.EncounterProgressRepository
 import com.faultory.core.save.GameSave
@@ -66,6 +67,10 @@ import com.faultory.core.screens.shopfloor.ShiftLifecycleHost
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopBlueprintAssetLoader
+import com.faultory.core.theme.ThemeColors
+import com.faultory.core.theme.UiTheme
+import com.faultory.core.theme.fontCharacters
+import com.faultory.core.theme.readUiTheme
 import com.faultory.core.tutorial.HintCatalog
 import com.faultory.core.tutorial.HintCatalogAssetLoader
 import kotlin.random.Random
@@ -93,6 +98,10 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
     lateinit var mapProgressRepository: MapProgressRepository
         private set
 
+    /** The interface theme, read before the first draw. */
+    lateinit var colors: ThemeColors
+        private set
+
     val eventBus: EventBus = EventBus()
 
     /** Without the map no level can be reached, so boot stops on this. */
@@ -104,9 +113,10 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
     override fun create() {
         SupportedLocale.load(::readAsset)
         val interfaceTexts = InterfaceTexts(::readAsset)
+        colors = ThemeColors(readUiTheme(::readAsset))
         renderContext = RenderContext(
             spriteBatch = SpriteBatch(),
-            uiFont = createUiFont(),
+            uiFont = createUiFont(colors.theme.font, gameTexts(::readAsset, interfaceTexts)),
             shapeRenderer = ShapeRenderer()
         )
         val persistenceRoot = persistenceRoot()
@@ -258,7 +268,8 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         terrains = loadedOrNull(AssetPaths.terrainCatalog, TerrainCatalog::class.java) ?: TerrainCatalog(),
         tiles = loadedOrNull(AssetPaths.tileCatalog, TileCatalog::class.java) ?: TileCatalog(),
         walls = loadedOrNull(AssetPaths.wallCatalog, WallCatalog::class.java) ?: WallCatalog(),
-        styles = loadedOrNull(AssetPaths.sceneryStyleCatalog, SceneryStyleCatalog::class.java) ?: SceneryStyleCatalog()
+        styles = loadedOrNull(AssetPaths.sceneryStyleCatalog, SceneryStyleCatalog::class.java) ?: SceneryStyleCatalog(),
+        colors = colors.theme.scenery
     )
 
     /** Queued at boot alongside the others; not yet resident reads as no hints. */
@@ -286,20 +297,17 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
     private fun readAsset(path: String): String? =
         Gdx.files.internal(path).takeIf { it.exists() }?.readString(Charsets.UTF_8.name())
 
-    private fun createUiFont(): BitmapFont {
-        val handle = Gdx.files.internal(AssetPaths.uiFont)
+    private fun createUiFont(font: UiTheme.Font, texts: List<String>): BitmapFont {
+        val handle = Gdx.files.internal(font.file)
         if (!handle.exists()) {
-            Gdx.app.log("FaultoryGame", "UI font missing at '${AssetPaths.uiFont}', falling back to default ASCII font")
+            Gdx.app.log("FaultoryGame", "UI font missing at '${font.file}', falling back to default ASCII font")
             return BitmapFont()
         }
         val generator = FreeTypeFontGenerator(handle)
         try {
             val parameter = FreeTypeFontParameter().apply {
-                size = 16
-                characters = FreeTypeFontGenerator.DEFAULT_CHARS +
-                    "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ" +
-                    "абвгдеёжзийклмнопрстуфхцчшщъыьэюя" +
-                    "«»№—–"
+                size = font.size
+                characters = fontCharacters(texts, FreeTypeFontGenerator.DEFAULT_CHARS)
                 minFilter = com.badlogic.gdx.graphics.Texture.TextureFilter.Nearest
                 magFilter = com.badlogic.gdx.graphics.Texture.TextureFilter.Nearest
                 mono = true

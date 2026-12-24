@@ -14,6 +14,7 @@ object AssetPaths {
     const val encounterCatalog = CoreAssetPaths.encounterCatalog
     const val conditionLibrary = CoreAssetPaths.conditionLibrary
     const val hintCatalog = CoreAssetPaths.hintCatalog
+    const val uiTheme = CoreAssetPaths.uiTheme
     const val locales = CoreAssetPaths.locales
     const val shopsDir = "shops"
     const val blueprintExtension = "json"

@@ -1,6 +1,5 @@
 package com.faultory.core.screens.shopfloor
 
-import com.badlogic.gdx.graphics.Color
 import com.faultory.core.config.GameConfig
 import com.faultory.core.screens.worldview.AllVisible
 import com.faultory.core.screens.worldview.ChromeElement
@@ -21,7 +20,7 @@ class GridBackgroundRenderer(
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
 
-        renderer.color = BELT_FILL
+        renderer.color = ctx.colors { floor.beltFill }
         for (beltTile in shopFloor.grid.beltTiles) {
             if (beltTile in spriteDrawnBeltTiles) continue
             renderer.rect(
@@ -32,7 +31,7 @@ class GridBackgroundRenderer(
             )
         }
 
-        renderer.color = WET_TILE
+        renderer.color = ctx.colors { floor.wetTile }
         for (wetTile in shopFloor.wetTiles.keys) {
             renderer.rect(
                 shopFloor.grid.worldXFor(wetTile),
@@ -47,7 +46,7 @@ class GridBackgroundRenderer(
         val renderer = ctx.shapeRenderer
 
         if (chromeVisibility.isVisible(ChromeElement.GRID_LINES)) {
-            renderer.color = GRID_LINE
+            renderer.color = ctx.colors { floor.gridLine }
             val floor = shopFloor.grid.floor
             val left = floor.x * GameConfig.tileSize
             val right = (floor.maxX + 1) * GameConfig.tileSize
@@ -64,7 +63,7 @@ class GridBackgroundRenderer(
             }
         }
 
-        renderer.color = BELT_OUTLINE
+        renderer.color = ctx.colors { floor.beltOutline }
         for (beltTile in shopFloor.grid.beltTiles) {
             if (beltTile in spriteDrawnBeltTiles) continue
             renderer.rect(
@@ -74,12 +73,5 @@ class GridBackgroundRenderer(
                 GameConfig.tileSize
             )
         }
-    }
-
-    private companion object {
-        private val BELT_FILL = Color(0.20f, 0.33f, 0.42f, 1f)
-        private val GRID_LINE = Color(0.18f, 0.22f, 0.26f, 1f)
-        private val BELT_OUTLINE = Color(0.37f, 0.54f, 0.67f, 1f)
-        private val WET_TILE = Color(0.30f, 0.65f, 0.85f, 0.55f)
     }
 }

@@ -110,7 +110,15 @@ To add a language, use **Add language** in the asset editor (in the **Interface 
 a restart. A missing text shows the fallback language, then the key. The game does not start without
 `locales.json` and the fallback file.
 
-The game's font holds Latin and Russian Cyrillic characters only.
+## Colours and font
+
+`assets/content/ui-theme.json` holds every interface colour (`#RRGGBB` or `#RRGGBBAA`), the font
+file and the font size. The game reads it at start and does not start without it. The font is
+generated with every character of the texts in all languages.
+
+Edit it in the asset editor under **Interface theme**: pick or type colours, import a `.ttf` or
+`.otf` file, and check the sample panel. The editor warns about characters that the font lacks. An
+import writes the font file at once; undo restores only the theme field.
 
 ## Shift controls
 

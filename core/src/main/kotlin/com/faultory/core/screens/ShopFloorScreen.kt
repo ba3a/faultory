@@ -95,8 +95,6 @@ class ShopFloorScreen(
     private val camera = CameraRig(CameraBounds.of(shopFloor.blueprint.camera, SHOP_PLAY_WINDOW))
     private val pointerState = PointerState(uiViewport, worldViewport, camera.bounds)
     private val catalogLookup = CatalogLookup(shopCatalog)
-    private val titleLayout = GlyphLayout()
-    private val hintLayout = GlyphLayout()
     private val events = ShopFloorEvents(game.eventBus) { level.id }
     private val shiftLifecycle = ShiftLifecycleController(
         host = game,
@@ -121,8 +119,7 @@ class ShopFloorScreen(
         shapeRenderer = game.renderContext.shapeRenderer,
         spriteBatch = game.renderContext.spriteBatch,
         font = game.renderContext.uiFont,
-        titleLayout = titleLayout,
-        hintLayout = hintLayout,
+        colors = game.colors,
         frameLookup = frameLookup,
         skinRegistry = game.skinRegistry,
         productOrientations = productOrientations
@@ -171,7 +168,9 @@ class ShopFloorScreen(
     // layers, so ground art inside the world view would paint over the world's fill-pass shapes
     // (belt fallbacks, wet tiles), and the ground's sprites would likewise bury the walls' fill.
     private val groundView = ShopFloorView(listOf(TerrainRenderer(sceneryLayout, sceneryContent.tiles.tiles)))
-    private val wallView = ShopFloorView(listOf(WallRenderer(sceneryLayout, sceneryContent.walls.walls)))
+    private val wallView = ShopFloorView(listOf(
+        WallRenderer(sceneryLayout, sceneryContent.walls.walls, game.colors { scenery.wall })
+    ))
 
     // World layers draw through the movable world camera; chrome layers draw afterwards, fixed in
     // virtual-screen units, so the world never paints over the interface however it is framed.
@@ -226,7 +225,7 @@ class ShopFloorScreen(
         bankPanel = bankPanel,
         camera = camera,
         visibility = chromeVisibility,
-        textWidth = { text -> hintLayout.apply { setText(game.renderContext.uiFont, text) }.width },
+        textWidth = { text -> renderContext.hintLayout.apply { setText(game.renderContext.uiFont, text) }.width },
         onClose = { hintId -> hintEngine?.silence(hintId) }
     )
 
@@ -237,7 +236,9 @@ class ShopFloorScreen(
         visibility = chromeVisibility,
         linesFor = { offer -> requireNotNull(itemCardContent).linesFor(offer) },
         textHeight = { text, width ->
-            hintLayout.apply { setText(game.renderContext.uiFont, text, Color.WHITE, width, Align.left, true) }.height
+            renderContext.hintLayout
+                .apply { setText(game.renderContext.uiFont, text, Color.WHITE, width, Align.left, true) }
+                .height
         }
     )
 
@@ -382,7 +383,7 @@ class ShopFloorScreen(
             input.refreshPointer()
         }
 
-        ScreenUtils.clear(0.06f, 0.07f, 0.09f, 1f)
+        ScreenUtils.clear(game.colors { floor.clear })
         renderContext.delta = effectiveDelta
         renderContext.frame = frameFactory.capture()
 
@@ -403,7 +404,12 @@ class ShopFloorScreen(
         // Frame export reads the back buffer here, before any operator-only overlay draws, so the
         // exported PNG never contains capture mode's own status text.
         captureRuntime.captureFrameIfRecording()
-        captureRuntime.overlay?.render(game.renderContext.spriteBatch, game.renderContext.uiFont, camera.currentShot())
+        captureRuntime.overlay?.render(
+            game.renderContext.spriteBatch,
+            game.renderContext.uiFont,
+            camera.currentShot(),
+            game.colors { capture.statusText }
+        )
         frameLookup.endFrame()
         liveProductIds.clear()
         shopFloor.activeProducts.mapTo(liveProductIds) { it.id }

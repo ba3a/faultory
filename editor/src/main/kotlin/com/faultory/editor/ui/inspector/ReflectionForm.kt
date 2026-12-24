@@ -45,9 +45,16 @@ object ReflectionForm {
             val name = current.getElementName(index)
             val elementDescriptor = current.getElementDescriptor(index)
             val value = json[name]
-            editors += editorFor(ownerChain, name, elementDescriptor, value)
+            val editor = editorFor(ownerChain, name, elementDescriptor, value)
+            editors += if (ColorFieldRegistry.isColor(ownerChain, name)) asColor(editor) else editor
         }
         return editors
+    }
+
+    private fun asColor(editor: PropertyEditor): PropertyEditor = when (editor) {
+        is StringEditor -> editor.copy(isColor = true)
+        is StringListEditor -> editor.copy(isColor = true)
+        else -> editor
     }
 
     /** Fails on a field it has no editor for: a dropped field would be invisible to the author. */

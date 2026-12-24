@@ -15,6 +15,7 @@ import com.faultory.core.shop.TileRect
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.MapElementKind
+import com.faultory.editor.theme.missingMapColor
 import com.faultory.editor.ui.canvas.CanvasActor
 import com.faultory.editor.ui.canvas.CanvasGround
 import com.faultory.editor.ui.canvas.union
@@ -84,7 +85,7 @@ class MapCanvasActor(
         val actors = running.scene.actors
         actors.forEach { actor ->
             val bounds = actor.worldBounds(actorBounds)
-            Color.rgba8888ToColor(tint, actor.colorRgba)
+            setFallback(running.document, actor.colorRgba)
             val tile = GameConfig.tileSize
             fill(bounds.x / tile, bounds.y / tile, bounds.width / tile, bounds.height / tile, tint)
         }
@@ -119,8 +120,7 @@ class MapCanvasActor(
             frameIfSelected(MapElementKind.BUILDING, building.id, area)
         }
         map.props.filter { running?.scene?.isPropVisible(it.id) != false }.forEach { prop ->
-            val rgba = SceneryColor.parseOrNull(prop.fallbackColor)
-            if (rgba == null) tint.set(Color.MAGENTA) else Color.rgba8888ToColor(tint, rgba)
+            setFallback(document, SceneryColor.parseOrNull(prop.fallbackColor))
             val position = prop.position
             fill(position.x.toFloat(), position.y.toFloat(), prop.size.width, prop.size.height, tint)
             frameIfSelected(MapElementKind.PROP, prop.id, prop.area)
@@ -128,6 +128,10 @@ class MapCanvasActor(
         map.unplacedAreas(document.levelCatalog.levels.map { it.id }).values.forEach { area ->
             fill(area.x.toFloat(), area.y.toFloat(), area.width.toFloat(), area.height.toFloat(), UNPLACED)
         }
+    }
+
+    private fun setFallback(document: EditorDocument, rgba: Int?) {
+        if (rgba == null) tint.set(document.uiTheme.missingMapColor()) else Color.rgba8888ToColor(tint, rgba)
     }
 
     private fun drawRoutes(document: EditorDocument) {

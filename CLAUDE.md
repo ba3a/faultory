@@ -75,6 +75,8 @@ Check every new feature:
 - **Time?** No wall clock or raw frame delta (`CaptureRuntime.fixedDeltaSeconds`). Today's date comes
   from `CaptureSettings.dateSource`, never `MonthDay.now()`.
 - **Camera?** Move it through `CameraRig`; a scripted move is a timeline `camera` cue.
+- **Colour or font?** New colours go in the theme (`core.theme.UiTheme`, `assets/content/ui-theme.json`),
+  never in code (`ColorLiteralTest`).
 
 ## Design and refactoring
 

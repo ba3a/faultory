@@ -11,6 +11,8 @@ import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.TilePin
 import com.faultory.core.shop.TileRect
+import com.faultory.core.theme.UiTheme
+import com.faultory.core.theme.themeRgba
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -90,7 +92,7 @@ class SceneryLayoutTest {
         val layout = layout(scenery = spec.copy(outsideTerrain = "lava"))
 
         assertEquals(0x202020FF, layout.terrainColors[layout.terrainAt(1, 1)])
-        assertEquals(SceneryPalette.MISSING_TERRAIN, layout.terrainColors[layout.terrainAt(-2, -2)])
+        assertEquals(themeRgba(UiTheme().scenery.missingTerrain), layout.terrainColors[layout.terrainAt(-2, -2)])
     }
 
     @Test

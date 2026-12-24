@@ -1,5 +1,6 @@
 package com.faultory.core.screens.worldview
 
+import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.faultory.core.graphics.SkinFrameLookup
@@ -27,7 +28,7 @@ class SceneryRendererContextTest {
             ScenerySpec(), TileRect(0, 0, 4, 4), emptySet(), SceneryContent(), TileRect(-2, -2, 8, 8)
         )
         val layers: List<RenderLayer<SceneryRenderContext>> =
-            listOf(TerrainRenderer(layout, emptyList()), WallRenderer(layout, emptyList()))
+            listOf(TerrainRenderer(layout, emptyList()), WallRenderer(layout, emptyList(), Color.GRAY))
 
         layers.forEach { it.prepare(OtherScreenContext) }
     }

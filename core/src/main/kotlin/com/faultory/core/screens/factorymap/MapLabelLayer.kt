@@ -32,7 +32,7 @@ class MapLabelLayer(
     }
 
     private fun label(ctx: MapRenderContext, text: String, box: MapBuildingBox): Label {
-        ctx.glyphs.setText(ctx.font, text, MapPalette.text, WRAP, Align.left, true)
+        ctx.glyphs.setText(ctx.font, text, ctx.colors { map.text }, WRAP, Align.left, true)
         val width = ctx.glyphs.width + 2 * PADDING
         val height = ctx.glyphs.height + 2 * PADDING
         val anchor = hud.uiBounds(box.bounds)
@@ -44,12 +44,12 @@ class MapLabelLayer(
     }
 
     override fun drawFill(ctx: MapRenderContext) {
-        ctx.shapeRenderer.color = MapPalette.panel
+        ctx.shapeRenderer.color = ctx.colors { map.panel }
         for (label in labels) ctx.shapeRenderer.rect(label.x, label.y, label.width, label.height)
     }
 
     override fun drawText(ctx: MapRenderContext) {
-        ctx.font.color = MapPalette.text
+        ctx.font.color = ctx.colors { map.text }
         for (label in labels) {
             ctx.font.draw(
                 ctx.spriteBatch,

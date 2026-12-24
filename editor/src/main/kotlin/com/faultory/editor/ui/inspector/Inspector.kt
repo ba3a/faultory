@@ -64,6 +64,8 @@ class Inspector(
     private val formState = FormState()
     private var shownSelection: AssetSelection? = null
     private var shownForm: FormObject? = null
+    private val colorFields = ColorFields()
+    private val themePanel = ThemePanel(session) { render(shownSelection) }
     private val pickers = PickerActors(
         choices = { ReferenceChoices(document) },
         values = ::formValues,
@@ -90,6 +92,8 @@ class Inspector(
         bus.hold = null
         FileDropBus.removeListener(dropListener)
         disposeAnimations()
+        colorFields.dispose()
+        themePanel.dispose()
     }
 
     /** Drops what the form holds that the document did not take, and shows the document again. */
@@ -124,6 +128,7 @@ class Inspector(
         content.clear()
         issuePanel.clear()
         disposeAnimations()
+        colorFields.close()
         formState.clear()
         pickers.forget()
         shownSelection = selection
@@ -153,6 +158,7 @@ class Inspector(
             pickers.refresh()
             // A typed textId brings its translations with it.
             appendLocalizable(selection) { refreshIssues(selection) }
+            if (selection == AssetSelection.InterfaceTheme) themePanel.refresh()
             refreshIssues(selection)
         }
         for (editor in bundle.form.editors) {
@@ -175,7 +181,14 @@ class Inspector(
         content.add(localizable).colspan(2).growX().left().row()
         appendLocalizable(selection) { refreshIssues(selection) }
         appendAnimations(selection)
+        appendThemeSample(selection)
         refreshIssues(selection)
+    }
+
+    private fun appendThemeSample(selection: AssetSelection) {
+        if (selection != AssetSelection.InterfaceTheme) return
+        themePanel.refresh()
+        content.add(themePanel.actor).colspan(2).growX().left().row()
     }
 
     /** A page in place of a form: one row per text, with a field for each language. */
@@ -234,7 +247,8 @@ class Inspector(
         is AssetSelection.NamedCondition -> null
         is AssetSelection.Hint -> CatalogMessageKey.HINT_TEXT.category
         is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
-        is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot -> null
+        is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot,
+        AssetSelection.InterfaceTheme -> null
     }
 
     private fun idFor(selection: AssetSelection): String? = when (selection) {
@@ -250,7 +264,8 @@ class Inspector(
         is AssetSelection.NamedCondition -> null
         is AssetSelection.Hint -> selection.id
         is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
-        is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot -> null
+        is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot,
+        AssetSelection.InterfaceTheme -> null
     }
 
     private fun textIdOf(selection: AssetSelection.MapElement): String? = when (selection.kind) {
@@ -406,7 +421,10 @@ class Inspector(
 
     private fun actorFor(editor: PropertyEditor, onChange: () -> Unit): com.badlogic.gdx.scenes.scene2d.Actor {
         return when (editor) {
-            is StringEditor -> parsedField(editor, editor.value, onChange)
+            is StringEditor -> {
+                val field = parsedField(editor, editor.value, onChange)
+                if (editor.isColor) pickable(field, onChange) { formState.type(editor, it) } else field
+            }
             is IntEditor -> parsedField(editor, editor.value.toString(), onChange)
             is LongEditor -> parsedField(editor, editor.value.toString(), onChange)
             is FloatEditor -> parsedField(editor, editor.value.toString(), onChange)
@@ -494,6 +512,14 @@ class Inspector(
         })
         return field
     }
+
+    /** [field] with a swatch and a picker; one picking is one history step. */
+    private fun pickable(field: VisTextField, onChange: () -> Unit, apply: (String) -> Unit): VisTable =
+        colorFields.actorFor(field) { text ->
+            session.history.endEdit()
+            apply(text)
+            onChange()
+        }
 
     private fun classListActor(table: VisTable, editor: ClassListEditor, onChange: () -> Unit) {
         fun rebuild() {
@@ -735,7 +761,8 @@ class Inspector(
                         }
                     })
                 }
-                table.add(field).growX().pad(2f)
+                val shown = if (editor.isColor) pickable(field, onChange) { editor.values[index] = it } else field
+                table.add(shown).growX().pad(2f)
                 table.add(up).pad(2f)
                 table.add(down).pad(2f)
                 table.add(remove).pad(2f).row()

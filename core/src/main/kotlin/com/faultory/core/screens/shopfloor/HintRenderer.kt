@@ -1,6 +1,5 @@
 package com.faultory.core.screens.shopfloor
 
-import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.tutorial.HintGesture
@@ -13,11 +12,11 @@ class HintRenderer(private val overlay: HintOverlay) : ShopFloorLayer {
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val layout = overlay.layout ?: return
         val renderer = ctx.shapeRenderer
-        renderer.color = ACCENT
+        renderer.color = ctx.colors { hints.accent }
         layout.arrows.forEach { drawArrow(renderer, it) }
         layout.icon?.let { drawMouseButtons(renderer, it) }
         layout.line?.let {
-            renderer.color = BOX_FILL
+            renderer.color = ctx.colors { hints.box }
             renderer.rect(it.box.x, it.box.y, it.box.width, it.box.height)
         }
     }
@@ -27,12 +26,12 @@ class HintRenderer(private val overlay: HintOverlay) : ShopFloorLayer {
         val renderer = ctx.shapeRenderer
         val swell = if (layout.step >= HintStep.PULSE) wave() * PULSE_REACH else 0f
         for (target in layout.highlights) {
-            renderer.color = ACCENT
+            renderer.color = ctx.colors { hints.accent }
             outline(renderer, target, INNER_GLOW + swell)
-            renderer.color = SOFT_ACCENT
+            renderer.color = ctx.colors { hints.softAccent }
             outline(renderer, target, OUTER_GLOW + swell)
         }
-        renderer.color = OUTLINE
+        renderer.color = ctx.colors { hints.outline }
         layout.icon?.let { drawIconOutline(renderer, it) }
         layout.line?.let { line ->
             outline(renderer, line.box, 0f)
@@ -44,7 +43,7 @@ class HintRenderer(private val overlay: HintOverlay) : ShopFloorLayer {
 
     override fun drawText(ctx: ShopFloorRenderContext) {
         val layout = overlay.layout ?: return
-        ctx.font.color = TEXT
+        ctx.font.color = ctx.colors { hints.text }
         layout.line?.let { line ->
             ctx.hintLayout.setText(ctx.font, line.text)
             ctx.font.draw(
@@ -139,10 +138,5 @@ class HintRenderer(private val overlay: HintOverlay) : ShopFloorLayer {
         const val DRAG_GAP = 3f
         const val DRAG_LENGTH = 12f
         const val DRAG_HEAD = 4f
-        val ACCENT = Color(0.96f, 0.84f, 0.48f, 1f)
-        val SOFT_ACCENT = Color(0.60f, 0.53f, 0.32f, 1f)
-        val OUTLINE = Color(0.90f, 0.93f, 0.95f, 1f)
-        val BOX_FILL = Color(0.13f, 0.16f, 0.20f, 1f)
-        val TEXT = Color(0.98f, 0.99f, 1f, 1f)
     }
 }

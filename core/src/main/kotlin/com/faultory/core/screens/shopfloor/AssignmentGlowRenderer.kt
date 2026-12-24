@@ -1,6 +1,5 @@
 package com.faultory.core.screens.shopfloor
 
-import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.faultory.core.config.GameConfig
 import com.faultory.core.shop.AssignmentTarget
@@ -14,7 +13,7 @@ class AssignmentGlowRenderer(
 ) : ShopFloorLayer {
     override fun drawLine(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
-        renderer.color = GLOW
+        renderer.color = ctx.colors { floor.assignmentGlow }
         for (target in glow.targets) {
             when (target) {
                 is AssignmentTarget.Machine -> shopFloor.findObjectById(target.machineId)
@@ -33,9 +32,5 @@ class AssignmentGlowRenderer(
             GameConfig.tileSize - 2f,
             GameConfig.tileSize - 2f
         )
-    }
-
-    private companion object {
-        private val GLOW = Color(0.55f, 0.66f, 0.56f, 1f)
     }
 }
