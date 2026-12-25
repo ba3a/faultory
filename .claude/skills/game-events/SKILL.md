@@ -23,7 +23,7 @@ Its default instance publishes into a bus nobody listens to, which is what tests
 simulation get for free. Never reintroduce a nullable `EventBus` or a `levelIdProvider` into a
 system — take `ShopFloorEvents`.
 
-## The four steps
+## The five steps
 
 1. **Declare it.** Add the event to `core.encounters.GameEvent`, implementing `GameEvent` plus
    whichever of `ProductEvent` / `ActorEvent` / `MachineEvent` / `EconomyEvent` describe it, with a
@@ -37,6 +37,9 @@ system — take `ShopFloorEvents`.
 4. **Generalise instead of twinning.** Prefer one event carrying a discriminator over an
    actor-specific twin — `ProductPickedUpEvent` carries the picker's `workerRole` rather than there
    being one event per role.
+5. **List its counter in `EventCounters.all`** (`core.encounters`), with each breakdown it writes.
+   The editor offers conditions from this list. `EventCountersTest` fails if the list and the events
+   disagree.
 
 ## Counters come for free
 
@@ -46,11 +49,15 @@ override with the `counters(scope) { total(); breakdown("dimension", value) }` b
 `CounterKeys.kt` to add breakdown keys in the `<counterName>.<scope>.<dimension>.<value>` shape that
 `Condition.CounterAtLeast` reads — `breakdown` takes a raw string or an enum (auto-lower-cased).
 `CounterKeys` is the one place a key string is assembled, so the writing event and the reading
-`Condition` cannot drift. A new event therefore starts accumulating statistics and becomes usable by
-authored content the moment it is published.
+`Condition` cannot drift. A new event therefore accumulates statistics the moment it is published.
 
 `counterName` values are persisted in `encounters.json`. Treat them like JSON field names and do not
 rename them casually.
+
+In `EventCounters`, give each breakdown dimension a type: `Values` for a closed list, `Ids` for the ids
+of a `CounterCatalog`, `Text` for anything else. `Ids` lets the editor validate a condition and
+follow a rename. A new catalog also needs cases in the editor; the compiler names them. The
+parameters of an event must have a sample in `EventCountersTest.samples`.
 
 ## What is deliberately not published
 
