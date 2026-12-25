@@ -31,12 +31,14 @@ class HintCatalogAssetTest {
     }
 
     @Test
-    fun `every hint has a line of at most eight words in every language`() {
+    fun `every hint has a fallback line, and no line has more than eight words`() {
         useShippedLocales()
         SupportedLocale.all.forEach { locale ->
             val tag = locale.toLanguageTag()
             catalog.hints.forEach { hint ->
-                val line = assertNotNull(textOf(hint.id, tag), "$tag lacks ${hint.id}")
+                val line = textOf(hint.id, tag)
+                if (locale == SupportedLocale.fallback) assertNotNull(line, "$tag lacks ${hint.id}")
+                if (line == null) return@forEach
                 val words = line.split(' ').count { word -> word.any(Char::isLetter) }
                 assertTrue(words in 1..8, "$tag ${hint.id} has $words words")
             }

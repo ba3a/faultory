@@ -95,6 +95,9 @@ or aliases. Delete the old way in the same commit.
 
 ## Constraints
 
+- **Degrade, do not crash.** A game with a flaw is better than no game. Show the next best thing: the
+  fallback language for a missing text, the idle animation for a missing action, a shape for missing
+  art. Log the gap, and let validation or a test report it. Never lose player data silently.
 - Do not rename JSON fields or asset paths casually; they are the save and content format.
 - The floor's extent comes only from `ShopBlueprint.floor` (`ShopGrid.floor`), never from
   `GameConfig` screen sizes (`ShopGridFloorTest`).

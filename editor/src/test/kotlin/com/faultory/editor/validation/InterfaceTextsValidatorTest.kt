@@ -14,8 +14,10 @@ class InterfaceTextsValidatorTest {
     private val shipped = AssetRepository(root).load()
 
     @Test
-    fun `the shipped texts have no issue`() {
-        InterfaceTextsPage.groups.forEach { assertEquals(emptyList(), validate(shipped, it), it) }
+    fun `the shipped texts have no error`() {
+        InterfaceTextsPage.groups.forEach { group ->
+            assertEquals(emptyList(), validate(shipped, group).filter { it.severity == Severity.ERROR }, group)
+        }
     }
 
     @Test

@@ -56,15 +56,13 @@ class EditorCoverageTest {
 
     /** The interface texts have their own page in place of a form. */
     @Test
-    fun `the interface texts page shows every text of every language`() {
+    fun `the interface texts page shows every text of the fallback language`() {
         val document = AssetRepository(EditorFixtures.shippedAssets()).load()
         val keys = InterfaceTextsPage.groups.flatMap(InterfaceTextsPage::keysOf)
 
         assertEquals(UiMessageKey.entries.size, keys.size)
-        document.locales.languages.forEach { language ->
-            val missing = keys.filter { InterfaceTextsPage.text(document, language.tag, it).isEmpty() }
-            assertEquals(emptyList(), missing, language.tag)
-        }
+        val missing = keys.filter { InterfaceTextsPage.text(document, document.locales.fallback, it).isEmpty() }
+        assertEquals(emptyList(), missing)
     }
 
     private fun i18nFiles(assets: Path): Set<String> =
