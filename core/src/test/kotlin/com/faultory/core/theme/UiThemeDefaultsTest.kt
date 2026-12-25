@@ -37,7 +37,7 @@ class UiThemeDefaultsTest {
 
     @Test
     fun `the shipped theme names no interface art`() {
-        val theme = readUiTheme { TestAssets.root.resolve(it).readText() }
+        val theme = readUiTheme({ TestAssets.root.resolve(it).readText() })
 
         assertEquals(emptyList(), UiSlot.entries.mapNotNull { it.skin(theme.art) })
     }

@@ -1,6 +1,7 @@
 package com.faultory.core
 
 import com.badlogic.gdx.Game
+import com.badlogic.gdx.utils.GdxRuntimeException
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.assets.loaders.resolvers.InternalFileHandleResolver
@@ -316,8 +317,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             Gdx.app.log("FaultoryGame", "UI font missing at '${font.file}', falling back to default ASCII font")
             return BitmapFont()
         }
-        val generator = FreeTypeFontGenerator(handle)
+        var generator: FreeTypeFontGenerator? = null
         try {
+            generator = FreeTypeFontGenerator(handle)
             val parameter = FreeTypeFontParameter().apply {
                 size = font.size
                 characters = fontCharacters(texts, FreeTypeFontGenerator.DEFAULT_CHARS)
@@ -327,8 +329,11 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
                 hinting = FreeTypeFontGenerator.Hinting.None
             }
             return generator.generateFont(parameter)
+        } catch (e: GdxRuntimeException) {
+            Gdx.app.error("FaultoryGame", "UI font '${font.file}' is broken, falling back to default ASCII font", e)
+            return BitmapFont()
         } finally {
-            generator.dispose()
+            generator?.dispose()
         }
     }
 

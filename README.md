@@ -113,8 +113,9 @@ a restart. A missing text shows the fallback language, then the key. The game do
 ## Colours and font
 
 `assets/content/ui-theme.json` holds every interface colour (`#RRGGBB` or `#RRGGBBAA`), the font
-file and the font size. The game reads it at start and does not start without it. The font is
-generated with every character of the texts in all languages.
+file and the font size. The game reads it at start. A missing or broken file gives the default look,
+and a bad value gives that value's default; the log names each. The font is generated with every
+character of the texts in all languages.
 
 Edit it in the asset editor under **Interface theme**: pick or type colours, import a `.ttf` or
 `.otf` file, and check the sample panel. The editor warns about characters that the font lacks. An

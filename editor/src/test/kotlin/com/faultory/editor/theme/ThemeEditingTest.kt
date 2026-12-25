@@ -63,7 +63,7 @@ class ThemeEditingTest {
         bundle.onChange()
         session.save()
 
-        val read = readUiTheme { root.resolve(it).readText() }
+        val read = readUiTheme({ root.resolve(it).readText() })
 
         assertEquals("#102030", read.hud.band)
         assertEquals(UiTheme().copy(hud = UiTheme().hud.copy(band = "#102030")), read)

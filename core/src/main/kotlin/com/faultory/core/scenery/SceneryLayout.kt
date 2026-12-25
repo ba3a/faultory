@@ -3,7 +3,7 @@ package com.faultory.core.scenery
 import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
-import com.faultory.core.theme.themeRgba
+import com.faultory.core.theme.missingTerrainRgba
 
 /**
  * A shop's scenery, resolved once for a fixed stretch of the grid: the terrain of every cell, the
@@ -57,7 +57,7 @@ class SceneryLayout private constructor(
             val ground = GroundPass(cells, cellTerrains, TerrainAutotiler(tiles, map, weights, spec.seed), tiles.size)
             ground.run(spec)
             val ring = WallRing(floor, openings, content.walls.walls, spec.wallPins, weights, spec.seed)
-            val missingTerrain = themeRgba(content.colors.missingTerrain)
+            val missingTerrain = content.colors.missingTerrainRgba()
             return SceneryLayout(
                 cells = cells,
                 cellTerrains = cellTerrains,
