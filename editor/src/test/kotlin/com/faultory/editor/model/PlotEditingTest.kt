@@ -10,8 +10,11 @@ import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.encounters.NamedCondition
 import com.faultory.core.encounters.ProductQuality
 import com.faultory.core.factorymap.MapBuilding
+import com.faultory.core.factorymap.MapProp
+import com.faultory.core.factorymap.MapSize
 import com.faultory.core.factorymap.Stage
 import com.faultory.core.shop.PlacedShopObjectKind
+import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
 import com.faultory.editor.EditorFixtures
 import com.faultory.editor.repository.AssetRepository
@@ -284,5 +287,65 @@ class PlotEditingTest {
         }
 
         assertTrue(messages(named).any { "itself" in it })
+    }
+
+    private fun counted(counterName: String, suffix: String) =
+        Condition.CounterAtLeast(counterName, CountScope.ALL_LEVELS, suffix, atLeast = 1)
+
+    private fun beat(condition: Condition, counterKey: String) {
+        session.edit {
+            val effect = EncounterEffect.IncrementCounter(counterKey)
+            it.copy(encounterCatalog = EncounterCatalog(listOf(EncounterDefinition("beat", condition, effect))))
+        }
+    }
+
+    private val beatCondition get() = document.encounterCatalog.encounters.single().condition
+    private val beatKey
+        get() = (document.encounterCatalog.encounters.single().effect as EncounterEffect.IncrementCounter).counterKey
+
+    @Test
+    fun `renaming a catalog entry renames it in counter suffixes and written keys`() {
+        val product = document.shopCatalog.products.first().id
+        val worker = document.shopCatalog.workers.first().id
+        val level = document.levelCatalog.levels.first().id
+        val conditions = listOf(
+            counted("production.completed", "product.$product"),
+            counted("shipped", "quality.good.product.$product"),
+            counted("object.sold", "catalog.$worker"),
+        )
+        beat(Condition.And(conditions), "shipped.$level.quality.good.product.$product")
+
+        session.rename(AssetSelection.Product(product), "new-product")
+        session.rename(AssetSelection.Worker(worker), "new-worker")
+        session.rename(AssetSelection.Level(level), "new-level")
+
+        val suffixes = (beatCondition as Condition.And).operands.map { (it as Condition.CounterAtLeast).suffix }
+        assertEquals(
+            listOf("product.new-product", "quality.good.product.new-product", "catalog.new-worker"),
+            suffixes,
+        )
+        assertEquals("shipped.new-level.quality.good.product.new-product", beatKey)
+        assertTrue(referrers(AssetSelection.Product("new-product")).any { it.first == encounter })
+    }
+
+    @Test
+    fun `renaming a map element renames it in counter suffixes and written keys`() {
+        val prop = MapProp("tree", TileCoordinate(0, 0), MapSize(1f, 1f), "s", "#000000")
+        session.edit { it.copy(factoryMap = it.factoryMap.copy(props = listOf(prop))) }
+        val selection = AssetSelection.MapElement(MapElementKind.PROP, "tree")
+        beat(counted("map.elementClicked", "element.tree"), "map.stageChanged.__all__.element.tree")
+
+        assertTrue(referrers(selection).any { it.first == encounter })
+        session.rename(selection, "bush")
+
+        assertEquals(counted("map.elementClicked", "element.bush"), beatCondition)
+        assertEquals("map.stageChanged.__all__.element.bush", beatKey)
+    }
+
+    @Test
+    fun `a counter suffix that names nothing is an error`() {
+        beat(counted("production.completed", "product.no-product"), "met.__all__.boss")
+
+        assertTrue(messages(encounter).any { "'no-product'" in it })
     }
 }

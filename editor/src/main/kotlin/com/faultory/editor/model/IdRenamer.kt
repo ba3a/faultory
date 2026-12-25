@@ -76,14 +76,13 @@ class IdRenamer(private val document: EditorDocument) {
         }
         val replaced = collection.replace(document, oldId, collection.withId(original, newId))
         val references = MapReferences(replaced.factoryMap)
-        return renamed(
-            selection,
-            when (collection.kind) {
-                MapElementKind.ACTOR -> replaced.copy(factoryMap = references.renameActor(oldId, newId))
-                MapElementKind.MEETING -> replaced.copy(factoryMap = references.renameMeeting(oldId, newId))
-                else -> replaced
-            },
-        )
+        val next = when (collection.kind) {
+            MapElementKind.ACTOR -> replaced.copy(factoryMap = references.renameActor(oldId, newId))
+            MapElementKind.MEETING -> replaced.copy(factoryMap = references.renameMeeting(oldId, newId))
+            else -> replaced
+        }
+        val kind = collection.kind.conditionKind() ?: return renamed(selection, next)
+        return renamed(selection, next.renameInPlot(kind, oldId, newId))
     }
 
     /** Renames an encounter, the conditions that wait for it and the effects that fire it. */
@@ -95,7 +94,7 @@ class IdRenamer(private val document: EditorDocument) {
 
     private fun renameNamedCondition(oldId: String, newId: String): DocumentEdit<RenameResult> =
         renameEntry(NamedConditionCollection, oldId, newId) { next ->
-            next.rewriteConditions { it.renameId(ConditionIdKind.CONDITION, oldId, newId) }
+            next.renameInPlot(ConditionIdKind.CONDITION, oldId, newId)
         }
 
     private fun renameHint(oldId: String, newId: String): DocumentEdit<RenameResult> =
@@ -109,7 +108,7 @@ class IdRenamer(private val document: EditorDocument) {
             return refused(RenameResult.InvalidId(message))
         }
         return renameEntry(InteractionCollection, oldId, newId) { next ->
-            next.rewriteConditions { it.renameId(ConditionIdKind.INTERACTION, oldId, newId) }
+            next.renameInPlot(ConditionIdKind.INTERACTION, oldId, newId)
         }
     }
 
@@ -151,7 +150,7 @@ class IdRenamer(private val document: EditorDocument) {
         )
         return renamed(
             AssetSelection.Product(newId),
-            next.rewriteConditions { it.renameId(ConditionIdKind.PRODUCT, oldId, newId) },
+            next.renameInPlot(ConditionIdKind.PRODUCT, oldId, newId),
         )
     }
 
@@ -175,7 +174,7 @@ class IdRenamer(private val document: EditorDocument) {
         )
         return renamed(
             AssetSelection.Worker(newId),
-            next.rewriteConditions { it.renameId(ConditionIdKind.WORKER, oldId, newId) },
+            next.renameInPlot(ConditionIdKind.WORKER, oldId, newId),
         )
     }
 
@@ -198,7 +197,7 @@ class IdRenamer(private val document: EditorDocument) {
         )
         return renamed(
             AssetSelection.Machine(newId),
-            next.rewriteConditions { it.renameId(ConditionIdKind.MACHINE, oldId, newId) },
+            next.renameInPlot(ConditionIdKind.MACHINE, oldId, newId),
         )
     }
 
@@ -220,7 +219,7 @@ class IdRenamer(private val document: EditorDocument) {
         ).withHintLevel(oldId, newId)
         return renamed(
             AssetSelection.Level(newId),
-            next.rewriteConditions { it.renameId(ConditionIdKind.LEVEL, oldId, newId) },
+            next.renameInPlot(ConditionIdKind.LEVEL, oldId, newId),
         )
     }
 

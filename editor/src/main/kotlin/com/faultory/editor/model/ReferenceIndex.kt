@@ -212,17 +212,23 @@ class ReferenceIndex(private val document: EditorDocument) {
             }
         }
 
-    private fun referencesToMapElement(kind: MapElementKind, id: String): List<Reference> = when (kind) {
-        MapElementKind.ACTOR -> MapReferences(document.factoryMap).toActor(id)
-        MapElementKind.MEETING -> MapReferences(document.factoryMap).toMeeting(id)
-        else -> emptyList()
+    private fun referencesToMapElement(kind: MapElementKind, id: String): List<Reference> {
+        val onMap = when (kind) {
+            MapElementKind.ACTOR -> MapReferences(document.factoryMap).toActor(id)
+            MapElementKind.MEETING -> MapReferences(document.factoryMap).toMeeting(id)
+            else -> emptyList()
+        }
+        return onMap + kind.conditionKind()?.let { conditionReferences(it, id) }.orEmpty()
     }
 
-    /** Deleting a level, product, worker or machine leaves these as authored; validation reports them. */
+    /** Deleting what these name leaves them as authored; validation reports conditions. */
     private fun conditionReferences(kind: ConditionIdKind, id: String): List<Reference> =
         document.conditions()
             .filter { it.condition.names(kind, id) }
-            .map { Reference(it.owner, it.field, "A condition of ${it.field} names this ${kind.label}") }
+            .map { Reference(it.owner, it.field, "A condition of ${it.field} names this ${kind.label}") } +
+            document.encountersWriting(kind, id).map {
+                Reference(AssetSelection.Encounter(it), "effect.counterKey", "A counter key names this ${kind.label}")
+            }
 
     private fun firingReferences(encounterId: String): List<Reference> =
         document.encounterCatalog.encounters
