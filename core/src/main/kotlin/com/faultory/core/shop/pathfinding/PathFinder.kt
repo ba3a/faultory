@@ -31,14 +31,15 @@ interface PathFinder {
  * The BFS is bog-standard except for belt handling: each [BeltTraversal] variant supplies
  * its own neighbor expansion. [BeltTraversal.ONE_TILE_RIDE] uses a state-aware `(tile, rideCommitted)`
  * BFS so a worker entering a belt rides exactly one tile and may exit anywhere; [BeltTraversal.LONG_RIDE]
- * treats belt tiles as plain walkable tiles (the chaining is handled by the simulation, not the search);
+ * and [BeltTraversal.WALK_OVER] treat belt tiles as plain walkable tiles (the chaining of rides is
+ * handled by the simulation, not the search);
  * [BeltTraversal.AVOID] excludes belt tiles from the search entirely.
  */
 class ShortestPathFinder(
     override val beltTraversal: BeltTraversal
 ) : PathFinder {
     // Scratch buffers are reused across calls to avoid a fresh ArrayDeque+HashMap per replan attempt.
-    // They are confined to the calling thread: MovementStrategies holds 3 long-lived instances of this
+    // They are confined to the calling thread: MovementStrategies holds long-lived instances of this
     // class that every ShopFloor in the process shares, and a balance run simulates many shifts at
     // once, so instance fields would be corrupted by concurrent searches. A single thread never calls
     // findPath reentrantly. reconstructPath/reconstructStatePath still allocate their returned list
@@ -63,7 +64,8 @@ class ShortestPathFinder(
         }
         return when (beltTraversal) {
             BeltTraversal.ONE_TILE_RIDE -> beltAwareBfs(grid, start, goals, blockedTiles)
-            BeltTraversal.LONG_RIDE, BeltTraversal.AVOID -> plainBfs(grid, start, goals, blockedTiles)
+            BeltTraversal.LONG_RIDE, BeltTraversal.AVOID, BeltTraversal.WALK_OVER ->
+                plainBfs(grid, start, goals, blockedTiles)
         }
     }
 

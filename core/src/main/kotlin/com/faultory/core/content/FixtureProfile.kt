@@ -31,4 +31,12 @@ sealed interface FixtureProfile : TunedNumbers {
         override val numbers: Map<String, Number>
             get() = mapOf("radiusTiles" to radiusTiles, "tipsySeconds" to tipsySeconds)
     }
+
+    /** Draws a cat from at most [radiusTiles] away, which stays in it for [staySeconds]. It holds one cat. */
+    @Serializable
+    @SerialName("cardboard-box")
+    data class CardboardBox(val radiusTiles: Int = 12, val staySeconds: Float = 60f) : FixtureProfile {
+        override val numbers: Map<String, Number>
+            get() = mapOf("radiusTiles" to radiusTiles, "staySeconds" to staySeconds)
+    }
 }

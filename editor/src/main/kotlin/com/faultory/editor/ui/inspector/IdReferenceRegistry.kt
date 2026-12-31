@@ -124,6 +124,7 @@ object IdReferenceRegistry {
         put(key(SoundCatalog::class, field = "beltLoop"), CatalogType.SOUND_LOOP)
         put(key(SoundCatalog::class, field = "roomLoop"), CatalogType.SOUND_LOOP)
         put(key(SoundCatalog::class, EventSound::class, field = "counterName"), CatalogType.COUNTER_NAME)
+        put(key(SoundCatalog::class, EventSound::class, field = "suffix"), CatalogType.COUNTER_SUFFIX)
         put(key(SoundCatalog::class, EventSound::class, field = "sound"), CatalogType.SOUND)
         put(key(SoundCatalog::class, InterfaceSoundCue::class, field = "sound"), CatalogType.SOUND)
         put(key(SoundCatalog::class, ActionCue::class, field = "action"), CatalogType.ACTION)

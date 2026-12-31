@@ -29,6 +29,7 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
         var gapX = 0f
         var gapY = 0f
         var isWaiting = false
+        var seatId: String? = null
 
         /** Which way it walks to close the gap, or null when it does not. */
         var closingHeading: Orientation? = null
@@ -59,7 +60,7 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
         val action = WorkerActionResolver.actionFor(
             worker,
             shopFloor.workerAnimationState(worker.id),
-            shopFloor.isTipsy(worker.id),
+            pastimeOf(worker),
             shopFloor::interactionDefinitionFor
         )
         val walker = walkersById[worker.id] ?: return action
@@ -69,6 +70,13 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
             worker.carriedProductId != null -> SpriteAction.CARRY.id
             else -> SpriteAction.WALK.id
         }
+    }
+
+    private fun pastimeOf(worker: PlacedShopObject.Worker): SpriteAction = when {
+        shopFloor.isSitting(worker.id) -> SpriteAction.SIT
+        shopFloor.isPetting(worker.id) -> SpriteAction.PET
+        shopFloor.isTipsy(worker.id) -> SpriteAction.DRINK
+        else -> SpriteAction.IDLE
     }
 
     fun orientationOf(worker: PlacedShopObject.Worker): Orientation {
@@ -81,7 +89,8 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
         val position = simulatedPositionOf(worker)
         val walker = walkersById.getOrPut(worker.id) { Walker(worker.position, position.worldX, position.worldY) }
         walker.isWaiting = isWayTaken(worker)
-        if (walker.isWaiting || wasCutShort(walker, worker)) {
+        val seatId = shopFloor.seatOf(worker.id)
+        if (walker.isWaiting || walker.seatId != seatId || wasCutShort(walker, worker)) {
             walker.gapX = walker.drawnX - position.worldX
             walker.gapY = walker.drawnY - position.worldY
             // Farther than a step goes wrong: it was put somewhere else.
@@ -99,6 +108,7 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
         }
         walker.drawnX = drawnX
         walker.drawnY = drawnY
+        walker.seatId = seatId
         walker.tile = worker.position
         walker.nextTile = nextTileOf(worker)
         walker.progress = worker.movementProgress
@@ -171,6 +181,8 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
     }
 
     private fun simulatedPositionOf(worker: PlacedShopObject.Worker): RenderPosition {
+        // On the grid a cat stands beside the machine or box that it sits on.
+        shopFloor.seatOf(worker.id)?.let(shopFloor::findObjectById)?.let { return shopFloor.renderCenterOf(it) }
         val startX = shopFloor.grid.worldXFor(worker.position)
         val startY = shopFloor.grid.worldYFor(worker.position)
         val nextTile = nextTileOf(worker) ?: return RenderPosition(startX, startY)
@@ -202,7 +214,8 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
     }
 
     private companion object {
-        val standing = setOf(SpriteAction.IDLE.id, SpriteAction.DRINK.id)
+        val standing =
+            setOf(SpriteAction.IDLE.id, SpriteAction.DRINK.id, SpriteAction.SIT.id, SpriteAction.PET.id)
         val onFoot = standing + setOf(
             SpriteAction.WALK.id,
             SpriteAction.CARRY.id,

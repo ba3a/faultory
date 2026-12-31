@@ -1,5 +1,6 @@
 package com.faultory.core.tutorial
 
+import com.faultory.core.content.FixtureProfile
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.PurchaseOffer
@@ -62,6 +63,7 @@ internal class HintSituations(
             idleWorkerFor(unstaffedMachines().filter { specOf(it)?.type == MachineType.SECURITY_CAMERA })
         HintSituation.UPGRADE_AFFORDABLE -> upgradeAffordable()
         HintSituation.MACHINE_LACKS_INPUT -> machineLacksInput()
+        HintSituation.CAT_WITHOUT_BOX -> catWithoutBox()
     }
 
     private fun noProducer(): Match? {
@@ -129,6 +131,29 @@ internal class HintSituations(
             }
             ?.let { Match(unitId = it.id) }
 
+    /** The box card while a cat stops the work, and the free tiles around the cat once the card is selected. */
+    private fun catWithoutBox(): Match? {
+        val cats = floor.sittingCatIds.mapNotNull(floor::findObjectById)
+        if (cats.isEmpty() || machines().any { specOf(it).isBox() }) return null
+        val card = ui.selectedCard?.takeIf { it.isAffordableBox() }
+            ?: return Match(cards = machineCards { it.isBox() })
+        val tiles = cats.flatMap { cat -> tilesAround(cat.position) }.distinct().filter { tile ->
+            floor.placementCandidates(card.kind, card.catalogId, tile, PROBE_ID, world.workersById)
+                .any(floor::canPlaceObject)
+        }
+        return Match(tiles = tiles)
+    }
+
+    private fun tilesAround(center: TileCoordinate): List<TileCoordinate> =
+        (-BOX_REACH..BOX_REACH).flatMap { x ->
+            (-BOX_REACH..BOX_REACH).map { y -> TileCoordinate(center.x + x, center.y + y) }
+        }
+
+    private fun MachineSpec?.isBox(): Boolean = this?.fixtureProfile is FixtureProfile.CardboardBox
+
+    private fun PurchaseOffer.isAffordableBox(): Boolean =
+        kind == PlacedShopObjectKind.MACHINE && world.machinesById[catalogId].isBox() && isAffordable(this)
+
     private fun machines(): List<PlacedShopObject.Machine> =
         floor.placedObjects.filterIsInstance<PlacedShopObject.Machine>()
 
@@ -163,5 +188,8 @@ internal class HintSituations(
 
     private companion object {
         const val PROBE_ID = "hint-probe"
+
+        /** How far from a cat the marked tiles go, which is well inside the reach of a box. */
+        const val BOX_REACH = 2
     }
 }

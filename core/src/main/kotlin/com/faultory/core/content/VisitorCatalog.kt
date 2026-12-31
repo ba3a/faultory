@@ -58,4 +58,17 @@ sealed interface VisitorBehaviour : TunedNumbers {
                 "tipsyDetectionFactor" to tipsyDetectionFactor
             )
     }
+
+    /**
+     * Sits on a random machine, which halts it, or on a random belt tile, then on the next. A free
+     * cardboard box near by goes before any other seat.
+     */
+    @Serializable
+    @SerialName("sit-around")
+    data class SitAround(
+        /** How long it stays on one seat; a cardboard box has a time of its own. */
+        val sitSeconds: Float = 15f
+    ) : VisitorBehaviour {
+        override val numbers: Map<String, Number> get() = mapOf("sitSeconds" to sitSeconds)
+    }
 }

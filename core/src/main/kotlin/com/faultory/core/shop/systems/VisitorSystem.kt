@@ -13,8 +13,8 @@ import com.faultory.core.shop.manhattanDistanceTo
 
 /**
  * The life of every visitor after the door: walk to a target, stay there, and leave by the nearest
- * door when its time is up. [WorkerMovementSystem] does the walking, and [FriendSystem] finds the
- * target of a visitor who hands something out.
+ * door when its time is up. [WorkerMovementSystem] does the walking. [FriendSystem] finds the target of
+ * a visitor who hands something out, and [CatSystem] the seats of one that sits around.
  *
  * A visitor never gets stuck for good. One that is blocked looks for a new way after a cooldown, and
  * one that does not get off its tile on the way out for [LEAVE_PATIENCE_SECONDS] is taken off the
@@ -62,7 +62,7 @@ internal class VisitorSystem(
 
     private fun arrive(visitor: VisitorState, worker: PlacedShopObject.Worker, profile: WorkerProfile?) {
         val behaviour = schedule.visitorsById[visitor.kindId]?.behaviour
-        if (behaviour is VisitorBehaviour.HandOut) return
+        if (behaviour is VisitorBehaviour.HandOut || behaviour is VisitorBehaviour.SitAround) return
         if (!steps.isFreeToWalk(worker) || worker.movementPath.isNotEmpty()) return
         if (worker.position == visitor.target) {
             roster.put(visitor.copy(phase = VisitorPhase.STAYING))
@@ -143,7 +143,7 @@ internal class VisitorSystem(
     private fun targetsFor(visitor: VisitorState, behaviour: VisitorBehaviour?): List<TileCoordinate> =
         when (behaviour) {
             is VisitorBehaviour.WaitNearDoor -> tilesNearDoor(visitor, behaviour.distanceTiles)
-            is VisitorBehaviour.HandOut, null -> emptyList()
+            is VisitorBehaviour.HandOut, is VisitorBehaviour.SitAround, null -> emptyList()
         }
 
     private fun tilesNearDoor(visitor: VisitorState, distanceTiles: Int): List<TileCoordinate> {

@@ -4,12 +4,8 @@ import com.faultory.core.effects.EffectCatalog
 import com.faultory.core.effects.EffectSpec
 import com.faultory.core.encounters.EventCounters
 import com.faultory.core.scenery.SceneryColor
-import com.faultory.editor.ui.inspector.CatalogType
-import com.faultory.editor.ui.inspector.FormValues
 import com.faultory.editor.ui.inspector.ReferenceChoices
 import com.faultory.editor.ui.tree.AssetSelection
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /** Every event starts an effect that exists, and every effect has something to show. */
 object EffectCatalogValidator : Validator<AssetSelection.Effects> {
@@ -56,18 +52,12 @@ object EffectCatalogValidator : Validator<AssetSelection.Effects> {
         val counters = EventCounters.all.map { it.counterName }
         val effectIds = catalog.effects.map { it.id }
         return catalog.eventEffects.flatMap { entry ->
-            val suffix = entry.suffix.orEmpty()
-            val values = FormValues(
-                AssetSelection.Effects,
-                JsonObject(mapOf("counterName" to JsonPrimitive(entry.counterName)))
-            )
-            val isKnownSuffix = suffix.isBlank() || suffix in choices.ids(CatalogType.COUNTER_SUFFIX, values) ||
-                choices.isFreeText(CatalogType.COUNTER_SUFFIX, suffix, values)
+            val isKnownSuffix = choices.isKnownBreakdown(AssetSelection.Effects, entry.counterName, entry.suffix)
             val isKnownEvent = entry.counterName in counters
             listOfNotNull(
                 error("eventEffects", "Unknown event '${entry.counterName}'").takeUnless { isKnownEvent },
                 error("eventEffects", "Unknown effect '${entry.effect}'").takeUnless { entry.effect in effectIds },
-                error("eventEffects", "'${entry.counterName}' has no breakdown '$suffix'")
+                error("eventEffects", "'${entry.counterName}' has no breakdown '${entry.suffix}'")
                     .takeIf { isKnownEvent && !isKnownSuffix }
             )
         }

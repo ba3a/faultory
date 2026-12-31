@@ -7,6 +7,8 @@ import com.faultory.core.content.WorkerRole
 import com.faultory.core.headless.HeadlessGame
 import com.faultory.core.headless.HeadlessLevelSession
 import com.faultory.core.headless.HeadlessRunReport
+import com.faultory.core.save.GameSave
+import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.shop.PlacedShopObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,7 +36,7 @@ class BossStyleTest {
         content.shopCatalog.machines.filter { it.type == type }.map { it.id }.toSet()
 
     private fun play(bot: String, levelId: String, seed: Long): Shift {
-        val session = HeadlessGame(content, seed).openLevel(levelId)
+        val session = HeadlessGame(content, seed, savesBefore(levelId)).openLevel(levelId)
         val player = BotRegistry.create(bot, content, seed)
         val purchases = mutableListOf<Purchase>()
         val floors = mutableListOf<List<PlacedShopObject>>()
@@ -47,6 +49,13 @@ class BossStyleTest {
             floors += session.placedObjects.map { it.detached() }
         }
         return Shift(session.report(), purchases, floors)
+    }
+
+    /** One star on every earlier level, which is what puts the counters on sale. */
+    private fun savesBefore(levelId: String) = InMemorySaveRepository().apply {
+        content.levelCatalog.levels.map { it.id }.takeWhile { it != levelId }.forEach { id ->
+            save(GameSave.forLevel(id, id, emptyList(), emptyList(), startingCash = 0).copy(bestStars = 1))
+        }
     }
 
     private fun hiredIds(session: HeadlessLevelSession): Set<String> = session.placedObjects

@@ -80,6 +80,13 @@ class ItemCardTest {
     }
 
     @Test
+    fun `the card of the cardboard box shows how far it works and for how long`() {
+        val box = linesFor("cat-visit", machine("cardboard-box")).map { it.text }
+        assertTrue("Draws one cat from 12 tiles away" in box, "$box")
+        assertTrue("Keeps the cat for 60 s" in box, "$box")
+    }
+
+    @Test
     fun `the upgrade tree marks what this level does not offer and what is locked`() {
         val elsewhere = linesFor("wheel-works", worker("anywork-1")).filter { it.style == ItemCardStyle.DIMMED }
         assertEquals(

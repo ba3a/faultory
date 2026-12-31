@@ -9,6 +9,8 @@ import com.faultory.core.encounters.SabotageCommittedEvent
 import com.faultory.core.headless.HeadlessGame
 import com.faultory.core.headless.HeadlessLevelSession
 import com.faultory.core.headless.HeadlessRunReport
+import com.faultory.core.save.GameSave
+import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.LocalTutorialProgressRepository
 import com.faultory.core.save.TutorialProgress
@@ -53,7 +55,7 @@ class HintEngineTest {
         isEnabled: Boolean = true,
         hints: HintCatalog = catalog
     ) {
-        val game = HeadlessGame(content)
+        val game = HeadlessGame(content, saveRepository = savesBefore(levelId))
         val session: HeadlessLevelSession = game.openLevel(levelId)
         val ui = FakeUi()
 
@@ -99,6 +101,13 @@ class HintEngineTest {
         fun learned(): Set<HintSkill> = progress.load().learnedSkills
     }
 
+    /** One star on every earlier level, as the items of a level can depend on them. */
+    private fun savesBefore(levelId: String) = InMemorySaveRepository().apply {
+        content.levelCatalog.levels.map { it.id }.takeWhile { it != levelId }.forEach { id ->
+            save(GameSave.forLevel(id, id, emptyList(), emptyList(), startingCash = 0).copy(bestStars = 1))
+        }
+    }
+
     /** [signal] runs with the engine attached. */
     private class Scenario(
         val levelId: String,
@@ -132,6 +141,7 @@ class HintEngineTest {
             worker("anywork-1", 12, 5)
         },
         "quality-low" to Scenario("wheel-works") { ui.isQualityBelowThreshold = true },
+        "cat-box" to Scenario("cat-visit") { catOnPress() },
         "hire-guard" to Scenario("spring-shop", signal = {
             game.eventBus.publish(SabotageCommittedEvent("m", "w", "p", "spring", "spring-shop"))
         }),
@@ -146,6 +156,13 @@ class HintEngineTest {
     private fun Level.idleWorkerAndPress() {
         machine("wheel-press", 10, 5)
         worker("anywork-1", 20, 5)
+    }
+
+    /** Runs the shift until the first cat stops something. */
+    private fun Level.catOnPress() {
+        machine("wheel-press", 10, 10)
+        session.startShift()
+        while (session.shopFloor.sittingCatIds.isEmpty()) session.step(TICK)
     }
 
     /** Every other hint is silenced, so that priority does not decide the outcome. */
@@ -175,6 +192,36 @@ class HintEngineTest {
             assertEquals(id, level.shown)
             assertTrue(level.engine.activeHint!!.marks.isNotEmpty(), id)
         }
+    }
+
+    @Test
+    fun `the box hint points at the card, then at the free tiles, and stops for good with the first box`() {
+        val level = only("cat-box")
+        val boxCard = PurchaseOffer(PlacedShopObjectKind.MACHINE, "cardboard-box")
+        level.wait(9f)
+        assertEquals(listOf<HintMark>(HintMark.Card(boxCard)), level.engine.activeHint?.marks)
+
+        level.ui.selectedCard = boxCard
+        level.wait(9f)
+        val tiles = level.engine.activeHint!!.marks.map { assertIs<HintMark.Tile>(it).tile }
+        assertTrue(tiles.isNotEmpty() && tiles.none(level.session.shopFloor::isOccupied))
+
+        val box = level.place(boxCard.kind, boxCard.catalogId, tiles.first())
+        assertEquals(setOf(HintSkill.PLACE_BOX), level.learned() - HintSkill.PLACE_CARD)
+        level.session.sell(box.id)
+        level.wait(30f)
+        assertTrue(level.session.shopFloor.sittingCatIds.isNotEmpty())
+        assertNull(level.shown)
+    }
+
+    @Test
+    fun `the box hint waits until a cat stops work`() {
+        val level = Level("cat-visit", hints = HintCatalog(listOf(catalog.hints.single { it.id == "cat-box" })))
+        level.machine("wheel-press", 10, 10)
+
+        level.wait(30f)
+
+        assertNull(level.shown)
     }
 
     @Test
@@ -518,7 +565,7 @@ class HintEngineTest {
 
     @Test
     fun `the engine does not change what the simulation does`() {
-        listOf("wheel-works", "spring-shop", "gear-hall", "servo-rush").forEach { levelId ->
+        listOf("wheel-works", "cat-visit", "spring-shop", "gear-hall", "servo-rush").forEach { levelId ->
             val without = run(levelId, attached = false)
             val with = run(levelId, attached = true)
 

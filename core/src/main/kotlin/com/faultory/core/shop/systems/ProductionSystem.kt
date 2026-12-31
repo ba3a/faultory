@@ -34,7 +34,8 @@ internal class ProductionSystem(
     private val random: Random,
     private val events: ShopFloorEvents = ShopFloorEvents(),
     private val chance: ChanceOracle = RandomChanceOracle(random),
-    private val conditions: WorkerConditions = WorkerConditions.NONE
+    private val conditions: WorkerConditions = WorkerConditions.NONE,
+    private val machineConditions: MachineConditions = MachineConditions.NONE
 ) : SimulationSystem {
     private val grid get() = access.grid
     private val placedMachines get() = access.placedMachines
@@ -75,8 +76,10 @@ internal class ProductionSystem(
     ) {
         val recipeState = recipeBuffers.ensureFor(machine.id)
         val productionIndex = mutableMachineProductionStates.indexOfId(machine.id)
+        val isHalted = machineConditions.isHalted(machine.id)
 
         if (productionIndex < 0) {
+            if (isHalted) return
             if (recipeState.outputQueue.size >= access.floorTuning.machineOutputQueueCap) {
                 return
             }
@@ -137,6 +140,7 @@ internal class ProductionSystem(
             mutableMachineProductionStates.removeAt(productionIndex)
             return
         }
+        if (isHalted) return
 
         val updatedProgress = (productionState.progressSeconds + deltaSeconds * speedFactorOf(machine, machineSpec))
             .coerceAtMost(recipe.durationSeconds)
@@ -200,7 +204,7 @@ internal class ProductionSystem(
             if (machineSpec.type != MachineType.PRODUCER) continue
             val recipe = machineSpec.recipe ?: continue
             val inputSlots = access.slotPositionsFor(machine, MachineSlotType.BELT_INPUT)
-            if (inputSlots.isEmpty()) continue
+            if (inputSlots.isEmpty() || machineConditions.isHalted(machine.id)) continue
 
             for (slot in inputSlots) {
                 val accessTile = slot.accessTile

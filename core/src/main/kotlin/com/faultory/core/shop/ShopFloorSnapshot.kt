@@ -76,6 +76,10 @@ data class VisitorState(
     val remainingSeconds: Float,
     /** Until it may look for a way again. */
     val replanSeconds: Float = 0f,
+    /** Until it gets up from where it sits and looks for another seat. */
+    val sittingSeconds: Float = 0f,
+    /** The seat it got up from, until it sits down again. */
+    val leftSeat: LeftSeat? = null,
     /** How long it has been on one tile on its way out. */
     val blockedSeconds: Float = 0f,
     /** The tile that [blockedSeconds] counts for. */
@@ -87,6 +91,10 @@ data class VisitorState(
     fun leaving(): VisitorState =
         copy(phase = VisitorPhase.LEAVING, target = null, targetObjectId = null, replanSeconds = 0f)
 }
+
+/** Where a visitor sat: on the unit [objectId] from [tile], or on [tile] itself without one. */
+@Serializable
+data class LeftSeat(val tile: TileCoordinate?, val objectId: String?)
 
 /** The worker [workerId] had a beverage from a visitor of [kindId], which wears off with time. */
 @Serializable

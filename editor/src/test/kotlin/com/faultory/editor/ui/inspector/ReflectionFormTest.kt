@@ -142,7 +142,10 @@ class ReflectionFormTest {
             MachineSpec.serializer(),
             FormObject(editors, original).json(),
         ).fixtureProfile
-        assertEquals(listOf(SealedEditor.NONE, "area", "coffee-machine", "snack-table"), profile.options)
+        assertEquals(
+            listOf(SealedEditor.NONE, "area", "cardboard-box", "coffee-machine", "snack-table"),
+            profile.options
+        )
         assertEquals(null, committed())
 
         assertTrue(profile.select("area"))

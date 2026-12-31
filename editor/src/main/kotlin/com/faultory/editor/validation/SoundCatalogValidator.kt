@@ -3,6 +3,7 @@ package com.faultory.editor.validation
 import com.faultory.core.audio.SoundCatalog
 import com.faultory.core.encounters.EventCounters
 import com.faultory.core.graphics.SpriteAction
+import com.faultory.editor.ui.inspector.ReferenceChoices
 import com.faultory.editor.ui.tree.AssetSelection
 import java.nio.file.InvalidPathException
 import java.nio.file.Path
@@ -14,6 +15,7 @@ object SoundCatalogValidator : Validator<AssetSelection.Sounds> {
         val catalog = context.document.soundCatalog
         return idIssues("sounds", catalog.sounds.map { it.id }) + idIssues("loops", catalog.loops.map { it.id }) +
             soundReferences(catalog) + loopReferences(catalog) + occasionIssues(catalog) +
+            breakdownIssues(catalog, ReferenceChoices(context.document)) +
             spreadIssues(catalog) + cueIssues(catalog) + fileIssues(catalog, context.assetsRoot)
     }
 
@@ -43,14 +45,21 @@ object SoundCatalogValidator : Validator<AssetSelection.Sounds> {
         val events = catalog.eventSounds.map { "eventSounds" to it.counterName }
         val actions = catalog.actionCues.map { "actionCues" to it.action } +
             catalog.actionLoops.map { "actionLoops" to it.action }
+        val eventKeys = catalog.eventSounds.map { listOfNotNull(it.counterName, it.suffix).joinToString(".") }
         return unknown("event", events, EventCounters.all.map { it.counterName }) +
             unknown("action", actions, SpriteAction.entries.map { it.id }) +
             // The game plays one sound for an occasion, so a second entry would stay silent.
-            repeated("eventSounds", catalog.eventSounds.map { it.counterName }) +
+            repeated("eventSounds", eventKeys) +
             repeated("interfaceSounds", catalog.interfaceSounds.map { it.moment.name }) +
             repeated("actionCues", catalog.actionCues.map { it.action }) +
             repeated("actionLoops", catalog.actionLoops.map { it.action })
     }
+
+    private fun breakdownIssues(catalog: SoundCatalog, choices: ReferenceChoices): List<ValidationIssue> =
+        catalog.eventSounds
+            .filter { EventCounters.find(it.counterName) != null }
+            .filterNot { choices.isKnownBreakdown(AssetSelection.Sounds, it.counterName, it.suffix) }
+            .map { error("eventSounds", "'${it.counterName}' has no breakdown '${it.suffix}'") }
 
     /** A larger spread would turn the volume negative. */
     private fun spreadIssues(catalog: SoundCatalog): List<ValidationIssue> =

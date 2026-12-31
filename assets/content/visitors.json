@@ -1,6 +1,15 @@
 {
   "visitors": [
     {
+      "id": "cat",
+      "workerId": "cat",
+      "visitSeconds": 62.0,
+      "behaviour": {
+        "type": "sit-around",
+        "sitSeconds": 15.0
+      }
+    },
+    {
       "id": "party-friend",
       "workerId": "party-friend",
       "visitSeconds": 45.0,

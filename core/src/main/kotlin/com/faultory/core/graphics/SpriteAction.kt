@@ -57,6 +57,12 @@ enum class SpriteAction(
     /** Standing with a beverage in hand: a tipsy worker. */
     DRINK("drink", setOf(WORKER), standInId = "idle"),
 
+    /** On a machine, a belt or in a box: a cat. */
+    SIT("sit", setOf(WORKER), standInId = "idle"),
+
+    /** Standing at a machine with a cat on it: its operator. */
+    PET("pet", setOf(WORKER), standInId = "idle"),
+
     /** Carrying a crate to or from a vehicle on the factory map. */
     LOAD("load", setOf(WORKER), standInId = "carry"),
     PROTEST("protest", setOf(WORKER)),

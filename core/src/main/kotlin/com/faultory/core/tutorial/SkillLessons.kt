@@ -1,5 +1,6 @@
 package com.faultory.core.tutorial
 
+import com.faultory.core.content.FixtureProfile
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.encounters.AutoAssignSkippedEvent
@@ -45,10 +46,15 @@ internal class SkillLessons(
                 }
             }
 
-            PlacedShopObjectKind.MACHINE -> when (world.machinesById[event.catalogId]?.type) {
-                MachineType.PRODUCER -> add(HintSkill.PLACE_PRODUCER)
-                MachineType.QA -> add(HintSkill.ADD_QA)
-                MachineType.SECURITY_CAMERA, MachineType.FIXTURE, null -> Unit
+            PlacedShopObjectKind.MACHINE -> {
+                val machine = world.machinesById[event.catalogId]
+                when (machine?.type) {
+                    MachineType.PRODUCER -> add(HintSkill.PLACE_PRODUCER)
+                    MachineType.QA -> add(HintSkill.ADD_QA)
+                    MachineType.FIXTURE ->
+                        if (machine.fixtureProfile is FixtureProfile.CardboardBox) add(HintSkill.PLACE_BOX)
+                    MachineType.SECURITY_CAMERA, null -> Unit
+                }
             }
         }
     }

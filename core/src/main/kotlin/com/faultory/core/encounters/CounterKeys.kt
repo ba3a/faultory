@@ -61,6 +61,13 @@ internal class CounterKeyBuilder(private val counterName: String, private val sc
     internal fun build(): List<String> = keys.toList()
 }
 
+/** Whether this is the event [counterName], and in its breakdown [suffix], such as `quality.good`, if that is given. */
+internal fun GameEvent.isCountedAs(counterName: String, suffix: String?): Boolean {
+    if (this.counterName != counterName) return false
+    if (suffix.isNullOrBlank()) return true
+    return "${CounterKeys.key(counterName, GameEvent.ALL_SCOPE)}.$suffix" in counterKeys(GameEvent.ALL_SCOPE)
+}
+
 /** Entry point for [CounterKeyBuilder] — see it for the shape and an example. */
 internal fun GameEvent.counters(scope: String, block: CounterKeyBuilder.() -> Unit): List<String> =
     CounterKeyBuilder(counterName, scope).apply(block).build()

@@ -59,6 +59,7 @@ class ShopFloor(
     private val wetFloor: WetFloor = WetFloor(snapshot.wetTiles)
     private val visitorRoster: VisitorRoster = VisitorRoster(snapshot.visitors)
     private val tipsyWorkers: TipsyWorkers = TipsyWorkers(waveSchedule, snapshot.tipsyWorkers)
+    private val sittingCats: SittingCats = SittingCats(visitorRoster, waveSchedule)
     private val doorKeeper: DoorKeeper = DoorKeeper(state, movementStrategyResolver)
     private val visitorSteps: VisitorSteps = VisitorSteps(state, visitorRoster, movementStrategyResolver)
     private val qaPostLocator: QaPostLocator =
@@ -92,16 +93,26 @@ class ShopFloor(
         chance = chanceOracle,
         events = events
     )
+    private val catSystem: CatSystem =
+        CatSystem(state, visitorRoster, waveSchedule, visitorSteps, chanceOracle, events)
     private val tipsySystem: TipsySystem = TipsySystem(state, tipsyWorkers, events)
     private val conveyorSystem: ConveyorSystem = ConveyorSystem(state, events)
-    private val qaSystem: QaSystem = QaSystem(state, qaPostLocator, random, events, chanceOracle, tipsyWorkers)
+    private val qaSystem: QaSystem =
+        QaSystem(state, qaPostLocator, random, events, chanceOracle, tipsyWorkers, sittingCats)
     private val assignmentSystem: AssignmentSystem =
         AssignmentSystem(state, qaPostLocator, movementStrategyResolver, events)
     private val recipeBuffers: MachineRecipeBuffers = MachineRecipeBuffers(state)
-    private val workerObjectiveSystem: WorkerObjectiveSystem =
-        WorkerObjectiveSystem(state, qaPostLocator, recipeBuffers, movementStrategyResolver, random, events)
+    private val workerObjectiveSystem: WorkerObjectiveSystem = WorkerObjectiveSystem(
+        access = state,
+        qaPostLocator = qaPostLocator,
+        recipeBuffers = recipeBuffers,
+        movementStrategyResolver = movementStrategyResolver,
+        random = random,
+        events = events,
+        machineConditions = sittingCats
+    )
     private val productionSystem: ProductionSystem =
-        ProductionSystem(state, recipeBuffers, random, events, chanceOracle, tipsyWorkers)
+        ProductionSystem(state, recipeBuffers, random, events, chanceOracle, tipsyWorkers, sittingCats)
     private val cleanerSpawnSystem: CleanerSpawnSystem? = cleanerSpawnGate?.let {
         CleanerSpawnSystem(state, random, events, it)
     }
@@ -138,6 +149,7 @@ class ShopFloor(
             add(waveSystem)
             add(visitorSystem)
             add(friendSystem)
+            add(catSystem)
             add(tipsySystem)
             add(ProductionBeltIntakeSystem(productionSystem))
             add(productionSystem)
@@ -231,6 +243,26 @@ class ShopFloor(
         get() = wetFloor.wetTiles.toMap()
 
     fun isTipsy(workerId: String): Boolean = workerId in tipsyWorkers
+
+    /** The cats that sit somewhere now, by worker id. */
+    val sittingCatIds: List<String>
+        get() = sittingCats.all.map { it.workerId }
+
+    fun isSitting(workerId: String): Boolean = sittingCats.all.any { it.workerId == workerId }
+
+    /** The machine or box that the cat [workerId] sits on; null when it sits on no unit. */
+    fun seatOf(workerId: String): String? = sittingCats.seatOf(workerId)
+
+    /** Whether something keeps [machineId] from working. */
+    fun isHalted(machineId: String): Boolean = sittingCats.isHalted(machineId)
+
+    /** Whether [workerId] is at a machine with a cat on it and has nothing else to do. */
+    fun isPetting(workerId: String): Boolean {
+        val worker = findObjectById(workerId) as? PlacedShopObject.Worker ?: return false
+        val machineId = worker.assignedMachineId ?: return false
+        return worker.carriedProductId == null && state.isWorkerAtAssignedSlot(worker) &&
+            sittingCats.isHalted(machineId)
+    }
 
     /** The waves between their announcement and their start. */
     val announcedWaves: List<LevelWave>

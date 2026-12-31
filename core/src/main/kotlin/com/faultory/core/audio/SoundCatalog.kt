@@ -1,6 +1,7 @@
 package com.faultory.core.audio
 
 import com.faultory.core.encounters.GameEvent
+import com.faultory.core.encounters.isCountedAs
 import kotlinx.serialization.Serializable
 
 /** What the player can turn up and down on its own. Every sound belongs to one. */
@@ -31,14 +32,21 @@ data class SoundCatalog(
     /** The room itself, heard on the shop floor even while it stands still. */
     val roomLoop: String? = null
 ) {
-    fun soundOf(event: GameEvent): String? = eventSounds.firstOrNull { it.counterName == event.counterName }?.sound
+    /** The sound of a breakdown goes before that of the whole event. */
+    fun soundOf(event: GameEvent): String? = eventSounds
+        .filter { event.isCountedAs(it.counterName, it.suffix) }
+        .maxByOrNull { it.suffix.orEmpty().length }
+        ?.sound
 
     fun soundOf(moment: InterfaceSound): String? = interfaceSounds.firstOrNull { it.moment == moment }?.sound
 }
 
-/** The sound of an event, which its counter name stands for. */
+/**
+ * The sound of an event, which its counter name stands for. [suffix] narrows the event to one of its
+ * breakdowns, such as `kind.cat`.
+ */
 @Serializable
-data class EventSound(val counterName: String, val sound: String)
+data class EventSound(val counterName: String, val sound: String, val suffix: String? = null)
 
 @Serializable
 data class InterfaceSoundCue(val moment: InterfaceSound, val sound: String)

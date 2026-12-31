@@ -5,9 +5,33 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertNotEquals
 
-/** Every number of the Party level can be tuned. */
-class PartyOverlayTest {
+/** Every number of a boss level can be tuned. */
+class BossOverlayTest {
     private val content = FileSystemContentSource(TestAssets.root).load()
+
+    @Test
+    fun `a scenario changes every number of the cat`() {
+        val level = "levels/cat-visit"
+        assertTunable(
+            whole = listOf(
+                "catalog/workers/cat/walkSpeed",
+                "catalog/machines/cardboard-box/installCost",
+                "catalog/machines/cardboard-box/fixtureProfile/radiusTiles",
+                "$level/startingCash",
+                "$level/starThresholds/oneStar",
+                "$level/waves/two-cats/content/groups/0/count"
+            ),
+            fractions = listOf(
+                "visitors/cat/visitSeconds",
+                "visitors/cat/behaviour/sitSeconds",
+                "catalog/machines/cardboard-box/fixtureProfile/staySeconds",
+                "$level/waves/first-cat/startSeconds",
+                "$level/waves/first-cat/warningSeconds",
+                "blueprint/cat-visit/shiftLengthSeconds",
+                "blueprint/cat-visit/qualityThresholdPercent"
+            )
+        )
+    }
 
     @Test
     fun `a scenario changes every number of the party`() {
@@ -25,7 +49,7 @@ class PartyOverlayTest {
             "$level/starThresholds/oneStar",
             "$level/waves/first-friends/content/groups/0/count",
             "$level/waves/whole-office/content/groups/1/count"
-        ).associateWith { JsonPrimitive(4) }
+        )
         val fractions = listOf(
             "visitors/party-friend/visitSeconds",
             "$behaviour/tableSeconds",
@@ -38,9 +62,14 @@ class PartyOverlayTest {
             "$level/waves/whole-office/startSeconds",
             "blueprint/office-party/shiftLengthSeconds",
             "blueprint/office-party/qualityThresholdPercent"
-        ).associateWith { JsonPrimitive(0.75f) }
+        )
 
-        for ((path, value) in whole + fractions) {
+        assertTunable(whole, fractions)
+    }
+
+    private fun assertTunable(whole: List<String>, fractions: List<String>) {
+        val values = whole.associateWith { JsonPrimitive(4) } + fractions.associateWith { JsonPrimitive(0.75f) }
+        for ((path, value) in values) {
             val tuned = OverlayApplier.apply(content, listOf(PatchOperation(PatchOp.SET, path, value))).content
             assertNotEquals(content, tuned, path)
         }

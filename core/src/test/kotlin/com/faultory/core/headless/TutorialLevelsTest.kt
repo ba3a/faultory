@@ -50,6 +50,7 @@ class TutorialLevelsTest {
     fun `each new item can be bought at the first play of its level`() {
         val newItems = mapOf(
             "wheel-works" to listOf("target-intern", "anywork-1", "wheel-press", "camera-gate"),
+            "cat-visit" to listOf("cardboard-box"),
             "spring-shop" to listOf("spring-coiler", "shop-guard", "security-camera"),
             "gear-hall" to listOf("gear-mill", "auto-wheel-press", "weight-checker"),
             "servo-rush" to listOf("servo-station"),
@@ -71,10 +72,14 @@ class TutorialLevelsTest {
     }
 
     @Test
-    fun `the items of the Party are sold in every level once Servo Rush has a star, and nowhere before`() {
-        val items = setOf("snack-table", "coffee-machine")
-        val servoRush = levels.indexOfFirst { it.id == "servo-rush" }
-        for ((passed, sold) in mapOf(servoRush to emptySet(), servoRush + 1 to items)) {
+    fun `the items of a boss are sold in every level once the level before it has a star, and nowhere before`() {
+        assertSoldAfter("wheel-works", setOf("cardboard-box"))
+        assertSoldAfter("servo-rush", setOf("snack-table", "coffee-machine"))
+    }
+
+    private fun assertSoldAfter(levelId: String, items: Set<String>) {
+        val before = levels.indexOfFirst { it.id == levelId }
+        for ((passed, sold) in mapOf(before to emptySet(), before + 1 to items)) {
             val saves = savesWithStars(levels.take(passed), stars = 1)
             for (level in levels) {
                 val offers = HeadlessGame(content = content, saveRepository = saves).openLevel(level.id).offers()
@@ -137,7 +142,7 @@ class TutorialLevelsTest {
     }
 
     @Test
-    fun `no cleaner arrives in the first two levels, but one can in the last two`() {
+    fun `no cleaner arrives in the first three levels, but one can in the last two of the tutorial`() {
         val saves = savesWithStars(levels, stars = 3)
         val cleanersByLevel = levels.associate { level ->
             level.id to (0L until CLEANER_SEEDS).count { seed ->
@@ -148,8 +153,7 @@ class TutorialLevelsTest {
             }
         }
 
-        assertEquals(0, cleanersByLevel.getValue("wheel-works"))
-        assertEquals(0, cleanersByLevel.getValue("spring-shop"))
+        listOf("wheel-works", "cat-visit", "spring-shop").forEach { assertEquals(0, cleanersByLevel.getValue(it), it) }
         assertTrue(cleanersByLevel.getValue("gear-hall") > 0)
         assertTrue(cleanersByLevel.getValue("servo-rush") > 0)
     }

@@ -94,7 +94,7 @@ class WorkerActionResolverTest {
     }
 
     private fun tipsyActionFor(worker: PlacedShopObject.Worker) =
-        WorkerActionResolver.actionFor(worker, WorkerAnimationState(), isTipsy = true)
+        WorkerActionResolver.actionFor(worker, WorkerAnimationState(), pastime = SpriteAction.DRINK)
 
     @Test
     fun `a tipsy worker drinks when it stands, and walks when it walks`() {

@@ -153,6 +153,10 @@ class ItemCardContent(
                 add(body(UiMessageKey.ITEM_CARD_REACH, profile.radiusTiles))
                 add(body(UiMessageKey.ITEM_CARD_COFFEE, profile.tipsySeconds))
             }
+            is FixtureProfile.CardboardBox -> {
+                add(body(UiMessageKey.ITEM_CARD_BOX_LURE, profile.radiusTiles))
+                add(body(UiMessageKey.ITEM_CARD_BOX_STAY, profile.staySeconds))
+            }
         }
         if (machine.requiresOperator()) add(body(UiMessageKey.ITEM_CARD_GUARDED))
     }

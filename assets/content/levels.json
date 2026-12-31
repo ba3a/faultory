@@ -8,7 +8,7 @@
         "twoStar": 16,
         "threeStar": 23
       },
-      "recommendedNextLevelId": "spring-shop",
+      "recommendedNextLevelId": "cat-visit",
       "supplyingLevelIds": [],
       "availableWorkerIds": [
         "target-intern",
@@ -22,6 +22,63 @@
       "lesson": { "noSabotage": true, "defectByProduct": 3, "catchFirstFaulty": true, "maxDefectsInARow": 2 }
     },
     {
+      "id": "cat-visit",
+      "shopAssetPath": "shops/cat-visit.json",
+      "starThresholds": {
+        "oneStar": 54,
+        "twoStar": 62,
+        "threeStar": 70
+      },
+      "recommendedNextLevelId": "spring-shop",
+      "unlockCondition": { "type": "ref", "refId": "cat-visit-unlocked" },
+      "supplyingLevelIds": [],
+      "availableWorkerIds": [
+        "target-intern",
+        "anywork-1"
+      ],
+      "availableMachineIds": [
+        "wheel-press",
+        "camera-gate"
+      ],
+      "startingCash": 900,
+      "lesson": { "noSabotage": true },
+      "waves": [
+        {
+          "id": "first-cat",
+          "startSeconds": 12.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "cat", "count": 1, "doorId": "south" }
+            ]
+          }
+        },
+        {
+          "id": "second-cat",
+          "startSeconds": 70.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "cat", "count": 1, "doorId": "south" }
+            ]
+          }
+        },
+        {
+          "id": "two-cats",
+          "startSeconds": 130.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "cat", "count": 2, "doorId": "south" }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "id": "spring-shop",
       "shopAssetPath": "shops/spring-shop.json",
       "starThresholds": {
@@ -30,7 +87,7 @@
         "threeStar": 23
       },
       "recommendedNextLevelId": "gear-hall",
-      "unlockCondition": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 },
+      "unlockCondition": { "type": "level.completed", "levelId": "cat-visit", "minStars": 1 },
       "supplyingLevelIds": [],
       "availableWorkerIds": [
         "target-intern",

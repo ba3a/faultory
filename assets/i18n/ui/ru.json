@@ -92,6 +92,8 @@
   "item_card.snack_lure": "Манит друзей, клеток: {0}",
   "item_card.snack_guests": "Угощает рабочих, клеток: {0}",
   "item_card.coffee": "Отрезвляет рабочих за {0} с",
+  "item_card.box_lure": "Манит одного кота, клеток: {0}",
+  "item_card.box_stay": "Удерживает кота {0} с",
   "item_card.upgrades": "Улучшения",
   "item_card.not_on_level": "нет на этом уровне",
   "item_card.locked": "закрыто",

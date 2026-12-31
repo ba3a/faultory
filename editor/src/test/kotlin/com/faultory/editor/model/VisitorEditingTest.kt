@@ -1,5 +1,7 @@
 package com.faultory.editor.model
 
+import com.faultory.core.audio.EventSound
+import com.faultory.core.audio.SoundCatalog
 import com.faultory.core.content.LevelWave
 import com.faultory.core.content.VisitorDefinition
 import com.faultory.core.content.VisitorGroup
@@ -90,13 +92,16 @@ class VisitorEditingTest {
     }
 
     @Test
-    fun `a rename follows into waves and counters`() {
+    fun `a rename follows into waves, counters and sounds`() {
         val counting = EncounterDefinition(
             id = "crowd",
             condition = Condition.CounterAtLeast("visitor.entered", CountScope.ALL_LEVELS, "kind.guest", atLeast = 1),
             effect = EncounterEffect.MarkTriggered,
         )
-        session.edit { EncounterCollection.add(it, counting) }
+        val sound = EventSound("visitor.entered", "bell", suffix = "kind.guest")
+        session.edit {
+            EncounterCollection.add(it, counting).copy(soundCatalog = SoundCatalog(eventSounds = listOf(sound)))
+        }
         val references = ReferenceIndex(document).findReferencesTo(AssetSelection.Visitor("guest"))
         assertEquals(
             setOf(AssetSelection.Level(level.id), AssetSelection.Encounter("crowd")),
@@ -109,6 +114,7 @@ class VisitorEditingTest {
         assertEquals(listOf("friend"), groups.map { it.kindId })
         val condition = EncounterCollection.find(document, "crowd")!!.condition as Condition.CounterAtLeast
         assertEquals("kind.friend", condition.suffix)
+        assertEquals("kind.friend", document.soundCatalog.eventSounds.single().suffix)
     }
 
     @Test

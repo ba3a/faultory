@@ -18,7 +18,7 @@ import com.faultory.core.shop.TileCoordinate
  * hand-maintained list, which is exactly the kind of half-wiring this type exists to prevent.
  * `BeltTraversalAgreementTest` is exhaustive over [entries].
  */
-enum class BeltTraversal(val ridesBelts: Boolean) {
+enum class BeltTraversal(val ridesBelts: Boolean, val walksOverBelts: Boolean = ridesBelts) {
     /**
      * Stepping onto a belt entry tile commits to exactly one ride to `nextBeltTile`, then the
      * agent is free again. Used by ordinary workers.
@@ -61,6 +61,18 @@ enum class BeltTraversal(val ridesBelts: Boolean) {
             exitTile: TileCoordinate,
             nextStep: TileCoordinate?
         ): BeltRidePhase = BeltRidePhase.EXITING
+    },
+
+    /**
+     * Belts are walkable like floor, in any direction, and never carry the agent: it can stand on a
+     * belt and hold up the products. Used by cats.
+     */
+    WALK_OVER(ridesBelts = false, walksOverBelts = true) {
+        override fun phaseAfterRide(
+            grid: ShopGrid,
+            exitTile: TileCoordinate,
+            nextStep: TileCoordinate?
+        ): BeltRidePhase = BeltRidePhase.EXITING
     };
 
     /**
@@ -70,7 +82,7 @@ enum class BeltTraversal(val ridesBelts: Boolean) {
      * is about to step *into*.
      */
     fun canOccupy(grid: ShopGrid, tile: TileCoordinate): Boolean =
-        ridesBelts || tile !in grid.beltTiles
+        walksOverBelts || tile !in grid.beltTiles
 
     /**
      * Does arriving on [tile], with [nextStep] as the next tile of the path, start a ride? Only a

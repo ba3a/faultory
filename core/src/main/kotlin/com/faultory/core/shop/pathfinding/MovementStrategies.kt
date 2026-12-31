@@ -23,6 +23,12 @@ object MovementStrategies {
         roamer = null
     )
 
+    /** Cat: shortest path straight over the belts, without a ride. */
+    val OverBelts: MovementStrategy = MovementStrategy(
+        pathFinder = ShortestPathFinder(BeltTraversal.WALK_OVER),
+        roamer = null
+    )
+
     private val securityPathFinder = ShortestPathFinder(BeltTraversal.LONG_RIDE)
     private val cleanerPathFinder = ShortestPathFinder(BeltTraversal.AVOID)
 

@@ -155,7 +155,7 @@ fun EditorDocument.encountersWriting(kind: ConditionIdKind, id: String): List<St
 }
 
 /**
- * Follows a rename through every condition, written counter key and event effect. The entry is already renamed
+ * Follows a rename through every condition, written counter key, event effect and event sound. The entry is already renamed
  * here, so an id that another entry of a wider catalog still has stays as authored.
  */
 fun EditorDocument.renameInPlot(kind: ConditionIdKind, oldId: String, newId: String): EditorDocument =
@@ -164,12 +164,17 @@ fun EditorDocument.renameInPlot(kind: ConditionIdKind, oldId: String, newId: Str
         val levelIds = ConditionIdKind.LEVEL.idsIn(document) + oldId
         document.rewriteConditions { it.renameId(read, oldId, newId) }
             .rewriteCounterKeys { writtenKey(it, levelIds)?.rename(id, newId)?.toString() ?: it }
-            .rewriteEffectSuffixes { counterName, suffix -> renameSuffix(counterName, suffix, id, newId) }
+            .rewriteEventSuffixes { counterName, suffix -> renameSuffix(counterName, suffix, id, newId) }
     }
 
-private fun EditorDocument.rewriteEffectSuffixes(rewrite: (String, String) -> String): EditorDocument = copy(
+private fun EditorDocument.rewriteEventSuffixes(rewrite: (String, String) -> String): EditorDocument = copy(
     effectCatalog = effectCatalog.copy(
         eventEffects = effectCatalog.eventEffects.map { entry ->
+            entry.copy(suffix = entry.suffix?.let { rewrite(entry.counterName, it) })
+        }
+    ),
+    soundCatalog = soundCatalog.copy(
+        eventSounds = soundCatalog.eventSounds.map { entry ->
             entry.copy(suffix = entry.suffix?.let { rewrite(entry.counterName, it) })
         }
     )

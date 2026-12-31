@@ -23,7 +23,8 @@ internal class WorkerObjectiveSystem(
     private val recipeBuffers: MachineRecipeBuffers,
     private val movementStrategyResolver: MovementStrategyResolver,
     private val random: Random,
-    private val events: ShopFloorEvents = ShopFloorEvents()
+    private val events: ShopFloorEvents = ShopFloorEvents(),
+    private val machineConditions: MachineConditions = MachineConditions.NONE
 ) : SimulationSystem {
     private val machineSpecsById get() = access.machineSpecsById
     private val grid get() = access.grid
@@ -291,7 +292,7 @@ internal class WorkerObjectiveSystem(
             return false
         }
 
-        if (access.productById(carriedProduct.id) == null) {
+        if (access.productById(carriedProduct.id) == null || machineConditions.isHalted(targetMachineId)) {
             return false
         }
 

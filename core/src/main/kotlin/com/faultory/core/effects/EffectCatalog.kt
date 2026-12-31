@@ -1,7 +1,7 @@
 package com.faultory.core.effects
 
-import com.faultory.core.encounters.CounterKeys
 import com.faultory.core.encounters.GameEvent
+import com.faultory.core.encounters.isCountedAs
 import kotlinx.serialization.Serializable
 
 /**
@@ -24,12 +24,7 @@ data class EffectCatalog(
 /** [suffix] narrows the event to one of its breakdowns, such as `quality.good`. */
 @Serializable
 data class EventEffect(val counterName: String, val effect: String, val suffix: String? = null) {
-    fun concerns(event: GameEvent): Boolean {
-        if (event.counterName != counterName) return false
-        if (suffix.isNullOrBlank()) return true
-        val key = "${CounterKeys.key(counterName, GameEvent.ALL_SCOPE)}.$suffix"
-        return key in event.counterKeys(GameEvent.ALL_SCOPE)
-    }
+    fun concerns(event: GameEvent): Boolean = event.isCountedAs(counterName, suffix)
 }
 
 /**

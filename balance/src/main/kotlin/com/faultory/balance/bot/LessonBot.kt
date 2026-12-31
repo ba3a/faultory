@@ -1,5 +1,6 @@
 package com.faultory.balance.bot
 
+import com.faultory.core.content.FixtureProfile
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelWave
 import com.faultory.core.content.MachineSlotType
@@ -46,6 +47,17 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
     PolicyBot(content, seed) {
 
     private class Purchase(val cost: Int, val buy: () -> Boolean)
+
+    /** The item against the visitors of a level. [tiles] are the places for it, the best first. */
+    private class Counter(
+        val kind: PlacedShopObjectKind,
+        val catalogId: String,
+        val cost: Int,
+        /** How many hold off the largest wave. */
+        val needed: Int,
+        val owned: Int,
+        val tiles: List<TileCoordinate>
+    )
 
     private var lesson: Lesson? = null
     private var clusteredTiles: List<TileCoordinate>? = null
@@ -171,36 +183,60 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
             .also { shippingTiles = it }
     }
 
-    /** One guard for each friend of the largest wave, once there are operators for them to visit. */
+    /** One counter for each visitor of the largest wave, once there are operators for them to disturb. */
     private fun counterPurchase(session: HeadlessLevelSession): Purchase? {
         val operated = owned(session, MachineType.PRODUCER).count { specOf(it)?.requiresOperator() == true }
-        val needed = session.waves.maxOf(::friendsIn)
-        if (operated < OPERATORS_BEFORE_SECURITY || roamingGuards(session) >= needed) return null
-        val guard = cheapestGuard(session) ?: return null
-        return Purchase(guard.hireCost) {
-            buy(session, PlacedShopObjectKind.WORKER, guard.id, guardTiles(session))
-        }
+        if (operated < OPERATORS_BEFORE_SECURITY) return null
+        val counter = counterOf(session)?.takeIf { it.owned < it.needed } ?: return null
+        return Purchase(counter.cost) { buy(session, counter.kind, counter.catalogId, counter.tiles) }
     }
 
     /** The one counter of a player who has just seen what a wave does, somewhere near the right place. */
     private fun lateCounterPurchase(session: HeadlessLevelSession): Purchase? {
         val firstStart = session.waves.firstOrNull()?.startSeconds ?: return null
         if (session.elapsedSeconds < firstStart + REACTION_SECONDS) return null
-        if (session.waves.none { friendsIn(it) > 0 } || roamingGuards(session) > 0) return null
-        val guard = cheapestGuard(session) ?: return null
-        return Purchase(guard.hireCost) {
-            val best = guardTiles(session).firstOrNull { fits(session, PlacedShopObjectKind.WORKER, guard.id, it) }
+        val counter = counterOf(session)?.takeIf { it.owned == 0 } ?: return null
+        return Purchase(counter.cost) {
+            val best = counter.tiles.firstOrNull { fits(session, counter.kind, counter.catalogId, it) }
             val near = tilesNearestBeltFirst(session)
                 .filter { best != null && it.manhattanDistanceTo(best) <= GUESS_TILES }
                 .shuffled(random)
-            buy(session, PlacedShopObjectKind.WORKER, guard.id, near)
+            buy(session, counter.kind, counter.catalogId, near)
         }
     }
 
-    private fun friendsIn(wave: LevelWave): Int = when (val content = wave.content) {
-        is WaveContent.Visitors -> content.groups
-            .filter { visitorsById[it.kindId]?.behaviour is VisitorBehaviour.HandOut }
-            .sumOf { it.count }
+    /** What holds off the visitors here: a guard for each friend, or else a box for each cat. */
+    private fun counterOf(session: HeadlessLevelSession): Counter? {
+        val friends = session.waves.maxOf { wave -> visitorsIn(wave) { it is VisitorBehaviour.HandOut } }
+        val cats = session.waves.maxOf { wave -> visitorsIn(wave) { it is VisitorBehaviour.SitAround } }
+        return when {
+            friends > 0 -> cheapestGuard(session)?.let {
+                val guards = roamingGuards(session)
+                Counter(PlacedShopObjectKind.WORKER, it.id, it.hireCost, friends, guards, guardTiles(session))
+            }
+            cats > 0 -> boxOffer(session)?.let {
+                val boxes = machines(session).count { machine -> machine.catalogId == it.id }
+                Counter(PlacedShopObjectKind.MACHINE, it.id, it.installCost, cats, boxes, boxTiles(session))
+            }
+            else -> null
+        }
+    }
+
+    private fun boxOffer(session: HeadlessLevelSession): MachineSpec? =
+        allMachineOffers(session).firstOrNull { it.fixtureProfile is FixtureProfile.CardboardBox }
+
+    private fun visitorsIn(wave: LevelWave, isOfKind: (VisitorBehaviour?) -> Boolean): Int =
+        when (val content = wave.content) {
+            is WaveContent.Visitors -> content.groups
+                .filter { isOfKind(visitorsById[it.kindId]?.behaviour) }
+                .sumOf { it.count }
+        }
+
+    /** Near the doors, so that a cat sees the box first, but with room to walk past it. */
+    private fun boxTiles(session: HeadlessLevelSession): List<TileCoordinate> {
+        val doors = session.shopFloor.grid.doorTiles
+        return tilesNearestBeltFirst(session)
+            .sortedBy { tile -> abs(doors.minOf { it.manhattanDistanceTo(tile) } - BOX_DOOR_CLEARANCE) }
     }
 
     private fun cheapestGuard(session: HeadlessLevelSession): WorkerProfile? = workerOffers(session)
@@ -270,6 +306,7 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
         const val OPERATORS_BEFORE_SECURITY = 2
         const val ROAMING_GUARDS = 5
         const val GUARD_BELT_CLEARANCE = 3
+        const val BOX_DOOR_CLEARANCE = 3
 
         /** How long after the start of the first wave a player understands it. */
         const val REACTION_SECONDS = 20f

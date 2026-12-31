@@ -40,8 +40,8 @@ class SkinActionCatalogTest {
         ) to WorkerAnimationState()
 
         (listOf(standing, walking, pursuing) + riding + phased).forEach { (placedObject, animation) ->
-            for (isTipsy in listOf(false, true)) {
-                val action = WorkerActionResolver.actionFor(placedObject, animation, isTipsy)
+            for (pastime in listOf(SpriteAction.IDLE, SpriteAction.DRINK, SpriteAction.SIT, SpriteAction.PET)) {
+                val action = WorkerActionResolver.actionFor(placedObject, animation, pastime)
                 assertContains(SkinActionCatalog.worker, action)
             }
         }

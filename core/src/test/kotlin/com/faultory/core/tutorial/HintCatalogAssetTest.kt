@@ -23,10 +23,10 @@ class HintCatalogAssetTest {
     private val catalog = shippedHints()
 
     @Test
-    fun `the shipped catalog holds twelve hints on shipped levels`() {
+    fun `the shipped catalog holds thirteen hints on shipped levels`() {
         val levelIds = FileSystemContentSource(TestAssets.root).load().levelCatalog.levels.map { it.id }
 
-        assertEquals(12, catalog.hints.size)
+        assertEquals(13, catalog.hints.size)
         catalog.hints.forEach { assertTrue(it.levels.isNotEmpty() && levelIds.containsAll(it.levels), it.id) }
     }
 

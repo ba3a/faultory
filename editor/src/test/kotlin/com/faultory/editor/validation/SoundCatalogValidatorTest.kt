@@ -58,6 +58,16 @@ class SoundCatalogValidatorTest {
     }
 
     @Test
+    fun `one event can have a sound for each breakdown, but only for one that exists`() {
+        val found = issues {
+            val entry = EventSound("visitor.entered", it.sounds.first().id)
+            it.copy(eventSounds = listOf(entry, entry.copy(suffix = "kind.cat"), entry.copy(suffix = "kind.dog")))
+        }
+
+        assertEquals(listOf("'visitor.entered' has no breakdown 'kind.dog'"), found.map { it.message })
+    }
+
+    @Test
     fun `a volume spread past the whole volume is an error`() {
         val found = issues {
             it.copy(sounds = listOf(it.sounds.first().copy(volumeSpread = 1.5f)) + it.sounds.drop(1))

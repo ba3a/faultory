@@ -143,7 +143,9 @@ class EntitySpriteLayer(
 
             val group = groupsByObjectId[placedObject.id]
             val roleKey = group?.roleKeyFor(placedObject.id)
-            val sort = group?.anchor ?: anchor
+            val seat = shopFloor.seatOf(placedObject.id)?.let(shopFloor::findObjectById)
+            val sort = group?.anchor ?: seat?.let { inFrontOf(ctx.frame.renderPositionOf(it), anchor) } ?: anchor
+            val lift = if (seat == null) 0f else SEATED_DEPTH
 
             val base = planned.obtain()
             base.setStandingOnTile(
@@ -151,15 +153,19 @@ class EntitySpriteLayer(
                 tileWorldX = anchor.worldX,
                 tileWorldY = anchor.worldY + ctx.frame.liftOf(placedObject),
                 tileSize = GameConfig.tileSize,
-                depth = depthFor(group, roleKey, SocketPoint.BASE_DEPTH),
+                depth = depthFor(group, roleKey, SocketPoint.BASE_DEPTH + lift),
                 sortAnchorX = sort.worldX,
                 sortAnchorY = sort.worldY
             )
-            planParts(frame, base.placement, group, roleKey)
+            planParts(frame, base.placement, group, roleKey, lift)
             drawnIds += placedObject.id
         }
         odometer.endFrame()
     }
+
+    /** Sorts whoever sits on a machine with its nearest and rightmost part. */
+    private fun inFrontOf(machine: RenderPosition, sitter: RenderPosition): RenderPosition =
+        RenderPosition(maxOf(machine.worldX, sitter.worldX), minOf(machine.worldY, sitter.worldY))
 
     /**
      * Cutout layers composited around a base sprite, each at its own depth.
@@ -173,7 +179,8 @@ class EntitySpriteLayer(
         frame: SkinFrameLookup.ResolvedFrame,
         base: SpritePlacement,
         group: InteractionRenderGroup? = null,
-        roleKey: String? = null
+        roleKey: String? = null,
+        depthLift: Float = 0f
     ) {
         for (part in frame.parts()) {
             val region = frame.partRegion(part) ?: continue
@@ -181,7 +188,7 @@ class EntitySpriteLayer(
             planned.obtain().setLayeredOver(
                 region = region,
                 source = base,
-                depth = depthFor(group, key, part.depth)
+                depth = depthFor(group, key, part.depth + depthLift)
             )
         }
     }
@@ -423,6 +430,9 @@ class EntitySpriteLayer(
 
         /** Enough to hold a fault mask above the frame it marks, not enough to clear a near part. */
         const val OVERLAY_DEPTH_STEP = 0.001f
+
+        /** Above every part of a machine and what is inside it, for a cat on top. */
+        const val SEATED_DEPTH = 10f
 
         /** Half way between the two participants, reached exactly as the payload changes hands. */
         const val MIDPOINT = 0.5f

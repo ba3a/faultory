@@ -1,6 +1,8 @@
 package com.faultory.core.shop.pathfinding
 
+import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
+import com.faultory.core.content.WorkerRoleProfile
 import com.faultory.core.shop.BeltRidePhase
 import com.faultory.core.shop.ConveyorBelt
 import com.faultory.core.shop.Orientation
@@ -49,10 +51,14 @@ class BeltTraversalAgreementTest {
         // Forces a look at this file whenever a traversal is added - a silently-omitted
         // classification would otherwise leave the search, the roamer or the boarding check
         // disagreeing with it by default.
-        assertEquals(3, BeltTraversal.entries.size, "a new BeltTraversal must be wired and classified here")
+        assertEquals(4, BeltTraversal.entries.size, "a new BeltTraversal must be wired and classified here")
         assertEquals(
             setOf(BeltTraversal.ONE_TILE_RIDE, BeltTraversal.LONG_RIDE),
             BeltTraversal.entries.filter { it.ridesBelts }.toSet()
+        )
+        assertEquals(
+            BeltTraversal.entries.toSet() - BeltTraversal.AVOID,
+            BeltTraversal.entries.filter { it.walksOverBelts }.toSet()
         )
     }
 
@@ -64,16 +70,16 @@ class BeltTraversalAgreementTest {
             val crossing = finder.findPath(grid, floorBeforeBelt, setOf(floorAfterBelt), emptySet())
             assertTrue(crossing != null, "$traversal must find a path around or across the belt")
             assertEquals(
-                traversal.ridesBelts,
+                traversal.walksOverBelts,
                 crossing!!.any { it in grid.beltTiles },
-                "$traversal: a crossing path touches a belt tile iff the traversal rides belts"
+                "$traversal: a crossing path touches a belt tile iff the traversal may stand on belts"
             )
 
             val midBeltGoal = finder.findPath(grid, floorBeforeBelt, setOf(midBeltTile), emptySet())
             assertEquals(
-                traversal.ridesBelts,
+                traversal.walksOverBelts,
                 midBeltGoal != null,
-                "$traversal: a mid-belt tile as the sole goal is reachable iff the traversal rides belts"
+                "$traversal: a mid-belt tile as the sole goal is reachable iff the traversal may stand on belts"
             )
         }
     }
@@ -102,7 +108,7 @@ class BeltTraversalAgreementTest {
                     .any { it in grid.beltTiles }
             }
 
-            if (traversal.ridesBelts) {
+            if (traversal.walksOverBelts) {
                 assertTrue(touchedBelt, "$traversal: expected at least one seed to roam onto a belt tile")
             } else {
                 assertFalse(touchedBelt, "$traversal: no seed may roam onto a belt tile")
@@ -133,6 +139,8 @@ class BeltTraversalAgreementTest {
         // EXITING is the recovery - see BeltTraversal.AVOID's KDoc.
         assertEquals(BeltRidePhase.EXITING, BeltTraversal.AVOID.phaseAfterRide(grid, midBeltTile, down))
         assertEquals(BeltRidePhase.EXITING, BeltTraversal.AVOID.phaseAfterRide(grid, beltEndTile, null))
+
+        assertEquals(BeltRidePhase.EXITING, BeltTraversal.WALK_OVER.phaseAfterRide(grid, midBeltTile, down))
     }
 
     @Test
@@ -167,9 +175,21 @@ class BeltTraversalAgreementTest {
     }
 
     @Test
+    fun `a visitor whose profile says so walks over belts`() {
+        val role = WorkerRoleProfile(WorkerRole.VISITOR, taskDurationSeconds = 0f, walksOverBelts = true)
+        val profile = WorkerProfile("cat", level = 1, hireCost = 0, walkSpeed = 1f, skin = "", listOf(role))
+        val cat = PlacedShopObject.Worker("cat-1", "cat", floorBeforeBelt, workerRole = WorkerRole.VISITOR)
+
+        val resolved = DefaultMovementStrategyResolver.strategyFor(cat, profile)
+
+        assertEquals(BeltTraversal.WALK_OVER, resolved.beltTraversal)
+    }
+
+    @Test
     fun `every assembled strategy roams within its own traversal`() {
         val strategies = listOf(
             MovementStrategies.Worker,
+            MovementStrategies.OverBelts,
             MovementStrategies.securityStrategy(roleProfile = null),
             MovementStrategies.cleanerStrategy(roleProfile = null)
         )
@@ -180,7 +200,7 @@ class BeltTraversalAgreementTest {
                 roamer.nextRoam(grid, floorBeforeBelt, emptySet(), Random(seed.toLong()))
                     .any { it in grid.beltTiles }
             }
-            if (!strategy.beltTraversal.ridesBelts) {
+            if (!strategy.beltTraversal.walksOverBelts) {
                 assertFalse(touchedBelt, "${strategy.beltTraversal}: no seed may roam onto a belt tile")
             }
         }

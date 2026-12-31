@@ -30,6 +30,12 @@ class ShippedShopBeltsTest {
                 "37,15 38,15 39,15"
             )
         ),
+        "cat-visit" to mapOf(
+            "belt-a" to tiles(
+                "26,11 27,11 28,11 29,11 30,11 31,11 32,11 33,11 34,11 35,11 36,11 37,11",
+                "38,11 39,11"
+            )
+        ),
         "spring-shop" to mapOf(
             "belt-a" to tiles(
                 "26,8 27,8 28,8 29,8 30,8 31,8 32,8 33,8 34,8 35,8 36,8 37,8",

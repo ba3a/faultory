@@ -10,6 +10,7 @@
     {"id": "faulty-product", "skill": "ADD_QA", "levels": ["wheel-works"], "situation": "FAULTY_PRODUCT_WITHOUT_QA", "target": "TILES_AND_CARDS", "gesture": "CLICK", "priority": 90},
     {"id": "auto-assign", "skill": "USE_AUTO_ASSIGN", "levels": ["wheel-works"], "situation": "SEVERAL_IDLE_WORKERS", "target": "AUTO_ASSIGN_BUTTON", "gesture": "CLICK", "priority": 55},
     {"id": "quality-low", "skill": "ADD_QA", "levels": ["wheel-works"], "situation": "QUALITY_BELOW_THRESHOLD", "target": "QUALITY_METER", "gesture": "NONE", "priority": 80},
+    {"id": "cat-box", "skill": "PLACE_BOX", "levels": ["cat-visit"], "situation": "CAT_WITHOUT_BOX", "target": "TILES_AND_CARDS", "gesture": "CLICK", "priority": 90},
     {"id": "hire-guard", "skill": "HIRE_GUARD", "levels": ["spring-shop"], "situation": "SABOTAGE_WITHOUT_GUARD", "target": "CARDS", "gesture": "CLICK", "priority": 90},
     {"id": "camera-guard", "skill": "STAFF_CAMERA", "levels": ["spring-shop"], "situation": "CAMERA_WITHOUT_OPERATOR", "target": "WORKER_THEN_MACHINE", "gesture": "DRAG", "priority": 80},
     {"id": "upgrade-unit", "skill": "UPGRADE_UNIT", "levels": ["gear-hall"], "situation": "UPGRADE_AFFORDABLE", "target": "UNIT", "gesture": "RIGHT_CLICK", "priority": 50},

@@ -1,6 +1,10 @@
 {
   "namedConditions": [
     {
+      "id": "cat-visit-unlocked",
+      "body": { "type": "level.completed", "levelId": "wheel-works", "minStars": 1 }
+    },
+    {
       "id": "office-party-unlocked",
       "body": { "type": "level.completed", "levelId": "servo-rush", "minStars": 1 }
     }

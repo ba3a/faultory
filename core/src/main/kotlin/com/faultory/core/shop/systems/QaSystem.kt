@@ -40,7 +40,8 @@ internal class QaSystem(
     private val random: Random,
     private val events: ShopFloorEvents = ShopFloorEvents(),
     private val chance: ChanceOracle = RandomChanceOracle(random),
-    private val conditions: WorkerConditions = WorkerConditions.NONE
+    private val conditions: WorkerConditions = WorkerConditions.NONE,
+    private val machineConditions: MachineConditions = MachineConditions.NONE
 ) : SimulationSystem {
     private val placedMachines get() = access.placedMachines
     private val placedWorkers get() = access.placedWorkers
@@ -77,6 +78,7 @@ internal class QaSystem(
         workerProfilesById: Map<String, WorkerProfile>
     ) {
         val currentState = mutableQaInspectionStates[inspectionIndex]
+        if (machineConditions.isHalted(currentState.inspectorObjectId)) return
         val inspector = access.findObjectById(currentState.inspectorObjectId) ?: return
         val config = qaConfigFor(inspector, workerProfilesById, requireReady = true) ?: return
         val product = access.productById(currentState.productId) ?: run {
@@ -120,6 +122,7 @@ internal class QaSystem(
     private fun startMachineQaInspections(workerProfilesById: Map<String, WorkerProfile>) {
         for (machine in placedMachines) {
             if (mutableQaInspectionStates.byId(machine.id) != null) continue
+            if (machineConditions.isHalted(machine.id)) continue
 
             val machineSpec = machineSpecsById[machine.catalogId] ?: continue
             if (machineSpec.type != MachineType.QA) continue
@@ -410,7 +413,8 @@ internal class QaSystem(
                 machineSpec.type == MachineType.PRODUCER &&
                     machineSpec.manuality == Manuality.AUTOMATIC &&
                     recipe.faultyProductCapacity > 0 &&
-                    machine.faultyInventoryCount < recipe.faultyProductCapacity
+                    machine.faultyInventoryCount < recipe.faultyProductCapacity &&
+                    !machineConditions.isHalted(machine.id)
             }
             .minWithOrNull(compareBy<PlacedShopObject> { it.position.manhattanDistanceTo(originTile) }.thenBy { it.id })
     }

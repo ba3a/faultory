@@ -59,27 +59,7 @@ class ShopFloorGeometry(private val shopFloor: ShopFloor) {
     }
 
     /** The tile-sized box centred on a machine's footprint, where anything it holds is drawn. */
-    fun machineCenterFor(machine: PlacedShopObject): RenderPosition {
-        val center = footprintCenter(shopFloor.occupiedTilesFor(machine))
-        val half = GameConfig.tileSize / 2f
-        return RenderPosition(worldX = center.worldX - half, worldY = center.worldY - half)
-    }
-
-    /**
-     * Centroid of the tile centres in [tiles]. A plain sum loop rather than
-     * `tiles.map { }.average()` because this runs per machine, twice, every rendered frame.
-     */
-    private fun footprintCenter(tiles: Set<TileCoordinate>): RenderPosition {
-        if (tiles.isEmpty()) return RenderPosition(0f, 0f)
-        var sumX = 0f
-        var sumY = 0f
-        for (tile in tiles) {
-            sumX += shopFloor.grid.worldXFor(tile)
-            sumY += shopFloor.grid.worldYFor(tile)
-        }
-        val half = GameConfig.tileSize / 2f
-        return RenderPosition(worldX = sumX / tiles.size + half, worldY = sumY / tiles.size + half)
-    }
+    fun machineCenterFor(machine: PlacedShopObject): RenderPosition = shopFloor.renderCenterOf(machine)
 
     fun orientationMarkerFor(placedObject: PlacedShopObject): OrientationMarker {
         val centerX: Float
@@ -91,7 +71,7 @@ class ShopFloorGeometry(private val shopFloor: ShopFloor) {
             centerY = renderPosition.worldY + GameConfig.tileSize / 2f
             length = 10f
         } else {
-            val center = footprintCenter(shopFloor.occupiedTilesFor(placedObject))
+            val center = shopFloor.footprintCenter(shopFloor.occupiedTilesFor(placedObject))
             centerX = center.worldX
             centerY = center.worldY
             length = 18f
@@ -123,6 +103,29 @@ class ShopFloorGeometry(private val shopFloor: ShopFloor) {
 
         return OrientationMarker(centerX, centerY, tipX, tipY)
     }
+}
+
+/** The tile-sized box centred on what [unit] covers. */
+internal fun ShopFloor.renderCenterOf(unit: PlacedShopObject): RenderPosition {
+    val center = footprintCenter(occupiedTilesFor(unit))
+    val half = GameConfig.tileSize / 2f
+    return RenderPosition(worldX = center.worldX - half, worldY = center.worldY - half)
+}
+
+/**
+ * Centroid of the tile centres in [tiles]. A plain sum loop rather than
+ * `tiles.map { }.average()` because this runs per machine, twice, every rendered frame.
+ */
+private fun ShopFloor.footprintCenter(tiles: Set<TileCoordinate>): RenderPosition {
+    if (tiles.isEmpty()) return RenderPosition(0f, 0f)
+    var sumX = 0f
+    var sumY = 0f
+    for (tile in tiles) {
+        sumX += grid.worldXFor(tile)
+        sumY += grid.worldYFor(tile)
+    }
+    val half = GameConfig.tileSize / 2f
+    return RenderPosition(worldX = sumX / tiles.size + half, worldY = sumY / tiles.size + half)
 }
 
 private const val CARRIED_SHAPE_OFFSET = 8f

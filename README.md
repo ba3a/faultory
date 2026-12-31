@@ -172,7 +172,7 @@ Edit it in the asset editor under **Sounds**, which also reports a missing file 
   `crowd` is the number of sources that reaches about 70% of the volume.
 - **One-shots** always ring out. `files`, `pitchSpread` and `volumeSpread` keep repeats from
   sounding alike. A machine that stops fades its loop under a spin-down sound.
-- **Event sounds** play where the event happened (`eventSounds`, by counter name).
+- **Event sounds** play where the event happened (`eventSounds`, by counter name and an optional breakdown `suffix`).
 - **Action cues** follow the animation on screen. `moments` are shares of a clip's cycle: a step at `0.56`
   sounds as the drawn foot lands. A unit drawn as a shape uses `cycleSeconds`.
 

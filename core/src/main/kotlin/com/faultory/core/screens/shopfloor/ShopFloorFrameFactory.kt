@@ -46,6 +46,8 @@ class ShopFloorFrameFactory(
         positionsByProductId.clear()
 
         placedObjects.addAll(shopFloor.placedObjects)
+        // A cat goes on top of what it sits on, whichever of the two came first.
+        if (shopFloor.sittingCatIds.isNotEmpty()) placedObjects.sortBy { shopFloor.seatOf(it.id) != null }
         activeProducts.addAll(shopFloor.activeProducts)
         machineProductionStates.addAll(shopFloor.machineProductionStates)
 

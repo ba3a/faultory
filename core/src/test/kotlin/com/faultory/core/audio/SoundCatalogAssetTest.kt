@@ -4,7 +4,9 @@ import com.faultory.core.TestAssets
 import com.faultory.core.assets.AssetPaths
 import com.faultory.core.config.FaultoryJson
 import com.faultory.core.encounters.EventCounters
+import com.faultory.core.encounters.VisitorEnteredEvent
 import com.faultory.core.graphics.SpriteAction
+import com.faultory.core.shop.TileCoordinate
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -43,6 +45,15 @@ class SoundCatalogAssetTest {
         val sounding = catalog.actionCues.map { it.action } + catalog.actionLoops.map { it.action }
         sounding.forEach { assertTrue(it in actions, it) }
         catalog.actionCues.forEach { cue -> assertTrue(cue.moments.all { it.phase in 0f..<1f }, cue.action) }
+    }
+
+    @Test
+    fun `each kind of visitor can have a sound of its own`() {
+        fun arrivalOf(kindId: String) =
+            catalog.soundOf(VisitorEnteredEvent("visitor-1", kindId, TileCoordinate(0, 0), levelId = "test"))
+
+        assertEquals("cat_arrival", arrivalOf("cat"))
+        assertEquals("arrival", arrivalOf("party-friend"))
     }
 
     @Test
