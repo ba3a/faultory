@@ -25,6 +25,9 @@ Use `./gradlew` on Linux (CI), `./gradlew.bat` in Git Bash and `.\gradlew.bat` i
 - Test every change. Also run `build` if you touch build wiring, launcher, dependencies or startup.
 - Do not redirect `gradlew.bat` with `2>&1` in PowerShell 5.1: an exit-0 build reports failure.
 - Keep `gradle/gradle-daemon-jvm.properties` (Java 21): detekt 1.23.x crashes on a JDK 25 daemon.
+- After you change a `core` interface, run `:editor:compileTestKotlin --rerun` and
+  `:balance:compileTestKotlin --rerun`. An incremental build can miss a broken implementer there.
+- In tests, use the `InMemory*Repository` classes, not your own repository stub.
 - Tests live in the module they exercise. `desktop` has none.
 
 ## Tools

@@ -9,9 +9,8 @@ import com.faultory.core.encounters.EncounterEngine
 import com.faultory.core.encounters.EventBus
 import com.faultory.core.encounters.ShiftStartedEvent
 import com.faultory.core.save.EncounterProgress
-import com.faultory.core.save.EncounterProgressRepository
-import com.faultory.core.save.GameSave
-import com.faultory.core.save.SaveRepository
+import com.faultory.core.save.InMemoryEncounterProgressRepository
+import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.editor.ui.inspector.Defaults
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,22 +51,13 @@ class EncounterEffectsTest {
 
     private fun run(effect: EncounterEffect): EncounterProgress {
         val bus = EventBus()
-        val progressRepository = object : EncounterProgressRepository {
-            override fun load() = EncounterProgress()
-            override fun save(progress: EncounterProgress) = Unit
-        }
-        val saves = object : SaveRepository {
-            override fun hasSlot(slotId: String) = false
-            override fun load(slotId: String): GameSave? = null
-            override fun save(save: GameSave) = Unit
-        }
         val engine = EncounterEngine(
             encounterCatalog = EncounterCatalog(
                 listOf(EncounterDefinition("source", Condition.Always, effect, oneShot = false), target),
             ),
             conditionLibrary = ConditionLibrary(),
-            progressRepository = progressRepository,
-            saveRepository = saves,
+            progressRepository = InMemoryEncounterProgressRepository(),
+            saveRepository = InMemorySaveRepository(),
             eventBus = bus,
             levelIds = emptyList(),
         )
