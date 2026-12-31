@@ -91,7 +91,7 @@ class MenuLayer(private val menu: GameMenu) : RenderLayer<InterfaceRenderContext
             ctx.font.color = ctx.colors { if (isSelected) accents.highlightText else gameMenu.itemText }
             ctx.write(item.label(), x, top, width, if (value == null) Align.center else Align.left)
             if (value != null) {
-                ctx.write(if (isSelected) "< $value >" else value, x, top, width, Align.right)
+                ctx.write(if (isSelected && item.steps) "< $value >" else value, x, top, width, Align.right)
             }
         }
     }

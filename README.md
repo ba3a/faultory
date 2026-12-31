@@ -77,7 +77,8 @@ the pause menu.
 |---|---|
 | Main | play, settings, how to play, credits, quit |
 | Pause | resume, restart shift, settings, how to play, back to the factory map, quit |
-| Settings | language, full screen, vertical sync, pause when the window is inactive, hints, replay tutorial; reset progress (main menu only) |
+| Settings | language, full screen, vertical sync, pause when the window is inactive, hints, controls, replay tutorial; reset progress (main menu only) |
+| Controls | the key of each action, and restore the defaults |
 
 | Input | Action |
 |---|---|
@@ -86,6 +87,12 @@ the pause menu.
 | `Left` / `Right` / `A` / `D` | step a setting |
 | `Esc` | back, then out of the menu |
 | `F11` | switch full screen, anywhere on the map or floor |
+
+**Controls** moves the camera, pause and full screen to other keys: choose an action, then press its new
+key. A key that another action has trades places. `Esc`, `Enter`, the arrows, `Control` and `F9` keep
+their meaning. The tables here name the default keys as a US keyboard prints them. A key is a place on the
+keyboard, so on AZERTY the camera starts on `Z` `Q` `S` `D`; the menu and help show what the player's
+own layout prints.
 
 Settings are stored in `preferences.json` beside the saves. **Reset progress** deletes the level saves
 and clears the tutorial, map and encounter progress; settings stay. A capture run skips the main menu,

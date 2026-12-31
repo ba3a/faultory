@@ -65,6 +65,9 @@ tell you at a glance:
 `MenuItem` or `MenuPage` in `MenuPages`, never as a button on a screen. An open menu takes all input
 through `MenuInput`, and the shop floor advances by a delta of 0 under it.
 
+A new keyboard control is a `ControlAction`, read through `KeyBindings` and named with `nameOf`. Never
+compare a key code with a letter, or write one in a text: a key code is a place, not a letter.
+
 ## Capture mode
 
 `core.capture` films promo footage; `-Dfaultory.capture=<tier>` turns it on (`README.md` has the

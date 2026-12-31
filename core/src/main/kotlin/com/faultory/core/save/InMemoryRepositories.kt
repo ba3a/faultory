@@ -63,3 +63,12 @@ class InMemoryMapProgressRepository(
         this.progress = progress
     }
 }
+
+class InMemoryPlayerPreferencesRepository(
+    private var preferences: PlayerPreferences = PlayerPreferences()
+) : PlayerPreferencesRepository {
+    override fun load(): PlayerPreferences = preferences
+
+    override fun update(change: (PlayerPreferences) -> PlayerPreferences): PlayerPreferences =
+        change(preferences).also { preferences = it }
+}

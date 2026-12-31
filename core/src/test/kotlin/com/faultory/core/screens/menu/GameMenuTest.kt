@@ -5,6 +5,8 @@ import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.Viewport
 import com.faultory.core.config.GameConfig
+import com.faultory.core.controls.ControlAction
+import com.faultory.core.controls.KeyBindings
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.SupportedLocale
@@ -42,9 +44,11 @@ class GameMenuTest {
         override fun setFullscreen(isFullscreen: Boolean) = true
         override fun setVsync(isEnabled: Boolean) = Unit
     }
+    private val keys = KeyBindings(preferences)
     private val menu = GameMenu(
         visibility = { it != ChromeElement.GAME_MENU || isShown },
         textHeight = ::estimatedHeight,
+        keys = keys,
         onOpened = { opened++ },
         onClosed = { closed++ }
     )
@@ -55,7 +59,7 @@ class GameMenuTest {
     private val grounds = TileRect(0, 0, 60, 34)
     private val bounds = CameraBounds.of(CameraFraming(grounds, grounds.expandedBy(8)), PlayWindow(0f, 1600f, 0f, 900f))
     private val windowSettings = WindowSettings(preferences, window)
-    private val input = MenuInput(menu, PointerState(screen, screen, bounds), windowSettings::toggleFullscreen)
+    private val input = MenuInput(menu, PointerState(screen, screen, bounds), keys, windowSettings::toggleFullscreen)
 
     @BeforeTest
     fun setUp() = useShippedTexts()
@@ -64,6 +68,7 @@ class GameMenuTest {
         menu = menu,
         tutorial = TutorialSettings(preferences, InMemoryTutorialProgressRepository()),
         window = WindowSettings(preferences, window),
+        keys = keys,
         levels = emptyList(),
         quit = { done += "quit" },
         onTutorialChanged = { done += "tutorial" }
@@ -170,6 +175,73 @@ class GameMenuTest {
         assertEquals(SupportedLocale.next(before), LocaleManager.currentLocale)
         input.keyDown(Input.Keys.LEFT)
         assertEquals(before, LocaleManager.currentLocale)
+    }
+
+    private fun openControls() {
+        openPause()
+        click(UiMessageKey.MENU_SETTINGS)
+        click(UiMessageKey.SETTINGS_CONTROLS)
+    }
+
+    private fun status() = requireNotNull(menu.page).lines().single().text
+
+    @Test
+    fun `the player puts an action on another key`() {
+        openControls()
+        click(UiMessageKey.CONTROLS_PAN_UP)
+        assertEquals(Messages.text(UiMessageKey.CONTROLS_WAITING), status())
+
+        input.keyDown(Input.Keys.ENTER)
+        assertEquals(Messages.text(UiMessageKey.CONTROLS_KEY_KEPT), status())
+        assertTrue(menu.isAwaitingKey)
+
+        input.keyDown(Input.Keys.Z)
+        assertFalse(menu.isAwaitingKey)
+        assertEquals(Input.Keys.Z, keys.keyOf(ControlAction.PAN_UP))
+        assertEquals("Z", requireNotNull(menu.page).items[0].value?.invoke())
+
+        click(UiMessageKey.CONTROLS_RESET)
+        assertEquals(Input.Keys.W, keys.keyOf(ControlAction.PAN_UP))
+    }
+
+    @Test
+    fun `the full screen key can be given away without switching the window`() {
+        openControls()
+        click(UiMessageKey.CONTROLS_PAUSE)
+        input.keyDown(Input.Keys.F11)
+
+        assertFalse(preferences.load().isFullscreen)
+        assertEquals(Input.Keys.F11, keys.keyOf(ControlAction.PAUSE))
+        input.keyDown(Input.Keys.SPACE)
+        assertTrue(preferences.load().isFullscreen)
+    }
+
+    @Test
+    fun `Esc or a click ends the wait and keeps the key and the page`() {
+        openControls()
+        val page = menu.page
+
+        click(UiMessageKey.CONTROLS_PAN_UP)
+        input.keyDown(Input.Keys.ESCAPE)
+        assertFalse(menu.isAwaitingKey)
+
+        click(UiMessageKey.CONTROLS_PAN_UP)
+        input.touchDown(1, 1, 0, Input.Buttons.LEFT)
+        assertFalse(menu.isAwaitingKey)
+
+        assertEquals(page, menu.page)
+        assertEquals(Input.Keys.W, keys.keyOf(ControlAction.PAN_UP))
+    }
+
+    @Test
+    fun `help names the player's own keys`() {
+        keys.bind(ControlAction.PAN_UP, Input.Keys.Z)
+        openPause()
+        click(UiMessageKey.MENU_HELP)
+        click(UiMessageKey.HELP_SHOP_FLOOR)
+
+        val inputs = requireNotNull(menu.page).lines().map { it.text }
+        assertTrue(Messages.format(UiMessageKey.HELP_INPUT_DRAG_FLOOR, "Z A S D") in inputs, "$inputs")
     }
 
     @Test

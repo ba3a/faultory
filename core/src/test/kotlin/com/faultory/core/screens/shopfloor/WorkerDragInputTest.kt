@@ -21,6 +21,8 @@ import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.controls.ControlAction
+import com.faultory.core.controls.KeyBindings
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.EventBus
@@ -28,12 +30,14 @@ import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.encounters.WorkerAssignedEvent
 import com.faultory.core.save.EncounterProgress
 import com.faultory.core.save.GameSave
+import com.faultory.core.save.InMemoryPlayerPreferencesRepository
 import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.SaveRepository
 import com.faultory.core.screens.worldview.CameraBounds
 import com.faultory.core.screens.worldview.CameraInput
 import com.faultory.core.screens.worldview.CameraRig
+import com.faultory.core.screens.worldview.PanKeys
 import com.faultory.core.screens.worldview.PointerState
 import com.faultory.core.shop.AssignmentTarget
 import com.faultory.core.shop.ConveyorBelt
@@ -252,6 +256,17 @@ class WorkerDragInputTest {
     }
 
     @Test
+    fun `a rebound key pauses and the old one does not`() {
+        val rig = Rig()
+        rig.keys.bind(ControlAction.PAUSE, Input.Keys.P)
+
+        assertFalse(rig.input.keyDown(Input.Keys.SPACE))
+        assertFalse(rig.isPaused)
+        assertTrue(rig.input.keyDown(Input.Keys.P))
+        assertTrue(rig.isPaused)
+    }
+
+    @Test
     fun `a spawned worker cannot be dragged`() {
         val rig = Rig(isSpawned = true)
 
@@ -411,6 +426,7 @@ class WorkerDragInputTest {
         val itemCard = ItemCardOverlay(bankPanel, { true }, { listOf(ItemCardLine(it.catalogId)) }, { _, _ -> 20f })
         private val upgradeFlow = UpgradeFlowController(floor, catalog, lifecycle)
         val assignment = WorkerAssignmentController(floor, catalog, bankPanel, commands, lifecycle, upgradeFlow)
+        val keys = KeyBindings(InMemoryPlayerPreferencesRepository())
         private val shopInput = ShopFloorInput(
             shopFloor = floor,
             pointerState = pointer,
@@ -424,6 +440,7 @@ class WorkerDragInputTest {
                 upgradeFlow = upgradeFlow,
                 itemCard = itemCard,
                 hints = hints,
+                keys = keys,
                 openMenu = { menuOpened = true }
             ),
             shiftLifecycle = lifecycle,
@@ -431,9 +448,12 @@ class WorkerDragInputTest {
         )
         val input = InputMultiplexer(
             shopInput,
-            CameraInput(camera, pointer, ShopCameraGate(bankPanel, assignment, lifecycle, upgradeFlow))
+            CameraInput(camera, pointer, ShopCameraGate(bankPanel, assignment, lifecycle, upgradeFlow), {
+                PanKeys.withArrows(keys)
+            })
         )
 
+        val isPaused: Boolean get() = lifecycle.isPaused
         val worker: PlacedShopObject.Worker get() = floor.findObjectById("worker-1") as PlacedShopObject.Worker
 
         fun screenOf(tile: TileCoordinate): Pair<Int, Int> {

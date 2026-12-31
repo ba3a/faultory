@@ -170,7 +170,8 @@ class FactoryMapScreen(
             propTextIds = map.props.mapNotNull { prop -> prop.textId?.let { prop.id to it } }.toMap(),
             focusLevelId = focusLevelId,
             actions = actions,
-            visibility = chromeVisibility
+            visibility = chromeVisibility,
+            keys = game.keyBindings
         )
     }
 
@@ -186,6 +187,7 @@ class FactoryMapScreen(
     private val menu = GameMenu(
         visibility = chromeVisibility,
         textHeight = ::wrappedTextHeight,
+        keys = game.keyBindings,
         onOpened = { cameraInput.clear() }
     )
     private val menuPages = game.menuPages(menu)
@@ -209,11 +211,12 @@ class FactoryMapScreen(
                 controller.closeCard()
             }
         },
-        panKeys = PanKeys.WASD
+        // The arrows select a building.
+        panKeys = { PanKeys.of(game.keyBindings) }
     )
     private val inputProcessor = InputMultiplexer().apply {
         captureRuntime.input?.let { addProcessor(it) }
-        addProcessor(MenuInput(menu, pointerState, game.windowSettings::toggleFullscreen))
+        addProcessor(MenuInput(menu, pointerState, game.keyBindings, game.windowSettings::toggleFullscreen))
         addProcessor(input)
         addProcessor(cameraInput)
     }

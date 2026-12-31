@@ -1,6 +1,8 @@
 package com.faultory.core.screens.menu
 
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.controls.ControlAction
+import com.faultory.core.controls.KeyBindings
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.SupportedLocale
@@ -13,6 +15,7 @@ class MenuPages(
     private val menu: GameMenu,
     private val tutorial: TutorialSettings,
     private val window: WindowSettings,
+    private val keys: KeyBindings,
     private val levels: List<LevelDefinition>,
     private val quit: () -> Unit,
     /** The hint switch or the learned skills changed under a running level. */
@@ -59,6 +62,7 @@ class MenuPages(
             tutorial.toggleHints()
             onTutorialChanged()
         }
+        items += link(UiMessageKey.SETTINGS_CONTROLS, ::controls)
         items += replayTutorial()
         if (resetProgress != null) {
             items += link(UiMessageKey.SETTINGS_RESET_PROGRESS) {
@@ -67,6 +71,34 @@ class MenuPages(
         }
         items += back()
         return MenuPage(title = { Messages.text(UiMessageKey.MENU_SETTINGS) }, items = items)
+    }
+
+    private fun controls(): MenuPage {
+        var awaiting: ControlAction? = null
+        var isRefused = false
+        val rows = ControlAction.entries.map { action ->
+            MenuItem(
+                label = { Messages.text(action.label) },
+                value = { if (menu.isAwaitingKey && awaiting == action) AWAITED_KEY else keys.nameOf(action) },
+                steps = false
+            ) {
+                awaiting = action
+                isRefused = false
+                menu.awaitKey { keycode -> keys.bind(action, keycode).also { isRefused = !it } }
+            }
+        }
+        val status = {
+            when {
+                !menu.isAwaitingKey -> UiMessageKey.CONTROLS_ABOUT
+                isRefused -> UiMessageKey.CONTROLS_KEY_KEPT
+                else -> UiMessageKey.CONTROLS_WAITING
+            }
+        }
+        return MenuPage(
+            title = { Messages.text(UiMessageKey.SETTINGS_CONTROLS) },
+            lines = { listOf(MenuLine(Messages.text(status()))) },
+            items = rows + action(UiMessageKey.CONTROLS_RESET, keys::reset) + back()
+        )
     }
 
     private fun replayTutorial(): MenuItem {
@@ -107,7 +139,7 @@ class MenuPages(
 
     private fun text(title: UiMessageKey, lines: List<HelpLine>) = MenuPage(
         title = { Messages.text(title) },
-        lines = { lines.map { MenuLine(Messages.text(it.text), it.detail?.let(Messages::text)) } },
+        lines = { lines.map { it.toMenuLine(keys) } },
         items = listOf(back())
     )
 
@@ -126,4 +158,8 @@ class MenuPages(
         value = { Messages.text(if (isOn()) UiMessageKey.SETTINGS_ON else UiMessageKey.SETTINGS_OFF) },
         run = { toggle() }
     )
+
+    private companion object {
+        const val AWAITED_KEY = "..."
+    }
 }

@@ -3,6 +3,9 @@ package com.faultory.core.screens.worldview
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.Viewport
+import com.faultory.core.controls.ControlAction
+import com.faultory.core.controls.KeyBindings
+import com.faultory.core.save.InMemoryPlayerPreferencesRepository
 import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.TileRect
 import kotlin.test.Test
@@ -28,7 +31,8 @@ class CameraInputTest {
             moves++
         }
     }
-    private val input = CameraInput(camera, PointerState(viewport, viewport, bounds), gate, PanKeys.WASD)
+    private val keys = KeyBindings(InMemoryPlayerPreferencesRepository())
+    private val input = CameraInput(camera, PointerState(viewport, viewport, bounds), gate, { PanKeys.of(keys) })
 
     @Test
     fun `a play window without chrome bands covers the whole screen`() {
@@ -48,6 +52,18 @@ class CameraInputTest {
         camera.update(0.5f)
         assertTrue(camera.centerX > start)
         assertEquals(1, gate.moves)
+    }
+
+    @Test
+    fun `a rebound key pans at once and the old one stops`() {
+        val start = camera.centerX
+        keys.bind(ControlAction.PAN_RIGHT, Input.Keys.L)
+
+        assertFalse(input.keyDown(Input.Keys.D))
+        assertTrue(input.keyDown(Input.Keys.L))
+        camera.update(0.5f)
+
+        assertTrue(camera.centerX > start)
     }
 
     @Test

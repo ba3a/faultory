@@ -13,6 +13,7 @@ import com.faultory.core.assets.RequiredAssetFailure
 import com.faultory.core.capture.defaultPreferencesFor
 import com.faultory.core.capture.persistenceRootFor
 import com.faultory.core.config.CaptureMode
+import com.faultory.core.controls.KeyBindings
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.content.LevelCatalogAssetLoader
 import com.faultory.core.content.LevelDefinition
@@ -86,7 +87,10 @@ import com.faultory.core.tutorial.TutorialSettings
 import kotlin.random.Random
 import kotlin.text.Charsets
 
-class FaultoryGame : Game(), ShiftLifecycleHost {
+class FaultoryGame(
+    /** What the player's keyboard prints on a key, or null when it has no say. */
+    private val keyboardLabel: (keycode: Int) -> String? = { null }
+) : Game(), ShiftLifecycleHost {
     lateinit var renderContext: RenderContext
         private set
 
@@ -109,6 +113,8 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         private set
 
     lateinit var windowSettings: WindowSettings
+        private set
+    lateinit var keyBindings: KeyBindings
         private set
 
     /** Interface art, shared so that a missing skin is reported once. */
@@ -149,6 +155,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         tutorialProgressRepository = LocalTutorialProgressRepository(rootDirectory = persistenceRoot)
         mapProgressRepository = LocalMapProgressRepository(rootDirectory = persistenceRoot)
         windowSettings = applyWindowSettings()
+        keyBindings = KeyBindings(preferencesRepository, ::drawableKeyboardLabel)
         LocaleManager.init(
             texts = interfaceTexts,
             translations = CatalogTranslations(::readAsset),
@@ -219,6 +226,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         menu = menu,
         tutorial = TutorialSettings(preferencesRepository, tutorialProgressRepository),
         window = windowSettings,
+        keys = keyBindings,
         levels = levels,
         quit = { Gdx.app.exit() },
         onTutorialChanged = onTutorialChanged
@@ -341,6 +349,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         val window = GdxGameWindow.takeUnless { CaptureMode.settings.isActive }
         return WindowSettings(preferencesRepository, window).also(WindowSettings::apply)
     }
+
+    private fun drawableKeyboardLabel(keycode: Int): String? =
+        keyboardLabel(keycode)?.takeIf { label -> label.all(renderContext.uiFont.data::hasGlyph) }
 
     /** A screen's own interface art, whose animations start with it. */
     fun interfaceArt(): InterfaceArt = InterfaceArt(colors.theme.art, artSource)

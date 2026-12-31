@@ -3,11 +3,13 @@ package com.faultory.core.screens.shopfloor
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 import com.faultory.core.config.DebugFlags
+import com.faultory.core.controls.ControlAction
+import com.faultory.core.controls.KeyBindings
 import com.faultory.core.screens.worldview.PointerState
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopFloor
 
-/** The controllers [ShopFloorInput] hands presses, drags and keys to. */
+/** What [ShopFloorInput] hands presses, drags and keys to, and the player's [keys]. */
 data class ShopFloorControllers(
     val placement: PlacementController,
     val workerAssignment: WorkerAssignmentController,
@@ -16,6 +18,7 @@ data class ShopFloorControllers(
     val upgradeFlow: UpgradeFlowController,
     val itemCard: ItemCardOverlay,
     val hints: HintClicks = HintClicks.NONE,
+    val keys: KeyBindings,
     val openMenu: () -> Unit
 )
 
@@ -36,6 +39,7 @@ class ShopFloorInput(
     private val hints = controllers.hints
     private val itemCard = controllers.itemCard
     private val openMenu = controllers.openMenu
+    private val keys = controllers.keys
 
     override fun keyDown(keycode: Int): Boolean {
         // Ahead of the shift-ended guard so the debug view stays reachable on the summary screen.
@@ -46,7 +50,7 @@ class ShopFloorInput(
         if (shiftLifecycle.isShiftEnded) {
             return false
         }
-        if (keycode == Input.Keys.SPACE) {
+        if (keycode == keys.keyOf(ControlAction.PAUSE)) {
             shiftLifecycle.togglePause()
             return true
         }

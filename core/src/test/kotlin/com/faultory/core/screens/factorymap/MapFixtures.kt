@@ -2,10 +2,12 @@ package com.faultory.core.screens.factorymap
 
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.Viewport
+import com.faultory.core.controls.KeyBindings
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.factorymap.MapBuilding
 import com.faultory.core.factorymap.MapProp
 import com.faultory.core.factorymap.MapSize
+import com.faultory.core.save.InMemoryPlayerPreferencesRepository
 import com.faultory.core.screens.worldview.AllVisible
 import com.faultory.core.screens.worldview.CameraBounds
 import com.faultory.core.screens.worldview.CameraRig
@@ -47,6 +49,7 @@ internal val CARDS = listOf(
 
 /** The map's logic wired as the screen wires it, with a camera and a viewport that needs no GL. */
 internal class MapHarness(visibility: ChromeVisibility = AllVisible) {
+    val keys = KeyBindings(InMemoryPlayerPreferencesRepository())
     val opened = mutableListOf<String>()
     val clicked = mutableListOf<MapTarget>()
     val restarted = mutableListOf<String>()
@@ -77,6 +80,7 @@ internal class MapHarness(visibility: ChromeVisibility = AllVisible) {
         propTextIds = mapOf("notice" to "notice-text"),
         focusLevelId = "a",
         visibility = visibility,
+        keys = keys,
         actions = object : MapActions {
             override fun openLevel(levelId: String) {
                 opened += levelId

@@ -2,6 +2,8 @@ package com.faultory.core.screens.factorymap
 
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.math.Rectangle
+import com.faultory.core.controls.ControlAction
+import com.faultory.core.controls.KeyBindings
 import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.screens.worldview.ChromeVisibility
 
@@ -60,11 +62,12 @@ class FactoryMapController(
     private val layout: MapLayout,
     private val cards: Map<String, LevelCard>,
     /** The text of every clickable prop, by prop id. */
-    private val propTextIds: Map<String, String>,
+    private val propTextIds: Map<String, String> = emptyMap(),
     /** The building the camera opens on; where the keyboard starts from. */
     val focusLevelId: String?,
     private val actions: MapActions,
-    private val visibility: ChromeVisibility
+    private val visibility: ChromeVisibility,
+    private val keys: KeyBindings
 ) {
     var selectedLevelId: String? = null
         private set
@@ -164,8 +167,8 @@ class FactoryMapController(
         }
         when (keycode) {
             Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> pressEnter()
-            Input.Keys.SPACE -> toggleCard()
             Input.Keys.ESCAPE -> if (openCard == null) return false else closeCard()
+            keys.keyOf(ControlAction.PAUSE) -> toggleCard()
             else -> return false
         }
         return true

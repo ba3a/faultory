@@ -2,6 +2,8 @@ package com.faultory.core.screens.worldview
 
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
+import com.faultory.core.controls.ControlAction
+import com.faultory.core.controls.KeyBindings
 
 /** What the screen under a [CameraInput] says about when the camera may move. */
 interface CameraGate {
@@ -20,31 +22,35 @@ data class PanKeys(val left: Set<Int>, val right: Set<Int>, val up: Set<Int>, va
     val all: Set<Int> = left + right + up + down
 
     companion object {
-        val WASD = PanKeys(
-            left = setOf(Input.Keys.A),
-            right = setOf(Input.Keys.D),
-            up = setOf(Input.Keys.W),
-            down = setOf(Input.Keys.S)
+        /** The player's own pan keys. */
+        fun of(keys: KeyBindings) = PanKeys(
+            left = setOf(keys.keyOf(ControlAction.PAN_LEFT)),
+            right = setOf(keys.keyOf(ControlAction.PAN_RIGHT)),
+            up = setOf(keys.keyOf(ControlAction.PAN_UP)),
+            down = setOf(keys.keyOf(ControlAction.PAN_DOWN))
         )
-        val WASD_AND_ARROWS = PanKeys(
-            left = WASD.left + Input.Keys.LEFT,
-            right = WASD.right + Input.Keys.RIGHT,
-            up = WASD.up + Input.Keys.UP,
-            down = WASD.down + Input.Keys.DOWN
-        )
+
+        fun withArrows(keys: KeyBindings): PanKeys = of(keys).run {
+            PanKeys(
+                left = left + Input.Keys.LEFT,
+                right = right + Input.Keys.RIGHT,
+                up = up + Input.Keys.UP,
+                down = down + Input.Keys.DOWN
+            )
+        }
     }
 }
 
 /**
  * The camera's share of a world screen's input: a left press grabs the world, the wheel zooms and
- * [panKeys] pan. It sits after the screen's own input in the multiplexer, so it only ever receives
+ * [panKeys] pan, read on each press as the player can change them. It sits after the screen's own input in the multiplexer, so it only ever receives
  * what the screen itself declined - a press consumed upstream never becomes a pan.
  */
 class CameraInput(
     private val camera: CameraRig,
     private val pointerState: PointerState,
     private val gate: CameraGate,
-    private val panKeys: PanKeys = PanKeys.WASD_AND_ARROWS
+    private val panKeys: () -> PanKeys
 ) : InputAdapter() {
     private val heldPanKeys: MutableSet<Int> = mutableSetOf()
 
@@ -52,7 +58,7 @@ class CameraInput(
     private var pendingScroll: Float = 0f
 
     override fun keyDown(keycode: Int): Boolean {
-        if (keycode !in panKeys.all || !gate.acceptsInput) {
+        if (keycode !in panKeys().all || !gate.acceptsInput) {
             return false
         }
         heldPanKeys += keycode
@@ -126,9 +132,10 @@ class CameraInput(
     }
 
     private fun applyPanIntent() {
+        val pan = panKeys()
         camera.setPanIntent(
-            directionX = heldDirection(panKeys.right) - heldDirection(panKeys.left),
-            directionY = heldDirection(panKeys.up) - heldDirection(panKeys.down)
+            directionX = heldDirection(pan.right) - heldDirection(pan.left),
+            directionY = heldDirection(pan.up) - heldDirection(pan.down)
         )
     }
 

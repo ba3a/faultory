@@ -2,6 +2,8 @@ package com.faultory.core.screens.menu
 
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
+import com.faultory.core.controls.ControlAction
+import com.faultory.core.controls.KeyBindings
 import com.faultory.core.screens.worldview.PointerState
 
 /**
@@ -11,10 +13,11 @@ import com.faultory.core.screens.worldview.PointerState
 class MenuInput(
     private val menu: GameMenu,
     private val pointerState: PointerState,
+    private val keys: KeyBindings,
     private val toggleFullscreen: () -> Unit
 ) : InputAdapter() {
     override fun keyDown(keycode: Int): Boolean {
-        if (keycode == Input.Keys.F11) {
+        if (!menu.isAwaitingKey && keycode == keys.keyOf(ControlAction.FULLSCREEN)) {
             toggleFullscreen()
             return true
         }

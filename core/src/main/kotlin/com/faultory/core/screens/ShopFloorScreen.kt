@@ -72,6 +72,7 @@ import com.faultory.core.screens.worldview.CameraInput
 import com.faultory.core.screens.worldview.CameraRig
 import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.screens.worldview.GatedLayer
+import com.faultory.core.screens.worldview.PanKeys
 import com.faultory.core.screens.worldview.PointerState
 import com.faultory.core.screens.worldview.TerrainRenderer
 import com.faultory.core.screens.worldview.WallRenderer
@@ -265,6 +266,7 @@ class ShopFloorScreen(
     private val menu = GameMenu(
         visibility = chromeVisibility,
         textHeight = ::wrappedTextHeight,
+        keys = game.keyBindings,
         onOpened = ::holdInteraction,
         onClosed = { input.refreshPointer() }
     )
@@ -287,6 +289,7 @@ class ShopFloorScreen(
             upgradeFlow = upgradeFlow,
             itemCard = itemCard,
             hints = hintOverlay,
+            keys = game.keyBindings,
             openMenu = { if (!openPauseMenu()) shiftLifecycle.returnToFactoryMap() }
         ),
         shiftLifecycle = shiftLifecycle
@@ -294,7 +297,8 @@ class ShopFloorScreen(
     private val cameraInput: CameraInput = CameraInput(
         camera = camera,
         pointerState = pointerState,
-        gate = ShopCameraGate(bankPanel, workerAssignment, shiftLifecycle, upgradeFlow)
+        gate = ShopCameraGate(bankPanel, workerAssignment, shiftLifecycle, upgradeFlow),
+        panKeys = { PanKeys.withArrows(game.keyBindings) }
     )
 
     private val hintUiState = object : HintUiState {
@@ -314,7 +318,7 @@ class ShopFloorScreen(
     // something never turns into a pan.
     private val activeInputProcessor: InputProcessor = InputMultiplexer().apply {
         captureRuntime.input?.let { captureInput -> addProcessor(captureInput) }
-        addProcessor(MenuInput(menu, pointerState, game.windowSettings::toggleFullscreen))
+        addProcessor(MenuInput(menu, pointerState, game.keyBindings, game.windowSettings::toggleFullscreen))
         addProcessor(input)
         addProcessor(cameraInput)
     }

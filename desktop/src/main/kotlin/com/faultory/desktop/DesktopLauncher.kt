@@ -27,5 +27,5 @@ fun main() {
         }
     }
 
-    Lwjgl3Application(FaultoryGame(), configuration)
+    Lwjgl3Application(FaultoryGame(KeyboardLayout::labelOf), configuration)
 }

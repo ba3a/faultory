@@ -6,7 +6,7 @@ import com.faultory.core.screens.worldview.PointerState
 
 /**
  * The map's share of input, ahead of the camera's: whatever it declines - a press on empty ground,
- * WASD, the wheel - moves the camera.
+ * a pan key, the wheel - moves the camera.
  */
 class FactoryMapInput(
     private val controller: FactoryMapController,

@@ -3,6 +3,7 @@ package com.faultory.core.screens.factorymap
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
+import com.faultory.core.controls.ControlAction
 import com.faultory.core.screens.worldview.CameraShot
 import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.screens.worldview.ChromeVisibility
@@ -118,6 +119,17 @@ class FactoryMapInputTest {
         }
 
         assertEquals(listOf("a", "a", "started", "started", "unplaced", "unplaced"), map.opened)
+    }
+
+    @Test
+    fun `the card key follows its binding`() {
+        map.keys.bind(ControlAction.PAUSE, Input.Keys.P)
+
+        assertFalse(map.input.keyDown(Input.Keys.SPACE))
+        press(Input.Keys.P)
+        assertEquals(OpenCard.Level("a"), map.controller.openCard)
+        press(Input.Keys.P)
+        assertNull(map.controller.openCard)
     }
 
     @Test

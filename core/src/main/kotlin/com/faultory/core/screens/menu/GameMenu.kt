@@ -1,16 +1,19 @@
 package com.faultory.core.screens.menu
 
 import com.badlogic.gdx.Input
+import com.faultory.core.controls.ControlAction
+import com.faultory.core.controls.KeyBindings
 import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.screens.worldview.ChromeVisibility
 
 /**
  * One row of a page. Texts are read on every draw, so a change of language or value shows at once.
- * A row with a [value] is a setting: [run] gets the direction to step it. Any other row gets 1.
+ * A row that [steps] is a setting: [run] gets the direction to step it. Any other row gets 1.
  */
 class MenuItem(
     val label: () -> String,
     val value: (() -> String)? = null,
+    val steps: Boolean = value != null,
     val run: (step: Int) -> Unit
 )
 
@@ -30,18 +33,22 @@ class MenuPage(
 class GameMenu(
     private val visibility: ChromeVisibility,
     private val textHeight: (text: String, width: Float) -> Float,
+    private val keys: KeyBindings,
     private val onOpened: () -> Unit = {},
     private val onClosed: () -> Unit = {}
 ) {
     private class Entry(val page: MenuPage, var selectedIndex: Int = 0)
 
     private val stack = ArrayDeque<Entry>()
+    private var keyListener: ((keycode: Int) -> Boolean)? = null
 
     /** Null while menus are hidden, so nothing waits on an unseen one. */
     val page: MenuPage?
         get() = stack.lastOrNull()?.page?.takeIf { visibility.isVisible(ChromeElement.GAME_MENU) }
 
     val isOpen: Boolean get() = page != null
+
+    val isAwaitingKey: Boolean get() = isOpen && keyListener != null
 
     val selectedIndex: Int get() = stack.lastOrNull()?.selectedIndex ?: 0
 
@@ -50,6 +57,7 @@ class GameMenu(
     /** Opens the menu at [root]; false when menus are hidden. */
     fun open(root: MenuPage): Boolean {
         if (!visibility.isVisible(ChromeElement.GAME_MENU)) return false
+        keyListener = null
         stack.clear()
         stack.addLast(Entry(root))
         onOpened()
@@ -60,12 +68,18 @@ class GameMenu(
         stack.addLast(Entry(next))
     }
 
+    /** Gives [listener] every key but Esc, until it accepts one. Esc or a click ends the wait. */
+    fun awaitKey(listener: (keycode: Int) -> Boolean) {
+        keyListener = listener
+    }
+
     /** To the page before, or out of the menu from the first one. */
     fun back() {
         if (stack.size <= 1) close() else stack.removeLast()
     }
 
     fun close() {
+        keyListener = null
         if (stack.isEmpty()) return
         stack.clear()
         onClosed()
@@ -73,13 +87,17 @@ class GameMenu(
 
     fun keyDown(keycode: Int) {
         val items = page?.items ?: return
+        keyListener?.let { listener ->
+            if (keycode == Input.Keys.ESCAPE || listener(keycode)) keyListener = null
+            return
+        }
         when (keycode) {
-            Input.Keys.UP, Input.Keys.W -> select(selectedIndex - 1, items.size)
-            Input.Keys.DOWN, Input.Keys.S -> select(selectedIndex + 1, items.size)
-            Input.Keys.LEFT, Input.Keys.A -> step(-1)
-            Input.Keys.RIGHT, Input.Keys.D -> step(1)
             Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER, Input.Keys.SPACE -> press(selectedIndex)
             Input.Keys.ESCAPE -> back()
+            Input.Keys.UP, keys.keyOf(ControlAction.PAN_UP) -> select(selectedIndex - 1, items.size)
+            Input.Keys.DOWN, keys.keyOf(ControlAction.PAN_DOWN) -> select(selectedIndex + 1, items.size)
+            Input.Keys.LEFT, keys.keyOf(ControlAction.PAN_LEFT) -> step(-1)
+            Input.Keys.RIGHT, keys.keyOf(ControlAction.PAN_RIGHT) -> step(1)
         }
     }
 
@@ -88,6 +106,7 @@ class GameMenu(
     }
 
     fun click(uiX: Float, uiY: Float) {
+        keyListener = null
         val index = itemAt(uiX, uiY) ?: return
         stack.last().selectedIndex = index
         press(index)
@@ -105,6 +124,6 @@ class GameMenu(
     }
 
     private fun step(direction: Int) {
-        page?.items?.getOrNull(selectedIndex)?.takeIf { it.value != null }?.run?.invoke(direction)
+        page?.items?.getOrNull(selectedIndex)?.takeIf { it.steps }?.run?.invoke(direction)
     }
 }
