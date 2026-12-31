@@ -43,6 +43,12 @@ object UiMetrics {
     const val hudQualityMeterTopInset = 14f
     const val hudQualityMeterWidth = 240f
     const val hudShiftBarTopInset = 38f
+    /** The wave list and the wave banner, just below the HUD. */
+    const val waveListWidth = 300f
+    const val waveBannerWidth = 520f
+    const val wavePanelPadding = 12f
+    const val wavePanelMargin = 12f
+    const val wavePanelRowGap = 6f
     const val completionModalWidth = 1000f
     const val completionModalHeight = 480f
     const val completionModalPadding = 32f

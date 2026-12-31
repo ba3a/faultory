@@ -5,6 +5,7 @@ import com.faultory.core.effects.EffectCatalog
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.ProductDefinition
+import com.faultory.core.content.VisitorDefinition
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.graphics.InteractionCatalog
@@ -23,6 +24,7 @@ import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.PlotCollection
 import com.faultory.editor.model.ProductCollection
 import com.faultory.editor.model.SceneryCollection
+import com.faultory.editor.model.VisitorCollection
 import com.faultory.editor.model.WorkerCollection
 import com.faultory.editor.repository.EditorJson
 import com.faultory.editor.ui.tree.AssetSelection
@@ -71,7 +73,7 @@ class SelectionForms(
         is AssetSelection.MapElement -> mapElementBundle(selection.kind.collection, selection.id)
         is AssetSelection.Encounter -> plotBundle(EncounterCollection, selection.id)
         is AssetSelection.NamedCondition -> plotBundle(NamedConditionCollection, selection.id)
-        is AssetSelection.Hint, is AssetSelection.Interaction -> entryBundle(selection)
+        is AssetSelection.Hint, is AssetSelection.Interaction, is AssetSelection.Visitor -> entryBundle(selection)
         is AssetSelection.InterfaceTexts, AssetSelection.MapRoot, AssetSelection.TutorialRoot,
         AssetSelection.InteractionsRoot, AssetSelection.InterfaceTheme, AssetSelection.Sounds,
         AssetSelection.Effects -> wholeBundle(selection)
@@ -87,6 +89,10 @@ class SelectionForms(
             instance = InteractionCollection.find(document, selection.id),
             serializer = InteractionDefinition.serializer(),
         ) { session.update(InteractionCollection, selection.id, it) }
+        is AssetSelection.Visitor -> bundleFor(
+            instance = VisitorCollection.find(document, selection.id),
+            serializer = VisitorDefinition.serializer(),
+        ) { session.update(VisitorCollection, selection.id, it) }
         else -> null
     }
 

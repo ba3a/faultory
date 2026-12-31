@@ -21,7 +21,10 @@
         "orientationMachine": "#26282D",
         "recipeInput": "#8CC6EA",
         "recipeOutput": "#F4D156",
-        "failureBlink": "#F7473D"
+        "failureBlink": "#F7473D",
+        "door": "#6B4F35",
+        "doorFrame": "#C9A877",
+        "doorLight": "#FFC247B2"
     },
     "accents": {
         "highlight": "#FCE59E",
@@ -193,6 +196,15 @@
         "outline": "#E5EDF2",
         "box": "#212833",
         "text": "#F9FCFF"
+    },
+    "waves": {
+        "list": "#1C2128D8",
+        "listBorder": "#8C9BA8",
+        "titleText": "#FFEFB5",
+        "bodyText": "#EAF2F7",
+        "banner": "#7A4A1EE5",
+        "bannerBorder": "#FFC247",
+        "bannerText": "#FFF6DD"
     },
     "capture": {
         "statusText": "#FF6666"

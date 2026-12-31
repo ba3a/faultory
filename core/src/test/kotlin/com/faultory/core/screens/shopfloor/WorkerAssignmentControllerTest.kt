@@ -1,5 +1,6 @@
 package com.faultory.core.screens.shopfloor
 
+import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.FaultyProductStrategy
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelStarThresholds
@@ -300,6 +301,24 @@ class WorkerAssignmentControllerTest {
         ctrl.openContextMenuForWorker("worker-1", 100f, 100f)
 
         assertNull(ctrl.contextMenu, "no assign, sell or upgrade entry, so no menu")
+    }
+
+    @Test
+    fun `a visitor has no menu, even with a profile that has an upgrade`() {
+        val upgradable = workerNoQa.copy(upgradeTree = BinaryUpgradeTree(leftUpgradeId = workerWithQa.id))
+        val visitor = workerObject(upgradable.id, TileCoordinate(3, 3))
+            .copy(workerRole = WorkerRole.VISITOR, isSpawned = true)
+        val floor = ShopFloor(
+            blueprint = blueprint,
+            machineSpecsById = emptyMap(),
+            snapshot = ShopFloorSnapshot(placements = listOf(visitor)),
+            availableUpgradeIds = listOf(workerWithQa.id)
+        )
+        val ctrl = controller(floor, upgradable, workerWithQa)
+
+        ctrl.openContextMenuForWorker(visitor.id, 100f, 100f)
+
+        assertNull(ctrl.contextMenu)
     }
 
     private fun workerObject(catalogId: String, tile: TileCoordinate): PlacedShopObject.Worker {

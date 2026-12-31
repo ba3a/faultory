@@ -27,6 +27,7 @@ class IdDeleter(private val document: EditorDocument) {
             is AssetSelection.Product -> deleteProduct(selection.id)
             is AssetSelection.Worker -> deleteWorker(selection.id)
             is AssetSelection.Machine -> deleteMachine(selection.id)
+            is AssetSelection.Visitor -> deleteVisitor(selection.id)
             is AssetSelection.Level -> deleteLevel(selection.id)
             is AssetSelection.Blueprint -> deleteBlueprint(selection.shopAssetPath)
             is AssetSelection.Scenery -> deleteScenery(selection.kind, selection.id)
@@ -97,6 +98,14 @@ class IdDeleter(private val document: EditorDocument) {
         )
     }
 
+    /** Its waves stay without it; validation reports one that then brings nobody. */
+    private fun deleteVisitor(id: String): DocumentEdit<DeleteResult> {
+        if (!VisitorCollection.contains(document, id)) {
+            return refused(DeleteResult.NotFound("Visitor '$id' not found"))
+        }
+        return deleted(VisitorCollection.remove(document, id).withWaveVisitor(id, null))
+    }
+
     private fun deleteHint(id: String): DocumentEdit<DeleteResult> {
         if (!HintCollection.contains(document, id)) {
             return refused(DeleteResult.NotFound("Hint '$id' not found"))
@@ -157,6 +166,12 @@ class IdDeleter(private val document: EditorDocument) {
         val catalog = document.shopCatalog
         val original = catalog.workers.firstOrNull { it.id == id }
             ?: return refused(DeleteResult.NotFound("Worker '$id' not found"))
+        val visitors = document.visitorCatalog.visitors.filter { it.workerId == id }
+        if (visitors.isNotEmpty()) {
+            val names = visitors.joinToString { "'${it.id}'" }
+            val message = "Worker '$id' is the profile of visitor $names. Change or delete the visitor first."
+            return refused(DeleteResult.Refused(message))
+        }
         val workers = catalog.workers.toMutableList().also { it.remove(original) }
             .map { stripWorkerFromWorker(it, id) }
         val machines = catalog.machines.map { stripWorkerFromMachine(it, id) }

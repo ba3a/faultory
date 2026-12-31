@@ -8,6 +8,7 @@ import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopGrid
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
+import com.faultory.core.shop.plus
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.ui.canvas.CanvasActor
@@ -15,7 +16,7 @@ import com.faultory.editor.ui.canvas.CanvasGround
 
 /**
  * The selected blueprint on a canvas: its ground and walls as the game shows them, the belts with
- * their direction, the openings they make in the wall, the pins, and the floor and camera areas.
+ * their direction, the openings they make in the wall, the doors, the pins, and the floor and camera areas.
  */
 class ShopCanvasActor(
     session: EditorSession,
@@ -30,6 +31,7 @@ class ShopCanvasActor(
         val blueprint = controller.shopAssetPath?.let { document.blueprints[it] } ?: return
         drawBelts(blueprint)
         drawOpenings(blueprint)
+        drawDoors(blueprint)
         drawPins(blueprint)
         drawFrames(blueprint)
     }
@@ -68,6 +70,14 @@ class ShopCanvasActor(
         }
     }
 
+    /** The leaf in the wall, and a mark on the tile that visitors step on. */
+    private fun drawDoors(blueprint: ShopBlueprint) {
+        blueprint.doors.forEach { door ->
+            mark(door.tile + door.side.step(), DOOR_INSET, DOOR)
+            mark(door.tile, DOOR_TILE_INSET, DOOR)
+        }
+    }
+
     /** A tile pin sits on a vertex, a wall pin in the middle of its cell. */
     private fun drawPins(blueprint: ShopBlueprint) {
         blueprint.scenery.tilePins.forEach { pin -> dot(pin.x.toFloat(), pin.y.toFloat(), PIN, TILE_PIN) }
@@ -98,10 +108,13 @@ class ShopCanvasActor(
         const val BELT_INSET = 0.15f
         const val ARROW = 0.2f
         const val ARROW_DOT = 0.14f
+        const val DOOR_INSET = 0.1f
+        const val DOOR_TILE_INSET = 0.3f
         const val PIN = 0.4f
         val BELT = Color(0.25f, 0.3f, 0.4f, 1f)
         val DIRECTION = Color(0.35f, 0.75f, 0.95f, 1f)
         val OPENING = Color(0.2f, 1f, 1f, 1f)
+        val DOOR = Color(0.95f, 0.6f, 0.2f, 1f)
         val TILE_PIN = Color(1f, 0.2f, 1f, 1f)
         val WALL_PIN = Color(0.9f, 0.25f, 0.6f, 1f)
     }

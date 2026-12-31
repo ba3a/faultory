@@ -72,7 +72,8 @@ object AnimationTargets {
 
         AssetSelection.MapRoot, is AssetSelection.Encounter, is AssetSelection.NamedCondition,
         is AssetSelection.InterfaceTexts, is AssetSelection.Hint, AssetSelection.TutorialRoot,
-        is AssetSelection.Interaction, AssetSelection.InteractionsRoot, AssetSelection.Sounds -> emptyList()
+        is AssetSelection.Interaction, AssetSelection.InteractionsRoot, AssetSelection.Sounds,
+        is AssetSelection.Visitor -> emptyList()
 
         AssetSelection.Effects -> effectTargets(effects)
 

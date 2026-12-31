@@ -105,6 +105,9 @@ class UiThemeDefaultsTest {
         "floor.recipeInput" to drawn(0.55f, 0.78f, 0.92f),
         "floor.recipeOutput" to drawn(0.96f, 0.82f, 0.34f),
         "floor.failureBlink" to drawn(0.97f, 0.28f, 0.24f),
+        "floor.door" to packed(0x6B4F35FF),
+        "floor.doorFrame" to packed(0xC9A877FF.toInt()),
+        "floor.doorLight" to packed(0xFFC247B2.toInt()),
         "accents.highlight" to drawn(0.99f, 0.90f, 0.62f),
         "accents.highlightText" to drawn(1.00f, 0.94f, 0.71f),
         "accents.secondaryText" to drawn(0.76f, 0.80f, 0.84f),
@@ -246,6 +249,13 @@ class UiThemeDefaultsTest {
         "hints.outline" to drawn(0.90f, 0.93f, 0.95f),
         "hints.box" to drawn(0.13f, 0.16f, 0.20f),
         "hints.text" to drawn(0.98f, 0.99f, 1.00f),
+        "waves.list" to packed(0x1C2128D8),
+        "waves.listBorder" to packed(0x8C9BA8FF.toInt()),
+        "waves.titleText" to packed(0xFFEFB5FF.toInt()),
+        "waves.bodyText" to packed(0xEAF2F7FF.toInt()),
+        "waves.banner" to packed(0x7A4A1EE5),
+        "waves.bannerBorder" to packed(0xFFC247FF.toInt()),
+        "waves.bannerText" to packed(0xFFF6DDFF.toInt()),
         "capture.statusText" to drawn(1.00f, 0.40f, 0.40f)
     )
 

@@ -1,6 +1,7 @@
 package com.faultory.editor.model
 
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.WaveContent
 import com.faultory.core.encounters.EncounterEffect
 import com.faultory.editor.ui.tree.AssetSelection
 
@@ -17,6 +18,7 @@ class ReferenceIndex(private val document: EditorDocument) {
             is AssetSelection.Product -> referencesToProduct(target.id)
             is AssetSelection.Worker -> referencesToWorker(target.id)
             is AssetSelection.Machine -> referencesToMachine(target.id)
+            is AssetSelection.Visitor -> referencesToVisitor(target.id)
             is AssetSelection.Level -> referencesToLevel(target.id)
             is AssetSelection.Blueprint -> referencesToBlueprint(target.shopAssetPath)
             is AssetSelection.Scenery -> SceneryReferences(document).referencesTo(target.kind, target.id)
@@ -129,8 +131,33 @@ class ReferenceIndex(private val document: EditorDocument) {
                 )
             }
         }
+        document.visitorCatalog.visitors.filter { it.workerId == workerId }.forEach { visitor ->
+            out += Reference(
+                source = AssetSelection.Visitor(visitor.id),
+                field = "workerId",
+                description = "Visitor '${visitor.id}' has this worker's profile",
+            )
+        }
         return out + conditionReferences(ConditionIdKind.WORKER, workerId)
     }
+
+    private fun referencesToVisitor(visitorId: String): List<Reference> =
+        document.levelCatalog.levels.flatMap { waveReferences(it, visitorId) } +
+            conditionReferences(ConditionIdKind.VISITOR, visitorId)
+
+    private fun waveReferences(level: LevelDefinition, visitorId: String): List<Reference> =
+        level.waves.flatMapIndexed { waveIndex, wave ->
+            when (val content = wave.content) {
+                is WaveContent.Visitors -> content.groups.mapIndexedNotNull { index, group ->
+                    if (group.kindId != visitorId) return@mapIndexedNotNull null
+                    Reference(
+                        source = AssetSelection.Level(level.id),
+                        field = "waves[$waveIndex].content.groups[$index].kindId",
+                        description = "Wave '${wave.id}' of level '${level.id}' brings this visitor",
+                    )
+                }
+            }
+        }
 
     private fun referencesToMachine(machineId: String): List<Reference> {
         val out = mutableListOf<Reference>()

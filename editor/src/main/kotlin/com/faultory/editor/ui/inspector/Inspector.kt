@@ -261,7 +261,7 @@ class Inspector(
         is AssetSelection.Encounter -> null
         is AssetSelection.NamedCondition -> null
         is AssetSelection.Hint -> CatalogMessageKey.HINT_TEXT.category
-        is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
+        is AssetSelection.Visitor, is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
         is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot,
         AssetSelection.InterfaceTheme, AssetSelection.Sounds, AssetSelection.Effects -> null
     }
@@ -278,7 +278,7 @@ class Inspector(
         is AssetSelection.Encounter -> null
         is AssetSelection.NamedCondition -> null
         is AssetSelection.Hint -> selection.id
-        is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
+        is AssetSelection.Visitor, is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
         is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot,
         AssetSelection.InterfaceTheme, AssetSelection.Sounds, AssetSelection.Effects -> null
     }

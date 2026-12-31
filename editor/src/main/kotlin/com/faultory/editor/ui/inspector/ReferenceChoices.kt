@@ -21,6 +21,7 @@ import com.faultory.editor.model.NamedConditionCollection
 import com.faultory.editor.model.PropCollection
 import com.faultory.editor.model.RouteCollection
 import com.faultory.editor.model.SceneryKind
+import com.faultory.editor.model.VisitorCollection
 import com.faultory.editor.ui.tree.AssetSelection
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -75,6 +76,7 @@ class ReferenceChoices(private val document: EditorDocument) {
         CatalogType.ACTION -> actions(form)
         CatalogType.MEETING_ROLE -> meetingRoles(form.local.text("meetingId"))
         CatalogType.COUNTER_SUFFIX -> suffixes(form)
+        CatalogType.DOOR -> document.blueprints[form.root.text("shopAssetPath")]?.doors.orEmpty().map { it.id }
         else -> catalogs.getValue(type)()
     }
 
@@ -83,6 +85,7 @@ class ReferenceChoices(private val document: EditorDocument) {
         CatalogType.PRODUCT to { document.shopCatalog.products.map { it.id } },
         CatalogType.WORKER to { document.shopCatalog.workers.map { it.id } },
         CatalogType.MACHINE to { document.shopCatalog.machines.map { it.id } },
+        CatalogType.VISITOR to { VisitorCollection.ids(document) },
         CatalogType.UPGRADE_TARGET to
             { (document.shopCatalog.workers.map { it.id } + document.shopCatalog.machines.map { it.id }) },
         CatalogType.LEVEL to ::levelIds,
@@ -160,6 +163,7 @@ class ReferenceChoices(private val document: EditorDocument) {
             CounterCatalog.MAP_ELEMENT -> listOf(BuildingCollection, ActorCollection, RouteCollection, PropCollection)
                 .flatMap { it.ids(document) }
                 .distinct()
+            CounterCatalog.VISITOR -> ids(CatalogType.VISITOR, form)
         }
     }
 

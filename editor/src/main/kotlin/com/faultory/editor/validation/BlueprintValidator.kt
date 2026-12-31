@@ -19,6 +19,7 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
         issues += tuningIssues(blueprint)
         issues += beltIssues(blueprint)
         issues += floorIssues(blueprint)
+        if (!blueprint.floor.isEmpty) issues += DoorIssues.of(blueprint)
         issues += cameraIssues(blueprint)
         issues += SceneryIssues.of(blueprint, context.document)
         return issues

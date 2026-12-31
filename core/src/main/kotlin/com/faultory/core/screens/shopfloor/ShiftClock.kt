@@ -15,11 +15,12 @@ internal object ShiftClock {
         UiMetrics.hudBarHeight
     )
 
-    /** Rounded up, so that 0:00 is the end. */
-    fun label(remainingSeconds: Float): String {
-        val seconds = ceil(remainingSeconds).toInt()
-        val clock = "%d:%02d".format(seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)
-        return Messages.format(UiMessageKey.HUD_TIME_LEFT, clock)
+    fun label(remainingSeconds: Float): String = Messages.format(UiMessageKey.HUD_TIME_LEFT, time(remainingSeconds))
+
+    /** Minutes and seconds, rounded up, so that 0:00 is the end. */
+    fun time(seconds: Float): String {
+        val whole = ceil(seconds).toInt()
+        return "%d:%02d".format(whole / SECONDS_PER_MINUTE, whole % SECONDS_PER_MINUTE)
     }
 
     private const val SECONDS_PER_MINUTE = 60

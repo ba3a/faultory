@@ -6,7 +6,7 @@ import com.faultory.core.shop.ProductFaultReason
 import com.faultory.core.shop.WorkerAssignmentFailureReason
 
 /** A catalog that the values of a breakdown are ids of. */
-enum class CounterCatalog { PRODUCT, PLACED_OBJECT, INTERACTION, MAP_ACTOR, MAP_MEETING, MAP_ELEMENT }
+enum class CounterCatalog { PRODUCT, PLACED_OBJECT, INTERACTION, MAP_ACTOR, MAP_MEETING, MAP_ELEMENT, VISITOR }
 
 /** One `<name>.<value>` pair of a breakdown key, and what its value can be. */
 sealed interface CounterDimension {
@@ -33,7 +33,7 @@ object EventCounters {
     private val actor = CounterDimension.Ids("actor", CounterCatalog.MAP_ACTOR)
     private val meeting = CounterDimension.Ids("meeting", CounterCatalog.MAP_MEETING)
     private val element = CounterDimension.Ids("element", CounterCatalog.MAP_ELEMENT)
-    private val visitorKind = CounterDimension.Text("kind")
+    private val visitorKind = CounterDimension.Ids("kind", CounterCatalog.VISITOR)
     private val quality = CounterDimension.Values(
         "quality",
         (ProductQuality.entries - ProductQuality.ANY).map { it.name.lowercase() },

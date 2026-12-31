@@ -1,10 +1,16 @@
 package com.faultory.core.capture
 
 import com.badlogic.gdx.files.FileHandle
+import com.faultory.core.TestAssets
 import com.faultory.core.config.CaptureSettings
 import com.faultory.core.config.CaptureTier
+import com.faultory.core.content.FileSystemContentSource
+import com.faultory.core.headless.HeadlessGame
+import com.faultory.core.headless.guestWave
+import com.faultory.core.headless.withWaves
 import com.faultory.core.save.InMemoryMapProgressRepository
 import com.faultory.core.save.LocalMapProgressRepository
+import com.faultory.core.save.LocalSaveRepository
 import com.faultory.core.save.MapProgress
 import com.faultory.core.save.MapSeenState
 import com.faultory.core.save.LocalTutorialProgressRepository
@@ -110,6 +116,35 @@ class CaptureIsolationTest {
 
             assertNotEquals(SavePathResolver.defaultRootDirectory(), root)
             assertTrue(File(LocalMapProgressRepository.pathIn(captureRoot.path)).isFile)
+        } finally {
+            captureRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `a tainted shift with waves saves under its own root only`() {
+        val captureRoot = Files.createTempDirectory("capture-waves").toFile()
+        try {
+            val root = persistenceRootFor(
+                settingsFor(CaptureTier.DEVELOPER).copy(saveRootOverride = captureRoot.path)
+            )
+            val written = mutableListOf<String>()
+            val levelId = "wheel-works"
+            val shipped = FileSystemContentSource(TestAssets.root).load()
+            val content = shipped.withWaves(levelId, guestWave(startSeconds = 12f))
+            val saves = LocalSaveRepository(rootDirectory = root) { slotId ->
+                val file = File(root, "$slotId.json")
+                written += file.path
+                FileHandle(file)
+            }
+            val session = HeadlessGame(content, saveRepository = saves).openLevel(levelId)
+
+            session.runToShiftEnd()
+
+            assertEquals(1L, session.report().counters["visitor.entered.$levelId"])
+            assertNotEquals(SavePathResolver.defaultRootDirectory(), root)
+            assertTrue(written.isNotEmpty() && written.all { it.startsWith(captureRoot.path) }, "$written")
+            assertTrue(File(root, "$levelId.json").isFile)
         } finally {
             captureRoot.deleteRecursively()
         }

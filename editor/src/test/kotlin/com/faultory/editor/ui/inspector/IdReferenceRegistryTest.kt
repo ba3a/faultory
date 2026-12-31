@@ -6,6 +6,9 @@ import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.ProductDefinition
 import com.faultory.core.content.TileCorners
 import com.faultory.core.content.TileDefinition
+import com.faultory.core.content.VisitorDefinition
+import com.faultory.core.content.VisitorGroup
+import com.faultory.core.content.WaveContent
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.shop.ScenerySpec
 import com.faultory.core.shop.ShopBlueprint
@@ -76,6 +79,18 @@ class IdReferenceRegistryTest {
         val chain = listOf(machineSpecName, upgradeTreeName)
         assertEquals(CatalogType.MACHINE, IdReferenceRegistry.lookup(chain, "leftUpgradeId"))
         assertEquals(CatalogType.MACHINE, IdReferenceRegistry.lookup(chain, "rightUpgradeId"))
+    }
+
+    @Test
+    fun `a wave group and a visitor resolve to their catalogs`() {
+        val group = listOf(
+            serializer<WaveContent.Visitors>().descriptor.serialName,
+            serializer<VisitorGroup>().descriptor.serialName,
+        )
+        assertEquals(CatalogType.VISITOR, IdReferenceRegistry.lookup(group, "kindId"))
+        assertEquals(CatalogType.DOOR, IdReferenceRegistry.lookup(group, "doorId"))
+        val visitor = listOf(serializer<VisitorDefinition>().descriptor.serialName)
+        assertEquals(CatalogType.WORKER, IdReferenceRegistry.lookup(visitor, "workerId"))
     }
 
     @Test

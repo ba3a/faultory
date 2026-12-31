@@ -13,6 +13,7 @@ import com.faultory.editor.model.MachineCollection
 import com.faultory.editor.model.MapElementKind
 import com.faultory.editor.model.ProductCollection
 import com.faultory.editor.model.SceneryKind
+import com.faultory.editor.model.VisitorCollection
 import com.faultory.editor.model.WorkerCollection
 
 object TreeNodeFactories {
@@ -29,6 +30,7 @@ object TreeNodeFactories {
                 document.shopCatalog.machines.firstOrNull { it.id == id }?.upgradeTree
             }
         )
+        itemsNode.add(buildCatalogNode(document, VisitorCollection))
         return itemsNode
     }
 

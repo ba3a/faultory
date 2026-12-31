@@ -8,6 +8,7 @@ sealed class AssetSelection(val typeName: String, val name: String?) {
     data class Product(val id: String) : AssetSelection("product", id)
     data class Worker(val id: String) : AssetSelection("worker", id)
     data class Machine(val id: String) : AssetSelection("machine", id)
+    data class Visitor(val id: String) : AssetSelection("visitor", id)
     data class Level(val id: String) : AssetSelection("level", id)
     data class Blueprint(val shopAssetPath: String) : AssetSelection("blueprint", shopAssetPath)
 

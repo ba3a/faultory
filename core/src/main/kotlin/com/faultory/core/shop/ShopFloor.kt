@@ -28,7 +28,7 @@ class ShopFloor(
     snapshot: ShopFloorSnapshot = ShopFloorSnapshot(),
     private val productDefinitionsById: Map<String, ProductDefinition> = emptyMap(),
     private val beltSupplyFeeder: BeltSupplyFeeder? = null,
-    waveSchedule: WaveSchedule = WaveSchedule(),
+    private val waveSchedule: WaveSchedule = WaveSchedule(),
     private val movementStrategyResolver: MovementStrategyResolver = DefaultMovementStrategyResolver,
     random: Random = Random.Default,
     private val chanceOracle: ChanceOracle = RandomChanceOracle(random),
@@ -207,6 +207,10 @@ class ShopFloor(
 
     val wetTiles: Map<TileCoordinate, Float>
         get() = wetFloor.wetTiles.toMap()
+
+    /** The waves between their announcement and their start. */
+    val announcedWaves: List<LevelWave>
+        get() = waveSchedule.waves.filter { visitorRoster.isAwaited(it.id) }
 
     fun consumeShipmentEvents(): List<ShipmentEvent> {
         return pendingShipmentEvents.toList().also { pendingShipmentEvents.clear() }

@@ -24,6 +24,7 @@ data class UiTheme(
     val menu: Menu = Menu(),
     val gameMenu: GameMenu = GameMenu(),
     val hints: Hints = Hints(),
+    val waves: Waves = Waves(),
     val capture: Capture = Capture(),
     val motion: Motion = Motion(),
     val font: Font = Font(),
@@ -57,7 +58,10 @@ data class UiTheme(
         val orientationMachine: String = "#26282D",
         val recipeInput: String = "#8CC6EA",
         val recipeOutput: String = "#F4D156",
-        val failureBlink: String = "#F7473D"
+        val failureBlink: String = "#F7473D",
+        val door: String = "#6B4F35",
+        val doorFrame: String = "#C9A877",
+        val doorLight: String = "#FFC247B2"
     )
 
     /** Shared by several parts of the interface. */
@@ -266,6 +270,18 @@ data class UiTheme(
         val outline: String = "#E5EDF2",
         val box: String = "#212833",
         val text: String = "#F9FCFF"
+    )
+
+    /** The list of waves in prep, and the banner before each one. */
+    @Serializable
+    data class Waves(
+        val list: String = "#1C2128D8",
+        val listBorder: String = "#8C9BA8",
+        val titleText: String = "#FFEFB5",
+        val bodyText: String = "#EAF2F7",
+        val banner: String = "#7A4A1EE5",
+        val bannerBorder: String = "#FFC247",
+        val bannerText: String = "#FFF6DD"
     )
 
     /** Capture mode's status line, which no footage holds. */

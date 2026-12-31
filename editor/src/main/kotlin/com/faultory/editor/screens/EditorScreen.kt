@@ -268,6 +268,7 @@ class EditorScreen(
         is AssetSelection.Encounter -> selection.id
         is AssetSelection.NamedCondition -> selection.id
         is AssetSelection.Hint -> selection.id
+        is AssetSelection.Visitor -> selection.id
         is AssetSelection.Interaction -> selection.id
         is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.InteractionsRoot,
         AssetSelection.MapRoot, AssetSelection.InterfaceTheme, AssetSelection.Sounds,

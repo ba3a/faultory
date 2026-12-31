@@ -1,8 +1,6 @@
 package com.faultory.core.shop.systems
 
 import com.faultory.core.shop.TileCoordinate
-import com.faultory.core.shop.pathfinding.BeltTraversal
-import com.faultory.core.shop.pathfinding.ShortestPathFinder
 
 /**
  * Whether each door still has a way to some tile beside a belt. Only machines and belts are walls:
@@ -18,12 +16,12 @@ internal class DoorApproach(
 ) {
     private val grid get() = world.grid
 
-    private val beltSideTiles: Set<TileCoordinate> by lazy {
-        grid.beltTiles.flatMapTo(LinkedHashSet()) { grid.orthogonalNeighbors(it) }.apply { removeAll(grid.beltTiles) }
-    }
+    private val doorWays = DoorWays(grid)
 
     /** A door that reaches no belt even in the empty shop is an authoring fault, and forbids nothing. */
-    private val doors: List<TileCoordinate> by lazy { grid.doorTiles.filter { wayFrom(it, emptySet()) != null } }
+    private val doors: List<TileCoordinate> by lazy {
+        grid.doors.filterNot(doorWays::isCutOff).map { it.tile }.distinct()
+    }
 
     private var walls: Set<TileCoordinate>? = null
     private var ways: Map<TileCoordinate, Set<TileCoordinate>?> = emptyMap()
@@ -35,18 +33,11 @@ internal class DoorApproach(
             .filter { it.id != ignoreObjectId }
             .flatMapTo(HashSet()) { occupancy.occupiedTilesFor(it) }
         if (otherMachines != walls) {
-            ways = doors.associateWith { wayFrom(it, otherMachines) }
+            ways = doors.associateWith { doorWays.wayFrom(it, otherMachines) }
             walls = otherMachines
         }
         return ways.all { (door, way) ->
-            way == null || footprint.none { it in way } || wayFrom(door, otherMachines + footprint) != null
+            way == null || footprint.none { it in way } || doorWays.wayFrom(door, otherMachines + footprint) != null
         }
-    }
-
-    private fun wayFrom(door: TileCoordinate, walls: Set<TileCoordinate>): Set<TileCoordinate>? =
-        pathFinder.findPath(grid, door, goals = beltSideTiles - walls, blockedTiles = walls)?.toSet()
-
-    private companion object {
-        val pathFinder = ShortestPathFinder(BeltTraversal.AVOID)
     }
 }

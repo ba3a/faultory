@@ -40,6 +40,7 @@ object LevelValidator : Validator<AssetSelection.Level> {
             )
         }
 
+        issues += WaveIssues.of(level, document)
         issues += FactoryMapIssues.about(selection, document)
 
         return issues

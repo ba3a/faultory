@@ -14,10 +14,15 @@ sealed class DuplicateResult {
 class Duplicator(private val document: EditorDocument) {
     fun duplicate(selection: AssetSelection, newId: String): DocumentEdit<DuplicateResult> {
         if (newId.isBlank()) return refused(DuplicateResult.InvalidId("New id must not be blank"))
-        return when (selection) {
+        return duplicateSelected(selection, newId)
+    }
+
+    private fun duplicateSelected(selection: AssetSelection, newId: String): DocumentEdit<DuplicateResult> =
+        when (selection) {
             is AssetSelection.Product -> duplicateEntry(ProductCollection, selection.id, newId)
             is AssetSelection.Worker -> duplicateEntry(WorkerCollection, selection.id, newId)
             is AssetSelection.Machine -> duplicateEntry(MachineCollection, selection.id, newId)
+            is AssetSelection.Visitor -> duplicateEntry(VisitorCollection, selection.id, newId)
             is AssetSelection.Level -> duplicateLevel(selection.id, newId)
             is AssetSelection.Blueprint -> duplicateBlueprint(selection.shopAssetPath, newId)
             is AssetSelection.Scenery -> duplicateEntry(selection.kind.collection, selection.id, newId)
@@ -31,7 +36,6 @@ class Duplicator(private val document: EditorDocument) {
             AssetSelection.Effects ->
                 refused(DuplicateResult.InvalidId("Only an entry of a list can be duplicated"))
         }
-    }
 
     private fun refused(result: DuplicateResult) = DocumentEdit(result, document)
 

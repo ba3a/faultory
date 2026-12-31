@@ -7,6 +7,7 @@ object ValidatorRegistry {
         AssetSelection.Product::class.java to ProductValidator,
         AssetSelection.Worker::class.java to WorkerValidator,
         AssetSelection.Machine::class.java to MachineValidator,
+        AssetSelection.Visitor::class.java to VisitorValidator,
         AssetSelection.Level::class.java to LevelValidator,
         AssetSelection.Blueprint::class.java to BlueprintValidator,
         AssetSelection.Scenery::class.java to SceneryValidator,

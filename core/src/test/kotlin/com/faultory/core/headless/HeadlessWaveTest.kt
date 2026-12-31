@@ -4,17 +4,11 @@ import com.faultory.core.TestAssets
 import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelWave
-import com.faultory.core.content.VisitorCatalog
-import com.faultory.core.content.VisitorDefinition
-import com.faultory.core.content.VisitorGroup
-import com.faultory.core.content.WaveContent
 import com.faultory.core.encounters.GameEvent
 import com.faultory.core.encounters.WaveAnnouncedEvent
 import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.screens.shopfloor.ShiftLifecycleController
-import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObjectKind
-import com.faultory.core.shop.ShopDoor
 import com.faultory.core.shop.TileCoordinate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,25 +19,9 @@ import kotlin.test.assertTrue
 class HeadlessWaveTest {
     private val shipped = FileSystemContentSource(TestAssets.root).load()
 
-    private fun contentWith(vararg waves: LevelWave): GameContent {
-        val level = shipped.levelCatalog.levels.first { it.id == LEVEL }
-        val blueprint = shipped.blueprintFor(level)
-        val door = ShopDoor("west", TileCoordinate(blueprint.floor.x, blueprint.floor.maxY), Orientation.WEST)
-        return shipped.copy(
-            levelCatalog = shipped.levelCatalog.copy(
-                levels = shipped.levelCatalog.levels.map { if (it.id == LEVEL) it.copy(waves = waves.toList()) else it }
-            ),
-            blueprintsByPath = shipped.blueprintsByPath +
-                (level.shopAssetPath to blueprint.copy(doors = listOf(door))),
-            visitorCatalog = VisitorCatalog(listOf(VisitorDefinition("guest", "cleaner-basic", visitSeconds = 15f)))
-        )
-    }
+    private fun contentWith(vararg waves: LevelWave): GameContent = shipped.withWaves(LEVEL, *waves)
 
-    private fun wave(startSeconds: Float) = LevelWave(
-        id = "wave-1",
-        startSeconds = startSeconds,
-        content = WaveContent.Visitors(listOf(VisitorGroup("guest", count = 3, doorId = "west")))
-    )
+    private fun wave(startSeconds: Float) = guestWave(startSeconds, count = 3)
 
     private fun play(content: GameContent, seed: Long): HeadlessRunReport {
         val session = HeadlessGame(content, seed).openLevel(LEVEL)

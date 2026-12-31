@@ -20,6 +20,7 @@ enum class ChromePreset(val visibleElements: Set<ChromeElement>) {
             ChromeElement.GRID_LINES,
             ChromeElement.ORIENTATION_MARKERS,
             ChromeElement.RECIPE_INDICATORS,
+            ChromeElement.DOOR_LIGHT,
             ChromeElement.DEBUG_OVERLAY
         )
     );

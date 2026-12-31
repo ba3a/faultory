@@ -39,6 +39,8 @@ import com.faultory.core.screens.shopfloor.BeltSpriteRenderer
 import com.faultory.core.screens.shopfloor.CaptureDebugLayer
 import com.faultory.core.screens.shopfloor.CatalogLookup
 import com.faultory.core.screens.shopfloor.CompletionModalRenderer
+import com.faultory.core.screens.shopfloor.DoorLightRenderer
+import com.faultory.core.screens.shopfloor.DoorRenderer
 import com.faultory.core.screens.shopfloor.EntitySpriteLayer
 import com.faultory.core.screens.shopfloor.FailureBlinkController
 import com.faultory.core.screens.shopfloor.GridBackgroundRenderer
@@ -74,6 +76,8 @@ import com.faultory.core.screens.shopfloor.ShopFloorRenderContext
 import com.faultory.core.screens.shopfloor.ShopFloorView
 import com.faultory.core.screens.shopfloor.UpgradeFlowController
 import com.faultory.core.screens.shopfloor.UpgradeModalRenderer
+import com.faultory.core.screens.shopfloor.WaveNotices
+import com.faultory.core.screens.shopfloor.WaveNoticesRenderer
 import com.faultory.core.screens.shopfloor.WorkerAssignmentController
 import com.faultory.core.screens.shopfloor.WorkerDragController
 import com.faultory.core.screens.worldview.CameraBounds
@@ -180,6 +184,14 @@ class ShopFloorScreen(
     private val spriteDrawnProductIds = mutableSetOf<String>()
     private val spriteDrawnBeltTiles = mutableSetOf<TileCoordinate>()
     private val chromeVisibility = captureRuntime.chromeVisibility
+    private val waveNotices = WaveNotices(
+        waves = level.waves,
+        visitorCatalog = game.visitorCatalog(),
+        shopFloor = shopFloor,
+        shiftLifecycle = shiftLifecycle,
+        visibility = chromeVisibility,
+        textHeight = ::wrappedTextHeight
+    )
     private val sceneryContent = game.sceneryContent()
     private val sceneryLayout = SceneryLayout.build(
         spec = shopFloor.blueprint.scenery,
@@ -214,6 +226,8 @@ class ShopFloorScreen(
         listOf(
             GridBackgroundRenderer(shopFloor, spriteDrawnBeltTiles, chromeVisibility),
             BeltSpriteRenderer(shopFloor, spriteDrawnBeltTiles),
+            DoorRenderer(shopFloor),
+            DoorLightRenderer(shopFloor, waveNotices),
             GatedLayer(
                 PlacementPreviewRenderer(shopFloor, geometry, placement, hoverState),
                 ChromeElement.PLACEMENT_PREVIEW,
@@ -253,7 +267,8 @@ class ShopFloorScreen(
                 BankPanelRenderer(bankPanel, shopFloor, catalogLookup, chromeVisibility),
                 ChromeElement.BANK_PANEL,
                 chromeVisibility
-            )
+            ),
+            WaveNoticesRenderer(waveNotices)
         )
     )
 

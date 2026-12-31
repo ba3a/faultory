@@ -10,6 +10,9 @@ import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.TileCorners
 import com.faultory.core.content.TileDefinition
+import com.faultory.core.content.VisitorDefinition
+import com.faultory.core.content.VisitorGroup
+import com.faultory.core.content.WaveContent
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRoleProfile
 import com.faultory.core.effects.EffectCatalog
@@ -42,6 +45,9 @@ enum class CatalogType {
     MACHINE,
     /** A field that may name either a worker or a machine. */
     UPGRADE_TARGET,
+    VISITOR,
+    /** A door of the shop that the level names. */
+    DOOR,
     LEVEL,
     TERRAIN,
     TILE,
@@ -124,7 +130,10 @@ object IdReferenceRegistry {
         put(key(SoundCatalog::class, ActionCue::class, field = "sound"), CatalogType.SOUND)
         put(key(SoundCatalog::class, ActionLoop::class, field = "action"), CatalogType.ACTION)
         put(key(SoundCatalog::class, ActionLoop::class, field = "loop"), CatalogType.SOUND_LOOP)
-        // A sealed subtype starts a new owner chain, so these hold at any depth of any condition.
+        put(key(VisitorDefinition::class, field = "workerId"), CatalogType.WORKER)
+        // A sealed subtype starts a new owner chain, so these hold at any depth.
+        put(key(WaveContent.Visitors::class, VisitorGroup::class, field = "kindId"), CatalogType.VISITOR)
+        put(key(WaveContent.Visitors::class, VisitorGroup::class, field = "doorId"), CatalogType.DOOR)
         put(key(Condition.LevelCompleted::class, field = "levelId"), CatalogType.LEVEL)
         put(key(Condition.LevelNotCompleted::class, field = "levelId"), CatalogType.LEVEL)
         put(key(Condition.FactoryMetricAtLeast::class, field = "levelId"), CatalogType.LEVEL)

@@ -23,6 +23,9 @@ internal class VisitorRoster(saved: VisitorsSnapshot = VisitorsSnapshot()) {
     /** False when the wave was started before. */
     fun start(waveId: String): Boolean = startedWaveIds.add(waveId)
 
+    /** Whether the wave is announced and has not started. */
+    fun isAwaited(waveId: String): Boolean = waveId in announcedWaveIds && waveId !in startedWaveIds
+
     fun expect(visitors: List<PendingVisitor>) {
         pending += visitors
     }

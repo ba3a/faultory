@@ -21,10 +21,15 @@ class IdRenamer(private val document: EditorDocument) {
 
     fun rename(selection: AssetSelection, newId: String): DocumentEdit<RenameResult> {
         if (newId.isBlank()) return refused(RenameResult.InvalidId("New id must not be blank"))
-        return when (selection) {
+        return renameSelected(selection, newId)
+    }
+
+    private fun renameSelected(selection: AssetSelection, newId: String): DocumentEdit<RenameResult> =
+        when (selection) {
             is AssetSelection.Product -> renameProduct(selection.id, newId)
             is AssetSelection.Worker -> renameWorker(selection.id, newId)
             is AssetSelection.Machine -> renameMachine(selection.id, newId)
+            is AssetSelection.Visitor -> renameVisitor(selection.id, newId)
             is AssetSelection.Level -> renameLevel(selection.id, newId)
             is AssetSelection.Blueprint -> renameBlueprint(selection.shopAssetPath, newId)
             is AssetSelection.Scenery -> renameScenery(selection.kind.collection, selection.id, newId)
@@ -38,7 +43,6 @@ class IdRenamer(private val document: EditorDocument) {
             AssetSelection.Effects ->
                 refused(RenameResult.InvalidId("Only an entry of a list has an id"))
         }
-    }
 
     private fun refused(result: RenameResult) = DocumentEdit(result, document)
 
@@ -96,6 +100,11 @@ class IdRenamer(private val document: EditorDocument) {
     private fun renameNamedCondition(oldId: String, newId: String): DocumentEdit<RenameResult> =
         renameEntry(NamedConditionCollection, oldId, newId) { next ->
             next.renameInPlot(ConditionIdKind.CONDITION, oldId, newId)
+        }
+
+    private fun renameVisitor(oldId: String, newId: String): DocumentEdit<RenameResult> =
+        renameEntry(VisitorCollection, oldId, newId) { next ->
+            next.withWaveVisitor(oldId, newId).renameInPlot(ConditionIdKind.VISITOR, oldId, newId)
         }
 
     private fun renameHint(oldId: String, newId: String): DocumentEdit<RenameResult> =
@@ -172,7 +181,7 @@ class IdRenamer(private val document: EditorDocument) {
             shopCatalog = catalog.copy(workers = withRefs, machines = machines),
             levelCatalog = document.levelCatalog.copy(levels = levels),
             translations = document.translations.renameId("workers", oldId, newId),
-        )
+        ).withVisitorWorker(oldId, newId)
         return renamed(
             AssetSelection.Worker(newId),
             next.renameInPlot(ConditionIdKind.WORKER, oldId, newId),

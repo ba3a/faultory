@@ -72,6 +72,11 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     HUD_HELP_QA("hud.help.qa"),
     HUD_HELP_PRODUCER("hud.help.producer"),
 
+    WAVE_TITLE("wave.title"),
+    WAVE_ENTRY("wave.entry"),
+    WAVE_GROUP("wave.group"),
+    WAVE_ANNOUNCED("wave.announced"),
+
     COMPLETION_REPLAY("completion.replay"),
     COMPLETION_NEXT("completion.next"),
     COMPLETION_BACK("completion.back"),

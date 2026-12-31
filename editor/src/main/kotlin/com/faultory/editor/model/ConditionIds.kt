@@ -17,6 +17,7 @@ enum class ConditionIdKind(val label: String, val idsIn: (EditorDocument) -> Lis
     WORKER("worker", { document -> document.shopCatalog.workers.map { it.id } }),
     MACHINE("machine", { document -> document.shopCatalog.machines.map { it.id } }),
     INTERACTION("interaction", { InteractionCollection.ids(it) }),
+    VISITOR("visitor", { VisitorCollection.ids(it) }),
     ACTOR("actor", { ActorCollection.ids(it) }),
     MEETING("meeting", { MeetingCollection.ids(it) }),
     BUILDING("building", { BuildingCollection.ids(it) }),
@@ -111,6 +112,7 @@ private fun CounterCatalog.idKind(): ConditionIdKind = when (this) {
     CounterCatalog.MAP_ACTOR -> ConditionIdKind.ACTOR
     CounterCatalog.MAP_MEETING -> ConditionIdKind.MEETING
     CounterCatalog.MAP_ELEMENT -> ConditionIdKind.MAP_ELEMENT
+    CounterCatalog.VISITOR -> ConditionIdKind.VISITOR
 }
 
 /** [suffix] of [counterName] with [newId] where it names [id]. */
