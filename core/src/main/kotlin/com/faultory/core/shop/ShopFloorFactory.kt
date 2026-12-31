@@ -2,6 +2,7 @@ package com.faultory.core.shop
 
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.content.VisitorCatalog
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.graphics.InteractionCatalog
@@ -11,6 +12,7 @@ import com.faultory.core.shop.systems.ChanceOracle
 import com.faultory.core.shop.systems.CleanerConditionSpawnGate
 import com.faultory.core.shop.systems.CleanerSpawnGate
 import com.faultory.core.shop.systems.RandomChanceOracle
+import com.faultory.core.shop.systems.WaveSchedule
 import com.faultory.core.systems.BeltSupplyFeederFactory
 import kotlin.random.Random
 
@@ -34,6 +36,8 @@ object ShopFloorFactory {
         chanceOracle: ChanceOracle = RandomChanceOracle(random),
         events: ShopFloorEvents = ShopFloorEvents(),
         cleanerSpawnGateOverride: CleanerSpawnGate? = null,
+        /** Without it the waves of [level] bring nobody. */
+        visitorCatalog: VisitorCatalog = VisitorCatalog(),
         interactionCatalogProvider: () -> InteractionCatalog? = { null },
         /** For a cleaner condition that reads the whole factory. */
         levelIds: List<String>? = null
@@ -58,6 +62,11 @@ object ShopFloorFactory {
             snapshot = save.activeShift.floor,
             productDefinitionsById = shopCatalog.products.associateBy { it.id },
             beltSupplyFeeder = beltSupplyFeeder,
+            waveSchedule = WaveSchedule(
+                waves = level.waves,
+                visitorsById = visitorCatalog.visitors.associateBy { it.id },
+                initialElapsedSeconds = save.activeShift.day.elapsedSeconds
+            ),
             random = random,
             chanceOracle = chanceOracle,
             events = events,

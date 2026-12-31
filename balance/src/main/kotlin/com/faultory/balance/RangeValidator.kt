@@ -1,6 +1,10 @@
 package com.faultory.balance
 
 import com.faultory.core.content.GameContent
+import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.LevelWave
+import com.faultory.core.content.VisitorBehaviour
+import com.faultory.core.content.WaveContent
 import com.faultory.core.content.WorkerRoleProfile
 
 object RangeValidator {
@@ -9,6 +13,7 @@ object RangeValidator {
         validateWorkers(content, warnings)
         validateMachines(content, warnings)
         validateLevels(content, warnings)
+        validateVisitors(content, warnings)
         validateBlueprints(content, warnings)
         return warnings
     }
@@ -83,6 +88,42 @@ object RangeValidator {
             if (t.oneStar > t.twoStar || t.twoStar > t.threeStar) {
                 warnings += "levels/${level.id}/starThresholds must be non-decreasing " +
                     "(got ${t.oneStar},${t.twoStar},${t.threeStar})"
+            }
+            for (wave in level.waves) validateWave(content, level, wave, warnings)
+        }
+    }
+
+    private fun validateWave(
+        content: GameContent,
+        level: LevelDefinition,
+        wave: LevelWave,
+        warnings: MutableList<String>
+    ) {
+        val wPath = "levels/${level.id}/waves/${wave.id}"
+        val shiftLength = content.blueprintsByPath[level.shopAssetPath]?.shiftLengthSeconds ?: Float.MAX_VALUE
+        if (wave.startSeconds !in 0f..shiftLength) {
+            warnings += "$wPath/startSeconds=${wave.startSeconds} outside the shift"
+        }
+        if (wave.warningSeconds < 0f) {
+            warnings += "$wPath/warningSeconds=${wave.warningSeconds} must be non-negative"
+        }
+        when (val waveContent = wave.content) {
+            is WaveContent.Visitors -> for (group in waveContent.groups) {
+                if (group.count <= 0) warnings += "$wPath/content/groups count=${group.count} must be positive"
+            }
+        }
+    }
+
+    private fun validateVisitors(content: GameContent, warnings: MutableList<String>) {
+        for (visitor in content.visitorCatalog.visitors) {
+            val vPath = "visitors/${visitor.id}"
+            if (visitor.visitSeconds <= 0f) {
+                warnings += "$vPath/visitSeconds=${visitor.visitSeconds} must be positive"
+            }
+            when (val behaviour = visitor.behaviour) {
+                is VisitorBehaviour.WaitNearDoor -> if (behaviour.distanceTiles <= 0) {
+                    warnings += "$vPath/behaviour/distanceTiles=${behaviour.distanceTiles} must be positive"
+                }
             }
         }
     }

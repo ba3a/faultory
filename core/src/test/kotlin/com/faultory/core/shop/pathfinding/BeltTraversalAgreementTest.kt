@@ -144,7 +144,8 @@ class BeltTraversalAgreementTest {
             WorkerRole.PRODUCER_OPERATOR to BeltTraversal.ONE_TILE_RIDE,
             WorkerRole.QA to BeltTraversal.ONE_TILE_RIDE,
             WorkerRole.SECURITY to BeltTraversal.LONG_RIDE,
-            WorkerRole.CLEANER to BeltTraversal.AVOID
+            WorkerRole.CLEANER to BeltTraversal.AVOID,
+            WorkerRole.VISITOR to BeltTraversal.ONE_TILE_RIDE
         )
         assertEquals(
             WorkerRole.entries.toSet() + null,

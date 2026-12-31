@@ -26,6 +26,7 @@ class FileSystemContentSource(private val root: Path) {
         val conditionLibrary = decodeOrDefault(AssetPaths.conditionLibrary) { ConditionLibrary() }
         val encounterCatalog = decodeOrDefault(AssetPaths.encounterCatalog) { EncounterCatalog() }
         val interactionCatalog = decodeOrDefault(AssetPaths.interactionCatalog) { InteractionCatalog() }
+        val visitorCatalog = decodeOrDefault(AssetPaths.visitorCatalog) { VisitorCatalog() }
         val blueprintsByPath = levelCatalog.levels.associate { level ->
             level.shopAssetPath to decode<ShopBlueprint>(level.shopAssetPath)
         }
@@ -35,6 +36,7 @@ class FileSystemContentSource(private val root: Path) {
             conditionLibrary = conditionLibrary,
             encounterCatalog = encounterCatalog,
             interactionCatalog = interactionCatalog,
+            visitorCatalog = visitorCatalog,
             blueprintsByPath = blueprintsByPath
         )
     }

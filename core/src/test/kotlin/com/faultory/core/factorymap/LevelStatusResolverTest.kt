@@ -15,6 +15,7 @@ import com.faultory.core.shop.LessonSnapshot
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopFloorSnapshot
 import com.faultory.core.shop.TileCoordinate
+import com.faultory.core.shop.VisitorsSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -91,10 +92,11 @@ class LevelStatusResolverTest {
     @Test
     fun `what arrives during prep does not make a shift unfinished`() {
         val floor = ShopFloorSnapshot(
-            placements = listOf(worker(WorkerRole.CLEANER)),
+            placements = listOf(worker(WorkerRole.CLEANER), worker(WorkerRole.VISITOR)),
             cash = STARTING_CASH,
             cleanerSpawnedThisShift = true,
-            lesson = LessonSnapshot()
+            lesson = LessonSnapshot(),
+            visitors = VisitorsSnapshot(announcedWaveIds = listOf("wave-1"))
         )
 
         assertFalse(resolve(save("a", floor = floor)).of("a").hasUnfinishedShift)

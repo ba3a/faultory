@@ -50,6 +50,7 @@ internal class PlacementSystem(
     /** See [com.faultory.core.content.LevelDefinition.availableUpgradeIds]. */
     private val availableUpgradeIds: Set<String> = emptySet()
 ) {
+    private val doorApproach = DoorApproach(world = access, objects = access, occupancy = access)
     private val removal = UnitRemoval(access, interactions, events)
     private val grid get() = access.grid
     private val machineSpecsById get() = access.machineSpecsById
@@ -62,7 +63,8 @@ internal class PlacementSystem(
         if (!isPlaceableFootprint(footprint, ignoreObjectId)) return false
         if (placedObject !is PlacedShopObject.Machine) return true
         val machineSpec = machineSpecsById[placedObject.catalogId] ?: return false
-        return canPlaceMachine(placedObject, machineSpec, footprint, ignoreObjectId)
+        return canPlaceMachine(placedObject, machineSpec, footprint, ignoreObjectId) &&
+            doorApproach.staysOpen(footprint, ignoreObjectId)
     }
 
     private fun isPlaceableFootprint(
@@ -70,7 +72,7 @@ internal class PlacementSystem(
         ignoreObjectId: String?
     ): Boolean {
         return footprint.isNotEmpty() &&
-            footprint.all { grid.isBuildable(it) } &&
+            footprint.all { grid.isBuildable(it) && it !in grid.doorTiles } &&
             footprint.none { access.isOccupied(it, ignoreObjectId = ignoreObjectId) }
     }
 
@@ -144,6 +146,7 @@ internal class PlacementSystem(
         return slotPositions.any { slotPosition ->
             grid.isBuildable(slotPosition.accessTile) &&
                 slotPosition.accessTile !in footprint &&
+                slotPosition.accessTile !in grid.doorTiles &&
                 !access.isOccupied(slotPosition.accessTile, ignoreObjectId = ignoreObjectId)
         }
     }
@@ -279,11 +282,11 @@ internal class PlacementSystem(
      * sold.
      */
     fun saleQuote(objectId: String, isShiftStarted: Boolean): Int? =
-        sellableUnit(objectId)?.let { refundFor(it, isShiftStarted) }
+        hiredUnit(objectId)?.let { refundFor(it, isShiftStarted) }
 
     /** Removes the unit, losing none of its products, and pays [saleQuote]; returns what it paid. */
     fun sell(objectId: String, isShiftStarted: Boolean): Int? {
-        val unit = sellableUnit(objectId) ?: return null
+        val unit = hiredUnit(objectId) ?: return null
         val refund = refundFor(unit, isShiftStarted)
         removal.remove(unit)
         access.creditCash(refund, CashFlowReason.SALE)
@@ -300,7 +303,8 @@ internal class PlacementSystem(
         return refund
     }
 
-    private fun sellableUnit(objectId: String): PlacedShopObject? =
+    /** Null for a worker who came by itself, such as a cleaner or a visitor. */
+    private fun hiredUnit(objectId: String): PlacedShopObject? =
         access.findObjectById(objectId)?.takeUnless { it is PlacedShopObject.Worker && it.isSpawned }
 
     private fun refundFor(unit: PlacedShopObject, isShiftStarted: Boolean): Int {
@@ -362,7 +366,7 @@ internal class PlacementSystem(
         targetCatalogId: String,
         cost: Int
     ): Boolean {
-        val current = access.findObjectById(objectId) ?: return false
+        val current = hiredUnit(objectId) ?: return false
         if (current.catalogId == targetCatalogId || targetCatalogId !in availableUpgradeIds) return false
         if (current is PlacedShopObject.Machine && !upgradedMachineFits(current, targetCatalogId)) {
             return false
@@ -414,7 +418,7 @@ internal class PlacementSystem(
         workersById: Map<String, WorkerProfile>,
         evaluationContext: EvaluationContext? = null
     ): List<UpgradeOption> {
-        val current = access.findObjectById(objectId) ?: return emptyList()
+        val current = hiredUnit(objectId) ?: return emptyList()
         return when (current) {
             is PlacedShopObject.Worker -> {
                 val profile = workersById[current.catalogId] ?: return emptyList()

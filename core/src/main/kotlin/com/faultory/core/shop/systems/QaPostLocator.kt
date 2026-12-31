@@ -20,11 +20,11 @@ internal class QaPostLocator(
 ) {
     private val grid get() = world.grid
 
-    /** Every tile beside a belt, free or not: where a post can be at all. */
+    /** Every tile beside a belt except a door, free or not: where a post can be at all. */
     val postSites: Set<TileCoordinate> by lazy {
         grid.beltTiles
             .flatMap { grid.orthogonalNeighbors(it) }
-            .filterTo(LinkedHashSet()) { it !in grid.beltTiles }
+            .filterTo(LinkedHashSet()) { it !in grid.beltTiles && it !in grid.doorTiles }
     }
 
     /**

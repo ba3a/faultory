@@ -122,6 +122,7 @@ class UiThemeDefaultsTest {
         "workers.fillQa" to drawn(0.22f, 0.69f, 0.82f),
         "workers.fillSecurity" to drawn(0.42f, 0.30f, 0.55f),
         "workers.fillCleaner" to drawn(0.35f, 0.78f, 0.62f),
+        "workers.fillVisitor" to packed(0xD86BA8FF.toInt()),
         "workers.fillUnknown" to drawn(0.66f, 0.69f, 0.73f),
         "workers.outline" to drawn(0.89f, 0.95f, 0.98f),
         "products.fill" to drawn(0.86f, 0.89f, 0.74f),

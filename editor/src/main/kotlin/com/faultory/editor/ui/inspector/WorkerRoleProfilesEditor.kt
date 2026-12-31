@@ -92,6 +92,7 @@ class WorkerRoleProfilesEditor(
             WorkerRole.QA -> 1.5
             WorkerRole.SECURITY -> 0.0
             WorkerRole.CLEANER -> 0.0
+            WorkerRole.VISITOR -> 0.0
         }
     }
 }

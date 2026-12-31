@@ -52,6 +52,7 @@ class AssetRepository(val rootPath: Path) {
         interactionCatalog = readOptional(AssetPaths.interactionCatalog) ?: interactionCatalog,
         soundCatalog = readOptional(AssetPaths.soundCatalog) ?: soundCatalog,
         effectCatalog = readOptional(AssetPaths.effectCatalog) ?: effectCatalog,
+        visitorCatalog = readOptional(AssetPaths.visitorCatalog) ?: visitorCatalog,
     )
 
     /**
@@ -81,6 +82,7 @@ class AssetRepository(val rootPath: Path) {
         writeJson(AssetPaths.interactionCatalog, document.interactionCatalog)
         writeJson(AssetPaths.soundCatalog, document.soundCatalog)
         writeJson(AssetPaths.effectCatalog, document.effectCatalog)
+        writeJson(AssetPaths.visitorCatalog, document.visitorCatalog)
         writeJson(AssetPaths.uiTheme, document.uiTheme)
         translationStore.write(document.translations, previous.translations)
     }

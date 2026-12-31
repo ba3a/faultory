@@ -13,16 +13,24 @@ enum class ChanceKind {
     QA_DETECTION,
     QA_FALSE_POSITIVE,
     WORKER_SLIP,
-    CLEANER_SPAWN
+    CLEANER_SPAWN,
+    VISITOR_TARGET
 }
 
 /**
- * One yes/no roll against [probability], named by [kind]. [RandomChanceOracle] is an unconditional
- * pass-through to [Random.nextFloat]; capture mode substitutes a directable oracle instead, so a
- * shot can be cued or scripted rather than left to chance.
+ * The one source of chance on the floor. [RandomChanceOracle] draws from a [Random]; capture mode
+ * substitutes a directable oracle instead, so a shot can be cued or scripted rather than left to
+ * chance.
  */
-fun interface ChanceOracle {
+interface ChanceOracle {
+    /** One yes/no roll against [probability], named by [kind]. */
     fun roll(kind: ChanceKind, probability: Float): Boolean
+
+    /**
+     * One index of [count] equally likely ones, named by [kind]. Abstract, so that a decorator cannot
+     * forget to pass it on.
+     */
+    fun pick(kind: ChanceKind, count: Int): Int
 
     /** The bounded-luck progress to save; a decorator passes its delegate's on. */
     fun lessonSnapshot(): LessonSnapshot? = null
@@ -31,4 +39,7 @@ fun interface ChanceOracle {
 /** The shipping game's oracle: an ordinary random roll, named but otherwise unaffected. */
 class RandomChanceOracle(private val random: Random) : ChanceOracle {
     override fun roll(kind: ChanceKind, probability: Float): Boolean = random.nextFloat() < probability
+
+    /** Draws nothing when there is only one to pick. */
+    override fun pick(kind: ChanceKind, count: Int): Int = if (count == 1) 0 else random.nextInt(count)
 }

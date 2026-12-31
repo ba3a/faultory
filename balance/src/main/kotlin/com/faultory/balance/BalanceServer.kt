@@ -64,7 +64,10 @@ class BalanceServer(
             Tool.Input(
                 properties = buildJsonObject {
                     putJsonObject("scenario") { put("type", "string"); put("description", "Scenario id to read (default: baseline)") }
-                    putJsonObject("document") { put("type", "string"); put("description", "Filter to 'catalog', 'levels', or 'blueprint'") }
+                    putJsonObject("document") {
+                        put("type", "string")
+                        put("description", "Filter to 'catalog', 'levels', 'visitors', or 'blueprint'")
+                    }
                     putJsonObject("prefix") { put("type", "string"); put("description", "Path prefix to drill into, e.g. 'catalog/workers/anywork-1'") }
                     putJsonObject("depth") { put("type", "integer"); put("description", "Walk depth from the prefix (default: 2)") }
                 }

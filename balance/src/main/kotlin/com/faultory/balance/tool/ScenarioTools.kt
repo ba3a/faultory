@@ -9,7 +9,9 @@ import com.faultory.core.config.FaultoryJson
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.content.VisitorDefinition
 import com.faultory.core.shop.ShopBlueprint
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -100,6 +102,12 @@ fun handleScenarioDiff(cm: ContentManager, store: ScenarioStore, args: JsonObjec
         json.encodeToJsonElement(LevelCatalog.serializer(), contentB.levelCatalog),
         diffs
     )
+    diffJson(
+        "visitors",
+        json.encodeToJsonElement(ListSerializer(VisitorDefinition.serializer()), contentA.visitorCatalog.visitors),
+        json.encodeToJsonElement(ListSerializer(VisitorDefinition.serializer()), contentB.visitorCatalog.visitors),
+        diffs
+    )
     diffBlueprints(contentA, contentB, diffs)
 
     return buildJsonArray {
@@ -171,10 +179,6 @@ private fun scenarioJson(scenario: Scenario, warnings: List<String>): JsonElemen
 private fun parsePatchList(arr: JsonArray): List<PatchOperation> =
     FaultoryJson.instance.decodeFromJsonElement<List<PatchOperation>>(arr)
 
-private val geometryFieldsForDiff = setOf(
-    "floor", "camera", "conveyorBelts", "scenery"
-)
-
 private fun diffJson(
     path: String,
     a: JsonElement,
@@ -196,7 +200,7 @@ private fun diffObjects(
     result: MutableMap<String, Pair<JsonElement, JsonElement>>
 ) {
     for (key in (a.keys + b.keys).toSet()) {
-        if (key in geometryFieldsForDiff) continue
+        if (key in OverlayApplier.geometryFields) continue
         val aChild = a[key] ?: JsonNull
         val bChild = b[key] ?: JsonNull
         if (aChild != bChild) diffJson("$path/$key", aChild, bChild, result)

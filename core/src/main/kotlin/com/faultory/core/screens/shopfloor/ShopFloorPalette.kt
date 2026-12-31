@@ -41,6 +41,7 @@ fun ThemeColors.workerFill(role: WorkerRole?): Color {
         WorkerRole.QA -> workers.fillQa
         WorkerRole.SECURITY -> workers.fillSecurity
         WorkerRole.CLEANER -> workers.fillCleaner
+        WorkerRole.VISITOR -> workers.fillVisitor
         null -> workers.fillUnknown
     }
     return this[text]

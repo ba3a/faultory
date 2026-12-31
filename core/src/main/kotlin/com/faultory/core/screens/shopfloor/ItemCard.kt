@@ -113,8 +113,8 @@ class ItemCardContent(
                 profile.eyesightRadius?.let { add(stat(UiMessageKey.ITEM_CARD_EYESIGHT, it)) }
             }
 
-            // Cleaners come by themselves; no bank card offers one.
-            WorkerRole.CLEANER -> Unit
+            // They come by themselves; no bank card offers one.
+            WorkerRole.CLEANER, WorkerRole.VISITOR -> Unit
         }
     }
 

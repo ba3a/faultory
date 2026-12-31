@@ -26,7 +26,8 @@ data class LevelDefinition(
     /** Only good deliveries of these products count for stars; empty means every product. */
     val targetProductIds: List<String> = emptyList(),
     /** Guarantees that make sure the level's lesson happens; null leaves every roll to chance. */
-    val lesson: LevelLesson? = null
+    val lesson: LevelLesson? = null,
+    val waves: List<LevelWave> = emptyList()
 )
 
 /** What bounded luck guarantees. Every field off, or 0, guarantees nothing. */

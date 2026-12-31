@@ -42,7 +42,7 @@ import kotlin.test.assertTrue
 
 class LessonChanceOracleTest {
     private val content = FileSystemContentSource(TestAssets.root).load()
-    private val never = ChanceOracle { _, _ -> false }
+    private val never = chanceOracle { _, _ -> false }
 
     @Test
     fun `a first run of wheel-works teaches defects and QA on every seed`() {

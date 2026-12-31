@@ -30,6 +30,8 @@ import com.faultory.core.content.TerrainCatalog
 import com.faultory.core.content.TerrainCatalogAssetLoader
 import com.faultory.core.content.TileCatalog
 import com.faultory.core.content.TileCatalogAssetLoader
+import com.faultory.core.content.VisitorCatalog
+import com.faultory.core.content.VisitorCatalogAssetLoader
 import com.faultory.core.content.WallCatalog
 import com.faultory.core.content.WallCatalogAssetLoader
 import com.faultory.core.effects.EffectCatalog
@@ -187,6 +189,7 @@ class FaultoryGame(
             setLoader(ConditionLibrary::class.java, ConditionLibraryAssetLoader(fileHandleResolver))
             setLoader(EncounterCatalog::class.java, EncounterCatalogAssetLoader(fileHandleResolver))
             setLoader(InteractionCatalog::class.java, InteractionCatalogAssetLoader(fileHandleResolver))
+            setLoader(VisitorCatalog::class.java, VisitorCatalogAssetLoader(fileHandleResolver))
             setLoader(TerrainCatalog::class.java, TerrainCatalogAssetLoader(fileHandleResolver))
             setLoader(TileCatalog::class.java, TileCatalogAssetLoader(fileHandleResolver))
             setLoader(WallCatalog::class.java, WallCatalogAssetLoader(fileHandleResolver))
@@ -195,25 +198,30 @@ class FaultoryGame(
             setLoader(SoundCatalog::class.java, SoundCatalogAssetLoader(fileHandleResolver))
             setLoader(EffectCatalog::class.java, EffectCatalogAssetLoader(fileHandleResolver))
             setLoader(FactoryMap::class.java, FactoryMapAssetLoader(fileHandleResolver))
-            load(AssetPaths.levelCatalog, LevelCatalog::class.java)
-            load(AssetPaths.shopCatalog, ShopCatalog::class.java)
-            load(AssetPaths.conditionLibrary, ConditionLibrary::class.java)
-            load(AssetPaths.encounterCatalog, EncounterCatalog::class.java)
-            load(AssetPaths.interactionCatalog, InteractionCatalog::class.java)
-            load(AssetPaths.terrainCatalog, TerrainCatalog::class.java)
-            load(AssetPaths.tileCatalog, TileCatalog::class.java)
-            load(AssetPaths.wallCatalog, WallCatalog::class.java)
-            load(AssetPaths.sceneryStyleCatalog, SceneryStyleCatalog::class.java)
-            load(AssetPaths.hintCatalog, HintCatalog::class.java)
-            load(AssetPaths.soundCatalog, SoundCatalog::class.java)
-            load(AssetPaths.effectCatalog, EffectCatalog::class.java)
-            load(AssetPaths.factoryMap, FactoryMap::class.java)
+            loadCatalogs()
             finishLoadingAsset<ShopCatalog>(AssetPaths.shopCatalog)
             enqueueSkinDefinitions(fileHandleResolver)
         }
         skinRegistry = SkinRegistry(assetManager)
 
         setScreen(BootScreen(this))
+    }
+
+    private fun AssetManager.loadCatalogs() {
+        load(AssetPaths.levelCatalog, LevelCatalog::class.java)
+        load(AssetPaths.shopCatalog, ShopCatalog::class.java)
+        load(AssetPaths.conditionLibrary, ConditionLibrary::class.java)
+        load(AssetPaths.encounterCatalog, EncounterCatalog::class.java)
+        load(AssetPaths.interactionCatalog, InteractionCatalog::class.java)
+        load(AssetPaths.visitorCatalog, VisitorCatalog::class.java)
+        load(AssetPaths.terrainCatalog, TerrainCatalog::class.java)
+        load(AssetPaths.tileCatalog, TileCatalog::class.java)
+        load(AssetPaths.wallCatalog, WallCatalog::class.java)
+        load(AssetPaths.sceneryStyleCatalog, SceneryStyleCatalog::class.java)
+        load(AssetPaths.hintCatalog, HintCatalog::class.java)
+        load(AssetPaths.soundCatalog, SoundCatalog::class.java)
+        load(AssetPaths.effectCatalog, EffectCatalog::class.java)
+        load(AssetPaths.factoryMap, FactoryMap::class.java)
     }
 
     /**
@@ -369,6 +377,10 @@ class FaultoryGame(
 
     /** Queued at boot alongside the others; not yet resident reads as no hints. */
     fun hintCatalog(): HintCatalog = loadedOrNull(AssetPaths.hintCatalog, HintCatalog::class.java) ?: HintCatalog()
+
+    /** Without it the waves bring nobody, and the level plays on. */
+    fun visitorCatalog(): VisitorCatalog =
+        loadedOrNull(AssetPaths.visitorCatalog, VisitorCatalog::class.java) ?: VisitorCatalog()
 
     /** Without it nothing shows on an event, which the game survives. */
     fun effectCatalog(): EffectCatalog =

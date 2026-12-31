@@ -12,6 +12,7 @@ import com.faultory.core.content.SceneryStyleCatalog
 import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.TerrainCatalog
 import com.faultory.core.content.TileCatalog
+import com.faultory.core.content.VisitorCatalog
 import com.faultory.core.content.WallCatalog
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.shop.CameraFraming
@@ -49,6 +50,7 @@ data class EditorDocument(
     val interactionCatalog: InteractionCatalog = InteractionCatalog(),
     val soundCatalog: SoundCatalog = SoundCatalog(),
     val effectCatalog: EffectCatalog = EffectCatalog(),
+    val visitorCatalog: VisitorCatalog = VisitorCatalog(),
     val uiTheme: UiTheme = UiTheme(),
 ) {
     /** The scenery catalogs as the game reads them, for laying out a blueprint's scenery. */

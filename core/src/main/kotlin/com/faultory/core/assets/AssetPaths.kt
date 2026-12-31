@@ -6,6 +6,7 @@ object AssetPaths {
     const val encounterCatalog = "content/encounters.json"
     const val conditionLibrary = "content/conditions.json"
     const val interactionCatalog = "content/interactions.json"
+    const val visitorCatalog = "content/visitors.json"
     const val terrainCatalog = "content/terrains.json"
     const val tileCatalog = "content/tiles.json"
     const val wallCatalog = "content/walls.json"

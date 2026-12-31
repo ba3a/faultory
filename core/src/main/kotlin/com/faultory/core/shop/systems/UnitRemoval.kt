@@ -110,7 +110,7 @@ internal class UnitRemoval(
         allowed: (TileCoordinate) -> Boolean
     ): TileCoordinate? = grid.floor.xRange.asSequence()
         .flatMap { x -> grid.floor.yRange.asSequence().map { y -> TileCoordinate(x, y) } }
-        .filter { allowed(it) && isFree(it) }
+        .filter { allowed(it) && it !in grid.doorTiles && isFree(it) }
         .minWithOrNull(
             compareBy<TileCoordinate> { tile -> origin.minOf { tile.manhattanDistanceTo(it) } }
                 .thenBy { it.y }

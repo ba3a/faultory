@@ -47,6 +47,7 @@
         "fillQa": "#38AFD1",
         "fillSecurity": "#6B4C8C",
         "fillCleaner": "#59C69E",
+        "fillVisitor": "#D86BA8",
         "fillUnknown": "#A8AFBA",
         "outline": "#E2F2F9"
     },

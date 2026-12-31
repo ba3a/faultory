@@ -294,6 +294,7 @@ internal class QaSystem(
         val targetTile = grid.orthogonalNeighbors(beltTile)
             .filter { candidate ->
                 candidate !in grid.beltTiles &&
+                    candidate !in grid.doorTiles &&
                     !access.isOccupied(candidate, ignoreProductId = productId, ignoreObjectId = inspector.id)
             }
             .minWithOrNull(

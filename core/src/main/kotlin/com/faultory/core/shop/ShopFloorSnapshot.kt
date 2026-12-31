@@ -32,6 +32,7 @@ data class ShopFloorSnapshot(
     val wetTiles: List<WetTileSnapshot> = emptyList(),
     /** Null when the shift runs without bounded luck. */
     val lesson: LessonSnapshot? = null,
+    val visitors: VisitorsSnapshot = VisitorsSnapshot(),
     @Transient val workerAnimationStates: Map<String, WorkerAnimationState> = emptyMap(),
     @Transient val workerReplanStates: Map<String, WorkerReplanState> = emptyMap()
 )
@@ -44,6 +45,44 @@ data class ShopFloorSnapshot(
  */
 @Serializable
 data class WetTileSnapshot(val tile: TileCoordinate, val remainingSeconds: Float)
+
+/** How far the waves have got, and who came with them; [com.faultory.core.shop.systems.VisitorRoster] owns it. */
+@Serializable
+data class VisitorsSnapshot(
+    val announcedWaveIds: List<String> = emptyList(),
+    val startedWaveIds: List<String> = emptyList(),
+    /** Visitors of started waves who have not come in yet, in order. */
+    val arrivals: List<PendingVisitor> = emptyList(),
+    val visitors: List<VisitorState> = emptyList()
+)
+
+@Serializable
+data class PendingVisitor(val waveId: String, val kindId: String, val doorId: String)
+
+/** What the [PlacedShopObject.Worker] [workerId] is doing here. */
+@Serializable
+data class VisitorState(
+    val workerId: String,
+    val kindId: String,
+    val waveId: String,
+    val doorId: String,
+    val phase: VisitorPhase = VisitorPhase.ARRIVING,
+    /** The tile it walks to or stays on; null until it has chosen one. */
+    val target: TileCoordinate? = null,
+    /** Until its time on the floor is up. */
+    val remainingSeconds: Float,
+    /** Until it may look for a way again. */
+    val replanSeconds: Float = 0f,
+    /** How long it could not move on its way out. */
+    val blockedSeconds: Float = 0f
+)
+
+@Serializable
+enum class VisitorPhase {
+    ARRIVING,
+    STAYING,
+    LEAVING
+}
 
 /** How far [com.faultory.core.shop.systems.LessonChanceOracle] has got through its guarantees. */
 @Serializable

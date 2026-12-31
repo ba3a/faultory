@@ -73,5 +73,8 @@ enum class WorkerRole {
     PRODUCER_OPERATOR,
     QA,
     SECURITY,
-    CLEANER
+    CLEANER,
+
+    /** Comes with a wave and leaves again; see [VisitorDefinition]. */
+    VISITOR
 }

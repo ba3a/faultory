@@ -7,6 +7,7 @@ import com.faultory.core.config.FaultoryJson
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.content.VisitorCatalog
 import com.faultory.core.shop.ShopBlueprint
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -23,8 +24,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
-
-private val geometryFields = setOf("floor", "camera", "conveyorBelts", "scenery")
 
 fun handleDescribeContent(cm: ContentManager, store: ScenarioStore, args: JsonObject): JsonElement {
     val scenarioId = args["scenario"]?.jsonPrimitive?.contentOrNull ?: ScenarioStore.BASELINE_ID
@@ -54,6 +53,10 @@ private fun shallowIndex(content: GameContent): JsonElement = buildJsonObject {
         put("count", content.levelCatalog.levels.size)
         putJsonArray("ids") { content.levelCatalog.levels.forEach { add(it.id) } }
     }
+    putJsonObject("visitors") {
+        put("count", content.visitorCatalog.visitors.size)
+        putJsonArray("ids") { content.visitorCatalog.visitors.forEach { add(it.id) } }
+    }
     putJsonObject("blueprints") {
         val levelIds = content.levelCatalog.levels.map { it.id }
         put("count", levelIds.size)
@@ -66,15 +69,9 @@ private fun prefixedContent(content: GameContent, prefix: String, depth: Int): J
     val document = parts[0]
     val subParts = parts.drop(1)
 
-    val (rootJson, basePath, isBlueprint) = when (document) {
-        "catalog" -> {
-            val json = FaultoryJson.instance.encodeToJsonElement(ShopCatalog.serializer(), content.shopCatalog)
-            Triple(json, "catalog", false)
-        }
-        "levels" -> {
-            val json = FaultoryJson.instance.encodeToJsonElement(LevelCatalog.serializer(), content.levelCatalog)
-            Triple(json, "levels", false)
-        }
+    val isBlueprint = document == "blueprint"
+    val rootJson = when (document) {
+        "catalog", "levels", "visitors" -> catalogJson(document, content)
         "blueprint" -> {
             if (subParts.isEmpty()) {
                 return buildJsonObject {
@@ -84,17 +81,15 @@ private fun prefixedContent(content: GameContent, prefix: String, depth: Int): J
             val levelId = subParts[0]
             val level = content.levelCatalog.levels.firstOrNull { it.id == levelId }
                 ?: return buildJsonObject { put("error", "Unknown level '$levelId'") }
-            val json = FaultoryJson.instance
-                .encodeToJsonElement(ShopBlueprint.serializer(), content.blueprintFor(level))
-            Triple(json, "blueprint/$levelId", true)
+            FaultoryJson.instance.encodeToJsonElement(ShopBlueprint.serializer(), content.blueprintFor(level))
         }
         else -> return buildJsonObject {
-            put("error", "Unknown document '$document'; use 'catalog', 'levels', or 'blueprint'")
+            put("error", "Unknown document '$document'; use 'catalog', 'levels', 'visitors', or 'blueprint'")
         }
     }
 
     val navSegments: List<String> = when (document) {
-        "levels" -> if (subParts.isNotEmpty()) listOf("levels") + subParts else emptyList()
+        "levels", "visitors" -> if (subParts.isNotEmpty()) listOf(document) + subParts else emptyList()
         "blueprint" -> subParts.drop(1)
         else -> subParts
     }
@@ -109,6 +104,17 @@ private fun prefixedContent(content: GameContent, prefix: String, depth: Int): J
     return JsonObject(result)
 }
 
+/** The whole of a document that is one catalog file. */
+private fun catalogJson(document: String, content: GameContent): JsonElement {
+    val json = FaultoryJson.instance
+    return when (document) {
+        "catalog" -> json.encodeToJsonElement(ShopCatalog.serializer(), content.shopCatalog)
+        "levels" -> json.encodeToJsonElement(LevelCatalog.serializer(), content.levelCatalog)
+        "visitors" -> json.encodeToJsonElement(VisitorCatalog.serializer(), content.visitorCatalog)
+        else -> error("'$document' is not a catalog")
+    }
+}
+
 private fun walkJson(
     path: String,
     element: JsonElement,
@@ -120,7 +126,7 @@ private fun walkJson(
         is JsonObject -> {
             if (depth == 0) { result[path] = summarizeObject(element); return }
             for ((key, value) in element) {
-                if (isBlueprint && key in geometryFields) continue
+                if (isBlueprint && key in OverlayApplier.geometryFields) continue
                 walkJson("$path/$key", value, depth - 1, result, isBlueprint)
             }
         }
@@ -175,10 +181,7 @@ private fun resolveDocumentJsons(
 ): Pair<JsonElement?, JsonElement?> {
     val json = FaultoryJson.instance
     return when (segments[0]) {
-        "catalog" -> json.encodeToJsonElement(ShopCatalog.serializer(), base.shopCatalog) to
-            json.encodeToJsonElement(ShopCatalog.serializer(), tuned.shopCatalog)
-        "levels" -> json.encodeToJsonElement(LevelCatalog.serializer(), base.levelCatalog) to
-            json.encodeToJsonElement(LevelCatalog.serializer(), tuned.levelCatalog)
+        "catalog", "levels", "visitors" -> catalogJson(segments[0], base) to catalogJson(segments[0], tuned)
         "blueprint" -> {
             if (segments.size < 2) return null to null
             val levelId = segments[1]
@@ -196,7 +199,7 @@ private fun resolveDocumentJsons(
 private fun resolveNavSegments(segments: List<String>): List<String> {
     return when (segments[0]) {
         "catalog" -> segments.drop(1)
-        "levels" -> listOf("levels") + segments.drop(1)
+        "levels", "visitors" -> listOf(segments[0]) + segments.drop(1)
         "blueprint" -> segments.drop(2)
         else -> segments.drop(1)
     }

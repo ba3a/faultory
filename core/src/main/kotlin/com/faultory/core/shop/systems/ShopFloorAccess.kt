@@ -253,6 +253,10 @@ internal interface WorkerMovementAccess : ShopWorld, PlacedObjectWrites, Occupan
 internal interface ConveyorAccess :
     ShopWorld, PlacedObjectReads, ProductWrites, OccupancyReads, EconomyWrites, ShipmentSink
 
+internal interface WaveAccess : ShopWorld, PlacedObjectWrites, OccupancyReads, FloorIdFactory
+
+internal interface VisitorAccess : ShopWorld, PlacedObjectWrites, OccupancyReads, WorkerAnimationReads
+
 internal interface ProductionAccess :
     ShopWorld, PlacedObjectWrites, ProductWrites, ProductionStateWrites, RecipeStateWrites,
     OccupancyReads, WorkerPostReads, FloorIdFactory, ProductionStartSink

@@ -563,6 +563,64 @@ data class CleanerSpawnedEvent(
     override val counterName: String get() = "cleaner.spawned"
 }
 
+data class WaveAnnouncedEvent(
+    val waveId: String,
+    override val levelId: String?
+) : GameEvent {
+    override val counterName: String get() = "wave.announced"
+}
+
+data class WaveStartedEvent(
+    val waveId: String,
+    override val levelId: String?
+) : GameEvent {
+    override val counterName: String get() = "wave.started"
+}
+
+data class VisitorEnteredEvent(
+    override val objectId: String,
+    /** The id of its [com.faultory.core.content.VisitorDefinition]. */
+    val kindId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, TileEvent {
+    override val counterName: String get() = "visitor.entered"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("kind", kindId)
+    }
+}
+
+data class VisitorReachedTargetEvent(
+    override val objectId: String,
+    val kindId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, TileEvent {
+    override val counterName: String get() = "visitor.reachedTarget"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("kind", kindId)
+    }
+}
+
+data class VisitorLeftEvent(
+    override val objectId: String,
+    val kindId: String,
+    /** The door it left by, or where it stood when no way out was left. */
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, TileEvent {
+    override val counterName: String get() = "visitor.left"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("kind", kindId)
+    }
+}
+
 data class UnitFellEvent(
     override val objectId: String,
     override val tile: TileCoordinate,

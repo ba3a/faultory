@@ -1,5 +1,7 @@
 package com.faultory.editor.ui.inspector
 
+import com.faultory.core.content.VisitorBehaviour
+import com.faultory.core.content.WaveContent
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.encounters.MonthDaySerializer
@@ -36,6 +38,8 @@ object Defaults {
     private val sealedTypes: Map<String, Sealed<*>> = listOf(
         Sealed(Condition.serializer(), Condition.Always),
         Sealed(EncounterEffect.serializer(), EncounterEffect.MarkTriggered),
+        Sealed(VisitorBehaviour.serializer(), VisitorBehaviour.WaitNearDoor()),
+        Sealed(WaveContent.serializer(), WaveContent.Visitors(emptyList())),
     ).associateBy { it.serializer.descriptor.serialName }
 
     private fun sealedType(descriptor: SerialDescriptor): Sealed<*> =

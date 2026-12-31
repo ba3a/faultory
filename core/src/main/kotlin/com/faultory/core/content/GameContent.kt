@@ -17,6 +17,7 @@ data class GameContent(
     val conditionLibrary: ConditionLibrary,
     val encounterCatalog: EncounterCatalog,
     val interactionCatalog: InteractionCatalog,
+    val visitorCatalog: VisitorCatalog,
     val blueprintsByPath: Map<String, ShopBlueprint>
 ) {
     fun blueprintFor(level: LevelDefinition): ShopBlueprint =

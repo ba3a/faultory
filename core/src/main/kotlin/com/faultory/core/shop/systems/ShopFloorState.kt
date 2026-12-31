@@ -39,6 +39,8 @@ internal class ShopFloorState(
 ) : CleanerSpawnAccess,
     UnitPhaseAccess,
     WorkerMovementAccess,
+    WaveAccess,
+    VisitorAccess,
     ConveyorAccess,
     ProductionAccess,
     QaAccess,
@@ -362,8 +364,8 @@ internal class ShopFloorState(
         }
     }
 
-    var nextObjectSequence: Int = snapshot.placements
-        .mapNotNull { sequenceOf(it.id) }
+    var nextObjectSequence: Int = (snapshot.placements.map { it.id } + snapshot.visitors.visitors.map { it.workerId })
+        .mapNotNull { sequenceOf(it) }
         .maxOrNull()
         ?.plus(1)
         ?: 1
@@ -380,7 +382,8 @@ internal class ShopFloorState(
 
     /**
      * This state's own slice of a [ShopFloorSnapshot] — everything except [ShopFloorSnapshot.wetTiles],
-     * which [ShopFloor] composes in separately since the puddle map lives on [WetFloor], not here.
+     * and [ShopFloorSnapshot.visitors], which [ShopFloor] composes in separately since the puddle map
+     * lives on [WetFloor] and the visitors on [VisitorRoster], not here.
      * The five tables are read through their `IdIndexedMutableList`s as copies: those lists are live
      * views (see [placedObjects]), and a save row must outlive the tick that took it. Placed
      * objects, products and recipe rows are all mutated in place, so those three are `detached()`
@@ -450,7 +453,9 @@ internal class ShopFloorState(
     }
 
     override fun occupiedTilesFor(placedObject: PlacedShopObject): Set<TileCoordinate> {
-        if (placedObjectsIndex.byId(placedObject.id) != null) {
+        // The memo is for the live record only. A probe has the same id but another shape, such as a
+        // machine turned to ask whether it would fit.
+        if (placedObjectsIndex.byId(placedObject.id) === placedObject) {
             return occupiedTilesByObjectId.getOrPut(placedObject.id) {
                 computeOccupiedTiles(placedObject)
             }
@@ -478,7 +483,7 @@ internal class ShopFloorState(
         }
 
         val machineSpec = machineSpecsById[placedObject.catalogId] ?: return emptyList()
-        if (placedObjectsIndex.byId(placedObject.id) != null) {
+        if (placedObjectsIndex.byId(placedObject.id) === placedObject) {
             val machineCache = slotPositionsByObjectId.getOrPut(placedObject.id) { HashMap() }
             return machineCache.getOrPut(type) {
                 machineSpec.slotPositions(placedObject.position, placedObject.orientation, type)

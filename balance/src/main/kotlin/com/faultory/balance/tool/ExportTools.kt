@@ -6,7 +6,9 @@ import com.faultory.balance.ScenarioStore
 import com.faultory.core.config.FaultoryJson
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.content.VisitorDefinition
 import com.faultory.core.shop.ShopBlueprint
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -53,6 +55,13 @@ fun handleScenarioExport(cm: ContentManager, store: ScenarioStore, args: JsonObj
         diffs
     )
 
+    diffJsonPaths(
+        "visitors",
+        json.encodeToJsonElement(ListSerializer(VisitorDefinition.serializer()), base.visitorCatalog.visitors),
+        json.encodeToJsonElement(ListSerializer(VisitorDefinition.serializer()), tuned.visitorCatalog.visitors),
+        diffs
+    )
+
     val levelIds = (base.levelCatalog.levels + tuned.levelCatalog.levels).map { it.id }.toSet()
     for (levelId in levelIds) {
         val level = base.levelCatalog.levels.firstOrNull { it.id == levelId }
@@ -82,8 +91,6 @@ fun handleScenarioExport(cm: ContentManager, store: ScenarioStore, args: JsonObj
     }
 }
 
-private val geometryFields = setOf("floor", "camera", "conveyorBelts", "scenery")
-
 private fun diffJsonPaths(
     path: String,
     a: JsonElement,
@@ -95,7 +102,7 @@ private fun diffJsonPaths(
         a is JsonObject && b is JsonObject -> {
             val allKeys = (a.keys + b.keys).toSet()
             for (key in allKeys) {
-                if (key in geometryFields) continue
+                if (key in OverlayApplier.geometryFields) continue
                 val aChild = a[key] ?: JsonNull
                 val bChild = b[key] ?: JsonNull
                 if (aChild != bChild) diffJsonPaths("$path/$key", aChild, bChild, result)

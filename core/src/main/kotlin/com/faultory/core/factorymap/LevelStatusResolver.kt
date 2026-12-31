@@ -7,6 +7,7 @@ import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.save.GameSave
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopFloorSnapshot
+import com.faultory.core.shop.VisitorsSnapshot
 
 enum class BuildingStatus { LOCKED, PLAYABLE, RECOMMENDED }
 
@@ -73,7 +74,7 @@ object LevelStatusResolver {
     /**
      * The shift is not completed and the player acted in it: its clock started, or the floor or
      * cash differ from a fresh floor. Prep runs the simulation, so what arrives by itself
-     * (cleaners, puddles, lesson bookkeeping) does not count.
+     * (cleaners, visitors, puddles, lesson bookkeeping) does not count.
      */
     private fun hasUnfinishedShift(level: LevelDefinition, save: GameSave): Boolean {
         val day = save.activeShift.day
@@ -82,11 +83,13 @@ object LevelStatusResolver {
         val floor = save.activeShift.floor
         val playersFloor = floor.copy(
             placements = floor.placements.filterNot {
-                it is PlacedShopObject.Worker && it.workerRole == WorkerRole.CLEANER
+                it is PlacedShopObject.Worker &&
+                    (it.workerRole == WorkerRole.CLEANER || it.workerRole == WorkerRole.VISITOR)
             },
             cleanerSpawnedThisShift = false,
             wetTiles = emptyList(),
             lesson = null,
+            visitors = VisitorsSnapshot(),
             workerAnimationStates = emptyMap(),
             workerReplanStates = emptyMap()
         )

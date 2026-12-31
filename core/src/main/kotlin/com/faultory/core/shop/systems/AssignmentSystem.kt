@@ -296,6 +296,7 @@ internal class AssignmentSystem(
         return access.slotPositionsFor(machine, MachineSlotType.OPERATOR).filter { slot ->
             !isOperatorSlotReserved(machine.id, slot.slotIndex, ignoreWorkerId = worker.id) &&
                 grid.isBuildable(slot.accessTile) &&
+                slot.accessTile !in grid.doorTiles &&
                 !isProductBlocking(slot.accessTile) &&
                 (slot.accessTile == worker.position || !access.isOccupied(slot.accessTile, ignoreObjectId = worker.id))
         }

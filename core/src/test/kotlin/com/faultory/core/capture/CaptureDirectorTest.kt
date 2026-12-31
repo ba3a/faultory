@@ -2,6 +2,7 @@ package com.faultory.core.capture
 
 import com.faultory.core.screens.worldview.CameraShot
 import com.faultory.core.shop.systems.ChanceKind
+import com.faultory.core.shop.systems.chanceOracle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -82,7 +83,7 @@ class CaptureDirectorTest {
     }
 
     private fun fixture(vararg cues: CaptureCue): Triple<CaptureDirector, ScriptedChanceOracle, CaptureSession> {
-        val oracle = ScriptedChanceOracle { _, _ -> false }
+        val oracle = ScriptedChanceOracle(chanceOracle { _, _ -> false })
         val session = CaptureSession(initialPreset = ChromePreset.NORMAL, initialRecording = false)
         val director = CaptureDirector(CaptureTimeline(cues.toList()), oracle, session)
         return Triple(director, oracle, session)

@@ -193,6 +193,7 @@ class BootScreen(
             chanceOracle = captureRuntime.chanceOracle,
             events = events,
             cleanerSpawnGateOverride = captureRuntime.cleanerSpawnGate,
+            visitorCatalog = game.visitorCatalog(),
             interactionCatalogProvider = game::interactionCatalog,
             levelIds = game.levelIds
         )

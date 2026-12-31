@@ -7,7 +7,6 @@ import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.PurchaseOffer
 import com.faultory.core.content.WorkerProfile
-import com.faultory.core.content.WorkerRole
 import com.faultory.core.headless.HeadlessLevelSession
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.PlacedShopObjectKind
@@ -109,8 +108,7 @@ abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPl
 
     private fun idleWorkers(session: HeadlessLevelSession): List<PlacedShopObject.Worker> =
         workers(session).filter { w ->
-            w.assignedMachineId == null && w.qaPostTile == null &&
-                workersById[w.catalogId]?.roleProfiles?.any { it.role != WorkerRole.CLEANER } == true
+            !w.isSpawned && w.assignedMachineId == null && w.qaPostTile == null
         }
 
     /** The cheapest offered worker who can operate [spec], or null when none is offered. */

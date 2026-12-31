@@ -4,6 +4,7 @@ import com.faultory.core.config.FaultoryJson
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.content.VisitorCatalog
 import com.faultory.core.shop.ShopBlueprint
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -19,9 +20,8 @@ data class ApplyResult(val content: GameContent, val warnings: List<String>)
 
 object OverlayApplier {
 
-    private val geometryFields = setOf(
-        "floor", "camera", "conveyorBelts", "scenery"
-    )
+    /** The blueprint fields that say where things are; balance tunes numbers, not places. */
+    val geometryFields = setOf("floor", "camera", "conveyorBelts", "scenery", "doors")
 
     // encodeDefaults = true so fields with default values (e.g. floorTuning on ShopBlueprint) are
     // always present in the patched JSON tree and navigable by path.
@@ -44,10 +44,11 @@ object OverlayApplier {
         return when (parts[0]) {
             "catalog" -> applyCatalog(content, patch, parts.drop(1))
             "levels" -> applyLevels(content, patch, parts.drop(1))
+            "visitors" -> applyVisitors(content, patch, parts.drop(1))
             "blueprint" -> applyBlueprint(content, patch, parts.drop(1))
             else -> throw OverlayException(
                 "UNKNOWN_DOCUMENT", patch.path,
-                "Document '${parts[0]}' must be 'catalog', 'levels', or 'blueprint'"
+                "Document '${parts[0]}' must be 'catalog', 'levels', 'visitors', or 'blueprint'"
             )
         }
     }
@@ -65,6 +66,15 @@ object OverlayApplier {
         val fullSegments = ArrayDeque(listOf("levels") + segments)
         val patched = navigate(levelsJson, fullSegments, NavConfig(patch.op, patch.value, patch.path)) as JsonObject
         return content.copy(levelCatalog = overlayJson.decodeFromJsonElement(LevelCatalog.serializer(), patched))
+    }
+
+    private fun applyVisitors(content: GameContent, patch: PatchOperation, segments: List<String>): GameContent {
+        val visitorsJson = overlayJson.encodeToJsonElement(VisitorCatalog.serializer(), content.visitorCatalog)
+        val fullSegments = ArrayDeque(listOf("visitors") + segments)
+        val patched = navigate(visitorsJson, fullSegments, NavConfig(patch.op, patch.value, patch.path))
+        return content.copy(
+            visitorCatalog = overlayJson.decodeFromJsonElement(VisitorCatalog.serializer(), patched)
+        )
     }
 
     private fun applyBlueprint(content: GameContent, patch: PatchOperation, segments: List<String>): GameContent {

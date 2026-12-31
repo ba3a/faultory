@@ -92,6 +92,7 @@ data class UiTheme(
         val fillQa: String = "#38AFD1",
         val fillSecurity: String = "#6B4C8C",
         val fillCleaner: String = "#59C69E",
+        val fillVisitor: String = "#D86BA8",
         val fillUnknown: String = "#A8AFBA",
         val outline: String = "#E2F2F9"
     )

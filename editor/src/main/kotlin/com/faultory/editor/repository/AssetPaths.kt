@@ -6,6 +6,7 @@ object AssetPaths {
     const val shopCatalog = CoreAssetPaths.shopCatalog
     const val levelCatalog = CoreAssetPaths.levelCatalog
     const val interactionCatalog = CoreAssetPaths.interactionCatalog
+    const val visitorCatalog = CoreAssetPaths.visitorCatalog
     const val terrainCatalog = CoreAssetPaths.terrainCatalog
     const val tileCatalog = CoreAssetPaths.tileCatalog
     const val wallCatalog = CoreAssetPaths.wallCatalog

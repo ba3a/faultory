@@ -18,7 +18,9 @@ data class ShopBlueprint(
     /** The ground in and around the shop and the walls that ring its floor; see [ScenerySpec]. */
     val scenery: ScenerySpec = ScenerySpec(),
     val conveyorBelts: List<ConveyorBelt>,
-    val floorTuning: FloorTuning = FloorTuning.default()
+    val floorTuning: FloorTuning = FloorTuning.default(),
+    /** Where the visitors of a wave come in and go out. */
+    val doors: List<ShopDoor> = emptyList()
 ) {
     companion object {
         /** The 40x16 floor every shop had while its extent was derived from the screen layout:
@@ -63,6 +65,14 @@ data class FloorTuning(
         fun default(): FloorTuning = FloorTuning()
     }
 }
+
+/** A door in the wall on the [side] of the floor's edge tile [tile]. */
+@Serializable
+data class ShopDoor(
+    val id: String,
+    val tile: TileCoordinate,
+    val side: Orientation
+)
 
 @Serializable
 data class ConveyorBelt(

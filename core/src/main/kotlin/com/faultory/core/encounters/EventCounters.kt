@@ -33,6 +33,7 @@ object EventCounters {
     private val actor = CounterDimension.Ids("actor", CounterCatalog.MAP_ACTOR)
     private val meeting = CounterDimension.Ids("meeting", CounterCatalog.MAP_MEETING)
     private val element = CounterDimension.Ids("element", CounterCatalog.MAP_ELEMENT)
+    private val visitorKind = CounterDimension.Text("kind")
     private val quality = CounterDimension.Values(
         "quality",
         (ProductQuality.entries - ProductQuality.ANY).map { it.name.lowercase() },
@@ -71,6 +72,11 @@ object EventCounters {
         counter("security.sabotageStopped"),
         counter("security.pursuitAbandoned"),
         counter("cleaner.spawned"),
+        counter("wave.announced"),
+        counter("wave.started"),
+        counter("visitor.entered", visitorKind),
+        counter("visitor.reachedTarget", visitorKind),
+        counter("visitor.left", visitorKind),
         counter("units.fallen"),
         counter("units.stoodUp"),
         counter("worker.beltBoarded"),

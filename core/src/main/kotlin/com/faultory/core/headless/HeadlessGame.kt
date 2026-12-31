@@ -107,6 +107,7 @@ class HeadlessGame(
                 saved = save.activeShift.floor.lesson
             ),
             events = events,
+            visitorCatalog = content.visitorCatalog,
             interactionCatalogProvider = { content.interactionCatalog },
             levelIds = levelIds
         )

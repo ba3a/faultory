@@ -24,7 +24,10 @@ object DefaultMovementStrategyResolver : MovementStrategyResolver {
                 MovementStrategies.securityStrategy(workerProfile?.profileFor(WorkerRole.SECURITY))
             WorkerRole.CLEANER ->
                 MovementStrategies.cleanerStrategy(workerProfile?.profileFor(WorkerRole.CLEANER))
-            else -> MovementStrategies.Worker
+            WorkerRole.PRODUCER_OPERATOR,
+            WorkerRole.QA,
+            WorkerRole.VISITOR,
+            null -> MovementStrategies.Worker
         }
     }
 }

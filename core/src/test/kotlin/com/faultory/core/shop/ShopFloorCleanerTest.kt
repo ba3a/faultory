@@ -208,6 +208,44 @@ class ShopFloorCleanerTest {
     }
 
     @Test
+    fun `cleaner gives a visitor nothing`() {
+        val cleanerProfile = cleanerProfile(spawnChance = 1f)
+        val visitorProfile = recipientProfile()
+        val events = CapturingBus()
+        val product = ShopProduct(
+            id = "product-1",
+            productId = "wheel",
+            sourceMachineId = "supply",
+            state = ShopProductState.CARRIED,
+            tile = null,
+            carrierWorkerId = "cleaner-1",
+            holderObjectId = "cleaner-1"
+        )
+        val shopFloor = ShopFloor(
+            blueprint = simpleBlueprint(),
+            machineSpecsById = emptyMap(),
+            snapshot = ShopFloorSnapshot(
+                placements = listOf(
+                    cleaner("cleaner-1", cleanerProfile.id, TileCoordinate(10, 8), carriedProductId = "product-1"),
+                    idleWorker("near", visitorProfile.id, TileCoordinate(11, 8))
+                        .copy(workerRole = WorkerRole.VISITOR, isSpawned = true),
+                    idleWorker("far", visitorProfile.id, TileCoordinate(20, 8))
+                        .copy(workerRole = WorkerRole.VISITOR, isSpawned = true)
+                ),
+                products = listOf(product)
+            ),
+            random = Random(seed = 5L),
+            events = events.shopFloorEvents,
+            cleanerSpawnGate = StaticCleanerSpawnGate(shouldSpawn = false)
+        )
+
+        shopFloor.update(0.05f, listOf(cleanerProfile, visitorProfile).associateBy { it.id })
+
+        assertTrue(events.captured.none { it is InteractionStartedEvent })
+        assertEquals(UnitPhase.DESTROYING_PRODUCT, shopFloor.workerAnimationState("cleaner-1").unitPhase)
+    }
+
+    @Test
     fun `cleaner with no path to any worker enters destroy phase and removes product`() {
         val cleanerProfile = cleanerProfile(spawnChance = 1f)
         val events = CapturingBus()

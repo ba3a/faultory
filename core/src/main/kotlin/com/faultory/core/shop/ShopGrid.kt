@@ -9,6 +9,11 @@ class ShopGrid(
     /** The buildable floor - [ShopBlueprint.floor]. Every tile this grid treats as existing lies inside it. */
     val floor: TileRect = blueprint.floor
 
+    val doors: List<ShopDoor> = blueprint.doors
+
+    /** Nothing may stand here for good: it would lock visitors out, or in. */
+    val doorTiles: Set<TileCoordinate> = doors.mapTo(LinkedHashSet()) { it.tile }
+
     val orderedBeltPaths: List<List<TileCoordinate>> = blueprint.conveyorBelts.map { tilesThrough(it.checkpoints) }
     val beltTiles: Set<TileCoordinate> = orderedBeltPaths
         .flatten()

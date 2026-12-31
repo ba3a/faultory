@@ -84,6 +84,14 @@ internal enum class SimulationPhase {
     MOVEMENT,
 
     /**
+     * Waves start and their visitors come, stay and go: `WaveSystem`, then `VisitorSystem`. After
+     * [MOVEMENT] so a visitor who arrives this frame acts this frame, and before [PRODUCTION] and
+     * [SECURITY] so the machines feel it and the guards see it in that same frame. `WaveSystem` first,
+     * so a visitor sets off in the frame it comes in. The wave clock stands still during prep.
+     */
+    VISITORS,
+
+    /**
      * Machine recipes, in a strict internal order kept visible by three systems: belt intake pulls
      * belt items into input buffers, then the recipe tick consumes buffers and advances production —
      * creating the `MachineProductionState` rows, including the `SABOTAGE` fault flag [SECURITY]

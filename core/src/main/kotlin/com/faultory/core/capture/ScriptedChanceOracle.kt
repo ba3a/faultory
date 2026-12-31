@@ -7,7 +7,7 @@ import com.faultory.core.shop.systems.ChanceOracle
 /**
  * Decorates a [delegate] oracle with two ways to override a roll: a one-shot cue per [ChanceKind]
  * (consumed by the next roll of that kind) and a standing force (every roll of that kind, until
- * cleared). Neither set for a kind falls through to [delegate] unchanged.
+ * cleared). Neither set for a kind falls through to [delegate] unchanged, and so does every [pick].
  */
 class ScriptedChanceOracle(private val delegate: ChanceOracle) : ChanceOracle {
     private val queuedCues: MutableMap<ChanceKind, Boolean> = mutableMapOf()
@@ -18,6 +18,8 @@ class ScriptedChanceOracle(private val delegate: ChanceOracle) : ChanceOracle {
         standingForces[kind]?.let { return it }
         return delegate.roll(kind, probability)
     }
+
+    override fun pick(kind: ChanceKind, count: Int): Int = delegate.pick(kind, count)
 
     override fun lessonSnapshot(): LessonSnapshot? = delegate.lessonSnapshot()
 

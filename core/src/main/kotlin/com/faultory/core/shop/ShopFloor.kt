@@ -28,6 +28,7 @@ class ShopFloor(
     snapshot: ShopFloorSnapshot = ShopFloorSnapshot(),
     private val productDefinitionsById: Map<String, ProductDefinition> = emptyMap(),
     private val beltSupplyFeeder: BeltSupplyFeeder? = null,
+    waveSchedule: WaveSchedule = WaveSchedule(),
     private val movementStrategyResolver: MovementStrategyResolver = DefaultMovementStrategyResolver,
     random: Random = Random.Default,
     private val chanceOracle: ChanceOracle = RandomChanceOracle(random),
@@ -56,6 +57,7 @@ class ShopFloor(
     )
 
     private val wetFloor: WetFloor = WetFloor(snapshot.wetTiles)
+    private val visitorRoster: VisitorRoster = VisitorRoster(snapshot.visitors)
     private val qaPostLocator: QaPostLocator =
         QaPostLocator(world = state, objects = state, occupancy = state)
     private val wetTileSystem: WetTileSystem = WetTileSystem(wetFloor, events)
@@ -69,6 +71,9 @@ class ShopFloor(
         chance = chanceOracle,
         events = events
     )
+    private val waveSystem: WaveSystem = WaveSystem(state, visitorRoster, waveSchedule, events)
+    private val visitorSystem: VisitorSystem =
+        VisitorSystem(state, visitorRoster, waveSchedule, movementStrategyResolver, chanceOracle, events)
     private val conveyorSystem: ConveyorSystem = ConveyorSystem(state, events)
     private val qaSystem: QaSystem = QaSystem(state, qaPostLocator, random, events, chanceOracle)
     private val assignmentSystem: AssignmentSystem =
@@ -111,6 +116,8 @@ class ShopFloor(
             add(wetTileSystem)
             beltSupplyFeeder?.let { add(BeltSupplyFeederSystem(it, placementSystem::trySpawnSuppliedProduct)) }
             add(workerMovementSystem)
+            add(waveSystem)
+            add(visitorSystem)
             add(ProductionBeltIntakeSystem(productionSystem))
             add(productionSystem)
             add(ProductionOutputSystem(productionSystem))
@@ -175,17 +182,18 @@ class ShopFloor(
         state.machineRecipeStateFor(machineId)
 
     /**
-     * This floor's full persisted state — [ShopFloorState]'s slice plus the puddle map, which
-     * [ShopFloorState] does not know about. The type this class is seeded from via [snapshot] in
+     * This floor's full persisted state — [ShopFloorState]'s slice plus the puddle map and the
+     * visitors, which [ShopFloorState] does not know about. The type this class is seeded from via [snapshot] in
      * the constructor and hands back here are the same, so a save row and a test fixture are always
      * built the same way.
      */
     fun snapshot(): ShopFloorSnapshot = state.snapshot().copy(
         wetTiles = wetFloor.snapshotRows(),
-        lesson = chanceOracle.lessonSnapshot()
+        lesson = chanceOracle.lessonSnapshot(),
+        visitors = visitorRoster.snapshot()
     )
 
-    /** [isShiftStarted] is false during prep, when belt supply does not advance. */
+    /** [isShiftStarted] is false during prep, when belt supply and waves do not advance. */
     fun update(
         deltaSeconds: Float,
         workerProfilesById: Map<String, WorkerProfile>,
@@ -321,7 +329,7 @@ class ShopFloor(
     /** See [AssignmentSystem.idleWorkerIds]. */
     fun idleWorkerIds(): List<String> = assignmentSystem.idleWorkerIds()
 
-    /** Every tile beside a belt, free or not. */
+    /** Every tile beside a belt except a door, free or not. */
     val beltSideTiles: Set<TileCoordinate>
         get() = qaPostLocator.postSites
 

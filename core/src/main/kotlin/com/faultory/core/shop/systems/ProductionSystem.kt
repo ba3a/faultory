@@ -385,7 +385,7 @@ internal class ProductionSystem(
         return machineTiles
             .flatMap(grid::orthogonalNeighbors)
             .distinct()
-            .filter { candidate -> candidate !in machineTiles && grid.isBuildable(candidate) }
+            .filter { it !in machineTiles && it !in grid.doorTiles && grid.isBuildable(it) }
             .minWithOrNull(
                 compareBy<TileCoordinate> { distanceToNearestBeltTile(it) }
                     .thenByDescending { it.x }

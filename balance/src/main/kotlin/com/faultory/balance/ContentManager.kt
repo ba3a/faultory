@@ -5,6 +5,7 @@ import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.content.VisitorCatalog
 import com.faultory.core.shop.ShopBlueprint
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -33,6 +34,7 @@ class ContentManager(private val assetsRoot: Path) {
         val parts = buildString {
             append(json.encodeToString(ShopCatalog.serializer(), content.shopCatalog))
             append(json.encodeToString(LevelCatalog.serializer(), content.levelCatalog))
+            append(json.encodeToString(VisitorCatalog.serializer(), content.visitorCatalog))
             content.blueprintsByPath.entries.sortedBy { it.key }.forEach { (_, bp) ->
                 append(json.encodeToString(ShopBlueprint.serializer(), bp))
             }
