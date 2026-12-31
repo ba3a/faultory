@@ -25,6 +25,7 @@ data class UiTheme(
     val gameMenu: GameMenu = GameMenu(),
     val hints: Hints = Hints(),
     val capture: Capture = Capture(),
+    val motion: Motion = Motion(),
     val font: Font = Font(),
     val art: Art = Art()
 ) {
@@ -34,7 +35,9 @@ data class UiTheme(
         val clear: String = "#0A0D12",
         val progressBackground: String = "#232B33",
         val progressFill: String = "#51A8B2",
-        val progressBorder: String = "#8C99A3"
+        val progressBorder: String = "#8C99A3",
+        /** The curtain that closes and opens between two screens. */
+        val curtain: String = "#0A0D12"
     )
 
     /** The shop floor's ground and what is marked on it. */
@@ -57,12 +60,14 @@ data class UiTheme(
         val failureBlink: String = "#F7473D"
     )
 
-    /** Shared by the shop floor's panels. */
+    /** Shared by several parts of the interface. */
     @Serializable
     data class Accents(
         val highlight: String = "#FCE59E",
         val highlightText: String = "#FFEFB5",
-        val secondaryText: String = "#C1CCD6"
+        val secondaryText: String = "#C1CCD6",
+        val starEarned: String = "#FFD63D",
+        val starEmpty: String = "#727584"
     )
 
     /** Machines drawn as shapes. */
@@ -124,8 +129,6 @@ data class UiTheme(
         val sign: String = "#1E2128",
         val signMark: String = "#F4EDD6",
         val progressSign: String = "#F2A82D",
-        val starEarned: String = "#FFD63D",
-        val starEmpty: String = "#727584",
         val highlight: String = "#FFF9E5",
         val recommended: String = "#FFCC33",
         val missingColor: String = "#FF00FF",
@@ -139,7 +142,7 @@ data class UiTheme(
         val hintText: String = "#FFC675"
     )
 
-    /** The band above the shop floor, with the quality meter. */
+    /** The band above the shop floor, with the cash, the goals, the quality and the time left. */
     @Serializable
     data class Hud(
         val band: String = "#1C2128",
@@ -147,6 +150,13 @@ data class UiTheme(
         val meterPassing: String = "#449E68",
         val meterFailing: String = "#B74944",
         val meterThreshold: String = "#F9E09B",
+        val goalFill: String = "#D8A83A",
+        val shiftFill: String = "#51A8B2",
+        val coin: String = "#FFD63D",
+        val coinRim: String = "#A87A1E",
+        val cashText: String = "#F2F4F7",
+        val cashGainText: String = "#8FE388",
+        val cashLossText: String = "#F48C8C",
         val button: String = "#28333D",
         val buttonHovered: String = "#3D4F5E",
         val buttonStart: String = "#306D49",
@@ -263,11 +273,29 @@ data class UiTheme(
         val statusText: String = "#FF6666"
     )
 
-    /** [file] is relative to the assets; [size] is in pixels of the virtual screen. */
+    /** How long the interface's movements take, in seconds. 0 leaves one out. */
+    @Serializable
+    data class Motion(
+        /** The curtain closes over a screen that goes, and opens on the next one. */
+        val fadeOutSeconds: Float = 0.18f,
+        val fadeInSeconds: Float = 0.3f,
+        /** The HUD's cash rolls to its new value. */
+        val cashSeconds: Float = 0.4f,
+        /** The results count the products, then a star lands every [starSeconds]. */
+        val countSeconds: Float = 0.9f,
+        val starSeconds: Float = 0.45f,
+        /** A star lands from [popScale] times its size. */
+        val popSeconds: Float = 0.3f,
+        val popScale: Float = 2f
+    )
+
+    /** [file] is relative to the assets; sizes are in pixels of the virtual screen. */
     @Serializable
     data class Font(
         val file: String = "fonts/ui.ttf",
-        val size: Int = 16
+        val size: Int = 16,
+        /** For titles and the numbers that matter most. */
+        val largeSize: Int = 32
     )
 
     /** The skins that interface parts draw instead of their shapes. An empty slot keeps its shape. */
@@ -277,7 +305,9 @@ data class UiTheme(
         val button: NinePatch = NinePatch(),
         val card: NinePatch = NinePatch(),
         val meter: Stretched = Stretched(),
+        val meterFill: Stretched = Stretched(),
         val star: Stretched = Stretched(),
+        val coin: Stretched = Stretched(),
         val lock: Stretched = Stretched(),
         val mapMarker: Stretched = Stretched(),
         val hintPointer: Stretched = Stretched(),

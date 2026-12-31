@@ -30,8 +30,12 @@ class ShopFloorFrame(
     val activeProducts: List<ShopProduct>,
     val machineProductionStates: List<MachineProductionState>,
     private val positionsByObjectId: Map<String, RenderPosition>,
-    private val positionsByProductId: Map<String, RenderPosition>
+    private val positionsByProductId: Map<String, RenderPosition>,
+    private val liftById: (objectId: String) -> Float = { 0f }
 ) {
+    /** How far above its position an effect draws the object. It moves nothing else: not its order, not its walk. */
+    fun liftOf(placedObject: PlacedShopObject): Float = liftById(placedObject.id)
+
     /** The object's resolved position. Non-null for every object in [placedObjects]. */
     fun renderPositionOf(placedObject: PlacedShopObject): RenderPosition =
         positionsByObjectId.getValue(placedObject.id)

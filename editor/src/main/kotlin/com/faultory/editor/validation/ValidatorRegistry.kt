@@ -21,6 +21,7 @@ object ValidatorRegistry {
         AssetSelection.InterfaceTexts::class.java to InterfaceTextsValidator,
         AssetSelection.InterfaceTheme::class.java to UiThemeValidator,
         AssetSelection.Sounds::class.java to SoundCatalogValidator,
+        AssetSelection.Effects::class.java to EffectCatalogValidator,
     )
 
     fun validate(selection: AssetSelection, context: ValidationContext): List<ValidationIssue> {

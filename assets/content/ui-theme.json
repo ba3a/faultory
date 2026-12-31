@@ -3,7 +3,8 @@
         "clear": "#0A0D12",
         "progressBackground": "#232B33",
         "progressFill": "#51A8B2",
-        "progressBorder": "#8C99A3"
+        "progressBorder": "#8C99A3",
+        "curtain": "#0A0D12"
     },
     "floor": {
         "clear": "#0F1217",
@@ -25,7 +26,9 @@
     "accents": {
         "highlight": "#FCE59E",
         "highlightText": "#FFEFB5",
-        "secondaryText": "#C1CCD6"
+        "secondaryText": "#C1CCD6",
+        "starEarned": "#FFD63D",
+        "starEmpty": "#727584"
     },
     "machines": {
         "fillUnknown": "#494F56",
@@ -77,8 +80,6 @@
         "sign": "#1E2128",
         "signMark": "#F4EDD6",
         "progressSign": "#F2A82D",
-        "starEarned": "#FFD63D",
-        "starEmpty": "#727584",
         "highlight": "#FFF9E5",
         "recommended": "#FFCC33",
         "missingColor": "#FF00FF",
@@ -97,6 +98,13 @@
         "meterPassing": "#449E68",
         "meterFailing": "#B74944",
         "meterThreshold": "#F9E09B",
+        "goalFill": "#D8A83A",
+        "shiftFill": "#51A8B2",
+        "coin": "#FFD63D",
+        "coinRim": "#A87A1E",
+        "cashText": "#F2F4F7",
+        "cashGainText": "#8FE388",
+        "cashLossText": "#F48C8C",
         "button": "#28333D",
         "buttonHovered": "#3D4F5E",
         "buttonStart": "#306D49",
@@ -188,9 +196,19 @@
     "capture": {
         "statusText": "#FF6666"
     },
+    "motion": {
+        "fadeOutSeconds": 0.18,
+        "fadeInSeconds": 0.3,
+        "cashSeconds": 0.4,
+        "countSeconds": 0.9,
+        "starSeconds": 0.45,
+        "popSeconds": 0.3,
+        "popScale": 2.0
+    },
     "font": {
         "file": "fonts/ui.ttf",
-        "size": 16
+        "size": 16,
+        "largeSize": 32
     },
     "art": {
         "panel": {
@@ -223,7 +241,13 @@
         "meter": {
             "skin": null
         },
+        "meterFill": {
+            "skin": null
+        },
         "star": {
+            "skin": null
+        },
+        "coin": {
             "skin": null
         },
         "lock": {

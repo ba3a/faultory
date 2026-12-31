@@ -1,5 +1,6 @@
 package com.faultory.core.screens.shopfloor
 
+import com.faultory.core.content.LevelStarThresholds
 import com.faultory.core.i18n.useShippedTexts
 import com.faultory.core.save.CompletedRunStats
 import com.faultory.core.save.ShiftFailureCause
@@ -38,6 +39,19 @@ class QualityFeedbackTest {
             lines(ShiftFailureCause.TOO_FEW_PRODUCTS, ShiftFailureCause.QUALITY_TOO_LOW)
         )
         assertEquals(emptyList(), lines())
+    }
+
+    @Test
+    fun `a passed run names what its next star needed`() {
+        val thresholds = LevelStarThresholds(5, 8, 12)
+        fun line(counted: Int) = CompletionModalRenderer.nextStarLine(
+            CompletedRunStats(0L, counted, 0, thresholds.starsFor(counted), true, emptyList()),
+            thresholds
+        )
+
+        assertEquals("2 more for the next star", line(6))
+        assertEquals("4 more for the next star", line(8))
+        assertEquals("Every star earned", line(12))
     }
 
     private fun lines(vararg causes: ShiftFailureCause): List<String> = CompletionModalRenderer.failureLines(

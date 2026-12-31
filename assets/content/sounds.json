@@ -198,6 +198,24 @@
       "minGapSeconds": 0.03
     },
     {
+      "id": "count",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/select.ogg"
+      ],
+      "volume": 0.2,
+      "pitchSpread": 0.02,
+      "minGapSeconds": 0.05
+    },
+    {
+      "id": "star",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/upgrade.ogg"
+      ],
+      "volume": 0.7
+    },
+    {
       "id": "press",
       "layer": "INTERFACE",
       "files": [
@@ -331,6 +349,14 @@
     {
       "moment": "PRESS",
       "sound": "press"
+    },
+    {
+      "moment": "COUNT",
+      "sound": "count"
+    },
+    {
+      "moment": "STAR",
+      "sound": "star"
     }
   ],
   "actionCues": [

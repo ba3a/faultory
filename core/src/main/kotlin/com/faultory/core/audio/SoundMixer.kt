@@ -1,6 +1,7 @@
 package com.faultory.core.audio
 
 import com.badlogic.gdx.Gdx
+import com.faultory.core.motion.Fade
 import com.faultory.core.scenery.PositionHash
 import kotlin.math.exp
 import kotlin.math.sqrt

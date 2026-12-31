@@ -26,30 +26,33 @@ import kotlin.io.path.isRegularFile
 class ThemeSamplePanel(private val assetsRoot: Path) : Disposable {
     val actor = VisTable()
 
-    private var font: BitmapFont? = null
+    private var fonts: Pair<BitmapFont, BitmapFont>? = null
     private var fontKey: Any? = null
 
     fun show(document: EditorDocument) {
         val theme = document.uiTheme
         val texts = sampleTexts(document)
         actor.clear()
-        val font = fontFor(theme.font, texts)
-        if (font == null) {
-            actor.add(VisLabel("Cannot show the font '${theme.font.file}' at size ${theme.font.size}.")).pad(PAD)
+        val sizes = fontsFor(theme.font, texts)
+        if (sizes == null) {
+            val (file, size, largeSize) = theme.font
+            actor.add(VisLabel("Cannot show the font '$file' at sizes $size and $largeSize.")).pad(PAD)
             return
         }
-        fun label(text: String, color: String) = Label(text, Label.LabelStyle(font, colorOf(color) ?: Color.CLEAR))
+        val (font, largeFont) = sizes
+        fun label(text: String, color: String, font: BitmapFont) =
+            Label(text, Label.LabelStyle(font, colorOf(color) ?: Color.CLEAR))
         fun button(fill: String, border: String) = VisTable().apply {
             background = fill(border)
             val face = VisTable()
             face.background = fill(fill)
-            face.add(label(texts.first(), theme.hud.buttonText)).pad(PAD)
+            face.add(label(texts.first(), theme.hud.buttonText, font)).pad(PAD)
             add(face).pad(BORDER)
         }
 
         val panel = VisTable().apply { background = fill(theme.map.panel) }
-        panel.add(label(texts.first(), theme.hud.titleText)).left().pad(PAD).row()
-        texts.drop(1).forEach { panel.add(label(it, theme.accents.secondaryText)).left().pad(PAD).row() }
+        panel.add(label(texts.first(), theme.hud.titleText, largeFont)).left().pad(PAD).row()
+        texts.drop(1).forEach { panel.add(label(it, theme.accents.secondaryText, font)).left().pad(PAD).row() }
         val buttons = VisTable()
         buttons.add(button(theme.hud.button, theme.hud.buttonBorder)).pad(PAD)
         buttons.add(button(theme.hud.buttonHovered, theme.hud.buttonBorderHovered)).pad(PAD)
@@ -62,8 +65,11 @@ class ThemeSamplePanel(private val assetsRoot: Path) : Disposable {
     }
 
     override fun dispose() {
-        font?.dispose()
-        font = null
+        fonts?.run {
+            first.dispose()
+            second.dispose()
+        }
+        fonts = null
         fontKey = null
     }
 
@@ -73,16 +79,23 @@ class ThemeSamplePanel(private val assetsRoot: Path) : Disposable {
         "${language.displayName}: $greeting 0123456789"
     }
 
-    private fun fontFor(definition: UiTheme.Font, texts: List<String>): BitmapFont? {
+    /** The font in its normal and its large size. */
+    private fun fontsFor(definition: UiTheme.Font, texts: List<String>): Pair<BitmapFont, BitmapFont>? {
         val file = fontFileIn(assetsRoot, definition.file)
-        if (definition.size <= 0 || file?.isRegularFile() != true) return null
+        if (definition.size <= 0 || definition.largeSize <= 0 || file?.isRegularFile() != true) return null
         val characters = fontCharacters(texts, FreeTypeFontGenerator.DEFAULT_CHARS)
-        val key = listOf(file, file.getLastModifiedTime(), definition.size, characters)
-        if (key == fontKey) return font
+        val key = listOf(file, file.getLastModifiedTime(), definition.size, definition.largeSize, characters)
+        if (key == fontKey) return fonts
         dispose()
-        font = generate(file, definition.size, characters)
         fontKey = key
-        return font
+        val font = generate(file, definition.size, characters) ?: return null
+        val largeFont = generate(file, definition.largeSize, characters)
+        if (largeFont == null) {
+            font.dispose()
+            return null
+        }
+        fonts = font to largeFont
+        return fonts
     }
 
     private fun generate(file: Path, size: Int, characters: String): BitmapFont? = try {

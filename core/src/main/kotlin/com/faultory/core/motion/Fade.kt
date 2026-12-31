@@ -1,4 +1,4 @@
-package com.faultory.core.audio
+package com.faultory.core.motion
 
 import com.badlogic.gdx.math.Interpolation
 
@@ -10,6 +10,8 @@ class Fade(private val riseSeconds: Float, private val fallSeconds: Float, priva
     val value: Float get() = Interpolation.smooth.apply(position)
 
     val isSilent: Boolean get() = position <= 0f
+
+    val isFull: Boolean get() = position >= 1f
 
     fun update(deltaSeconds: Float, isUp: Boolean) {
         val seconds = if (isUp) riseSeconds else fallSeconds

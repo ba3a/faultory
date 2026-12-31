@@ -67,6 +67,12 @@ class InterfaceArt(
         pen.draw(frame, listOf(whole(frame, area)), degrees, borrowedTint?.takeIf { frame.action != action })
     }
 
+    /** From a filled pass: the filled part of a bar, whose art always takes the bar's own colour, or [shape]. */
+    fun fill(pen: ArtPen, area: Rectangle, tint: Color, shape: () -> Unit) {
+        val frame = frameOf(UiSlot.METER_FILL, SpriteAction.IDLE.id) ?: return shape()
+        pen.draw(frame, listOf(whole(frame, area)), 0f, tint)
+    }
+
     /** From a line pass: the border of a part, which its art replaces. */
     fun outline(slot: UiSlot, action: String = SpriteAction.IDLE.id, shape: () -> Unit) {
         if (frameOf(slot, action) == null) shape()

@@ -36,6 +36,9 @@ sealed class AssetSelection(val typeName: String, val name: String?) {
     /** Every sound of the game, and what makes it. */
     data object Sounds : AssetSelection("sounds", null)
 
+    /** Every effect of the shop floor, and the events that start them. */
+    data object Effects : AssetSelection("effects", null)
+
     /** The factory map itself: its grounds, camera, scenery and seed. */
     data object MapRoot : AssetSelection("factory map", null)
 

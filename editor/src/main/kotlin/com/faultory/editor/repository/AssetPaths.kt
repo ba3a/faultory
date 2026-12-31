@@ -15,6 +15,7 @@ object AssetPaths {
     const val conditionLibrary = CoreAssetPaths.conditionLibrary
     const val hintCatalog = CoreAssetPaths.hintCatalog
     const val soundCatalog = CoreAssetPaths.soundCatalog
+    const val effectCatalog = CoreAssetPaths.effectCatalog
     const val uiTheme = CoreAssetPaths.uiTheme
     const val locales = CoreAssetPaths.locales
     const val shopsDir = "shops"

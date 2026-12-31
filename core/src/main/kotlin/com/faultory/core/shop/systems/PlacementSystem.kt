@@ -163,7 +163,8 @@ internal class PlacementSystem(
         }
     }
 
-    fun placeObject(placedObject: PlacedShopObject): Boolean {
+    /** [cost] is what the caller has already paid for it. */
+    fun placeObject(placedObject: PlacedShopObject, cost: Int = 0): Boolean {
         if (access.findObjectById(placedObject.id) != null) return false
         if (!canPlaceObject(placedObject)) return false
 
@@ -174,6 +175,7 @@ internal class PlacementSystem(
                 kind = placedObject.kind,
                 catalogId = placedObject.catalogId,
                 tile = placedObject.position,
+                cost = cost,
                 levelId = it
             )
         }
@@ -256,7 +258,7 @@ internal class PlacementSystem(
         if (!access.tryDeductCash(cost, CashFlowReason.PLACEMENT)) {
             return PurchaseResult.Failure(PurchaseFailureReason.INSUFFICIENT_CASH)
         }
-        if (!placeObject(placedObject)) {
+        if (!placeObject(placedObject, cost)) {
             access.creditCash(cost, CashFlowReason.REFUND)
             return PurchaseResult.Failure(PurchaseFailureReason.NO_VALID_PLACEMENT)
         }
@@ -291,6 +293,7 @@ internal class PlacementSystem(
                 kind = unit.kind,
                 catalogId = unit.catalogId,
                 refund = refund,
+                tile = unit.position,
                 levelId = it
             )
         }

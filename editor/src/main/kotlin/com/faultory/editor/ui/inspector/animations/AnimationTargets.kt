@@ -1,6 +1,7 @@
 package com.faultory.editor.ui.inspector.animations
 
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.effects.EffectCatalog
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.factorymap.MapActorKind
 import com.faultory.core.graphics.InteractionCatalog
@@ -20,7 +21,7 @@ data class AnimationTarget(
     val skinId: String,
     val actions: List<String>,
     val label: String? = null,
-    /** Set for the art of an interface slot, which is drawn facing south only. */
+    /** Set for the art of an interface slot or an effect, which is drawn facing south only. */
     val kind: SpriteKind? = null,
 ) {
     val heading: String get() = label?.let { "Animations - $it" } ?: "Animations"
@@ -41,6 +42,7 @@ object AnimationTargets {
         scenery: SceneryContent = SceneryContent(),
         map: FactoryMap? = null,
         theme: UiTheme = UiTheme(),
+        effects: EffectCatalog = EffectCatalog(),
     ): List<AnimationTarget> = when (selection) {
         // Interaction halves are authored per interaction rather than as fixed constants, so the
         // rows a worker offers depend on what the interaction catalog currently defines.
@@ -72,14 +74,25 @@ object AnimationTargets {
         is AssetSelection.InterfaceTexts, is AssetSelection.Hint, AssetSelection.TutorialRoot,
         is AssetSelection.Interaction, AssetSelection.InteractionsRoot, AssetSelection.Sounds -> emptyList()
 
+        AssetSelection.Effects -> effectTargets(effects)
+
         AssetSelection.InterfaceTheme -> interfaceTargets(theme.art)
 
-        // Ground tiles and wall pieces are one static frame each; terrains and styles have no art.
-        is AssetSelection.Scenery -> when (selection.kind) {
+        is AssetSelection.Scenery -> sceneryTargets(scenery, selection)
+    }
+
+    /** Ground tiles and wall pieces are one static frame each; terrains and styles have no art. */
+    private fun sceneryTargets(scenery: SceneryContent, selection: AssetSelection.Scenery): List<AnimationTarget> =
+        when (selection.kind) {
             SceneryKind.TILE -> scenery.tiles.tiles.firstOrNull { it.id == selection.id }?.skin
             SceneryKind.WALL -> scenery.walls.walls.firstOrNull { it.id == selection.id }?.skin
             SceneryKind.TERRAIN, SceneryKind.STYLE -> null
         }.toTargets(SkinActionCatalog.tile)
+
+    /** One grid per distinct skin, since effects may share one. */
+    private fun effectTargets(effects: EffectCatalog): List<AnimationTarget> = effects.skinIds().map { skinId ->
+        val users = effects.effects.filter { it.skinId == skinId }.joinToString { it.id }
+        AnimationTarget(skinId, SkinActionCatalog.effect, label = "$skinId ($users)", kind = SpriteKind.EFFECT)
     }
 
     /** One grid per distinct skin, since slots may share one. */

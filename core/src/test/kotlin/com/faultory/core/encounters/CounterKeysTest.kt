@@ -1,5 +1,6 @@
 package com.faultory.core.encounters
 
+import com.faultory.core.shop.TileCoordinate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -56,6 +57,8 @@ class CounterKeysTest {
                 productInstanceId = "product-1",
                 productId = productId ?: "wheel",
                 quality = if (quality == ProductQuality.ANY) ProductQuality.GOOD else quality,
+                revenue = 0,
+                tile = TileCoordinate(1, 1),
                 levelId = level
             ).counterKeys(level)
             assertTrue(readerKey in writerKeys, "'$readerKey' is not among $writerKeys")

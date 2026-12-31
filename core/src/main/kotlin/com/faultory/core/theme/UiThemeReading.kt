@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** The parts of the theme that hold no colours. */
-private val COLORLESS_FIELDS = setOf("font", "art")
+private val COLORLESS_FIELDS = setOf("motion", "font", "art")
 
 /** Writes a field that holds its default too, which [FaultoryJson] leaves out. */
 private val SPELLED_OUT = Json(FaultoryJson.instance) { encodeDefaults = true }
@@ -99,6 +99,7 @@ private fun usableTheme(tree: JsonObject): UiTheme? {
     }
     return theme.takeIf {
         it.font.size > 0 &&
+            it.font.largeSize > 0 &&
             it.map.roofs.isNotEmpty() &&
             it.colorTexts().values.all { text -> SceneryColor.parseOrNull(text) != null }
     }

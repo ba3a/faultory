@@ -64,6 +64,16 @@ sealed interface MachineEvent : GameEvent {
     val machineId: String
 }
 
+/** An event that happened on one tile of a floor. */
+sealed interface TileEvent : GameEvent {
+    val tile: TileCoordinate
+}
+
+/** An event with a price: [cashChange] is what the bank gained, or lost if it is negative. */
+sealed interface PricedEvent : GameEvent {
+    val cashChange: Int
+}
+
 /** An event that moved money. */
 sealed interface EconomyEvent : GameEvent {
     val amount: Int
@@ -161,10 +171,14 @@ data class ObjectPlacedEvent(
     override val objectId: String,
     val kind: PlacedShopObjectKind,
     val catalogId: String,
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
+    /** What the unit cost; 0 for one that nobody bought. */
+    val cost: Int,
     override val levelId: String?
-) : ActorEvent {
+) : ActorEvent, TileEvent, PricedEvent {
     override val counterName: String get() = "object.placed"
+
+    override val cashChange: Int get() = -cost
 
     override fun counterKeys(scope: String): List<String> = counters(scope) {
         total()
@@ -188,8 +202,10 @@ data class ObjectUpgradedEvent(
     val toCatalogId: String,
     val cost: Int,
     override val levelId: String?
-) : ActorEvent {
+) : ActorEvent, PricedEvent {
     override val counterName: String get() = "object.upgraded"
+
+    override val cashChange: Int get() = -cost
 
     override fun counterKeys(scope: String): List<String> = counters(scope) {
         total()
@@ -202,9 +218,13 @@ data class ObjectSoldEvent(
     val kind: PlacedShopObjectKind,
     val catalogId: String,
     val refund: Int,
+    /** Where the unit stood, since it is gone. */
+    override val tile: TileCoordinate,
     override val levelId: String?
-) : ActorEvent {
+) : ActorEvent, TileEvent, PricedEvent {
     override val counterName: String get() = "object.sold"
+
+    override val cashChange: Int get() = refund
 
     override fun counterKeys(scope: String): List<String> = counters(scope) {
         total()
@@ -348,29 +368,29 @@ data class ProductSuppliedEvent(
     override val productInstanceId: String,
     override val productId: String,
     val faultReason: ProductFaultReason?,
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     override val levelId: String?
-) : ProductEvent {
+) : ProductEvent, TileEvent {
     override val counterName: String get() = "product.supplied"
 }
 
 data class ProductPlacedOnBeltEvent(
     override val productInstanceId: String,
     override val productId: String,
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     val byObjectId: String?,
     override val levelId: String?
-) : ProductEvent {
+) : ProductEvent, TileEvent {
     override val counterName: String get() = "product.placedOnBelt"
 }
 
 data class ProductPlacedOnFloorEvent(
     override val productInstanceId: String,
     override val productId: String,
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     val byObjectId: String?,
     override val levelId: String?
-) : ProductEvent {
+) : ProductEvent, TileEvent {
     override val counterName: String get() = "product.placedOnFloor"
 }
 
@@ -379,9 +399,9 @@ data class ProductPickedUpEvent(
     val workerRole: WorkerRole?,
     override val productInstanceId: String,
     override val productId: String,
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     override val levelId: String?
-) : ActorEvent, ProductEvent {
+) : ActorEvent, ProductEvent, TileEvent {
     override val counterName: String get() = "product.pickedUp"
 
     override fun counterKeys(scope: String): List<String> = counters(scope) {
@@ -422,9 +442,15 @@ data class ProductShippedEvent(
     override val productInstanceId: String,
     override val productId: String,
     val quality: ProductQuality,
+    /** The end of the belt. */
+    override val tile: TileCoordinate,
+    /** What the product sold for; 0 for a faulty one. */
+    val revenue: Int,
     override val levelId: String?
-) : ProductEvent {
+) : ProductEvent, TileEvent, PricedEvent {
     override val counterName: String get() = "shipped"
+
+    override val cashChange: Int get() = revenue
 
     /**
      * Beyond the totals, breaks down by [quality] (dropped when [ProductQuality.ANY] — that is
@@ -539,42 +565,42 @@ data class CleanerSpawnedEvent(
 
 data class UnitFellEvent(
     override val objectId: String,
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     override val levelId: String?
-) : ActorEvent {
+) : ActorEvent, TileEvent {
     override val counterName: String get() = "units.fallen"
 }
 
 data class UnitStoodUpEvent(
     override val objectId: String,
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     override val levelId: String?
-) : ActorEvent {
+) : ActorEvent, TileEvent {
     override val counterName: String get() = "units.stoodUp"
 }
 
 data class WorkerBoardedBeltEvent(
     override val objectId: String,
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     override val levelId: String?
-) : ActorEvent {
+) : ActorEvent, TileEvent {
     override val counterName: String get() = "worker.beltBoarded"
 }
 
 data class WorkerLeftBeltEvent(
     override val objectId: String,
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     override val levelId: String?
-) : ActorEvent {
+) : ActorEvent, TileEvent {
     override val counterName: String get() = "worker.beltLeft"
 }
 
 /** A worker abandoned its path because the next tile was taken while it walked. */
 data class WorkerPathBlockedEvent(
     override val objectId: String,
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     override val levelId: String?
-) : ActorEvent {
+) : ActorEvent, TileEvent {
     override val counterName: String get() = "worker.pathBlocked"
 }
 
@@ -583,16 +609,16 @@ data class WorkerPathBlockedEvent(
 // ---------------------------------------------------------------------------
 
 data class TileWettedEvent(
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     override val levelId: String?
-) : GameEvent {
+) : TileEvent {
     override val counterName: String get() = "tile.wetted"
 }
 
 data class TileDriedEvent(
-    val tile: TileCoordinate,
+    override val tile: TileCoordinate,
     override val levelId: String?
-) : GameEvent {
+) : TileEvent {
     override val counterName: String get() = "tile.dried"
 }
 

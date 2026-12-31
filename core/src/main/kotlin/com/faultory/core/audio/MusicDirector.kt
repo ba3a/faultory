@@ -1,5 +1,7 @@
 package com.faultory.core.audio
 
+import com.faultory.core.motion.Fade
+
 /** Plays one track over and over: it fades in, ends on its own tail, rests, and starts again. */
 class MusicDirector(
     private val track: MusicTrack,

@@ -61,7 +61,7 @@ class ReferenceChoices(private val document: EditorDocument) {
     }
 
     /** Whether [value] is a new counter key, or `<name>.<text>` of a breakdown that has no closed list. */
-    private fun isFreeText(type: CatalogType, value: String, form: FormValues): Boolean {
+    fun isFreeText(type: CatalogType, value: String, form: FormValues): Boolean {
         if (type == CatalogType.COUNTER_KEY) return true
         if (type != CatalogType.COUNTER_SUFFIX) return false
         val breakdowns = EventCounters.find(form.local.text("counterName"))?.breakdowns.orEmpty()
@@ -100,6 +100,7 @@ class ReferenceChoices(private val document: EditorDocument) {
         CatalogType.COUNTER_KEY to ::counterKeys,
         CatalogType.SOUND to { document.soundCatalog.sounds.map { it.id } },
         CatalogType.SOUND_LOOP to { document.soundCatalog.loops.map { it.id } },
+        CatalogType.EFFECT to { document.effectCatalog.effects.map { it.id } },
     )
 
     private fun levelIds(): List<String> = document.levelCatalog.levels.map { it.id }

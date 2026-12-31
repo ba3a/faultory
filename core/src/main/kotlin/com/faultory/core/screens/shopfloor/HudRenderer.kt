@@ -5,7 +5,6 @@ import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
 import com.faultory.core.i18n.CatalogMessageKey
-import com.faultory.core.content.LevelDefinition
 import com.faultory.core.graphics.InterfaceActionResolver
 import com.faultory.core.theme.UiSlot
 import com.faultory.core.content.MachineType
@@ -17,8 +16,8 @@ import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.ShopFloor
 import java.util.Locale
 
+/** The band of the HUD with its buttons, and a line of help for what the player does. */
 class HudRenderer(
-    private val level: LevelDefinition,
     private val shopFloor: ShopFloor,
     private val catalogLookup: CatalogLookup,
     private val bankPanel: BankPanel,
@@ -41,8 +40,6 @@ class HudRenderer(
             renderer.color = ctx.colors { hud.band }
             renderer.rect(band.x, band.y, band.width, band.height)
         }
-
-        drawQualityMeter(ctx)
 
         for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
             val bounds = buttonBounds(button)
@@ -71,25 +68,6 @@ class HudRenderer(
         else -> ctx.colors { hud.button }
     }
 
-    private fun drawQualityMeter(ctx: ShopFloorRenderContext) {
-        val renderer = ctx.shapeRenderer
-        val director = shiftLifecycle.dayDirector
-        val bar = QualityMeter.bounds()
-        ctx.art.box(ctx.artPen, UiSlot.METER, bar) {
-            renderer.color = ctx.colors { hud.meterTrack }
-            renderer.rect(bar.x, bar.y, bar.width, bar.height)
-        }
-        renderer.color = ctx.colors { if (director.meetsQuality) hud.meterPassing else hud.meterFailing }
-        renderer.rect(bar.x, bar.y, QualityMeter.fillWidth(director.qualityPercent), bar.height)
-        renderer.color = ctx.colors { hud.meterThreshold }
-        renderer.rect(
-            QualityMeter.thresholdX(director.qualityThresholdPercent) - METER_MARK_WIDTH / 2f,
-            bar.y - METER_MARK_OVERHANG,
-            METER_MARK_WIDTH,
-            bar.height + METER_MARK_OVERHANG * 2f
-        )
-    }
-
     override fun drawLine(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
         for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
@@ -107,38 +85,10 @@ class HudRenderer(
         val batch = ctx.spriteBatch
         val font = ctx.font
         val titleLayout = ctx.titleLayout
-        val hintLayout = ctx.hintLayout
 
-        font.color = ctx.colors { hud.titleText }
-        titleLayout.setText(font, Messages.catalog(CatalogMessageKey.LEVEL_DISPLAYNAME, level.id))
-        font.draw(batch, titleLayout, 32f, GameConfig.virtualHeight - 28f)
-
-        font.color = ctx.colors { accents.secondaryText }
-        hintLayout.setText(font, statusText())
-        font.draw(batch, hintLayout, 32f, GameConfig.virtualHeight - 52f)
-
-        hintLayout.setText(
-            font,
-            Messages.format(
-                UiMessageKey.HUD_PROGRESS,
-                (shiftLifecycle.dayDirector.shiftProgress * 100f).toInt(),
-                level.starThresholds.oneStar,
-                level.starThresholds.twoStar,
-                level.starThresholds.threeStar,
-                resolvedSelectedItemText()
-            )
-        )
-        font.draw(batch, hintLayout, 32f, GameConfig.virtualHeight - 76f)
-
-        val meter = QualityMeter.bounds()
-        hintLayout.setText(font, QualityMeter.label(shiftLifecycle.dayDirector.qualityPercent))
-        font.draw(batch, hintLayout, meter.x + meter.width + METER_LABEL_GAP, meter.y + meter.height)
-
-        phaseKey()?.let { key ->
-            font.color = ctx.colors { accents.highlightText }
-            hintLayout.setText(font, Messages.text(key))
-            font.draw(batch, hintLayout, meter.x, meter.y - PHASE_LABEL_GAP)
-        }
+        val helpColor = ctx.colors { accents.secondaryText }
+        val helpTop = GameConfig.virtualHeight - HELP_TOP
+        ctx.write(font, resolvedSelectedItemText(), UiMetrics.hudLeft, helpTop, helpColor)
 
         for (button in visibleButtons(shiftLifecycle.dayDirector.hasStarted)) {
             val bounds = buttonBounds(button)
@@ -150,27 +100,6 @@ class HudRenderer(
             titleLayout.setText(font, buttonLabel(button))
             font.draw(batch, titleLayout, bounds.x + (bounds.width - titleLayout.width) / 2f, bounds.y + 26f)
         }
-    }
-
-    /** A level with target products names them, so the count is not mistaken for all good ones. */
-    private fun statusText(): String {
-        val director = shiftLifecycle.dayDirector
-        val targets = level.targetProductIds
-        return Messages.format(
-            if (targets.isEmpty()) UiMessageKey.HUD_STATUS else UiMessageKey.HUD_STATUS_TARGETS,
-            shopFloor.cash,
-            director.countedProducts,
-            director.deliveredFaultyProducts,
-            director.earnedStars,
-            targets.joinToString { Messages.catalog(CatalogMessageKey.PRODUCT_DISPLAYNAME, it) }
-        )
-    }
-
-    private fun phaseKey(): UiMessageKey? = when {
-        shiftLifecycle.isShiftEnded -> null
-        shiftLifecycle.isPaused -> UiMessageKey.HUD_PHASE_PAUSED
-        !shiftLifecycle.dayDirector.hasStarted -> UiMessageKey.HUD_PHASE_PREP
-        else -> null
     }
 
     private fun buttonLabel(button: HudButton): String = when (button) {
@@ -262,9 +191,6 @@ class HudRenderer(
 
         private val RUNNING_BUTTONS = HudButton.entries - HudButton.START_SHIFT
 
-        private const val METER_LABEL_GAP = 12f
-        private const val PHASE_LABEL_GAP = 8f
-        private const val METER_MARK_WIDTH = 3f
-        private const val METER_MARK_OVERHANG = 3f
+        private const val HELP_TOP = 78f
     }
 }

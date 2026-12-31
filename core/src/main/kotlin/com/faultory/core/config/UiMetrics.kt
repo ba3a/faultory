@@ -34,13 +34,22 @@ object UiMetrics {
     const val hudMenuButtonWidth = 100f
     const val hudPauseButtonWidth = 120f
     const val hudStartShiftButtonWidth = 180f
-    const val hudQualityMeterX = 560f
-    const val hudQualityMeterTopInset = 28f
+    const val hudLeft = 32f
+    const val hudBarHeight = 12f
+    const val hudGoalBarX = 300f
+    const val hudGoalBarTopInset = 34f
+    const val hudGoalBarWidth = 380f
+    const val hudQualityMeterX = 860f
+    const val hudQualityMeterTopInset = 14f
     const val hudQualityMeterWidth = 240f
-    const val hudQualityMeterHeight = 12f
+    const val hudShiftBarTopInset = 38f
     const val completionModalWidth = 1000f
     const val completionModalHeight = 480f
     const val completionModalPadding = 32f
+    /** From the left edge of the window: the middle of the stars, and the list of deliveries. */
+    const val completionScoreX = 270f
+    const val completionDeliveriesX = 550f
+    const val completionStarGap = 110f
     const val completionModalButtonWidth = 240f
     const val completionModalButtonHeight = 52f
     const val completionModalButtonGap = 24f

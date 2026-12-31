@@ -18,6 +18,7 @@ import com.faultory.core.encounters.CashEarnedEvent
 import com.faultory.core.encounters.CashFlowReason
 import com.faultory.core.encounters.EventBus
 import com.faultory.core.encounters.GameEvent
+import com.faultory.core.encounters.ObjectPlacedEvent
 import com.faultory.core.encounters.ObjectSoldEvent
 import com.faultory.core.encounters.ProductDestroyedEvent
 import com.faultory.core.encounters.ShopFloorEvents
@@ -86,7 +87,10 @@ class ShopFloorSellTest {
 
         shopFloor.sell(worker.id, isShiftStarted = false)
 
+        val bought = published.filterIsInstance<ObjectPlacedEvent>().single()
         val sold = published.filterIsInstance<ObjectSoldEvent>().single()
+        assertEquals(-85, bought.cashChange)
+        assertEquals(TileCoordinate(2, 6), sold.tile)
         assertEquals(worker.id, sold.objectId)
         assertEquals(85, sold.refund)
         val keys = sold.counterKeys("level")

@@ -27,6 +27,7 @@ object UiThemeValidator : Validator<AssetSelection.InterfaceTheme> {
             listOfNotNull(
                 error("map.roofs must name a colour", "map.roofs").takeIf { theme.map.roofs.isEmpty() },
                 error("font.size must be above 0", "font.size").takeIf { theme.font.size <= 0 },
+                error("font.largeSize must be above 0", "font.largeSize").takeIf { theme.font.largeSize <= 0 },
                 fontIssue(fontFileIn(context.assetsRoot, theme.font.file), context.document)
             )
     }

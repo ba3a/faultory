@@ -13,6 +13,7 @@ object AssetPaths {
     const val hintCatalog = "content/hints.json"
     const val factoryMap = "content/factory-map.json"
     const val soundCatalog = "content/sounds.json"
+    const val effectCatalog = "content/effects.json"
     const val uiTheme = "content/ui-theme.json"
     const val locales = "i18n/locales.json"
     const val skinsDir = "skins/"

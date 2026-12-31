@@ -32,6 +32,8 @@ object SkinActionCatalog {
 
     val ui: List<String> = SpriteAction.idsFor(SpriteKind.UI)
 
+    val effect: List<String> = SpriteAction.idsFor(SpriteKind.EFFECT)
+
     /**
      * Worker actions including both halves of every authored interaction, since a worker can be
      * asked to play either side and each side comes off its own skin.

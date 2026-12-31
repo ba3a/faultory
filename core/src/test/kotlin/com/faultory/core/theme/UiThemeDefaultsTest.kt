@@ -22,7 +22,7 @@ class UiThemeDefaultsTest {
     @Test
     fun `every default is drawn as the old value was`() {
         val colours = leaves(spelledOut.encodeToJsonElement(UiTheme.serializer(), themeWithAllDefaults()))
-            .filterKeys { !it.startsWith("font.") && !it.startsWith("art.") }
+            .filterKeys { path -> colorless.none { path.startsWith(it) } }
 
         assertEquals(expected.keys, colours.keys)
         for ((path, old) in expected) {
@@ -32,7 +32,7 @@ class UiThemeDefaultsTest {
 
     @Test
     fun `the default font is the old one`() {
-        assertEquals(UiTheme.Font(file = "fonts/ui.ttf", size = 16), UiTheme().font)
+        assertEquals(UiTheme.Font(file = "fonts/ui.ttf", size = 16, largeSize = 32), UiTheme().font)
     }
 
     @Test
@@ -89,6 +89,7 @@ class UiThemeDefaultsTest {
         "boot.progressBackground" to drawn(0.14f, 0.17f, 0.20f),
         "boot.progressFill" to drawn(0.32f, 0.66f, 0.70f),
         "boot.progressBorder" to drawn(0.55f, 0.60f, 0.64f),
+        "boot.curtain" to packed(0x0A0D12FF),
         "floor.clear" to cleared(0.06f, 0.07f, 0.09f),
         "floor.beltFill" to drawn(0.20f, 0.33f, 0.42f),
         "floor.beltOutline" to drawn(0.37f, 0.54f, 0.67f),
@@ -146,8 +147,8 @@ class UiThemeDefaultsTest {
         "map.sign" to drawn(0.12f, 0.13f, 0.16f),
         "map.signMark" to drawn(0.96f, 0.93f, 0.84f),
         "map.progressSign" to drawn(0.95f, 0.66f, 0.18f),
-        "map.starEarned" to drawn(1.00f, 0.84f, 0.24f),
-        "map.starEmpty" to drawn(0.45f, 0.46f, 0.52f),
+        "accents.starEarned" to drawn(1.00f, 0.84f, 0.24f),
+        "accents.starEmpty" to drawn(0.45f, 0.46f, 0.52f),
         "map.highlight" to drawn(1.00f, 0.98f, 0.90f),
         "map.recommended" to drawn(1.00f, 0.80f, 0.20f),
         "map.missingColor" to packed(0xFF00FFFF.toInt()),
@@ -164,6 +165,13 @@ class UiThemeDefaultsTest {
         "hud.meterPassing" to drawn(0.27f, 0.62f, 0.41f),
         "hud.meterFailing" to drawn(0.72f, 0.29f, 0.27f),
         "hud.meterThreshold" to drawn(0.98f, 0.88f, 0.61f),
+        "hud.goalFill" to packed(0xD8A83AFF.toInt()),
+        "hud.shiftFill" to packed(0x51A8B2FF),
+        "hud.coin" to packed(0xFFD63DFF.toInt()),
+        "hud.coinRim" to packed(0xA87A1EFF.toInt()),
+        "hud.cashText" to packed(0xF2F4F7FF.toInt()),
+        "hud.cashGainText" to packed(0x8FE388FF.toInt()),
+        "hud.cashLossText" to packed(0xF48C8CFF.toInt()),
         "hud.button" to drawn(0.16f, 0.20f, 0.24f),
         "hud.buttonHovered" to drawn(0.24f, 0.31f, 0.37f),
         "hud.buttonStart" to drawn(0.19f, 0.43f, 0.29f),
@@ -242,5 +250,6 @@ class UiThemeDefaultsTest {
 
     private companion object {
         const val CHANNELS = 4
+        val colorless = listOf("motion.", "font.", "art.")
     }
 }

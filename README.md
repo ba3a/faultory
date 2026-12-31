@@ -146,7 +146,8 @@ a restart. A missing text shows the fallback language, then the key. The game do
 ## Colours and font
 
 `assets/content/ui-theme.json` holds every interface colour (`#RRGGBB` or `#RRGGBBAA`), the font
-file and the font size. The game reads it at start. A missing or broken file gives the default look,
+file and its two sizes, and how long the interface's movements take (`motion`, in seconds; 0 leaves one
+out): the fade between screens, the rolling cash, and the count and stars of the results. The game reads it at start. A missing or broken file gives the default look,
 and a bad value gives that value's default; the log names each. The font is generated with every
 character of the texts in all languages.
 
@@ -179,6 +180,19 @@ A new file must be mono (LibGDX pans only mono), start on its attack, and be lis
 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Use CC0 only: the repository and its footage are public.
 Exported capture frames have no sound.
 
+## Effects
+
+`assets/content/effects.json` says what the shop floor shows when something happens. Edit it in the asset
+editor under **Effects**, which also reports an unknown name or a bad colour.
+
+- `eventEffects` maps an event (by counter name, and optionally one breakdown such as `quality.good`) to
+  an effect. An event can start several.
+- An effect has any of these parts: `flash` (a disc that grows and fades), `burst` (bits that fly apart),
+  `bounce` (the unit hops) and `cashText` (the event's price floats up).
+- **To give an effect real art, name a `skin` and fill its animation grid.** Its `idle` clip, drawn facing
+  south, plays at its own size, centred on the place, for `seconds`. It replaces `flash` and `burst`;
+  `bounce` and `cashText` stay. Missing art gives the shapes.
+
 ## Interface art
 
 The theme's `art` block maps each slot to an optional skin. An empty slot keeps its drawn shape; the
@@ -190,8 +204,10 @@ shipped theme names no art. A skin that is missing on disk also gives the shape,
 | `button` | HUD, menu, completion, auto-assign and map buttons | nine-patch |
 | `card` | bank cards, upgrade options | nine-patch |
 | `menuRow` | context menu options | nine-patch |
-| `meter` | the quality meter's track; the fill and threshold stay drawn | stretched |
-| `star` | the factory map's star slots; an empty one uses `disabled` | stretched |
+| `meter` | the track of the HUD's three bars; the quality threshold stays drawn | stretched |
+| `meterFill` | their filled part, always tinted with the bar's colour: draw it in white and grey | stretched |
+| `star` | the stars of the map, the HUD and the results; an empty one uses `disabled` | stretched |
+| `coin` | the sign beside the HUD's cash | stretched |
 | `lock` | a locked building | stretched |
 | `mapMarker` | the recommended building's marker | stretched |
 | `hintPointer` | a hint's arrow; draw it pointing down | stretched |

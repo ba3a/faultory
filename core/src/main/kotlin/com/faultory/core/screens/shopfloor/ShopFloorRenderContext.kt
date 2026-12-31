@@ -19,6 +19,8 @@ class ShopFloorRenderContext(
     override val shapeRenderer: ShapeRenderer,
     override val spriteBatch: SpriteBatch,
     override val font: BitmapFont,
+    /** For titles and the numbers that matter most. */
+    val largeFont: BitmapFont,
     override val colors: ThemeColors,
     override val frameLookup: SkinFrameLookup,
     override val skinRegistry: SkinRegistry? = null,

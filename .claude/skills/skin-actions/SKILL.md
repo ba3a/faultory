@@ -76,10 +76,17 @@ art in the sprite pass would cover the fills of the layers above it.
 
 `SkinReferences.atlasPathsFor(art.skinIds(), ...)` is what boot loads for the slots.
 
+## Effects
+
+An effect of the shop floor (`content/effects.json`, `core.effects`) is `SpriteKind.EFFECT`: only `idle`,
+facing `SOUTH`. `FloorEffects` starts one from a `GameEvent`; `FloorEffectsRenderer` draws the art, or the
+flash and burst without it. `FloorEventPlaces` says where an event happens, for sounds and effects alike.
+A bounce goes through `ShopFloorFrame.liftOf`, which moves the drawing only.
+
 ## When a resolver learns a new action, add a SpriteAction entry
 
 `SkinActionCatalog`'s per-kind lists (`worker` / `machine` / `product` / `belt` / `tile` /
-`building` / `vehicle` / `prop` / `ui`) and
+`building` / `vehicle` / `prop` / `ui` / `effect`) and
 `SkinFrameResolver`'s stand-in chain both **derive** from `SpriteAction`, so one entry catalogues
 the action and gives it its fallback — nothing to keep in sync by hand. `SkinActionCatalog` is what
 the editor turns into animation grid rows (`AnimationTargets` maps a selected asset to its grids;

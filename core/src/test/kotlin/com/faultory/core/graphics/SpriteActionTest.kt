@@ -70,6 +70,7 @@ class SpriteActionTest {
         assertEquals(listOf("idle", "drive", "loading", "unloading"), SpriteAction.idsFor(SpriteKind.VEHICLE))
         assertEquals(listOf("idle"), SpriteAction.idsFor(SpriteKind.PROP))
         assertEquals(listOf("idle", "hover", "disabled"), SpriteAction.idsFor(SpriteKind.UI))
+        assertEquals(listOf("idle"), SpriteAction.idsFor(SpriteKind.EFFECT))
     }
 
     @Test

@@ -6,13 +6,17 @@ import com.faultory.core.config.UiMetrics
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
 
+/** An area of the HUD, its top [topInset] below the top of the screen. */
+internal fun hudArea(x: Float, topInset: Float, width: Float, height: Float): Rectangle =
+    Rectangle(x, GameConfig.virtualHeight - topInset - height, width, height)
+
 /** What the HUD's quality meter shows and where, apart from the drawing itself. */
 internal object QualityMeter {
-    fun bounds(): Rectangle = Rectangle(
+    fun bounds(): Rectangle = hudArea(
         UiMetrics.hudQualityMeterX,
-        GameConfig.virtualHeight - UiMetrics.hudQualityMeterTopInset - UiMetrics.hudQualityMeterHeight,
+        UiMetrics.hudQualityMeterTopInset,
         UiMetrics.hudQualityMeterWidth,
-        UiMetrics.hudQualityMeterHeight
+        UiMetrics.hudBarHeight
     )
 
     fun fillWidth(qualityPercent: Float?): Float =

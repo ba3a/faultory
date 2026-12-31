@@ -48,6 +48,9 @@ data class LevelStarThresholds(
     val twoStar: Int,
     val threeStar: Int
 ) {
+    /** The counts that earn a star, in order. */
+    val goals: List<Int> get() = listOf(oneStar, twoStar, threeStar)
+
     fun starsFor(deliveredGoodProducts: Int): Int {
         return when {
             deliveredGoodProducts >= threeStar -> 3

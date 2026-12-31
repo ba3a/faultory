@@ -55,6 +55,12 @@ import com.faultory.core.screens.shopfloor.PlacedObjectRenderer
 import com.faultory.core.screens.shopfloor.PlacementController
 import com.faultory.core.screens.shopfloor.PlacementPreviewRenderer
 import com.faultory.core.screens.shopfloor.FloorEar
+import com.faultory.core.screens.shopfloor.FloorEffects
+import com.faultory.core.screens.shopfloor.FloorEffectsRenderer
+import com.faultory.core.screens.shopfloor.FloorEventPlaces
+import com.faultory.core.screens.shopfloor.HudGauges
+import com.faultory.core.screens.shopfloor.HudMotion
+import com.faultory.core.screens.shopfloor.ResultsReveal
 import com.faultory.core.screens.shopfloor.SHOP_PLAY_WINDOW
 import com.faultory.core.screens.shopfloor.ShopFloorSounds
 import com.faultory.core.screens.shopfloor.ShiftFrameDriver
@@ -118,7 +124,17 @@ class ShopFloorScreen(
     private val shiftFrame = ShiftFrameDriver(shiftLifecycle, failureBlink)
     private val hoverState = HoverState()
     private val geometry = ShopFloorGeometry(shopFloor)
-    private val frameFactory = ShopFloorFrameFactory(shopFloor, geometry)
+    private val effects = FloorEffects(game.effectCatalog(), FloorEventPlaces(shopFloor, geometry)::placeOf)
+    private val frameFactory = ShopFloorFrameFactory(shopFloor, geometry, effects::liftOf)
+    private val hudMotion = HudMotion(
+        motion = game.colors.theme.motion,
+        startCash = shopFloor.cash,
+        startStars = shiftLifecycle.dayDirector.earnedStars,
+        onSound = game.audio::play
+    )
+
+    /** Set when the shift ends. */
+    private var resultsReveal: ResultsReveal? = null
     private val atlasProvider: (String) -> TextureAtlas? = game.skinRegistry::atlas
     private val frameLookup = SkinFrameLookup(atlasProvider)
     private val productOrientations = ProductOrientationMemory()
@@ -126,6 +142,7 @@ class ShopFloorScreen(
         shapeRenderer = game.renderContext.shapeRenderer,
         spriteBatch = game.renderContext.spriteBatch,
         font = game.renderContext.uiFont,
+        largeFont = game.renderContext.largeFont,
         colors = game.colors,
         frameLookup = frameLookup,
         skinRegistry = game.skinRegistry,
@@ -222,13 +239,16 @@ class ShopFloorScreen(
             GatedLayer(CaptureDebugLayer(shopFloor), ChromeElement.DEBUG_OVERLAY, chromeVisibility)
         )
     )
+    // Over the whole floor, so that a sprite hides no puff.
+    private val effectsView = ShopFloorView(listOf(FloorEffectsRenderer(effects, game.artSource, chromeVisibility)))
     private val chromeView = ShopFloorView(
         listOf(
             GatedLayer(
-                HudRenderer(level, shopFloor, catalogLookup, bankPanel, workerAssignment, shiftLifecycle, hoverState),
+                HudRenderer(shopFloor, catalogLookup, bankPanel, workerAssignment, shiftLifecycle, hoverState),
                 ChromeElement.HUD_BAND,
                 chromeVisibility
             ),
+            GatedLayer(HudGauges(level, shiftLifecycle, hudMotion), ChromeElement.HUD_BAND, chromeVisibility),
             GatedLayer(
                 BankPanelRenderer(bankPanel, shopFloor, catalogLookup, chromeVisibility),
                 ChromeElement.BANK_PANEL,
@@ -238,7 +258,10 @@ class ShopFloorScreen(
     )
 
     /** On the game's bus, as the simulation publishes through a [ShopFloorEvents] of its own. */
-    private val hearEvent: (GameEvent) -> Unit = sounds::heard
+    private val hearEvent: (GameEvent) -> Unit = { event ->
+        sounds.heard(event)
+        effects.happened(event)
+    }
 
     /** Lives from [show] to [hide], as it listens to the game's event bus. */
     private var hintEngine: HintEngine? = null
@@ -270,7 +293,7 @@ class ShopFloorScreen(
             GatedLayer(ObjectContextMenuRenderer(workerAssignment), ChromeElement.CONTEXT_MENU, chromeVisibility),
             GatedLayer(UpgradeModalRenderer(upgradeFlow, shopFloor), ChromeElement.MODALS, chromeVisibility),
             GatedLayer(
-                CompletionModalRenderer(level, catalogLookup, shiftLifecycle, hoverState),
+                CompletionModalRenderer(level, shiftLifecycle, hoverState) { resultsReveal },
                 ChromeElement.MODALS,
                 chromeVisibility
             )
@@ -372,7 +395,7 @@ class ShopFloorScreen(
             isEnabled = game.preferencesRepository.load().hintsEnabled
         )
         if (shiftLifecycle.finalizeIfNeeded()) {
-            clearInteractionStateForShiftEnd()
+            onShiftEnded()
         }
         Gdx.input.inputProcessor = activeInputProcessor
         game.eventBus.subscribe(hearEvent)
@@ -411,7 +434,11 @@ class ShopFloorScreen(
             applyRecordingFramePacing()
         }
 
-        shiftFrame.advance(floorDelta, ::clearInteractionStateForShiftEnd)
+        shiftFrame.advance(floorDelta, ::onShiftEnded)
+        // Before the frame is captured, which holds the lifts.
+        effects.update(floorDelta)
+        hudMotion.update(shopFloor.cash, shiftLifecycle.dayDirector.earnedStars, floorDelta)
+        resultsReveal?.update(floorDelta)
         assignmentGlow.update(floorDelta)
         itemCard.update(floorDelta)
         hintEngine?.update(floorDelta)
@@ -438,6 +465,7 @@ class ShopFloorScreen(
         groundView.render(renderContext)
         wallView.render(renderContext)
         worldView.render(renderContext)
+        effectsView.render(renderContext)
         soundFloor(floorDelta)
 
         uiViewport.apply()
@@ -495,7 +523,11 @@ class ShopFloorScreen(
         .apply { setText(game.renderContext.uiFont, text, Color.WHITE, width, Align.left, true) }
         .height
 
-    private fun clearInteractionStateForShiftEnd() {
+    private fun onShiftEnded() {
+        shiftLifecycle.currentSave.lastCompletedRun?.let { run ->
+            resultsReveal = ResultsReveal(run, game.colors.theme.motion, game.audio::play)
+                .also { if (!shiftLifecycle.hasNewResults) it.finish() }
+        }
         input.clearInteractionStateForShiftEnd()
         cameraInput.clear()
     }

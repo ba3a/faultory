@@ -20,7 +20,8 @@ import com.faultory.core.shop.ShopProduct
  */
 class ShopFloorFrameFactory(
     private val shopFloor: ShopFloor,
-    private val geometry: ShopFloorGeometry
+    private val geometry: ShopFloorGeometry,
+    liftOf: (objectId: String) -> Float = { 0f }
 ) {
     private val placedObjects = ArrayList<PlacedShopObject>()
     private val activeProducts = ArrayList<ShopProduct>()
@@ -33,7 +34,8 @@ class ShopFloorFrameFactory(
         activeProducts = activeProducts,
         machineProductionStates = machineProductionStates,
         positionsByObjectId = positionsByObjectId,
-        positionsByProductId = positionsByProductId
+        positionsByProductId = positionsByProductId,
+        liftById = liftOf
     )
 
     fun capture(): ShopFloorFrame {

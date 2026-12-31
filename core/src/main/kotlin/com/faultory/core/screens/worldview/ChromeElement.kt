@@ -14,6 +14,7 @@ enum class ChromeElement {
     RECIPE_INDICATORS,
     HOVER_HIGHLIGHTS,
     FAILURE_BLINK,
+    CASH_TEXTS,
     ASSIGNMENT_GLOW,
     HINTS,
     NEW_BADGES,

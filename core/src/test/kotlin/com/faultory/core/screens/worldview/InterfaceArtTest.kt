@@ -39,6 +39,7 @@ class InterfaceArtTest {
     private val themed = InterfaceArt(
         UiTheme.Art(
             panel = UiTheme.NinePatch("ui_panel", UiTheme.Insets(4, 4, 4, 4)),
+            meterFill = UiTheme.Stretched("ui_fill"),
             star = UiTheme.Stretched("ui_star")
         ),
         source
@@ -86,6 +87,14 @@ class InterfaceArtTest {
         themed.icon(pen, UiSlot.STAR, area, "hover", borrowedTint = Color.WHITE) { calls += "shape" }
 
         assertEquals(listOf("art:idle:1:tinted", "art:hover:1"), calls)
+    }
+
+    @Test
+    fun `the art of a bar always takes the bar's colour`() {
+        themed.fill(pen, area, Color.WHITE) { calls += "shape" }
+        InterfaceArt(source = source).fill(pen, area, Color.WHITE) { calls += "shape" }
+
+        assertEquals(listOf("art:idle:1:tinted", "shape"), calls)
     }
 
     @Test

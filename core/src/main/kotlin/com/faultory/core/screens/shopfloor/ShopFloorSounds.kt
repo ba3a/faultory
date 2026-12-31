@@ -5,13 +5,7 @@ import com.faultory.core.audio.SoundCatalog
 import com.faultory.core.audio.SoundLayer
 import com.faultory.core.audio.SoundPlace
 import com.faultory.core.audio.SoundPlayer
-import com.faultory.core.encounters.ActorEvent
 import com.faultory.core.encounters.GameEvent
-import com.faultory.core.encounters.MachineEvent
-import com.faultory.core.encounters.ProductPlacedOnBeltEvent
-import com.faultory.core.encounters.ProductPlacedOnFloorEvent
-import com.faultory.core.encounters.ProductSuppliedEvent
-import com.faultory.core.encounters.TileWettedEvent
 import com.faultory.core.graphics.MachineActionResolver
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopFloor
@@ -37,6 +31,7 @@ class ShopFloorSounds(
     private val cuesByAction = catalog.actionCues.associateBy { it.action }
     private val loopsByAction = catalog.actionLoops.associate { it.action to it.loop }
     private val layersBySound = catalog.sounds.associate { it.id to it.layer }
+    private val eventPlaces = FloorEventPlaces(shopFloor, geometry)
     private val clocks = mutableMapOf<String, CueClock>()
     private val liveIds = mutableSetOf<String>()
 
@@ -82,20 +77,8 @@ class ShopFloorSounds(
     }
 
     /** The middle of the screen for an event that names no place, or a unit that is gone already. */
-    private fun placeOf(event: GameEvent): SoundPlace {
-        val tile = when (event) {
-            is ProductSuppliedEvent -> event.tile
-            is ProductPlacedOnBeltEvent -> event.tile
-            is ProductPlacedOnFloorEvent -> event.tile
-            is TileWettedEvent -> event.tile
-            else -> null
-        }
-        if (tile != null) return placeOf(tile)
-        val objectId = (event as? ActorEvent)?.objectId ?: (event as? MachineEvent)?.machineId
-        val source = objectId?.let(shopFloor::findObjectById) ?: return SoundPlace.CENTRE
-        val position = geometry.renderPositionFor(source)
-        return placeOf(position.worldX, position.worldY)
-    }
+    private fun placeOf(event: GameEvent): SoundPlace =
+        eventPlaces.placeOf(event)?.let { placeOf(it.worldX, it.worldY) } ?: SoundPlace.CENTRE
 
     private fun placeOf(tile: TileCoordinate): SoundPlace =
         placeOf(shopFloor.grid.worldXFor(tile), shopFloor.grid.worldYFor(tile))

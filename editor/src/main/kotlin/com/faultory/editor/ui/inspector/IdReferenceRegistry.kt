@@ -12,6 +12,8 @@ import com.faultory.core.content.TileCorners
 import com.faultory.core.content.TileDefinition
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.effects.EffectCatalog
+import com.faultory.core.effects.EventEffect
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.factorymap.FactoryMap
@@ -61,6 +63,7 @@ enum class CatalogType {
     COUNTER_KEY,
     SOUND,
     SOUND_LOOP,
+    EFFECT,
 }
 
 object IdReferenceRegistry {
@@ -109,6 +112,9 @@ object IdReferenceRegistry {
             put(key(owner, Stage::class, field = "action"), CatalogType.ACTION)
         }
         put(key(MapRoute::class, RouteStop::class, field = "meetingId"), CatalogType.MEETING)
+        put(key(EffectCatalog::class, EventEffect::class, field = "counterName"), CatalogType.COUNTER_NAME)
+        put(key(EffectCatalog::class, EventEffect::class, field = "suffix"), CatalogType.COUNTER_SUFFIX)
+        put(key(EffectCatalog::class, EventEffect::class, field = "effect"), CatalogType.EFFECT)
         put(key(SoundCatalog::class, field = "beltLoop"), CatalogType.SOUND_LOOP)
         put(key(SoundCatalog::class, field = "roomLoop"), CatalogType.SOUND_LOOP)
         put(key(SoundCatalog::class, EventSound::class, field = "counterName"), CatalogType.COUNTER_NAME)

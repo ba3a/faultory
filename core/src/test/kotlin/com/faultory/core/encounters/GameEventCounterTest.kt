@@ -41,6 +41,7 @@ class GameEventCounterTest {
                 kind = PlacedShopObjectKind.MACHINE,
                 catalogId = "wheel-press",
                 tile = TileCoordinate(2, 2),
+                cost = 0,
                 levelId = "wheel-works"
             )
         )
@@ -77,6 +78,8 @@ class GameEventCounterTest {
                 productInstanceId = "product-1",
                 productId = "wheel",
                 quality = ProductQuality.GOOD,
+                revenue = 5,
+                tile = TileCoordinate(1, 1),
                 levelId = "wheel-works"
             )
         )
@@ -97,7 +100,9 @@ class GameEventCounterTest {
         // A shipment already scoped to the all-levels sentinel makes the per-scope and all-levels
         // keys identical; the engine must fold them, not double-count.
         bus.publish(
-            ProductShippedEvent("product-1", "wheel", ProductQuality.ANY, levelId = GameEvent.ALL_SCOPE)
+            ProductShippedEvent(
+                "product-1", "wheel", ProductQuality.ANY, TileCoordinate(1, 1), 0, levelId = GameEvent.ALL_SCOPE
+            )
         )
 
         assertEquals(1L, engine.progress.counters["shipped.__all__"])

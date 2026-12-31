@@ -9,13 +9,15 @@ import java.nio.file.Path
 import kotlin.io.path.readLines
 
 object SkinMetadataValidator {
-    /** Interface art ([SpriteKind.UI]) is drawn facing south, so it needs no other orientation. */
+    private val southOnlyKinds = setOf(SpriteKind.UI, SpriteKind.EFFECT)
+
+    /** Interface art and effects are drawn facing south, so they need no other orientation. */
     fun validate(
         skin: SkinDefinition,
         regionNames: Collection<String>,
         kind: SpriteKind? = null,
     ): List<ValidationIssue> {
-        val required = if (kind == SpriteKind.UI) listOf(Orientation.SOUTH) else Orientation.entries
+        val required = if (kind in southOnlyKinds) listOf(Orientation.SOUTH) else Orientation.entries
         val regionSet = regionNames.toSet()
         val issues = mutableListOf<ValidationIssue>()
 

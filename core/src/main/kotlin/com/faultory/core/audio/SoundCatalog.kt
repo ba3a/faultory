@@ -6,8 +6,11 @@ import kotlinx.serialization.Serializable
 /** What the player can turn up and down on its own. Every sound belongs to one. */
 enum class SoundLayer { MUSIC, MACHINERY, WORKERS, INTERFACE }
 
-/** What the interface itself does, as opposed to a [GameEvent]. */
-enum class InterfaceSound { SELECT, PRESS }
+/**
+ * What the interface itself does, as opposed to a [GameEvent]. [COUNT] is a step of a number that
+ * counts up, and [STAR] a star that lands.
+ */
+enum class InterfaceSound { SELECT, PRESS, COUNT, STAR }
 
 /**
  * Every sound of the game and what makes it, authored in `assets/content/sounds.json`.

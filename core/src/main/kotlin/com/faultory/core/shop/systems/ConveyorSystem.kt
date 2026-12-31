@@ -53,11 +53,8 @@ internal class ConveyorSystem(
                 return
             }
             access.removeProduct(product.id)
-            if (!product.isFaulty) {
-                productDefinitionsById[product.productId]?.saleValue?.let { saleValue ->
-                    access.creditCash(saleValue, CashFlowReason.PRODUCT_SALE)
-                }
-            }
+            val revenue = if (product.isFaulty) 0 else productDefinitionsById[product.productId]?.saleValue ?: 0
+            access.creditCash(revenue, CashFlowReason.PRODUCT_SALE)
             // The shipment list is the pull-side feed for the day's tally; the bus gets the same
             // moment pushed, from here rather than from whoever happens to drain the list.
             access.recordShipment(ShipmentEvent(product.productId, product.faultReason))
@@ -66,6 +63,8 @@ internal class ConveyorSystem(
                     productInstanceId = product.id,
                     productId = product.productId,
                     quality = qualityOf(product.faultReason),
+                    tile = tile,
+                    revenue = revenue,
                     levelId = it
                 )
             }

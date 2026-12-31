@@ -42,6 +42,9 @@ class ProductionDayDirector(
     val shiftProgress: Float
         get() = (elapsedSeconds / shiftLengthSeconds).coerceIn(0f, 1f)
 
+    val remainingSeconds: Float
+        get() = (shiftLengthSeconds - elapsedSeconds).coerceAtLeast(0f)
+
     val totalDeliveredProducts: Int
         get() = deliveredGoodProducts + deliveredFaultyProducts
 

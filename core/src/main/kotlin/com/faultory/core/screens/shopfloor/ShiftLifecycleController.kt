@@ -43,6 +43,10 @@ class ShiftLifecycleController(
     var isShiftEnded: Boolean = false
         private set
 
+    /** True when the shift ended here, and not in a run that is only opened again. */
+    var hasNewResults: Boolean = false
+        private set
+
     /** Not saved. While true [tick] runs nothing; commands still work. */
     var isPaused: Boolean = false
         private set
@@ -173,6 +177,7 @@ class ShiftLifecycleController(
         // A finished shift opened again shows its saved results; it is no new completion.
         if (dayDirector.isCompletionReported) return true
         dayDirector.markCompletionReported()
+        hasNewResults = true
         val stats = dayDirector.completedRunStats(shopFloor.staffing())
         val workforceReplaced = replacesWorkers(stats)
         currentSave = currentSave.copy(

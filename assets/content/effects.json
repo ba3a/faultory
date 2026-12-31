@@ -1,0 +1,147 @@
+{
+    "effects": [
+        {
+            "id": "sale",
+            "seconds": 0.45,
+            "burst": {
+                "colors": ["#FFD63D", "#FFF1B0"],
+                "bits": 7,
+                "size": 6.0,
+                "reach": 26.0,
+                "drop": -8.0
+            },
+            "cashText": {
+                "gainColor": "#8FE388",
+                "lossColor": "#F48C8C",
+                "rise": 38.0,
+                "seconds": 1.1
+            }
+        },
+        {
+            "id": "fault_shipped",
+            "seconds": 0.6,
+            "flash": {
+                "color": "#E53D4799",
+                "radius": 26.0
+            },
+            "burst": {
+                "colors": ["#E53D47", "#8C2A30"],
+                "bits": 8,
+                "size": 7.0,
+                "reach": 30.0,
+                "drop": 6.0
+            }
+        },
+        {
+            "id": "steam",
+            "seconds": 0.7,
+            "burst": {
+                "colors": ["#E2E8EECC", "#B9C4CEAA"],
+                "bits": 7,
+                "size": 12.0,
+                "reach": 24.0,
+                "drop": -22.0
+            }
+        },
+        {
+            "id": "smash",
+            "seconds": 0.45,
+            "flash": {
+                "color": "#FFF9E5CC",
+                "radius": 24.0
+            },
+            "burst": {
+                "colors": ["#DBE2BC", "#D37533", "#8C9199"],
+                "bits": 11,
+                "size": 7.0,
+                "reach": 36.0,
+                "drop": 14.0
+            }
+        },
+        {
+            "id": "placed",
+            "seconds": 0.4,
+            "burst": {
+                "colors": ["#C9B799CC", "#8C7F6BAA"],
+                "bits": 9,
+                "size": 8.0,
+                "reach": 34.0,
+                "drop": 0.0
+            },
+            "bounce": {
+                "height": 9.0,
+                "seconds": 0.35
+            },
+            "cashText": {
+                "gainColor": "#8FE388",
+                "lossColor": "#F48C8C",
+                "rise": 30.0,
+                "seconds": 1.0
+            }
+        },
+        {
+            "id": "upgraded",
+            "seconds": 0.6,
+            "flash": {
+                "color": "#8FE3E899",
+                "radius": 34.0
+            },
+            "burst": {
+                "colors": ["#8FE3E8", "#FFF9E5"],
+                "bits": 12,
+                "size": 6.0,
+                "reach": 40.0,
+                "drop": -12.0
+            },
+            "bounce": {
+                "height": 9.0,
+                "seconds": 0.35
+            },
+            "cashText": {
+                "gainColor": "#8FE388",
+                "lossColor": "#F48C8C",
+                "rise": 30.0,
+                "seconds": 1.0
+            }
+        },
+        {
+            "id": "sold",
+            "seconds": 0.45,
+            "burst": {
+                "colors": ["#C9B799CC", "#8C7F6BAA"],
+                "bits": 10,
+                "size": 9.0,
+                "reach": 30.0,
+                "drop": -6.0
+            },
+            "cashText": {
+                "gainColor": "#8FE388",
+                "lossColor": "#F48C8C",
+                "rise": 38.0,
+                "seconds": 1.1
+            }
+        },
+        {
+            "id": "dust",
+            "seconds": 0.4,
+            "burst": {
+                "colors": ["#C9B79999"],
+                "bits": 6,
+                "size": 7.0,
+                "reach": 22.0,
+                "drop": 0.0
+            }
+        }
+    ],
+    "eventEffects": [
+        { "counterName": "shipped", "effect": "sale", "suffix": "quality.good" },
+        { "counterName": "shipped", "effect": "fault_shipped", "suffix": "quality.faulty" },
+        { "counterName": "shipped", "effect": "fault_shipped", "suffix": "quality.sabotaged" },
+        { "counterName": "production.completed", "effect": "steam" },
+        { "counterName": "product.destroyed", "effect": "smash" },
+        { "counterName": "object.placed", "effect": "placed" },
+        { "counterName": "object.upgraded", "effect": "upgraded" },
+        { "counterName": "object.sold", "effect": "sold" },
+        { "counterName": "units.fallen", "effect": "dust" }
+    ]
+}

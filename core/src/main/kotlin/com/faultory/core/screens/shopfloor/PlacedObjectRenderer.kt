@@ -105,12 +105,13 @@ class PlacedObjectRenderer(
         placedObject: PlacedShopObject
     ) {
         val renderer = ctx.shapeRenderer
+        val lift = frame.liftOf(placedObject)
         if (placedObject is PlacedShopObject.Worker) {
             val renderPosition = frame.renderPositionOf(placedObject)
             renderer.color = ctx.colors.workerFill(placedObject.workerRole)
             renderer.circle(
                 renderPosition.worldX + GameConfig.tileSize / 2f,
-                renderPosition.worldY + GameConfig.tileSize / 2f,
+                renderPosition.worldY + GameConfig.tileSize / 2f + lift,
                 12f
             )
             return
@@ -121,7 +122,7 @@ class PlacedObjectRenderer(
         for (tile in shopFloor.occupiedTilesFor(placedObject)) {
             renderer.rect(
                 shopFloor.grid.worldXFor(tile) + 4f,
-                shopFloor.grid.worldYFor(tile) + 4f,
+                shopFloor.grid.worldYFor(tile) + 4f + lift,
                 GameConfig.tileSize - 8f,
                 GameConfig.tileSize - 8f
             )
@@ -134,12 +135,13 @@ class PlacedObjectRenderer(
         placedObject: PlacedShopObject
     ) {
         val renderer = ctx.shapeRenderer
+        val lift = frame.liftOf(placedObject)
         if (placedObject is PlacedShopObject.Worker) {
             val renderPosition = frame.renderPositionOf(placedObject)
             renderer.color = ctx.colors { workers.outline }
             renderer.circle(
                 renderPosition.worldX + GameConfig.tileSize / 2f,
-                renderPosition.worldY + GameConfig.tileSize / 2f,
+                renderPosition.worldY + GameConfig.tileSize / 2f + lift,
                 14f
             )
 
@@ -147,7 +149,7 @@ class PlacedObjectRenderer(
                 renderer.color = ctx.colors { accents.highlight }
                 renderer.circle(
                     renderPosition.worldX + GameConfig.tileSize / 2f,
-                    renderPosition.worldY + GameConfig.tileSize / 2f,
+                    renderPosition.worldY + GameConfig.tileSize / 2f + lift,
                     18f
                 )
             }
@@ -158,7 +160,7 @@ class PlacedObjectRenderer(
         for (tile in shopFloor.occupiedTilesFor(placedObject)) {
             renderer.rect(
                 shopFloor.grid.worldXFor(tile) + 2f,
-                shopFloor.grid.worldYFor(tile) + 2f,
+                shopFloor.grid.worldYFor(tile) + 2f + lift,
                 GameConfig.tileSize - 4f,
                 GameConfig.tileSize - 4f
             )

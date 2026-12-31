@@ -263,7 +263,7 @@ class Inspector(
         is AssetSelection.Hint -> CatalogMessageKey.HINT_TEXT.category
         is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
         is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot,
-        AssetSelection.InterfaceTheme, AssetSelection.Sounds -> null
+        AssetSelection.InterfaceTheme, AssetSelection.Sounds, AssetSelection.Effects -> null
     }
 
     private fun idFor(selection: AssetSelection): String? = when (selection) {
@@ -280,7 +280,7 @@ class Inspector(
         is AssetSelection.Hint -> selection.id
         is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
         is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot,
-        AssetSelection.InterfaceTheme, AssetSelection.Sounds -> null
+        AssetSelection.InterfaceTheme, AssetSelection.Sounds, AssetSelection.Effects -> null
     }
 
     private fun textIdOf(selection: AssetSelection.MapElement): String? = when (selection.kind) {
@@ -358,6 +358,7 @@ class Inspector(
         scenery = document.sceneryContent(),
         map = document.factoryMap,
         theme = document.uiTheme,
+        effects = document.effectCatalog,
     )
 
     private fun appendAnimations(selection: AssetSelection) {

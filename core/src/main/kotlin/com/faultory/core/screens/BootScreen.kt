@@ -76,7 +76,7 @@ class BootScreen(
             if (level == null) {
                 openInitialScreen()
             } else {
-                startLevel(level)
+                game.changeScreen { shopFloorScreenOf(level) }
             }
         }
     }
@@ -111,7 +111,8 @@ class BootScreen(
         val scenery = game.sceneryContent()
         val mapSkinIds = SkinReferences.referencedMapSkinIds(factoryMap(), scenery)
         val levelSkinIds = levelBlueprint()?.let { SkinReferences.referencedLevelSkinIds(it, scenery) }.orEmpty()
-        (mapSkinIds + levelSkinIds + game.colors.theme.art.skinIds()).distinct().forEach { skinId ->
+        val sharedSkinIds = game.colors.theme.art.skinIds() + game.effectCatalog().skinIds()
+        (mapSkinIds + levelSkinIds + sharedSkinIds).distinct().forEach { skinId ->
             val path = AssetPaths.skinPath(skinId)
             if (assetManager.isLoaded(path)) return@forEach
             if (!Gdx.files.internal(path).exists()) return@forEach
@@ -144,6 +145,7 @@ class BootScreen(
             }
             addAll(SkinReferences.referencedAtlasPaths(factoryMap(), game.sceneryContent(), definitionLookup))
             addAll(SkinReferences.atlasPathsFor(game.colors.theme.art.skinIds(), definitionLookup))
+            addAll(SkinReferences.atlasPathsFor(game.effectCatalog().skinIds(), definitionLookup))
             levelBlueprint()?.let { blueprint ->
                 addAll(SkinReferences.referencedAtlasPaths(blueprint, game.sceneryContent(), definitionLookup))
             }
@@ -158,7 +160,7 @@ class BootScreen(
         }
     }
 
-    private fun startLevel(level: LevelDefinition) {
+    private fun shopFloorScreenOf(level: LevelDefinition): ShopFloorScreen {
         val shopCatalog = game.assetManager.get(AssetPaths.shopCatalog, ShopCatalog::class.java)
         val levelCatalog = game.assetManager.get(AssetPaths.levelCatalog, LevelCatalog::class.java)
         val nextLevel = level.recommendedNextLevelId?.let { nextId ->
@@ -195,7 +197,7 @@ class BootScreen(
             levelIds = game.levelIds
         )
 
-        game.setScreen(ShopFloorScreen(game, level, nextLevel, shopFloor, save, shopCatalog, captureRuntime))
+        return ShopFloorScreen(game, level, nextLevel, shopFloor, save, shopCatalog, captureRuntime)
     }
 
     private fun drawFailure(message: String) {

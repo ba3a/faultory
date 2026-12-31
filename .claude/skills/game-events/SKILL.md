@@ -26,7 +26,8 @@ system — take `ShopFloorEvents`.
 ## The five steps
 
 1. **Declare it.** Add the event to `core.encounters.GameEvent`, implementing `GameEvent` plus
-   whichever of `ProductEvent` / `ActorEvent` / `MachineEvent` / `EconomyEvent` describe it, with a
+   whichever of `ProductEvent` / `ActorEvent` / `MachineEvent` / `EconomyEvent` / `TileEvent` (it has a
+   place) / `PricedEvent` (it has a price) describe it, with a
    `counterName` and a `levelId`.
 2. **Publish from the owner, at the moment of change.** Publish from the system that owns the
    behaviour, at the moment the state actually changes — not where the change was requested. A

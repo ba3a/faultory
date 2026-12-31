@@ -28,6 +28,11 @@ object CompletionModalLayout {
         )
     }
 
+    /** The middle of the star at [index]. */
+    fun starX(index: Int): Float = bounds().x + UiMetrics.completionScoreX + (index - 1) * UiMetrics.completionStarGap
+
+    fun deliveriesX(): Float = bounds().x + UiMetrics.completionDeliveriesX
+
     fun buttons(hasNextLevel: Boolean): List<CompletionButton> {
         val bounds = bounds()
         val actions = buildList {

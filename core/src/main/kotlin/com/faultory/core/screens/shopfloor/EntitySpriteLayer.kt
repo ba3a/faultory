@@ -149,7 +149,7 @@ class EntitySpriteLayer(
             base.setStandingOnTile(
                 region = frame.region,
                 tileWorldX = anchor.worldX,
-                tileWorldY = anchor.worldY,
+                tileWorldY = anchor.worldY + ctx.frame.liftOf(placedObject),
                 tileSize = GameConfig.tileSize,
                 depth = depthFor(group, roleKey, SocketPoint.BASE_DEPTH),
                 sortAnchorX = sort.worldX,

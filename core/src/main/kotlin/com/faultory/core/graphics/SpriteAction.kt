@@ -2,6 +2,7 @@ package com.faultory.core.graphics
 
 import com.faultory.core.graphics.SpriteKind.BELT
 import com.faultory.core.graphics.SpriteKind.BUILDING
+import com.faultory.core.graphics.SpriteKind.EFFECT
 import com.faultory.core.graphics.SpriteKind.MACHINE
 import com.faultory.core.graphics.SpriteKind.PRODUCT
 import com.faultory.core.graphics.SpriteKind.PROP
@@ -16,9 +17,9 @@ import com.faultory.core.shop.ProductFaultReason
  * What a skin is drawn for, which decides the actions it may author. [TILE] is a static grid piece
  * of the scenery - a ground tile or a shop wall piece - drawn with nothing but [SpriteAction.IDLE].
  * [BUILDING], [VEHICLE] and [PROP] stand on the factory map only; its people are [WORKER]s. [UI] is
- * the art of an interface part, which the theme's slots name.
+ * the art of an interface part, which the theme's slots name. [EFFECT] is an effect of the shop floor.
  */
-enum class SpriteKind { WORKER, MACHINE, PRODUCT, BELT, TILE, BUILDING, VEHICLE, PROP, UI }
+enum class SpriteKind { WORKER, MACHINE, PRODUCT, BELT, TILE, BUILDING, VEHICLE, PROP, UI, EFFECT }
 
 /**
  * Every animation action the runtime can request, declared once.
@@ -41,7 +42,7 @@ enum class SpriteAction(
     /** Action id to borrow when this one is unauthored, tried before `idle`; see [SkinFrameResolver]. */
     val standInId: String? = null
 ) {
-    IDLE("idle", setOf(WORKER, MACHINE, PRODUCT, BELT, TILE, BUILDING, VEHICLE, PROP, UI)),
+    IDLE("idle", setOf(WORKER, MACHINE, PRODUCT, BELT, TILE, BUILDING, VEHICLE, PROP, UI, EFFECT)),
     WALK("walk", setOf(WORKER)),
     CARRY("carry", setOf(WORKER), standInId = "walk"),
     BELT_ENTER("belt_enter", setOf(WORKER), standInId = "belt_ride"),

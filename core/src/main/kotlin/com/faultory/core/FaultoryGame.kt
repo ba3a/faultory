@@ -3,6 +3,7 @@ package com.faultory.core
 import com.badlogic.gdx.Game
 import com.badlogic.gdx.utils.GdxRuntimeException
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.Screen
 import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.assets.loaders.resolvers.InternalFileHandleResolver
 import com.badlogic.gdx.graphics.g2d.BitmapFont
@@ -31,6 +32,8 @@ import com.faultory.core.content.TileCatalog
 import com.faultory.core.content.TileCatalogAssetLoader
 import com.faultory.core.content.WallCatalog
 import com.faultory.core.content.WallCatalogAssetLoader
+import com.faultory.core.effects.EffectCatalog
+import com.faultory.core.effects.EffectCatalogAssetLoader
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.ConditionLibraryAssetLoader
 import com.faultory.core.encounters.EncounterCatalog
@@ -71,6 +74,8 @@ import com.faultory.core.save.TutorialProgressRepository
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.screens.BootScreen
 import com.faultory.core.screens.FactoryMapScreen
+import com.faultory.core.screens.ScreenChange
+import com.faultory.core.render.drawCurtain
 import com.faultory.core.screens.menu.GameMenu
 import com.faultory.core.screens.menu.MenuPages
 import com.faultory.core.screens.worldview.InterfaceArt
@@ -129,10 +134,10 @@ class FaultoryGame(
     /** Opened by the first screen after boot, once the sound catalog is resident. */
     val audio: GameAudio by audioWhenBooted
 
-    /** Interface art, shared so that a missing skin is reported once. */
-    private val artSource: ArtSource by lazy {
+    /** Art of the interface and of effects, shared so that a missing skin is reported once. */
+    val artSource: ArtSource by lazy {
         SkinArtSource(skinRegistry::get, skinRegistry::atlas) { skinId ->
-            Gdx.app.error("FaultoryGame", "Interface art '$skinId' is missing; the shape is drawn instead.")
+            Gdx.app.error("FaultoryGame", "Art '$skinId' is missing; the shape is drawn instead.")
         }
     }
 
@@ -141,6 +146,8 @@ class FaultoryGame(
         private set
 
     val eventBus: EventBus = EventBus()
+
+    private val screenChange by lazy { ScreenChange(colors.theme.motion) }
 
     /** Without the map no level can be reached, so boot stops on this. */
     val factoryMapFailure = RequiredAssetFailure(AssetPaths.factoryMap)
@@ -152,9 +159,11 @@ class FaultoryGame(
         SupportedLocale.load(::readAsset)
         val interfaceTexts = InterfaceTexts(::readAsset)
         colors = ThemeColors(readUiTheme(::readAsset))
+        val texts = gameTexts(::readAsset, interfaceTexts)
         renderContext = RenderContext(
             spriteBatch = SpriteBatch(),
-            uiFont = createUiFont(colors.theme.font, gameTexts(::readAsset, interfaceTexts)),
+            uiFont = createUiFont(colors.theme.font.size, texts),
+            largeFont = createUiFont(colors.theme.font.largeSize, texts),
             shapeRenderer = BlendedShapeRenderer()
         )
         val persistenceRoot = persistenceRoot()
@@ -184,6 +193,7 @@ class FaultoryGame(
             setLoader(SceneryStyleCatalog::class.java, SceneryStyleCatalogAssetLoader(fileHandleResolver))
             setLoader(HintCatalog::class.java, HintCatalogAssetLoader(fileHandleResolver))
             setLoader(SoundCatalog::class.java, SoundCatalogAssetLoader(fileHandleResolver))
+            setLoader(EffectCatalog::class.java, EffectCatalogAssetLoader(fileHandleResolver))
             setLoader(FactoryMap::class.java, FactoryMapAssetLoader(fileHandleResolver))
             load(AssetPaths.levelCatalog, LevelCatalog::class.java)
             load(AssetPaths.shopCatalog, ShopCatalog::class.java)
@@ -196,6 +206,7 @@ class FaultoryGame(
             load(AssetPaths.sceneryStyleCatalog, SceneryStyleCatalog::class.java)
             load(AssetPaths.hintCatalog, HintCatalog::class.java)
             load(AssetPaths.soundCatalog, SoundCatalog::class.java)
+            load(AssetPaths.effectCatalog, EffectCatalog::class.java)
             load(AssetPaths.factoryMap, FactoryMap::class.java)
             finishLoadingAsset<ShopCatalog>(AssetPaths.shopCatalog)
             enqueueSkinDefinitions(fileHandleResolver)
@@ -205,13 +216,30 @@ class FaultoryGame(
         setScreen(BootScreen(this))
     }
 
+    /**
+     * Opens [next] behind the curtain. It is built only then, while nothing moves on screen.
+     * Footage is cut elsewhere, so a capture run changes at once.
+     */
+    fun changeScreen(next: () -> Screen) {
+        if (CaptureMode.settings.isActive) {
+            setScreen(next())
+            return
+        }
+        Gdx.input.inputProcessor = null
+        screenChange.request { setScreen(next()) }
+    }
+
     override fun render() {
-        super.render()
+        // The screen that goes stands still: its shift is saved already, and must not run on.
+        screen.render(if (screenChange.isLeaving) 0f else Gdx.graphics.deltaTime)
         // After the screen, which asks for this frame's sounds as it draws.
         if (audioWhenBooted.isInitialized()) {
             val fixedDelta = CaptureMode.settings.takeIf { it.isActive }?.let { 1f / it.fps }
-            audio.update(fixedDelta ?: Gdx.graphics.deltaTime.coerceAtMost(MAX_AUDIO_DELTA_SECONDS))
+            audio.update(fixedDelta ?: Gdx.graphics.deltaTime.coerceAtMost(MAX_FADE_DELTA_SECONDS))
         }
+        if (CaptureMode.settings.isActive) return
+        renderContext.shapeRenderer.drawCurtain(colors { boot.curtain }, screenChange.cover)
+        screenChange.update(Gdx.graphics.deltaTime.coerceAtMost(MAX_FADE_DELTA_SECONDS))
     }
 
     override fun dispose() {
@@ -248,21 +276,21 @@ class FaultoryGame(
         onTutorialChanged = onTutorialChanged
     )
 
-    private fun openFactoryMap(opensMainMenu: Boolean) {
+    private fun openFactoryMap(opensMainMenu: Boolean) = changeScreen {
         ensureEncounterEngineReady()
         encounterEngine?.flush()
         encounterEngine?.currentLevelId = null
         encounterEngine?.currentPlacedObjects = null
-        setScreen(FactoryMapScreen(this, opensMainMenu))
+        FactoryMapScreen(this, opensMainMenu)
     }
 
-    override fun openLevel(level: LevelDefinition) {
+    override fun openLevel(level: LevelDefinition) = changeScreen {
         ensureEncounterEngineReady()
         encounterEngine?.flush()
         encounterEngine?.currentLevelId = level.id
         encounterEngine?.currentPlacedObjects = null
         assetManager.load(level.shopAssetPath, ShopBlueprint::class.java)
-        setScreen(BootScreen(this, level))
+        BootScreen(this, level)
     }
 
     fun loadOrCreateLevelSave(
@@ -342,6 +370,10 @@ class FaultoryGame(
     /** Queued at boot alongside the others; not yet resident reads as no hints. */
     fun hintCatalog(): HintCatalog = loadedOrNull(AssetPaths.hintCatalog, HintCatalog::class.java) ?: HintCatalog()
 
+    /** Without it nothing shows on an event, which the game survives. */
+    fun effectCatalog(): EffectCatalog =
+        loadedOrNull(AssetPaths.effectCatalog, EffectCatalog::class.java) ?: EffectCatalog()
+
     private fun <T> loadedOrNull(path: String, type: Class<T>): T? =
         if (assetManager.isLoaded(path)) assetManager.get(path, type) else null
 
@@ -375,7 +407,8 @@ class FaultoryGame(
     private fun readAsset(path: String): String? =
         Gdx.files.internal(path).takeIf { it.exists() }?.readString(Charsets.UTF_8.name())
 
-    private fun createUiFont(font: UiTheme.Font, texts: List<String>): BitmapFont {
+    private fun createUiFont(size: Int, texts: List<String>): BitmapFont {
+        val font = colors.theme.font
         val handle = Gdx.files.internal(font.file)
         if (!handle.exists()) {
             Gdx.app.log("FaultoryGame", "UI font missing at '${font.file}', falling back to default ASCII font")
@@ -385,7 +418,7 @@ class FaultoryGame(
         try {
             generator = FreeTypeFontGenerator(handle)
             val characters = fontCharacters(texts, FreeTypeFontGenerator.DEFAULT_CHARS)
-            return generator.generateFont(interfaceFontParameter(font.size, characters))
+            return generator.generateFont(interfaceFontParameter(size, characters))
         } catch (e: GdxRuntimeException) {
             Gdx.app.error("FaultoryGame", "UI font '${font.file}' is broken, falling back to default ASCII font", e)
             return BitmapFont()
@@ -420,6 +453,6 @@ class FaultoryGame(
 
     private companion object {
         /** A fade must not jump over a slow load. */
-        const val MAX_AUDIO_DELTA_SECONDS = 0.1f
+        const val MAX_FADE_DELTA_SECONDS = 0.1f
     }
 }

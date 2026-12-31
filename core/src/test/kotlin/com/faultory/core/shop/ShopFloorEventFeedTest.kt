@@ -76,6 +76,8 @@ class ShopFloorEventFeedTest {
         assertEquals(started.productInstanceId, shipped.productInstanceId)
         assertEquals(ProductQuality.GOOD, shipped.quality)
         assertEquals("wheel-works", shipped.levelId)
+        assertEquals(12, shipped.revenue)
+        assertEquals(12, shipped.cashChange)
 
         val earned = assertNotNull(recorder.first<CashEarnedEvent>())
         assertEquals(12, earned.amount)
