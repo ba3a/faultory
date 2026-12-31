@@ -207,6 +207,7 @@ class EditorScreen(
     private fun showTreeContextMenu(selection: AssetSelection) {
         // The texts are fixed by the game's code: there is nothing to copy, rename, remove or look up.
         if (selection is AssetSelection.InterfaceTexts || selection == AssetSelection.TutorialRoot) return
+        if (selection == AssetSelection.Sounds) return
         if (selection == AssetSelection.InteractionsRoot || selection == AssetSelection.InterfaceTheme) return
         val menu = PopupMenu()
         // The map is one object, not an entry of a list: it has no id to copy, rename or remove.
@@ -269,7 +270,7 @@ class EditorScreen(
         is AssetSelection.Hint -> selection.id
         is AssetSelection.Interaction -> selection.id
         is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.InteractionsRoot,
-        AssetSelection.MapRoot, AssetSelection.InterfaceTheme -> null
+        AssetSelection.MapRoot, AssetSelection.InterfaceTheme, AssetSelection.Sounds -> null
     }
 
     private fun openDeleteDialog(selection: AssetSelection) {

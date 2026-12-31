@@ -77,7 +77,8 @@ the pause menu.
 |---|---|
 | Main | play, settings, how to play, credits, quit |
 | Pause | resume, restart shift, settings, how to play, back to the factory map, quit |
-| Settings | language, full screen, vertical sync, pause when the window is inactive, hints, controls, replay tutorial; reset progress (main menu only) |
+| Settings | language, full screen, vertical sync, pause when the window is inactive, hints, sound, controls, replay tutorial; reset progress (main menu only) |
+| Sound | overall, music, belts and machines, workers, interface |
 | Controls | the key of each action, and restore the defaults |
 
 | Input | Action |
@@ -152,6 +153,31 @@ character of the texts in all languages.
 Edit it in the asset editor under **Interface theme**: pick or type colours, import a `.ttf` or
 `.otf` file, and check the sample panel. The editor warns about characters that the font lacks. An
 import writes the font file at once; undo restores only the theme field.
+
+## Sound
+
+Output is stereo. `assets/content/sounds.json` says what sounds and when; the files are in `assets/audio/`.
+Edit it in the asset editor under **Sounds**, which also reports a missing file or an unknown name.
+
+| Layer | Holds |
+|---|---|
+| Music | the track; quieter under a menu and during a pause |
+| Belts and machines | belt, machine, scanner and room loops, stamps, drops, checks |
+| Workers | footsteps, effort, falls, shouts |
+| Interface | menu, purchase, sale, assignment, end of shift |
+
+- The `volume` of an entry is the balance inside a layer. The player scales whole layers.
+- **Loops** share one voice for all their sources, and ease in and out (`fadeInSeconds`, `fadeOutSeconds`).
+  `crowd` is the number of sources that reaches about 70% of the volume.
+- **One-shots** always ring out. `files`, `pitchSpread` and `volumeSpread` keep repeats from
+  sounding alike. A machine that stops fades its loop under a spin-down sound.
+- **Event sounds** play where the event happened (`eventSounds`, by counter name).
+- **Action cues** follow the animation on screen. `moments` are shares of a clip's cycle: a step at `0.67`
+  sounds as the drawn foot lands. A unit drawn as a shape uses `cycleSeconds`.
+
+A new file must be mono (LibGDX pans only mono), start on its attack, and be listed in
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md). Use CC0 only: the repository and its footage are public.
+Exported capture frames have no sound.
 
 ## Interface art
 

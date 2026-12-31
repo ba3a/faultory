@@ -1,5 +1,6 @@
 package com.faultory.editor.model
 
+import com.faultory.core.audio.SoundCatalog
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EncounterCatalog
@@ -45,6 +46,7 @@ data class EditorDocument(
     val conditionLibrary: ConditionLibrary = ConditionLibrary(),
     val hintCatalog: HintCatalog = HintCatalog(),
     val interactionCatalog: InteractionCatalog = InteractionCatalog(),
+    val soundCatalog: SoundCatalog = SoundCatalog(),
     val uiTheme: UiTheme = UiTheme(),
 ) {
     /** The scenery catalogs as the game reads them, for laying out a blueprint's scenery. */

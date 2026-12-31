@@ -9,6 +9,10 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
 import com.faultory.core.assets.AssetPaths
+import com.faultory.core.audio.GameAudio
+import com.faultory.core.audio.GdxSoundOutput
+import com.faultory.core.audio.SoundCatalog
+import com.faultory.core.audio.SoundCatalogAssetLoader
 import com.faultory.core.assets.RequiredAssetFailure
 import com.faultory.core.capture.defaultPreferencesFor
 import com.faultory.core.capture.persistenceRootFor
@@ -72,6 +76,8 @@ import com.faultory.core.screens.menu.MenuPages
 import com.faultory.core.screens.worldview.InterfaceArt
 import com.faultory.core.screens.shopfloor.ShiftLifecycleHost
 import com.faultory.core.settings.GdxGameWindow
+import com.faultory.core.settings.PlayerSettings
+import com.faultory.core.settings.SoundSettings
 import com.faultory.core.settings.WindowSettings
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopBlueprint
@@ -112,10 +118,16 @@ class FaultoryGame(
     lateinit var mapProgressRepository: MapProgressRepository
         private set
 
-    lateinit var windowSettings: WindowSettings
+    lateinit var settings: PlayerSettings
         private set
-    lateinit var keyBindings: KeyBindings
-        private set
+
+    private val audioWhenBooted = lazy {
+        val catalog = loadedOrNull(AssetPaths.soundCatalog, SoundCatalog::class.java) ?: SoundCatalog()
+        GameAudio(catalog, GdxSoundOutput(catalog), settings.sound)
+    }
+
+    /** Opened by the first screen after boot, once the sound catalog is resident. */
+    val audio: GameAudio by audioWhenBooted
 
     /** Interface art, shared so that a missing skin is reported once. */
     private val artSource: ArtSource by lazy {
@@ -154,14 +166,7 @@ class FaultoryGame(
         )
         tutorialProgressRepository = LocalTutorialProgressRepository(rootDirectory = persistenceRoot)
         mapProgressRepository = LocalMapProgressRepository(rootDirectory = persistenceRoot)
-        windowSettings = applyWindowSettings()
-        keyBindings = KeyBindings(preferencesRepository, ::drawableKeyboardLabel)
-        LocaleManager.init(
-            texts = interfaceTexts,
-            translations = CatalogTranslations(::readAsset),
-            initialLocale = SupportedLocale.resolve(preferencesRepository.load().localeTag),
-            persist = preferencesRepository::rememberLocale
-        )
+        readPreferences(interfaceTexts)
 
         val fileHandleResolver = InternalFileHandleResolver()
         assetManager = AssetManager(fileHandleResolver).apply {
@@ -178,6 +183,7 @@ class FaultoryGame(
             setLoader(WallCatalog::class.java, WallCatalogAssetLoader(fileHandleResolver))
             setLoader(SceneryStyleCatalog::class.java, SceneryStyleCatalogAssetLoader(fileHandleResolver))
             setLoader(HintCatalog::class.java, HintCatalogAssetLoader(fileHandleResolver))
+            setLoader(SoundCatalog::class.java, SoundCatalogAssetLoader(fileHandleResolver))
             setLoader(FactoryMap::class.java, FactoryMapAssetLoader(fileHandleResolver))
             load(AssetPaths.levelCatalog, LevelCatalog::class.java)
             load(AssetPaths.shopCatalog, ShopCatalog::class.java)
@@ -189,6 +195,7 @@ class FaultoryGame(
             load(AssetPaths.wallCatalog, WallCatalog::class.java)
             load(AssetPaths.sceneryStyleCatalog, SceneryStyleCatalog::class.java)
             load(AssetPaths.hintCatalog, HintCatalog::class.java)
+            load(AssetPaths.soundCatalog, SoundCatalog::class.java)
             load(AssetPaths.factoryMap, FactoryMap::class.java)
             finishLoadingAsset<ShopCatalog>(AssetPaths.shopCatalog)
             enqueueSkinDefinitions(fileHandleResolver)
@@ -198,9 +205,19 @@ class FaultoryGame(
         setScreen(BootScreen(this))
     }
 
+    override fun render() {
+        super.render()
+        // After the screen, which asks for this frame's sounds as it draws.
+        if (audioWhenBooted.isInitialized()) {
+            val fixedDelta = CaptureMode.settings.takeIf { it.isActive }?.let { 1f / it.fps }
+            audio.update(fixedDelta ?: Gdx.graphics.deltaTime.coerceAtMost(MAX_AUDIO_DELTA_SECONDS))
+        }
+    }
+
     override fun dispose() {
         encounterEngine?.flush()
         super.dispose()
+        if (audioWhenBooted.isInitialized()) audio.dispose()
         renderContext.dispose()
         assetManager.dispose()
     }
@@ -225,8 +242,7 @@ class FaultoryGame(
     fun menuPages(menu: GameMenu, onTutorialChanged: () -> Unit = {}): MenuPages = MenuPages(
         menu = menu,
         tutorial = TutorialSettings(preferencesRepository, tutorialProgressRepository),
-        window = windowSettings,
-        keys = keyBindings,
+        settings = settings,
         levels = levels,
         quit = { Gdx.app.exit() },
         onTutorialChanged = onTutorialChanged
@@ -386,5 +402,24 @@ class FaultoryGame(
                 load(path, SkinDefinition::class.java)
             }
         }
+    }
+
+    private fun readPreferences(interfaceTexts: InterfaceTexts) {
+        settings = PlayerSettings(
+            window = applyWindowSettings(),
+            sound = SoundSettings(preferencesRepository),
+            keys = KeyBindings(preferencesRepository, ::drawableKeyboardLabel)
+        )
+        LocaleManager.init(
+            texts = interfaceTexts,
+            translations = CatalogTranslations(::readAsset),
+            initialLocale = SupportedLocale.resolve(preferencesRepository.load().localeTag),
+            persist = preferencesRepository::rememberLocale
+        )
+    }
+
+    private companion object {
+        /** A fade must not jump over a slow load. */
+        const val MAX_AUDIO_DELTA_SECONDS = 0.1f
     }
 }

@@ -17,6 +17,7 @@ import com.faultory.core.capture.mapVisitNumberFor
 import com.faultory.core.config.GameConfig
 import com.faultory.core.content.LevelCatalog
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.encounters.GameEvent
 import com.faultory.core.factorymap.BuildingStatus
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.factorymap.FactoryMapScene
@@ -171,7 +172,7 @@ class FactoryMapScreen(
             focusLevelId = focusLevelId,
             actions = actions,
             visibility = chromeVisibility,
-            keys = game.keyBindings
+            keys = game.settings.keys
         )
     }
 
@@ -187,10 +188,12 @@ class FactoryMapScreen(
     private val menu = GameMenu(
         visibility = chromeVisibility,
         textHeight = ::wrappedTextHeight,
-        keys = game.keyBindings,
-        onOpened = { cameraInput.clear() }
+        keys = game.settings.keys,
+        onOpened = { cameraInput.clear() },
+        onSound = game.audio::play
     )
     private val menuPages = game.menuPages(menu)
+    private val hearEvent: (GameEvent) -> Unit = game.audio::heard
     private val input = FactoryMapInput(
         controller = controller,
         layout = layout,
@@ -212,11 +215,11 @@ class FactoryMapScreen(
             }
         },
         // The arrows select a building.
-        panKeys = { PanKeys.of(game.keyBindings) }
+        panKeys = { PanKeys.of(game.settings.keys) }
     )
     private val inputProcessor = InputMultiplexer().apply {
         captureRuntime.input?.let { addProcessor(it) }
-        addProcessor(MenuInput(menu, pointerState, game.keyBindings, game.windowSettings::toggleFullscreen))
+        addProcessor(MenuInput(menu, pointerState, game.settings.keys, game.settings.window::toggleFullscreen))
         addProcessor(input)
         addProcessor(cameraInput)
     }
@@ -302,6 +305,7 @@ class FactoryMapScreen(
         )
         if (script == null) focusLevelId?.let { glideTo(it, 0f) } else returnScene.start(script)
         applyCameraPose()
+        game.eventBus.subscribe(hearEvent)
         scene.open()
         Gdx.input.inputProcessor = inputProcessor
         if (opensMainMenu) openMenu()
@@ -309,6 +313,7 @@ class FactoryMapScreen(
 
     override fun hide() {
         scene.close()
+        game.eventBus.unsubscribe(hearEvent)
         cameraInput.clear()
         renderContext?.graphics?.dispose()
         renderContext = null
@@ -324,6 +329,7 @@ class FactoryMapScreen(
     override fun render(delta: Float) {
         val context = renderContext ?: return
         val effectiveDelta = captureRuntime.fixedDeltaSeconds ?: delta.coerceAtMost(MAX_FRAME_DELTA_SECONDS)
+        if (menu.isOpen) game.audio.duck()
         controller.update(effectiveDelta)
         scene.update(effectiveDelta)
         // The factory works on behind the menu, but its news waits until the player can see it.

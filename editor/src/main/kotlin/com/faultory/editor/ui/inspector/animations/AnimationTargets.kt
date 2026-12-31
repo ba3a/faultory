@@ -70,7 +70,7 @@ object AnimationTargets {
 
         AssetSelection.MapRoot, is AssetSelection.Encounter, is AssetSelection.NamedCondition,
         is AssetSelection.InterfaceTexts, is AssetSelection.Hint, AssetSelection.TutorialRoot,
-        is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> emptyList()
+        is AssetSelection.Interaction, AssetSelection.InteractionsRoot, AssetSelection.Sounds -> emptyList()
 
         AssetSelection.InterfaceTheme -> interfaceTargets(theme.art)
 

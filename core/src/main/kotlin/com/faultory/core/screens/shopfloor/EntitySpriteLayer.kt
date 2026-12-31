@@ -59,6 +59,9 @@ class EntitySpriteLayer(
 
     fun drawnProductIdsView(): Set<String> = drawnProductIds
 
+    /** How far the drawn animation of an object has run, or null when a shape stands in for it. */
+    fun cyclesOf(objectId: String): Float? = framesByObjectId[objectId]?.cycles
+
     override fun prepare(ctx: ShopFloorRenderContext) {
         planned.clear()
         drawnIds.clear()

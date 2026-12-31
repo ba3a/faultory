@@ -93,6 +93,7 @@
   "settings.vsync": "Vertical sync",
   "settings.pause_on_focus_loss": "Pause when the window is inactive",
   "settings.hints": "Hints",
+  "settings.sound": "Sound",
   "settings.controls": "Controls",
   "settings.on": "on",
   "settings.off": "off",
@@ -100,6 +101,11 @@
   "settings.tutorial_replayed": "The tutorial starts again",
   "settings.reset_progress": "Reset progress",
   "settings.confirm_reset_progress": "Delete all stars, unlocked levels and unfinished shifts? This cannot be undone. Your settings stay.",
+  "sound.overall": "Overall",
+  "sound.music": "Music",
+  "sound.machinery": "Belts and machines",
+  "sound.workers": "Workers",
+  "sound.interface": "Interface",
   "controls.pan_up": "Camera up",
   "controls.pan_left": "Camera left",
   "controls.pan_down": "Camera down",
@@ -151,5 +157,6 @@
   "help.input.drag_map": "Drag the ground or {0}",
   "credits.game": "Faultory. Copyright (c) 2026 Vasily Petrov.",
   "credits.engine": "Built with libGDX and Kotlin, under the Apache License 2.0.",
-  "credits.font": "Font: Handjet, copyright 2018 The Handjet Project Authors, under the SIL Open Font License 1.1."
+  "credits.font": "Font: Handjet, copyright 2018 The Handjet Project Authors, under the SIL Open Font License 1.1.",
+  "credits.sound": "Music: \"Bossa Nova\" by Joth. Sounds: rubberduck, Kenney, HaelDB and EZduzziteh. All CC0 1.0."
 }

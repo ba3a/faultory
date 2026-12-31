@@ -22,7 +22,9 @@ class SkinFrameLookup(
         val region: TextureRegion,
         val definition: SkinDefinition,
         val resolution: SkinFrameResolver.Resolution,
-        val frameIndex: Int
+        val frameIndex: Int,
+        /** How often the clip has run through, in fractions. A clip that does not loop stops below 1. */
+        val cycles: Float
     ) {
         fun socket(name: String): SocketPoint? =
             SkinSocketResolver.resolve(definition, resolution, name, frameIndex)
@@ -102,7 +104,8 @@ class SkinFrameLookup(
             region = region,
             definition = definition,
             resolution = resolution,
-            frameIndex = frameIndex
+            frameIndex = frameIndex,
+            cycles = animationPlayer.cyclesFor(resolution.clip, resolution.orientation, state.elapsed)
         )
     }
 }

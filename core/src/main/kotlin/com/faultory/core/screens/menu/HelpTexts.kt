@@ -59,7 +59,8 @@ object HelpTexts {
     val credits = listOf(
         HelpLine(UiMessageKey.CREDITS_GAME),
         HelpLine(UiMessageKey.CREDITS_ENGINE),
-        HelpLine(UiMessageKey.CREDITS_FONT)
+        HelpLine(UiMessageKey.CREDITS_FONT),
+        HelpLine(UiMessageKey.CREDITS_SOUND)
     )
 
     private fun key(action: ControlAction, does: UiMessageKey) =

@@ -1,26 +1,29 @@
 package com.faultory.core.screens.menu
 
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.audio.SoundLayer
 import com.faultory.core.controls.ControlAction
-import com.faultory.core.controls.KeyBindings
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.SupportedLocale
 import com.faultory.core.i18n.UiMessageKey
-import com.faultory.core.settings.WindowSettings
+import com.faultory.core.settings.PlayerSettings
 import com.faultory.core.tutorial.TutorialSettings
 
 /** The pages of the player's menu. A screen opens [main] or [pause]; the rest follow from there. */
 class MenuPages(
     private val menu: GameMenu,
     private val tutorial: TutorialSettings,
-    private val window: WindowSettings,
-    private val keys: KeyBindings,
+    settings: PlayerSettings,
     private val levels: List<LevelDefinition>,
     private val quit: () -> Unit,
     /** The hint switch or the learned skills changed under a running level. */
     private val onTutorialChanged: () -> Unit = {}
 ) {
+    private val window = settings.window
+    private val sound = settings.sound
+    private val keys = settings.keys
+
     fun main(resetProgress: () -> Unit) = page(
         UiMessageKey.GAME_TITLE,
         action(UiMessageKey.FACTORY_MAP_PLAY, menu::close),
@@ -62,6 +65,7 @@ class MenuPages(
             tutorial.toggleHints()
             onTutorialChanged()
         }
+        items += link(UiMessageKey.SETTINGS_SOUND, ::sound)
         items += link(UiMessageKey.SETTINGS_CONTROLS, ::controls)
         items += replayTutorial()
         if (resetProgress != null) {
@@ -72,6 +76,30 @@ class MenuPages(
         items += back()
         return MenuPage(title = { Messages.text(UiMessageKey.MENU_SETTINGS) }, items = items)
     }
+
+    private fun sound() = MenuPage(
+        title = { Messages.text(UiMessageKey.SETTINGS_SOUND) },
+        items = buildList {
+            add(volume(UiMessageKey.SOUND_OVERALL, sound::overallPercent, sound::stepOverall))
+            SoundLayer.entries.mapTo(this) { layer ->
+                volume(labelOf(layer), { sound.percentOf(layer) }) { step -> sound.step(layer, step) }
+            }
+            add(back())
+        }
+    )
+
+    private fun labelOf(layer: SoundLayer): UiMessageKey = when (layer) {
+        SoundLayer.MUSIC -> UiMessageKey.SOUND_MUSIC
+        SoundLayer.MACHINERY -> UiMessageKey.SOUND_MACHINERY
+        SoundLayer.WORKERS -> UiMessageKey.SOUND_WORKERS
+        SoundLayer.INTERFACE -> UiMessageKey.SOUND_INTERFACE
+    }
+
+    private fun volume(label: UiMessageKey, percent: () -> Int, step: (Int) -> Unit) = MenuItem(
+        label = { Messages.text(label) },
+        value = { "${percent()}%" },
+        run = step
+    )
 
     private fun controls(): MenuPage {
         var awaiting: ControlAction? = null

@@ -1,5 +1,10 @@
 package com.faultory.editor.ui.inspector
 
+import com.faultory.core.audio.ActionCue
+import com.faultory.core.audio.ActionLoop
+import com.faultory.core.audio.EventSound
+import com.faultory.core.audio.InterfaceSoundCue
+import com.faultory.core.audio.SoundCatalog
 import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
@@ -54,6 +59,8 @@ enum class CatalogType {
     COUNTER_SUFFIX,
     /** The key that an effect writes, which may be a new one. */
     COUNTER_KEY,
+    SOUND,
+    SOUND_LOOP,
 }
 
 object IdReferenceRegistry {
@@ -102,6 +109,15 @@ object IdReferenceRegistry {
             put(key(owner, Stage::class, field = "action"), CatalogType.ACTION)
         }
         put(key(MapRoute::class, RouteStop::class, field = "meetingId"), CatalogType.MEETING)
+        put(key(SoundCatalog::class, field = "beltLoop"), CatalogType.SOUND_LOOP)
+        put(key(SoundCatalog::class, field = "roomLoop"), CatalogType.SOUND_LOOP)
+        put(key(SoundCatalog::class, EventSound::class, field = "counterName"), CatalogType.COUNTER_NAME)
+        put(key(SoundCatalog::class, EventSound::class, field = "sound"), CatalogType.SOUND)
+        put(key(SoundCatalog::class, InterfaceSoundCue::class, field = "sound"), CatalogType.SOUND)
+        put(key(SoundCatalog::class, ActionCue::class, field = "action"), CatalogType.ACTION)
+        put(key(SoundCatalog::class, ActionCue::class, field = "sound"), CatalogType.SOUND)
+        put(key(SoundCatalog::class, ActionLoop::class, field = "action"), CatalogType.ACTION)
+        put(key(SoundCatalog::class, ActionLoop::class, field = "loop"), CatalogType.SOUND_LOOP)
         // A sealed subtype starts a new owner chain, so these hold at any depth of any condition.
         put(key(Condition.LevelCompleted::class, field = "levelId"), CatalogType.LEVEL)
         put(key(Condition.LevelNotCompleted::class, field = "levelId"), CatalogType.LEVEL)

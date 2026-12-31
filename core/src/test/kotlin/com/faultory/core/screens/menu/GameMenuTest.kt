@@ -4,6 +4,8 @@ import com.badlogic.gdx.Input
 import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.viewport.Viewport
+import com.faultory.core.audio.InterfaceSound
+import com.faultory.core.audio.SoundLayer
 import com.faultory.core.config.GameConfig
 import com.faultory.core.controls.ControlAction
 import com.faultory.core.controls.KeyBindings
@@ -19,6 +21,8 @@ import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.screens.worldview.PlayWindow
 import com.faultory.core.screens.worldview.PointerState
 import com.faultory.core.settings.GameWindow
+import com.faultory.core.settings.PlayerSettings
+import com.faultory.core.settings.SoundSettings
 import com.faultory.core.settings.WindowSettings
 import com.faultory.core.shop.CameraFraming
 import com.faultory.core.shop.TileRect
@@ -40,6 +44,7 @@ class GameMenuTest {
     private var opened = 0
     private var closed = 0
     private val done = mutableListOf<String>()
+    private val heard = mutableListOf<InterfaceSound>()
     private val window = object : GameWindow {
         override fun setFullscreen(isFullscreen: Boolean) = true
         override fun setVsync(isEnabled: Boolean) = Unit
@@ -50,7 +55,8 @@ class GameMenuTest {
         textHeight = ::estimatedHeight,
         keys = keys,
         onOpened = { opened++ },
-        onClosed = { closed++ }
+        onClosed = { closed++ },
+        onSound = { heard += it }
     )
     private val pages = pagesFor(window)
     private val screen = object : Viewport() {
@@ -67,8 +73,7 @@ class GameMenuTest {
     private fun pagesFor(window: GameWindow?) = MenuPages(
         menu = menu,
         tutorial = TutorialSettings(preferences, InMemoryTutorialProgressRepository()),
-        window = WindowSettings(preferences, window),
-        keys = keys,
+        settings = PlayerSettings(WindowSettings(preferences, window), SoundSettings(preferences), keys),
         levels = emptyList(),
         quit = { done += "quit" },
         onTutorialChanged = { done += "tutorial" }
@@ -175,6 +180,29 @@ class GameMenuTest {
         assertEquals(SupportedLocale.next(before), LocaleManager.currentLocale)
         input.keyDown(Input.Keys.LEFT)
         assertEquals(before, LocaleManager.currentLocale)
+    }
+
+    @Test
+    fun `a click or an arrow steps the volume of one layer and leaves the others`() {
+        openPause()
+        click(UiMessageKey.MENU_SETTINGS)
+        click(UiMessageKey.SETTINGS_SOUND)
+        click(UiMessageKey.SOUND_MACHINERY)
+        input.keyDown(Input.Keys.LEFT)
+        input.keyDown(Input.Keys.LEFT)
+
+        assertEquals(mapOf(SoundLayer.MACHINERY.name to 70), preferences.load().layerVolumes)
+        assertEquals("70%", requireNotNull(menu.page).items[menu.selectedIndex].value?.invoke())
+    }
+
+    @Test
+    fun `a new selection and a press sound, and a pointer at rest does not`() {
+        openPause()
+        val second = requireNotNull(menu.layout()).items[1]
+        repeat(2) { input.mouseMoved((second.x + 1).toInt(), (second.y + 1).toInt()) }
+        input.keyDown(Input.Keys.ENTER)
+
+        assertEquals(listOf(InterfaceSound.SELECT, InterfaceSound.PRESS), heard)
     }
 
     private fun openControls() {

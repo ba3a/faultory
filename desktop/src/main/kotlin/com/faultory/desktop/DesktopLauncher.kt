@@ -7,12 +7,18 @@ import com.faultory.core.config.CaptureMode
 import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
 
+/** Twice the default: a busy floor plays its loops, its steps and their tails at once. */
+private const val AUDIO_VOICES = 32
+private const val AUDIO_BUFFER_SIZE = 512
+private const val AUDIO_BUFFER_COUNT = 9
+
 fun main() {
     val configuration = Lwjgl3ApplicationConfiguration().apply {
         setTitle(GameConfig.title)
         setWindowedMode(UiMetrics.windowWidth, UiMetrics.windowHeight)
         useVsync(true)
         setForegroundFPS(UiMetrics.targetFps)
+        setAudioConfig(AUDIO_VOICES, AUDIO_BUFFER_SIZE, AUDIO_BUFFER_COUNT)
         // The game decides whether a loss of focus pauses a shift. A recorder takes the focus.
         setPauseWhenLostFocus(!CaptureMode.settings.isActive)
         if (CaptureMode.settings.borderless) {

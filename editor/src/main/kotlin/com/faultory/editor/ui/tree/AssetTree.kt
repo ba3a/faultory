@@ -51,6 +51,7 @@ class AssetTree(
         add(textsNode)
         textsNode.expandAll()
         add(AssetTreeNode(label = "Interface theme", selection = AssetSelection.InterfaceTheme))
+        add(AssetTreeNode(label = "Sounds", selection = AssetSelection.Sounds))
 
         primaryIndex = buildPrimaryIndex()
         highlight(selectionBus.current)

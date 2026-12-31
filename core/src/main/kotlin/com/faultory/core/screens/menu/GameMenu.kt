@@ -1,6 +1,7 @@
 package com.faultory.core.screens.menu
 
 import com.badlogic.gdx.Input
+import com.faultory.core.audio.InterfaceSound
 import com.faultory.core.controls.ControlAction
 import com.faultory.core.controls.KeyBindings
 import com.faultory.core.screens.worldview.ChromeElement
@@ -35,7 +36,8 @@ class GameMenu(
     private val textHeight: (text: String, width: Float) -> Float,
     private val keys: KeyBindings,
     private val onOpened: () -> Unit = {},
-    private val onClosed: () -> Unit = {}
+    private val onClosed: () -> Unit = {},
+    private val onSound: (InterfaceSound) -> Unit = {}
 ) {
     private class Entry(val page: MenuPage, var selectedIndex: Int = 0)
 
@@ -102,7 +104,7 @@ class GameMenu(
     }
 
     fun pointAt(uiX: Float, uiY: Float) {
-        itemAt(uiX, uiY)?.let { stack.last().selectedIndex = it }
+        itemAt(uiX, uiY)?.let(::moveSelection)
     }
 
     fun click(uiX: Float, uiY: Float) {
@@ -113,17 +115,27 @@ class GameMenu(
     }
 
     private fun press(index: Int) {
-        page?.items?.getOrNull(index)?.run?.invoke(1)
+        val item = page?.items?.getOrNull(index) ?: return
+        item.run(1)
+        onSound(InterfaceSound.PRESS)
     }
 
     private fun itemAt(uiX: Float, uiY: Float): Int? =
         layout()?.items?.indexOfFirst { it.contains(uiX, uiY) }?.takeIf { it >= 0 }
 
     private fun select(index: Int, count: Int) {
-        if (count > 0) stack.last().selectedIndex = index.mod(count)
+        if (count > 0) moveSelection(index.mod(count))
+    }
+
+    private fun moveSelection(index: Int) {
+        if (index == selectedIndex) return
+        stack.last().selectedIndex = index
+        onSound(InterfaceSound.SELECT)
     }
 
     private fun step(direction: Int) {
-        page?.items?.getOrNull(selectedIndex)?.takeIf { it.steps }?.run?.invoke(direction)
+        val item = page?.items?.getOrNull(selectedIndex)?.takeIf { it.steps } ?: return
+        item.run(direction)
+        onSound(InterfaceSound.PRESS)
     }
 }

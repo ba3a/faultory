@@ -1,5 +1,6 @@
 package com.faultory.editor.ui.inspector
 
+import com.faultory.core.audio.SoundCatalog
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.ProductDefinition
@@ -71,7 +72,7 @@ class SelectionForms(
         is AssetSelection.NamedCondition -> plotBundle(NamedConditionCollection, selection.id)
         is AssetSelection.Hint, is AssetSelection.Interaction -> entryBundle(selection)
         is AssetSelection.InterfaceTexts, AssetSelection.MapRoot, AssetSelection.TutorialRoot,
-        AssetSelection.InteractionsRoot, AssetSelection.InterfaceTheme -> wholeBundle(selection)
+        AssetSelection.InteractionsRoot, AssetSelection.InterfaceTheme, AssetSelection.Sounds -> wholeBundle(selection)
     }
 
     /** A form of an entry of a catalog that has no family of its own. */
@@ -108,6 +109,10 @@ class SelectionForms(
             instance = document.uiTheme,
             serializer = UiTheme.serializer(),
         ) { updated -> session.edit { it.copy(uiTheme = updated) } }
+        AssetSelection.Sounds -> bundleFor(
+            instance = document.soundCatalog,
+            serializer = SoundCatalog.serializer(),
+        ) { updated -> session.edit { it.copy(soundCatalog = updated) } }
         // The interface texts have a page of their own, not a form.
         else -> null
     }

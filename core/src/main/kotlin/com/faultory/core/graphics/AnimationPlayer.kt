@@ -72,14 +72,25 @@ class AnimationPlayer {
             return null
         }
 
-        val frameDuration = clip.frameDurationSeconds
-            ?.takeIf { it > 0f }
-            ?: GameConfig.defaultFrameDurationSeconds
-        val frameIndex = floor(elapsed.coerceAtLeast(0f) / frameDuration).toInt().coerceAtLeast(0)
+        val frameIndex = floor(elapsed.coerceAtLeast(0f) / frameDurationOf(clip)).toInt().coerceAtLeast(0)
         return if (clip.loop) {
             frameIndex % frameCount
         } else {
             frameIndex.coerceAtMost(frameCount - 1)
         }
+    }
+
+    /** [elapsed] in run-throughs of the clip, for what has to keep time with the frames on screen. */
+    fun cyclesFor(clip: ActionClip, orientation: Orientation, elapsed: Float): Float {
+        val frameCount = clip.frames[orientation].orEmpty().size.coerceAtLeast(1)
+        val cycles = elapsed.coerceAtLeast(0f) / (frameCount * frameDurationOf(clip))
+        return if (clip.loop) cycles else cycles.coerceAtMost(LAST_MOMENT)
+    }
+
+    private fun frameDurationOf(clip: ActionClip): Float =
+        clip.frameDurationSeconds?.takeIf { it > 0f } ?: GameConfig.defaultFrameDurationSeconds
+
+    private companion object {
+        const val LAST_MOMENT = 0.999f
     }
 }

@@ -19,6 +19,7 @@ import com.faultory.core.config.UiMetrics
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.PurchaseOffer
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.encounters.GameEvent
 import com.faultory.core.encounters.ShiftStartedEvent
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.graphics.ProductOrientationMemory
@@ -53,7 +54,9 @@ import com.faultory.core.screens.shopfloor.ObjectContextMenuRenderer
 import com.faultory.core.screens.shopfloor.PlacedObjectRenderer
 import com.faultory.core.screens.shopfloor.PlacementController
 import com.faultory.core.screens.shopfloor.PlacementPreviewRenderer
+import com.faultory.core.screens.shopfloor.FloorEar
 import com.faultory.core.screens.shopfloor.SHOP_PLAY_WINDOW
+import com.faultory.core.screens.shopfloor.ShopFloorSounds
 import com.faultory.core.screens.shopfloor.ShiftFrameDriver
 import com.faultory.core.screens.shopfloor.ShiftLifecycleController
 import com.faultory.core.screens.shopfloor.ShopCameraGate
@@ -177,6 +180,16 @@ class ShopFloorScreen(
         WallRenderer(sceneryLayout, sceneryContent.walls.walls, game.colors { scenery.wall })
     ))
 
+    private val entityLayer =
+        EntitySpriteLayer(shopFloor, catalogLookup, geometry, spriteDrawnIds, spriteDrawnProductIds)
+    private val sounds = ShopFloorSounds(
+        catalog = game.audio.catalog,
+        player = game.audio.player,
+        placeOf = FloorEar(camera)::placeOf,
+        shopFloor = shopFloor,
+        cyclesOf = entityLayer::cyclesOf
+    )
+
     // World layers draw through the movable world camera; chrome layers draw afterwards, fixed in
     // virtual-screen units, so the world never paints over the interface however it is framed.
     private val worldView = ShopFloorView(
@@ -188,7 +201,7 @@ class ShopFloorScreen(
                 ChromeElement.PLACEMENT_PREVIEW,
                 chromeVisibility
             ),
-            EntitySpriteLayer(shopFloor, catalogLookup, geometry, spriteDrawnIds, spriteDrawnProductIds),
+            entityLayer,
             GatedLayer(
                 AssignmentGlowRenderer(shopFloor, assignmentGlow),
                 ChromeElement.ASSIGNMENT_GLOW,
@@ -222,6 +235,9 @@ class ShopFloorScreen(
             )
         )
     )
+
+    /** On the game's bus, as the simulation publishes through a [ShopFloorEvents] of its own. */
+    private val hearEvent: (GameEvent) -> Unit = sounds::heard
 
     /** Lives from [show] to [hide], as it listens to the game's event bus. */
     private var hintEngine: HintEngine? = null
@@ -266,9 +282,10 @@ class ShopFloorScreen(
     private val menu = GameMenu(
         visibility = chromeVisibility,
         textHeight = ::wrappedTextHeight,
-        keys = game.keyBindings,
+        keys = game.settings.keys,
         onOpened = ::holdInteraction,
-        onClosed = { input.refreshPointer() }
+        onClosed = { input.refreshPointer() },
+        onSound = game.audio::play
     )
     private val menuPages = game.menuPages(menu, onTutorialChanged = {
         hintEngine?.settingsChanged(game.preferencesRepository.load().hintsEnabled)
@@ -289,7 +306,7 @@ class ShopFloorScreen(
             upgradeFlow = upgradeFlow,
             itemCard = itemCard,
             hints = hintOverlay,
-            keys = game.keyBindings,
+            keys = game.settings.keys,
             openMenu = { if (!openPauseMenu()) shiftLifecycle.returnToFactoryMap() }
         ),
         shiftLifecycle = shiftLifecycle
@@ -298,7 +315,7 @@ class ShopFloorScreen(
         camera = camera,
         pointerState = pointerState,
         gate = ShopCameraGate(bankPanel, workerAssignment, shiftLifecycle, upgradeFlow),
-        panKeys = { PanKeys.withArrows(game.keyBindings) }
+        panKeys = { PanKeys.withArrows(game.settings.keys) }
     )
 
     private val hintUiState = object : HintUiState {
@@ -318,7 +335,7 @@ class ShopFloorScreen(
     // something never turns into a pan.
     private val activeInputProcessor: InputProcessor = InputMultiplexer().apply {
         captureRuntime.input?.let { captureInput -> addProcessor(captureInput) }
-        addProcessor(MenuInput(menu, pointerState, game.keyBindings, game.windowSettings::toggleFullscreen))
+        addProcessor(MenuInput(menu, pointerState, game.settings.keys, game.settings.window::toggleFullscreen))
         addProcessor(input)
         addProcessor(cameraInput)
     }
@@ -357,10 +374,12 @@ class ShopFloorScreen(
             clearInteractionStateForShiftEnd()
         }
         Gdx.input.inputProcessor = activeInputProcessor
+        game.eventBus.subscribe(hearEvent)
         events.publish { ShiftStartedEvent(levelId = it) }
     }
 
     override fun hide() {
+        game.eventBus.unsubscribe(hearEvent)
         shiftLifecycle.leave()
         hintEngine?.detach()
         hintEngine = null
@@ -372,7 +391,7 @@ class ShopFloorScreen(
 
     override fun pause() {
         shiftLifecycle.persistIfNeededOnHide()
-        if (game.windowSettings.pausesOnFocusLoss && !shiftLifecycle.isShiftEnded && !menu.isOpen) {
+        if (game.settings.window.pausesOnFocusLoss && !shiftLifecycle.isShiftEnded && !menu.isOpen) {
             openPauseMenu()
         }
     }
@@ -417,6 +436,7 @@ class ShopFloorScreen(
         groundView.render(renderContext)
         wallView.render(renderContext)
         worldView.render(renderContext)
+        soundFloor(floorDelta)
 
         uiViewport.apply()
         uiViewport.camera.update()
@@ -451,6 +471,13 @@ class ShopFloorScreen(
         if (Gdx.input.inputProcessor === activeInputProcessor) {
             Gdx.input.inputProcessor = null
         }
+    }
+
+    /** Follows the drawing, so that a step sounds in the frame that shows it. */
+    private fun soundFloor(floorDelta: Float) {
+        val isRunning = !menu.isOpen && !shiftLifecycle.isPaused && !shiftLifecycle.isShiftEnded
+        sounds.update(renderContext.frame, floorDelta, isRunning)
+        if (!isRunning) game.audio.duck()
     }
 
     /** False when capture mode hides menus. */

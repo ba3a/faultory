@@ -8,6 +8,7 @@ import com.faultory.core.encounters.EventCounters
 import com.faultory.core.encounters.GameEvent
 import com.faultory.core.encounters.readableCounterKey
 import com.faultory.core.graphics.SkinActionCatalog
+import com.faultory.core.graphics.SpriteAction
 import com.faultory.editor.model.ActorCollection
 import com.faultory.editor.model.BuildingCollection
 import com.faultory.editor.model.EditorDocument
@@ -97,11 +98,14 @@ class ReferenceChoices(private val document: EditorDocument) {
         CatalogType.COUNTER_NAME to
             { (EventCounters.all.map { it.counterName } + writtenCounters().map { it.counterName }).distinct() },
         CatalogType.COUNTER_KEY to ::counterKeys,
+        CatalogType.SOUND to { document.soundCatalog.sounds.map { it.id } },
+        CatalogType.SOUND_LOOP to { document.soundCatalog.loops.map { it.id } },
     )
 
     private fun levelIds(): List<String> = document.levelCatalog.levels.map { it.id }
 
     private fun actions(form: FormValues): List<String> {
+        if (form.selection == AssetSelection.Sounds) return SpriteAction.entries.map { it.id }
         val selection = form.selection as? AssetSelection.MapElement ?: return emptyList()
         val actions = MapActions(document.factoryMap, document.interactionCatalog)
         return when (selection.kind) {

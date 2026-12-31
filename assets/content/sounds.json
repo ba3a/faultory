@@ -1,0 +1,403 @@
+{
+  "music": {
+    "file": "audio/music/bossa_nova.ogg",
+    "volume": 0.5,
+    "fadeInSeconds": 3.0,
+    "gapSeconds": 12.0,
+    "duckedVolume": 0.45,
+    "duckSeconds": 0.6
+  },
+  "sounds": [
+    {
+      "id": "footstep",
+      "layer": "WORKERS",
+      "files": [
+        "audio/workers/footstep_1.ogg",
+        "audio/workers/footstep_2.ogg",
+        "audio/workers/footstep_3.ogg",
+        "audio/workers/footstep_4.ogg",
+        "audio/workers/footstep_5.ogg",
+        "audio/workers/footstep_6.ogg"
+      ],
+      "volume": 0.3,
+      "pitchSpread": 0.08,
+      "volumeSpread": 0.3,
+      "minGapSeconds": 0.04
+    },
+    {
+      "id": "hurt",
+      "layer": "WORKERS",
+      "files": [
+        "audio/workers/hurt_1.ogg",
+        "audio/workers/hurt_2.ogg",
+        "audio/workers/hurt_3.ogg"
+      ],
+      "volume": 0.7,
+      "pitchSpread": 0.08,
+      "volumeSpread": 0.15,
+      "minGapSeconds": 0.1
+    },
+    {
+      "id": "effort",
+      "layer": "WORKERS",
+      "files": [
+        "audio/workers/effort_1.ogg",
+        "audio/workers/effort_2.ogg",
+        "audio/workers/effort_3.ogg"
+      ],
+      "volume": 0.4,
+      "pitchSpread": 0.08,
+      "volumeSpread": 0.2,
+      "chance": 0.35,
+      "minGapSeconds": 1.0
+    },
+    {
+      "id": "shout",
+      "layer": "WORKERS",
+      "files": [
+        "audio/workers/shout_1.ogg",
+        "audio/workers/shout_2.ogg"
+      ],
+      "volume": 0.6,
+      "pitchSpread": 0.05,
+      "volumeSpread": 0.15,
+      "minGapSeconds": 1.0
+    },
+    {
+      "id": "stamp",
+      "layer": "MACHINERY",
+      "files": [
+        "audio/machinery/stamp_1.ogg",
+        "audio/machinery/stamp_2.ogg",
+        "audio/machinery/stamp_3.ogg"
+      ],
+      "volume": 0.3,
+      "pitchSpread": 0.06,
+      "volumeSpread": 0.15,
+      "minGapSeconds": 0.05
+    },
+    {
+      "id": "machine_start",
+      "layer": "MACHINERY",
+      "files": [
+        "audio/machinery/machine_start.ogg"
+      ],
+      "volume": 0.7,
+      "pitchSpread": 0.04,
+      "volumeSpread": 0.1,
+      "minGapSeconds": 0.1
+    },
+    {
+      "id": "machine_stop",
+      "layer": "MACHINERY",
+      "files": [
+        "audio/machinery/machine_stop.ogg"
+      ],
+      "volume": 0.7,
+      "pitchSpread": 0.04,
+      "volumeSpread": 0.1,
+      "minGapSeconds": 0.1
+    },
+    {
+      "id": "drop",
+      "layer": "MACHINERY",
+      "files": [
+        "audio/machinery/drop_1.ogg",
+        "audio/machinery/drop_2.ogg",
+        "audio/machinery/drop_3.ogg"
+      ],
+      "volume": 0.35,
+      "pitchSpread": 0.08,
+      "volumeSpread": 0.25,
+      "minGapSeconds": 0.06
+    },
+    {
+      "id": "smash",
+      "layer": "MACHINERY",
+      "files": [
+        "audio/machinery/smash_1.ogg",
+        "audio/machinery/smash_2.ogg"
+      ],
+      "volume": 0.6,
+      "pitchSpread": 0.06,
+      "volumeSpread": 0.15,
+      "minGapSeconds": 0.1
+    },
+    {
+      "id": "check",
+      "layer": "MACHINERY",
+      "files": [
+        "audio/machinery/check_1.ogg"
+      ],
+      "volume": 0.35,
+      "pitchSpread": 0.05,
+      "minGapSeconds": 0.08
+    },
+    {
+      "id": "sale",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/sale.ogg"
+      ],
+      "volume": 0.3,
+      "pitchSpread": 0.05,
+      "minGapSeconds": 0.15
+    },
+    {
+      "id": "coins",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/coins.ogg"
+      ],
+      "volume": 0.6
+    },
+    {
+      "id": "place",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/place.ogg"
+      ],
+      "volume": 0.6,
+      "pitchSpread": 0.04
+    },
+    {
+      "id": "upgrade",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/upgrade.ogg"
+      ],
+      "volume": 0.6
+    },
+    {
+      "id": "assign",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/assign.ogg"
+      ],
+      "volume": 0.5,
+      "pitchSpread": 0.04,
+      "minGapSeconds": 0.05
+    },
+    {
+      "id": "reject",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/reject.ogg"
+      ],
+      "volume": 0.7,
+      "minGapSeconds": 0.05
+    },
+    {
+      "id": "select",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/select.ogg"
+      ],
+      "volume": 0.25,
+      "pitchSpread": 0.03,
+      "minGapSeconds": 0.03
+    },
+    {
+      "id": "press",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/press.ogg"
+      ],
+      "volume": 0.45,
+      "pitchSpread": 0.03
+    },
+    {
+      "id": "bell",
+      "layer": "INTERFACE",
+      "files": [
+        "audio/interface/bell.ogg"
+      ],
+      "volume": 0.9
+    }
+  ],
+  "loops": [
+    {
+      "id": "belts",
+      "layer": "MACHINERY",
+      "file": "audio/machinery/belt_loop.ogg",
+      "volume": 0.3,
+      "fadeInSeconds": 0.5,
+      "fadeOutSeconds": 0.8,
+      "crowd": 20.0
+    },
+    {
+      "id": "machines",
+      "layer": "MACHINERY",
+      "file": "audio/machinery/machine_loop.ogg",
+      "volume": 0.6,
+      "fadeInSeconds": 0.5,
+      "fadeOutSeconds": 0.5,
+      "crowd": 3.0
+    },
+    {
+      "id": "scanners",
+      "layer": "MACHINERY",
+      "file": "audio/machinery/scanner_loop.ogg",
+      "volume": 0.25,
+      "fadeInSeconds": 0.15,
+      "fadeOutSeconds": 0.3,
+      "crowd": 1.0
+    },
+    {
+      "id": "room",
+      "layer": "MACHINERY",
+      "file": "audio/machinery/room_loop.ogg",
+      "volume": 0.5,
+      "fadeInSeconds": 2.0,
+      "fadeOutSeconds": 1.0,
+      "crowd": 1.0
+    }
+  ],
+  "eventSounds": [
+    {
+      "counterName": "units.fallen",
+      "sound": "hurt"
+    },
+    {
+      "counterName": "product.pickedUp",
+      "sound": "effort"
+    },
+    {
+      "counterName": "security.saboteurSpotted",
+      "sound": "shout"
+    },
+    {
+      "counterName": "production.started",
+      "sound": "machine_start"
+    },
+    {
+      "counterName": "production.completed",
+      "sound": "machine_stop"
+    },
+    {
+      "counterName": "product.placedOnBelt",
+      "sound": "drop"
+    },
+    {
+      "counterName": "product.placedOnFloor",
+      "sound": "drop"
+    },
+    {
+      "counterName": "product.destroyed",
+      "sound": "smash"
+    },
+    {
+      "counterName": "qa.completed",
+      "sound": "check"
+    },
+    {
+      "counterName": "shipped",
+      "sound": "sale"
+    },
+    {
+      "counterName": "object.sold",
+      "sound": "coins"
+    },
+    {
+      "counterName": "object.placed",
+      "sound": "place"
+    },
+    {
+      "counterName": "object.upgraded",
+      "sound": "upgrade"
+    },
+    {
+      "counterName": "worker.assigned",
+      "sound": "assign"
+    },
+    {
+      "counterName": "worker.assignmentRejected",
+      "sound": "reject"
+    },
+    {
+      "counterName": "level.completed",
+      "sound": "bell"
+    },
+    {
+      "counterName": "map.elementClicked",
+      "sound": "press"
+    }
+  ],
+  "interfaceSounds": [
+    {
+      "moment": "SELECT",
+      "sound": "select"
+    },
+    {
+      "moment": "PRESS",
+      "sound": "press"
+    }
+  ],
+  "actionCues": [
+    {
+      "action": "walk",
+      "sound": "footstep",
+      "cycleSeconds": 0.9,
+      "minGapSeconds": 0.2,
+      "moments": [
+        {
+          "phase": 0.0
+        },
+        {
+          "phase": 0.67
+        }
+      ]
+    },
+    {
+      "action": "carry",
+      "sound": "footstep",
+      "cycleSeconds": 0.9,
+      "minGapSeconds": 0.2,
+      "moments": [
+        {
+          "phase": 0.0
+        },
+        {
+          "phase": 0.67
+        }
+      ]
+    },
+    {
+      "action": "pursue",
+      "sound": "footstep",
+      "cycleSeconds": 0.9,
+      "minGapSeconds": 0.2,
+      "moments": [
+        {
+          "phase": 0.0
+        },
+        {
+          "phase": 0.67
+        }
+      ]
+    },
+    {
+      "action": "working",
+      "sound": "stamp",
+      "cycleSeconds": 1.0,
+      "minGapSeconds": 0.8,
+      "moments": [
+        {
+          "phase": 0.5
+        }
+      ]
+    }
+  ],
+  "actionLoops": [
+    {
+      "action": "working",
+      "loop": "machines"
+    },
+    {
+      "action": "inspect",
+      "loop": "scanners"
+    }
+  ],
+  "beltLoop": "belts",
+  "roomLoop": "room"
+}

@@ -93,6 +93,7 @@
   "settings.vsync": "Вертикальная синхронизация",
   "settings.pause_on_focus_loss": "Пауза в неактивном окне",
   "settings.hints": "Подсказки",
+  "settings.sound": "Звук",
   "settings.controls": "Управление",
   "settings.on": "вкл",
   "settings.off": "выкл",
@@ -100,6 +101,11 @@
   "settings.tutorial_replayed": "Обучение начнётся заново",
   "settings.reset_progress": "Сбросить прогресс",
   "settings.confirm_reset_progress": "Удалить все звёзды, открытые уровни и незаконченные смены? Отменить это нельзя. Настройки сохранятся.",
+  "sound.overall": "Общая громкость",
+  "sound.music": "Музыка",
+  "sound.machinery": "Конвейеры и станки",
+  "sound.workers": "Работники",
+  "sound.interface": "Интерфейс",
   "controls.pan_up": "Камера вверх",
   "controls.pan_left": "Камера влево",
   "controls.pan_down": "Камера вниз",
@@ -151,5 +157,6 @@
   "help.input.drag_map": "Тащить землю или {0}",
   "credits.game": "Faultory. Copyright (c) 2026 Vasily Petrov.",
   "credits.engine": "Сделано на libGDX и Kotlin, лицензия Apache 2.0.",
-  "credits.font": "Шрифт: Handjet, copyright 2018 The Handjet Project Authors, лицензия SIL Open Font License 1.1."
+  "credits.font": "Шрифт: Handjet, copyright 2018 The Handjet Project Authors, лицензия SIL Open Font License 1.1.",
+  "credits.sound": "Музыка: «Bossa Nova», Joth. Звуки: rubberduck, Kenney, HaelDB и EZduzziteh. Всё по лицензии CC0 1.0."
 }

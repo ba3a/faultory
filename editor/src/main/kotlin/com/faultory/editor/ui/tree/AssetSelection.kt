@@ -33,6 +33,9 @@ sealed class AssetSelection(val typeName: String, val name: String?) {
     /** The colours and the font of the interface. */
     data object InterfaceTheme : AssetSelection("interface theme", null)
 
+    /** Every sound of the game, and what makes it. */
+    data object Sounds : AssetSelection("sounds", null)
+
     /** The factory map itself: its grounds, camera, scenery and seed. */
     data object MapRoot : AssetSelection("factory map", null)
 

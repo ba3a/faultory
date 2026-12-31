@@ -34,7 +34,7 @@ class IdRenamer(private val document: EditorDocument) {
             is AssetSelection.Hint -> renameHint(selection.id, newId)
             is AssetSelection.Interaction -> renameInteraction(selection.id, newId)
             AssetSelection.MapRoot, AssetSelection.TutorialRoot, AssetSelection.InteractionsRoot,
-            is AssetSelection.InterfaceTexts, AssetSelection.InterfaceTheme ->
+            is AssetSelection.InterfaceTexts, AssetSelection.InterfaceTheme, AssetSelection.Sounds ->
                 refused(RenameResult.InvalidId("Only an entry of a list has an id"))
         }
     }
