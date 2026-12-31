@@ -22,6 +22,7 @@ data class UiTheme(
     val completion: Completion = Completion(),
     val upgrade: Upgrade = Upgrade(),
     val menu: Menu = Menu(),
+    val gameMenu: GameMenu = GameMenu(),
     val hints: Hints = Hints(),
     val capture: Capture = Capture(),
     val font: Font = Font(),
@@ -230,6 +231,20 @@ data class UiTheme(
         val optionHovered: String = "#475666",
         val optionBorder: String = "#ADBCC9",
         val optionText: String = "#EAF2F7"
+    )
+
+    /** The main menu, the pause menu and the pages behind them. */
+    @Serializable
+    data class GameMenu(
+        val overlay: String = "#0C0F14B7",
+        val background: String = "#1C2126F9",
+        val border: String = "#8C9BA8",
+        val item: String = "#28333D",
+        val itemSelected: String = "#3D4F5E",
+        val itemBorder: String = "#707C89",
+        val titleText: String = "#F4F7F9",
+        val itemText: String = "#E5EDF2",
+        val bodyText: String = "#CCD6E0"
     )
 
     /** Tutorial hints. */

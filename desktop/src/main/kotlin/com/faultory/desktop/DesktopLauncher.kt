@@ -13,6 +13,8 @@ fun main() {
         setWindowedMode(UiMetrics.windowWidth, UiMetrics.windowHeight)
         useVsync(true)
         setForegroundFPS(UiMetrics.targetFps)
+        // The game decides whether a loss of focus pauses a shift. A recorder takes the focus.
+        setPauseWhenLostFocus(!CaptureMode.settings.isActive)
         if (CaptureMode.settings.borderless) {
             // Capture mode's window: no title bar to leak into a recording, and a fixed size so it
             // can't be dragged off the pixel-perfect 1:1 scale a promo shoot wants. It also cannot

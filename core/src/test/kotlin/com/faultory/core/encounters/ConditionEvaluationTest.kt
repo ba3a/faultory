@@ -149,6 +149,7 @@ class ConditionEvaluationTest {
 }
 
 private class StubSaveRepo(private val starsFor: Map<String, Int>) : SaveRepository {
+    override fun delete(slotId: String) = Unit
     override fun hasSlot(slotId: String) = starsFor.containsKey(slotId)
     override fun load(slotId: String): GameSave? {
         val stars = starsFor[slotId]?.takeIf { it > 0 } ?: return null

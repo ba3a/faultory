@@ -27,7 +27,7 @@ class HintEngine(
     private val ui: HintUiState,
     private val progressRepository: TutorialProgressRepository,
     private val eventBus: EventBus,
-    private val isEnabled: Boolean = true
+    private var isEnabled: Boolean = true
 ) {
     private val hints = catalog.hints
         .filter { world.levelId in it.levels }
@@ -60,6 +60,13 @@ class HintEngine(
     /** Never shows the hint [hintId] again. */
     fun silence(hintId: String) {
         updateProgress { it.copy(silencedHintIds = it.silencedHintIds + hintId) }
+        hide()
+    }
+
+    /** The player changed the hint settings, or replays the tutorial. */
+    fun settingsChanged(isEnabled: Boolean) {
+        this.isEnabled = isEnabled
+        progress = progressRepository.load()
         hide()
     }
 

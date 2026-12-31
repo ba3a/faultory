@@ -521,6 +521,7 @@ private class RecordingHost : ShiftLifecycleHost {
     override var levelIds: List<String> = emptyList()
     val stored = mutableMapOf<String, GameSave>()
     override val saveRepository: SaveRepository = object : SaveRepository {
+        override fun delete(slotId: String) = Unit
         override fun hasSlot(slotId: String) = slotId in stored
         override fun load(slotId: String): GameSave? = stored[slotId]
         override fun save(save: GameSave) { savedGames += save }

@@ -38,8 +38,8 @@ object LocaleManager {
         applyLocale(locale, persistChange = true)
     }
 
-    fun cycleLocale() {
-        setLocale(SupportedLocale.next(currentLocale))
+    fun cycleLocale(step: Int = 1) {
+        setLocale(SupportedLocale.next(currentLocale, step))
     }
 
     fun addListener(listener: (Locale) -> Unit) {

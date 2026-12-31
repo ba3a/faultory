@@ -13,6 +13,7 @@ interface SaveRepository {
     fun hasSlot(slotId: String): Boolean
     fun load(slotId: String): GameSave?
     fun save(save: GameSave)
+    fun delete(slotId: String)
 }
 
 class LocalSaveRepository(
@@ -65,6 +66,10 @@ class LocalSaveRepository(
             Gdx.app?.log(LOG_TAG, "Atomic rename unsupported for $destPath; falling back to non-atomic replace")
             Files.move(tmpPath, destPath, StandardCopyOption.REPLACE_EXISTING)
         }
+    }
+
+    override fun delete(slotId: String) {
+        handleFor(slotId).delete()
     }
 
     private fun handleFor(slotId: String): FileHandle = handleFactory(slotId)

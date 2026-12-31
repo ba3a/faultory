@@ -23,6 +23,7 @@ enum class ChromeElement {
     MAP_LABELS,
     MAP_CARD,
     MAP_CONTROLS,
+    GAME_MENU,
     DEBUG_OVERLAY
 }
 

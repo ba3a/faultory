@@ -180,7 +180,7 @@ class WorkerDragInputTest {
 
             assertFalse(rig.drag.isActive)
             assertNull(rig.worker.assignedMachineId)
-            assertFalse(rig.leftLevel)
+            assertFalse(rig.menuOpened)
         }
     }
 
@@ -230,7 +230,7 @@ class WorkerDragInputTest {
     }
 
     @Test
-    fun `Esc closes an item card of either kind without leaving the level`() {
+    fun `Esc closes an item card of either kind before it opens the menu`() {
         val rig = Rig()
         rig.stockBank()
 
@@ -245,10 +245,10 @@ class WorkerDragInputTest {
         rig.escape()
         rig.itemCard.update(1f)
         assertNull(rig.itemCard.offer, "stays closed while the pointer rests")
-        assertFalse(rig.leftLevel)
+        assertFalse(rig.menuOpened)
 
         rig.escape()
-        assertTrue(rig.leftLevel)
+        assertTrue(rig.menuOpened)
     }
 
     @Test
@@ -347,7 +347,7 @@ class WorkerDragInputTest {
         hints: HintClicks = HintClicks.NONE,
         controlClick: ControlClick = ControlClick(isMac = false)
     ) {
-        var leftLevel = false
+        var menuOpened = false
             private set
 
         val events = EventBus()
@@ -393,9 +393,7 @@ class WorkerDragInputTest {
                 override val levelIds: List<String> = emptyList()
                 override val saveRepository: SaveRepository = InMemorySaveRepository()
                 override fun openLevel(level: LevelDefinition) {}
-                override fun openFactoryMap() {
-                    leftLevel = true
-                }
+                override fun openFactoryMap() {}
             },
             level = LevelDefinition(
                 id = "lvl", shopAssetPath = "s.json", starThresholds = LevelStarThresholds(5, 10, 15),
@@ -425,7 +423,8 @@ class WorkerDragInputTest {
                 workerDrag = drag,
                 upgradeFlow = upgradeFlow,
                 itemCard = itemCard,
-                hints = hints
+                hints = hints,
+                openMenu = { menuOpened = true }
             ),
             shiftLifecycle = lifecycle,
             controlClick = controlClick

@@ -52,6 +52,13 @@ class EncounterEngine(
         }
     }
 
+    /** Forgets every counter and triggered encounter, on disk too. */
+    fun reset() {
+        progress = EncounterProgress()
+        progressRepository.save(progress)
+        unsavedChanges = false
+    }
+
     /** Writes accumulated progress if anything changed since the last write. */
     fun flush() {
         if (!unsavedChanges) return

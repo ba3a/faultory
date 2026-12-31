@@ -26,10 +26,15 @@ object SupportedLocale {
             ?: fallback
     }
 
-    fun next(current: Locale): Locale {
+    /** The language [step] places after [current]; a negative step goes back. */
+    fun next(current: Locale, step: Int = 1): Locale {
         val index = all.indexOfFirst { it.toLanguageTag() == current.toLanguageTag() }
-        return all[((index.coerceAtLeast(0)) + 1) % all.size]
+        return all[(index.coerceAtLeast(0) + step).mod(all.size)]
     }
+
+    /** What the language calls itself. */
+    fun displayName(locale: Locale): String =
+        loaded().languages.firstOrNull { it.tag == locale.toLanguageTag() }?.displayName ?: locale.toLanguageTag()
 
     private fun loaded(): LocaleList = list ?: error("SupportedLocale.load must be called first")
 }

@@ -90,7 +90,7 @@ class BootScreen(
         val settings = CaptureMode.settings
         val captureLevelId = settings.levelId?.takeIf { settings.isActive }
         if (captureLevelId == null) {
-            game.openFactoryMap()
+            game.openMainMenu()
             return
         }
         val captureLevel = game.assetManager.get(AssetPaths.levelCatalog, LevelCatalog::class.java)

@@ -167,6 +167,17 @@
         "optionBorder": "#ADBCC9",
         "optionText": "#EAF2F7"
     },
+    "gameMenu": {
+        "overlay": "#0C0F14B7",
+        "background": "#1C2126F9",
+        "border": "#8C9BA8",
+        "item": "#28333D",
+        "itemSelected": "#3D4F5E",
+        "itemBorder": "#707C89",
+        "titleText": "#F4F7F9",
+        "itemText": "#E5EDF2",
+        "bodyText": "#CCD6E0"
+    },
     "hints": {
         "accent": "#F4D67A",
         "softAccent": "#998751",

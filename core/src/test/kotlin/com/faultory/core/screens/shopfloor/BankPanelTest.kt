@@ -205,6 +205,7 @@ class BankPanelTest {
 }
 
 private class BankPanelStubSaveRepository(private val starsFor: Map<String, Int>) : SaveRepository {
+    override fun delete(slotId: String) = Unit
     override fun hasSlot(slotId: String): Boolean = starsFor.containsKey(slotId)
     override fun load(slotId: String): GameSave? {
         val stars = starsFor[slotId]?.takeIf { it > 0 } ?: return null

@@ -14,7 +14,7 @@ Source published for portfolio review. Not open source: all rights reserved — 
 ## Current shape
 
 - `FaultoryGame` bootstraps the runtime and creates a starter save slot.
-- `BootScreen` drives a LibGDX `AssetManager` to load prototype content asynchronously, rendering a progress bar until assets are resident, then switches into the factory map or shop-floor screen.
+- `BootScreen` drives a LibGDX `AssetManager` to load prototype content asynchronously, rendering a progress bar until assets are resident, then switches into the factory map (with the main menu over it) or the shop-floor screen.
 - `ShopFloor` is a thin facade over six focused simulation systems (`ConveyorSystem`, `ProductionSystem`, `QaSystem`, `WorkerObjectiveSystem`, `WorkerMovementSystem`, `SecuritySystem`) that live in `core.shop.systems`. Shared mutable state is held by `ShopFloorState`.
 - Save files are encoded as JSON and written outside the repo:
   - Windows: `%APPDATA%\Faultory\saves`
@@ -67,6 +67,31 @@ roto decodes video through **`ffmpeg` and `ffprobe`, which must be on `PATH`**. 
 
 `raw-art/` is gitignored; the published frames never enter the repository.
 
+## Menus
+
+The game starts at the main menu, over the live factory map. `Esc` or the **Menu** button opens the
+main menu on the map and the pause menu on the shop floor. Everything on the floor stands still under
+the pause menu.
+
+| Menu | Rows |
+|---|---|
+| Main | play, settings, how to play, credits, quit |
+| Pause | resume, restart shift, settings, how to play, back to the factory map, quit |
+| Settings | language, full screen, vertical sync, pause when the window is inactive, hints, replay tutorial; reset progress (main menu only) |
+
+| Input | Action |
+|---|---|
+| pointer, or `Up` / `Down` / `W` / `S` | select a row |
+| click, `Enter` or `Space` | press it, or step a setting |
+| `Left` / `Right` / `A` / `D` | step a setting |
+| `Esc` | back, then out of the menu |
+| `F11` | switch full screen, anywhere on the map or floor |
+
+Settings are stored in `preferences.json` beside the saves. **Reset progress** deletes the level saves
+and clears the tutorial, map and encounter progress; settings stay. A capture run skips the main menu,
+keeps its fixed window and does not pause on lost focus. A chrome preset that hides the menu makes
+`Esc` on the floor return to the map.
+
 ## Factory map
 
 The game opens on a view of the whole factory. Each level is a building, and each supply link is a
@@ -81,7 +106,7 @@ gates follow hired workers, and replacing people with automatic producers brings
 | drag empty ground, wheel, `W` `A` `S` `D` | pan and zoom |
 | arrow keys | select the nearest building in that direction |
 | `Enter` | open the card; press again to play |
-| `Space` / `Esc` | open or close / close the card |
+| `Space` / `Esc` | open or close / close the card, then open the menu |
 
 The map is content, in `assets/content/factory-map.json`. Edit it in the asset editor under
 **Factory map**: a canvas with drawing tools, a preview of the live scene, validation and undo.
@@ -98,7 +123,7 @@ names is under **Unused blueprints**.
 
 | File | Content |
 |---|---|
-| `assets/i18n/locales.json` | the languages in the order the language button cycles them, each with `tag` and `displayName`, and the `fallback` tag |
+| `assets/i18n/locales.json` | the languages in the order the language setting cycles them, each with `tag` and `displayName`, and the `fallback` tag |
 | `assets/i18n/ui/<tag>.json` | interface texts, one flat key-to-text object per language; the keys are `UiMessageKey` |
 | `assets/i18n/<category>/<id>.<tag>.json` | names, descriptions and tutorial hint lines of catalog entries |
 
@@ -129,7 +154,7 @@ shipped theme names no art. A skin that is missing on disk also gives the shape,
 | Slot | Draws | Art |
 |---|---|---|
 | `panel` | HUD and bank bands, modals, menus, map cards and labels, item card, hint line | nine-patch |
-| `button` | HUD, completion, auto-assign and map buttons | nine-patch |
+| `button` | HUD, menu, completion, auto-assign and map buttons | nine-patch |
 | `card` | bank cards, upgrade options | nine-patch |
 | `menuRow` | context menu options | nine-patch |
 | `meter` | the quality meter's track; the fill and threshold stay drawn | stretched |
@@ -158,7 +183,7 @@ and the clock; building, assigning, rotating, upgrading, selling and the camera 
 | Right-click a worker > assign | pick a target with a click instead, or take the nearest QA post |
 | **Auto-assign** button in the bank | send each idle worker to a free machine, if only one machine type is within reach |
 | Right-click a unit > **Sell $N** | sell a hired worker or a machine: full refund in prep, then the shop's refund share (`floorTuning.shiftRefundShare`, half by default) |
-| `Esc` | cancel a worker drag, close an item card or the upgrade window, or return to the factory map |
+| `Esc` | cancel a worker drag, close an item card or the upgrade window, or open the pause menu |
 | Rest the pointer on a bank card for 0.6 s | show its item card: price, stats, upgrades; it closes when the pointer leaves |
 | Right-click a bank card | keep its item card open until `Esc` or a click elsewhere (that click only closes it) |
 | **x** on a hint | never show that hint again |
@@ -166,7 +191,7 @@ and the clock; building, assigning, rotating, upgrading, selling and the camera 
 
 A bank card says **New** until you first buy that unit.
 
-The factory map has **Hints: on/off** and **Replay tutorial**.
+**Settings** has the hint switch and **Replay tutorial**.
 
 ## Shop-floor camera
 

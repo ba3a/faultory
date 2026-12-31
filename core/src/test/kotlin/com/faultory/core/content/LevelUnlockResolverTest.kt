@@ -80,6 +80,7 @@ class LevelUnlockResolverTest {
 }
 
 private class StubSaveRepository(private val starsFor: Map<String, Int>) : SaveRepository {
+    override fun delete(slotId: String) = Unit
     override fun hasSlot(slotId: String): Boolean = starsFor.containsKey(slotId)
     override fun load(slotId: String): GameSave? {
         val stars = starsFor[slotId] ?: return null

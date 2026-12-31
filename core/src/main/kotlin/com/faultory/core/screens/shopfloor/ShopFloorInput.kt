@@ -3,7 +3,6 @@ package com.faultory.core.screens.shopfloor
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 import com.faultory.core.config.DebugFlags
-import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.screens.worldview.PointerState
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopFloor
@@ -16,7 +15,8 @@ data class ShopFloorControllers(
     val workerDrag: WorkerDragController,
     val upgradeFlow: UpgradeFlowController,
     val itemCard: ItemCardOverlay,
-    val hints: HintClicks = HintClicks.NONE
+    val hints: HintClicks = HintClicks.NONE,
+    val openMenu: () -> Unit
 )
 
 class ShopFloorInput(
@@ -35,6 +35,7 @@ class ShopFloorInput(
     private val upgradeFlow = controllers.upgradeFlow
     private val hints = controllers.hints
     private val itemCard = controllers.itemCard
+    private val openMenu = controllers.openMenu
 
     override fun keyDown(keycode: Int): Boolean {
         // Ahead of the shift-ended guard so the debug view stays reachable on the summary screen.
@@ -62,7 +63,7 @@ class ShopFloorInput(
                 upgradeFlow.closeModal()
                 return true
             }
-            shiftLifecycle.returnToFactoryMap()
+            openMenu()
             return true
         }
         return false
@@ -142,6 +143,12 @@ class ShopFloorInput(
         resolveHover()
     }
 
+    /** A press or drag under way would otherwise finish under the menu. */
+    fun cancelDrags() {
+        machineDrag.cancel()
+        workerDrag.cancel()
+    }
+
     fun clearInteractionStateForShiftEnd() {
         bankPanel.clearSelection()
         bankPanel.clearHover()
@@ -208,8 +215,7 @@ class ShopFloorInput(
     private fun pressHoveredHudButton(): Boolean {
         when (hoverState.hoveredHudButton) {
             null -> return false
-            HudButton.BACK -> shiftLifecycle.returnToFactoryMap()
-            HudButton.LANGUAGE -> LocaleManager.cycleLocale()
+            HudButton.MENU -> openMenu()
             HudButton.PAUSE -> shiftLifecycle.togglePause()
             HudButton.START_SHIFT -> shiftLifecycle.startShift()
         }

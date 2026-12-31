@@ -45,6 +45,7 @@ class ConditionRandomTest {
     )
 
     private fun emptySaveRepository(): SaveRepository = object : SaveRepository {
+        override fun delete(slotId: String) = Unit
         override fun hasSlot(slotId: String): Boolean = false
         override fun load(slotId: String): GameSave? = null
         override fun save(save: GameSave) {}

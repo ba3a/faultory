@@ -29,6 +29,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -461,6 +462,24 @@ class HintEngineTest {
         level.machine("wheel-press", 10, 5)
 
         assertTrue(HintSkill.PLACE_PRODUCER in level.learned())
+    }
+
+    @Test
+    fun `the hint switch and a tutorial replay reach a running level`() {
+        val level = Level("wheel-works")
+        level.wait(30f)
+        assertNotNull(level.shown)
+
+        level.engine.settingsChanged(isEnabled = false)
+        level.wait(30f)
+        assertNull(level.shown)
+
+        level.machine("wheel-press", 10, 5)
+        level.progress.save(TutorialProgress())
+        level.engine.settingsChanged(isEnabled = true)
+        level.worker("anywork-1", 10, 7)
+
+        assertFalse(HintSkill.PLACE_PRODUCER in level.learned())
     }
 
     @Test

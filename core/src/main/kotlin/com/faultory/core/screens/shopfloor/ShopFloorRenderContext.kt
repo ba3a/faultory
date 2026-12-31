@@ -10,6 +10,7 @@ import com.faultory.core.graphics.SkinRegistry
 import com.faultory.core.screens.worldview.ArtPen
 import com.faultory.core.screens.worldview.FillPassPen
 import com.faultory.core.screens.worldview.InterfaceArt
+import com.faultory.core.screens.worldview.InterfaceRenderContext
 import com.faultory.core.screens.worldview.SceneryRenderContext
 import com.faultory.core.screens.worldview.VisibleWorldRect
 import com.faultory.core.theme.ThemeColors
@@ -17,15 +18,15 @@ import com.faultory.core.theme.ThemeColors
 class ShopFloorRenderContext(
     override val shapeRenderer: ShapeRenderer,
     override val spriteBatch: SpriteBatch,
-    val font: BitmapFont,
-    val colors: ThemeColors,
+    override val font: BitmapFont,
+    override val colors: ThemeColors,
     override val frameLookup: SkinFrameLookup,
     override val skinRegistry: SkinRegistry? = null,
     val productOrientations: ProductOrientationMemory = ProductOrientationMemory(),
     override var delta: Float = 0f,
-    val art: InterfaceArt = InterfaceArt()
-) : SceneryRenderContext {
-    val artPen: ArtPen = FillPassPen(shapeRenderer, spriteBatch)
+    override val art: InterfaceArt = InterfaceArt()
+) : SceneryRenderContext, InterfaceRenderContext {
+    override val artPen: ArtPen = FillPassPen(shapeRenderer, spriteBatch)
     val titleLayout = GlyphLayout()
     val hintLayout = GlyphLayout()
 

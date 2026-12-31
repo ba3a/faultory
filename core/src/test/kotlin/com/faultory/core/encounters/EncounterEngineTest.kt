@@ -14,6 +14,7 @@ import kotlin.test.assertTrue
 
 class EncounterEngineTest {
     private val stubSaveRepo = object : SaveRepository {
+        override fun delete(slotId: String) = Unit
         override fun hasSlot(slotId: String) = false
         override fun load(slotId: String): GameSave? = null
         override fun save(save: GameSave) {}
@@ -52,6 +53,20 @@ class EncounterEngineTest {
         assertEquals(1L, counters["shipped.__all__.product.wheel"])
         assertEquals(1L, counters["shipped.test-level.quality.good.product.wheel"])
         assertEquals(1L, counters["shipped.__all__.quality.good.product.wheel"])
+    }
+
+    @Test
+    fun `a reset forgets what was counted and counts on from zero`() {
+        val bus = EventBus()
+        val eng = engine(EncounterCatalog(), bus)
+        val shipment = ProductShippedEvent("product-1", "wheel", ProductQuality.GOOD, "test-level")
+        bus.publish(shipment)
+
+        eng.reset()
+        assertEquals(EncounterProgress(), eng.progress)
+
+        bus.publish(shipment)
+        assertEquals(1L, eng.progress.counters["shipped.test-level"])
     }
 
     @Test

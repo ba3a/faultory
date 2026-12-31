@@ -165,7 +165,7 @@ class FactoryMapController(
         when (keycode) {
             Input.Keys.ENTER, Input.Keys.NUMPAD_ENTER -> pressEnter()
             Input.Keys.SPACE -> toggleCard()
-            Input.Keys.ESCAPE -> closeCard()
+            Input.Keys.ESCAPE -> if (openCard == null) return false else closeCard()
             else -> return false
         }
         return true

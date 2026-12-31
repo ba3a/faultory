@@ -19,6 +19,10 @@ class InMemorySaveRepository(
     override fun save(save: GameSave) {
         saves[save.slotId] = save
     }
+
+    override fun delete(slotId: String) {
+        saves.remove(slotId)
+    }
 }
 
 /** An [EncounterProgressRepository] backed by a plain field — see [InMemorySaveRepository]. */

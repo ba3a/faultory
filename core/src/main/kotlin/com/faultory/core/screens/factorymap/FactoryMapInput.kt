@@ -18,13 +18,18 @@ class FactoryMapInput(
     private val isPropShown: (String) -> Boolean = { true },
     /** While it plays, a key or click only skips it. */
     private val returnScene: ReturnScene,
-    private val onControl: (MapControl) -> Unit
+    private val openMenu: () -> Unit
 ) : InputAdapter() {
     /** True while a click is being handled, so a card it opens is anchored at the pointer. */
     var isClicking = false
         private set
 
-    override fun keyDown(keycode: Int): Boolean = returnScene.skip() || controller.keyDown(keycode)
+    override fun keyDown(keycode: Int): Boolean {
+        if (returnScene.skip() || controller.keyDown(keycode)) return true
+        if (keycode != Input.Keys.ESCAPE) return false
+        openMenu()
+        return true
+    }
 
     /** The wheel would pull the camera off the return scene's course. */
     override fun scrolled(amountX: Float, amountY: Float): Boolean = returnScene.isPlaying
@@ -52,14 +57,14 @@ class FactoryMapInput(
             if (MapHud.cancelBounds.contains(uiX, uiY)) controller.cancel()
             return true
         }
-        // The card draws over the controls, so it is hit first.
+        // The card draws over the menu button, so it is hit first.
         val card = hud.placedCard()
         if (card != null && card.bounds.contains(uiX, uiY)) {
             press(card)
             return true
         }
-        hud.controlAt(uiX, uiY)?.let { control ->
-            onControl(control)
+        if (hud.isMenuButtonAt(uiX, uiY)) {
+            openMenu()
             return true
         }
         val target = worldTarget()
@@ -80,7 +85,7 @@ class FactoryMapInput(
 
     private fun isOverInterface(): Boolean =
         controller.confirmation != null ||
-            hud.controlAt(pointerState.uiX, pointerState.uiY) != null ||
+            hud.isMenuButtonAt(pointerState.uiX, pointerState.uiY) ||
             hud.placedCard()?.bounds?.contains(pointerState.uiX, pointerState.uiY) == true
 
     private fun worldTarget(): MapTarget? = actorAt(pointerState.worldX, pointerState.worldY)

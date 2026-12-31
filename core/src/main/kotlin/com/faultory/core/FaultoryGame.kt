@@ -60,13 +60,18 @@ import com.faultory.core.save.LocalSaveRepository
 import com.faultory.core.save.LocalTutorialProgressRepository
 import com.faultory.core.save.PlayerPreferencesRepository
 import com.faultory.core.save.rememberLocale
+import com.faultory.core.save.ProgressReset
 import com.faultory.core.save.SaveRepository
 import com.faultory.core.save.TutorialProgressRepository
 import com.faultory.core.scenery.SceneryContent
 import com.faultory.core.screens.BootScreen
 import com.faultory.core.screens.FactoryMapScreen
+import com.faultory.core.screens.menu.GameMenu
+import com.faultory.core.screens.menu.MenuPages
 import com.faultory.core.screens.worldview.InterfaceArt
 import com.faultory.core.screens.shopfloor.ShiftLifecycleHost
+import com.faultory.core.settings.GdxGameWindow
+import com.faultory.core.settings.WindowSettings
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopBlueprintAssetLoader
@@ -77,6 +82,7 @@ import com.faultory.core.theme.interfaceFontParameter
 import com.faultory.core.theme.readUiTheme
 import com.faultory.core.tutorial.HintCatalog
 import com.faultory.core.tutorial.HintCatalogAssetLoader
+import com.faultory.core.tutorial.TutorialSettings
 import kotlin.random.Random
 import kotlin.text.Charsets
 
@@ -100,6 +106,9 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         private set
 
     lateinit var mapProgressRepository: MapProgressRepository
+        private set
+
+    lateinit var windowSettings: WindowSettings
         private set
 
     /** Interface art, shared so that a missing skin is reported once. */
@@ -139,11 +148,11 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         )
         tutorialProgressRepository = LocalTutorialProgressRepository(rootDirectory = persistenceRoot)
         mapProgressRepository = LocalMapProgressRepository(rootDirectory = persistenceRoot)
-        val preferences = preferencesRepository.load()
+        windowSettings = applyWindowSettings()
         LocaleManager.init(
             texts = interfaceTexts,
             translations = CatalogTranslations(::readAsset),
-            initialLocale = SupportedLocale.resolve(preferences.localeTag),
+            initialLocale = SupportedLocale.resolve(preferencesRepository.load().localeTag),
             persist = preferencesRepository::rememberLocale
         )
 
@@ -189,15 +198,38 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         assetManager.dispose()
     }
 
-    override val levelIds: List<String>
-        get() = assetManager.get(AssetPaths.levelCatalog, LevelCatalog::class.java).levels.map { it.id }
+    private val levels: List<LevelDefinition>
+        get() = assetManager.get(AssetPaths.levelCatalog, LevelCatalog::class.java).levels
 
-    override fun openFactoryMap() {
+    override val levelIds: List<String> get() = levels.map { it.id }
+
+    override fun openFactoryMap() = openFactoryMap(opensMainMenu = false)
+
+    /** Footage starts on the bare map. */
+    fun openMainMenu() = openFactoryMap(opensMainMenu = !CaptureMode.settings.isActive)
+
+    /** Forgets everything the player earned and starts over at the main menu. */
+    fun resetProgress() {
+        ProgressReset(saveRepository, tutorialProgressRepository, mapProgressRepository).run(levelIds)
+        encounterEngine?.reset()
+        openMainMenu()
+    }
+
+    fun menuPages(menu: GameMenu, onTutorialChanged: () -> Unit = {}): MenuPages = MenuPages(
+        menu = menu,
+        tutorial = TutorialSettings(preferencesRepository, tutorialProgressRepository),
+        window = windowSettings,
+        levels = levels,
+        quit = { Gdx.app.exit() },
+        onTutorialChanged = onTutorialChanged
+    )
+
+    private fun openFactoryMap(opensMainMenu: Boolean) {
         ensureEncounterEngineReady()
         encounterEngine?.flush()
         encounterEngine?.currentLevelId = null
         encounterEngine?.currentPlacedObjects = null
-        setScreen(FactoryMapScreen(this))
+        setScreen(FactoryMapScreen(this, opensMainMenu))
     }
 
     override fun openLevel(level: LevelDefinition) {
@@ -303,6 +335,11 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
             levelIds = levelIds,
             dateSource = CaptureMode.settings.dateSource
         )
+    }
+
+    private fun applyWindowSettings(): WindowSettings {
+        val window = GdxGameWindow.takeUnless { CaptureMode.settings.isActive }
+        return WindowSettings(preferencesRepository, window).also(WindowSettings::apply)
     }
 
     /** A screen's own interface art, whose animations start with it. */

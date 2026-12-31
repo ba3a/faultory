@@ -59,6 +59,12 @@ tell you at a glance:
 - Map variation is a hash (`PositionHash` of seed, route or belt, visit number), not a random.
 - A supply link (`supplyingLevelIds`) has exactly one map belt. Change both together.
 
+## Player's menu
+
+`GameMenu` (`core.screens.menu`) is the one menu over both screens. Add a setting or page as a
+`MenuItem` or `MenuPage` in `MenuPages`, never as a button on a screen. An open menu takes all input
+through `MenuInput`, and the shop floor advances by a delta of 0 under it.
+
 ## Capture mode
 
 `core.capture` films promo footage; `-Dfaultory.capture=<tier>` turns it on (`README.md` has the

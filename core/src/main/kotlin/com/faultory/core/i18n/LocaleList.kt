@@ -10,7 +10,7 @@ data class LocaleDefinition(
     val displayName: String
 )
 
-/** The languages of the game (`i18n/locales.json`), in the order the language button cycles them. */
+/** The languages of the game (`i18n/locales.json`), in the order the language setting cycles them. */
 @Serializable
 data class LocaleList(
     /** The tag of the language that fills the gaps of the others. */

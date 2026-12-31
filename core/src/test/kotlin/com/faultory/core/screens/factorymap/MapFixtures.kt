@@ -64,7 +64,7 @@ internal class MapHarness(visibility: ChromeVisibility = AllVisible) {
         }
     }
     val pointer = PointerState(uiViewport, worldViewport, camera.bounds)
-    val controls = mutableListOf<MapControl>()
+    var menuOpened = 0
     val returnScene = ReturnScene(timing = FIXTURE_MAP.returnScene, stage = object : ReturnStage {
         override fun moveCameraTo(levelId: String, seconds: Float) = Unit
 
@@ -107,7 +107,7 @@ internal class MapHarness(visibility: ChromeVisibility = AllVisible) {
         textHeight = { _, _ -> 40f }
     )
     val input: FactoryMapInput =
-        FactoryMapInput(controller, layout, hud, pointer, returnScene = returnScene) { controls += it }
+        FactoryMapInput(controller, layout, hud, pointer, returnScene = returnScene) { menuOpened++ }
 
     fun frames(count: Int = 1) = repeat(count) {
         controller.update(FRAME)

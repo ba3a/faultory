@@ -15,6 +15,7 @@ import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
 import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.ShopFloor
+import java.util.Locale
 
 class HudRenderer(
     private val level: LevelDefinition,
@@ -26,10 +27,8 @@ class HudRenderer(
     private val hoverState: HoverState
 ) : ShopFloorLayer {
     private var cachedSelectedItemText: String = ""
-    private var selectedItemTextDirty: Boolean = true
-    private var lastIsShiftEnded: Boolean = false
-    private var lastAssignmentWorkerId: String? = null
-    private var lastSelectedKey: PurchaseOffer? = null
+    private var cachedFor: SelectedItemSource? = null
+
     override fun drawFill(ctx: ShopFloorRenderContext) {
         val renderer = ctx.shapeRenderer
         val band = Rectangle(
@@ -175,26 +174,21 @@ class HudRenderer(
     }
 
     private fun buttonLabel(button: HudButton): String = when (button) {
-        HudButton.BACK -> Messages.text(UiMessageKey.HUD_BACK_TO_FACTORY_MAP)
-        HudButton.LANGUAGE -> LocaleManager.currentLocale.toLanguageTag().uppercase()
+        HudButton.MENU -> Messages.text(UiMessageKey.MENU_BUTTON)
         HudButton.PAUSE ->
             Messages.text(if (shiftLifecycle.isPaused) UiMessageKey.HUD_RESUME else UiMessageKey.HUD_PAUSE)
         HudButton.START_SHIFT -> Messages.text(UiMessageKey.HUD_START_SHIFT)
     }
 
     private fun resolvedSelectedItemText(): String {
-        val isShiftEnded = shiftLifecycle.isShiftEnded
-        val assignmentWorkerId = workerAssignment.assignmentPendingWorkerId
-        val selectedKey = bankPanel.selectedKey
-        if (selectedItemTextDirty ||
-            isShiftEnded != lastIsShiftEnded ||
-            assignmentWorkerId != lastAssignmentWorkerId ||
-            selectedKey != lastSelectedKey
-        ) {
-            selectedItemTextDirty = false
-            lastIsShiftEnded = isShiftEnded
-            lastAssignmentWorkerId = assignmentWorkerId
-            lastSelectedKey = selectedKey
+        val source = SelectedItemSource(
+            shiftLifecycle.isShiftEnded,
+            workerAssignment.assignmentPendingWorkerId,
+            bankPanel.selectedKey,
+            LocaleManager.currentLocale
+        )
+        if (source != cachedFor) {
+            cachedFor = source
             cachedSelectedItemText = selectedItemText()
         }
         return cachedSelectedItemText
@@ -236,6 +230,14 @@ class HudRenderer(
         }
     }
 
+    /** What the selected-item text is made from. */
+    private data class SelectedItemSource(
+        val isShiftEnded: Boolean,
+        val assignmentWorkerId: String?,
+        val selectedKey: PurchaseOffer?,
+        val locale: Locale
+    )
+
     companion object {
         fun visibleButtons(isShiftStarted: Boolean): List<HudButton> =
             if (isShiftStarted) RUNNING_BUTTONS else HudButton.entries
@@ -253,8 +255,7 @@ class HudRenderer(
         }
 
         private fun widthOf(button: HudButton): Float = when (button) {
-            HudButton.BACK -> UiMetrics.hudBackButtonWidth
-            HudButton.LANGUAGE -> UiMetrics.hudLanguageButtonWidth
+            HudButton.MENU -> UiMetrics.hudMenuButtonWidth
             HudButton.PAUSE -> UiMetrics.hudPauseButtonWidth
             HudButton.START_SHIFT -> UiMetrics.hudStartShiftButtonWidth
         }

@@ -26,6 +26,9 @@ import com.faultory.core.graphics.SkinFrameLookup
 import com.faultory.core.save.GameSave
 import com.faultory.core.scenery.SceneryLayout
 import com.faultory.core.scenery.WallRing
+import com.faultory.core.screens.menu.GameMenu
+import com.faultory.core.screens.menu.MenuInput
+import com.faultory.core.screens.menu.MenuLayer
 import com.faultory.core.screens.shopfloor.AssignmentCommands
 import com.faultory.core.screens.shopfloor.AssignmentGlow
 import com.faultory.core.screens.shopfloor.AssignmentGlowRenderer
@@ -236,11 +239,7 @@ class ShopFloorScreen(
         bankPanel = bankPanel,
         visibility = chromeVisibility,
         linesFor = { offer -> requireNotNull(itemCardContent).linesFor(offer) },
-        textHeight = { text, width ->
-            renderContext.hintLayout
-                .apply { setText(game.renderContext.uiFont, text, Color.WHITE, width, Align.left, true) }
-                .height
-        }
+        textHeight = ::wrappedTextHeight
     )
 
     // Views of their own for the same reason as the scenery: a view draws all fills before any
@@ -263,7 +262,19 @@ class ShopFloorScreen(
     private val itemCardView = ShopFloorView(
         listOf(GatedLayer(ItemCardRenderer(itemCard), ChromeElement.ITEM_CARD, chromeVisibility))
     )
-    private val input = ShopFloorInput(
+    private val menu = GameMenu(
+        visibility = chromeVisibility,
+        textHeight = ::wrappedTextHeight,
+        onOpened = ::holdInteraction,
+        onClosed = { input.refreshPointer() }
+    )
+    private val menuPages = game.menuPages(menu, onTutorialChanged = {
+        hintEngine?.settingsChanged(game.preferencesRepository.load().hintsEnabled)
+    })
+    private val menuView = ShopFloorView(
+        listOf(GatedLayer(MenuLayer(menu), ChromeElement.GAME_MENU, chromeVisibility))
+    )
+    private val input: ShopFloorInput = ShopFloorInput(
         shopFloor = shopFloor,
         pointerState = pointerState,
         hoverState = hoverState,
@@ -275,11 +286,12 @@ class ShopFloorScreen(
             workerDrag = workerDrag,
             upgradeFlow = upgradeFlow,
             itemCard = itemCard,
-            hints = hintOverlay
+            hints = hintOverlay,
+            openMenu = { if (!openPauseMenu()) shiftLifecycle.returnToFactoryMap() }
         ),
         shiftLifecycle = shiftLifecycle
     )
-    private val cameraInput = CameraInput(
+    private val cameraInput: CameraInput = CameraInput(
         camera = camera,
         pointerState = pointerState,
         gate = ShopCameraGate(bankPanel, workerAssignment, shiftLifecycle, upgradeFlow)
@@ -292,7 +304,8 @@ class ShopFloorScreen(
         override val menuObjectId: String? get() = workerAssignment.contextMenu?.objectId
         override val isPaused: Boolean get() = shiftLifecycle.isPaused
         override val isModalOpen: Boolean
-            get() = upgradeFlow.isModalOpen || shiftLifecycle.isShiftEnded || itemCard.offer != null
+            get() = upgradeFlow.isModalOpen || shiftLifecycle.isShiftEnded || itemCard.offer != null ||
+                menu.isOpen
         override val isQualityBelowThreshold: Boolean get() = !shiftLifecycle.dayDirector.meetsQuality
     }
 
@@ -301,6 +314,7 @@ class ShopFloorScreen(
     // something never turns into a pan.
     private val activeInputProcessor: InputProcessor = InputMultiplexer().apply {
         captureRuntime.input?.let { captureInput -> addProcessor(captureInput) }
+        addProcessor(MenuInput(menu, pointerState, game.windowSettings::toggleFullscreen))
         addProcessor(input)
         addProcessor(cameraInput)
     }
@@ -354,6 +368,9 @@ class ShopFloorScreen(
 
     override fun pause() {
         shiftLifecycle.persistIfNeededOnHide()
+        if (game.windowSettings.pausesOnFocusLoss && !shiftLifecycle.isShiftEnded && !menu.isOpen) {
+            openPauseMenu()
+        }
     }
 
     override fun render(delta: Float) {
@@ -362,16 +379,18 @@ class ShopFloorScreen(
         // Outside capture, a raw delta is clamped: a hitch (GC pause, alt-tab, a breakpoint) must
         // not advance the simulation by seconds in one step - it slows down instead of jumping.
         val effectiveDelta = captureRuntime.fixedDeltaSeconds ?: delta.coerceAtMost(MAX_FRAME_DELTA_SECONDS)
-        captureRuntime.tick(effectiveDelta)
+        // An open menu holds everything on the floor still, a script's clock included.
+        val floorDelta = if (menu.isOpen) 0f else effectiveDelta
+        captureRuntime.tick(floorDelta)
         captureRuntime.session.takeCameraCue()?.let(camera::glideTo)
         if (captureRuntime.isActive) {
             applyRecordingFramePacing()
         }
 
-        shiftFrame.advance(effectiveDelta, ::clearInteractionStateForShiftEnd)
-        assignmentGlow.update(effectiveDelta)
-        itemCard.update(effectiveDelta)
-        hintEngine?.update(effectiveDelta)
+        shiftFrame.advance(floorDelta, ::clearInteractionStateForShiftEnd)
+        assignmentGlow.update(floorDelta)
+        itemCard.update(floorDelta)
+        hintEngine?.update(floorDelta)
 
         // The effective delta, never the raw one: under capture mode a camera move is part of the
         // take and has to replay frame-exactly like the simulation does.
@@ -385,7 +404,7 @@ class ShopFloorScreen(
         }
 
         ScreenUtils.clear(game.colors { floor.clear })
-        renderContext.delta = effectiveDelta
+        renderContext.delta = floorDelta
         renderContext.art.update(effectiveDelta)
         renderContext.frame = frameFactory.capture()
 
@@ -402,6 +421,7 @@ class ShopFloorScreen(
         hintView.render(renderContext)
         popupView.render(renderContext)
         itemCardView.render(renderContext)
+        menuView.render(renderContext)
 
         // Frame export reads the back buffer here, before any operator-only overlay draws, so the
         // exported PNG never contains capture mode's own status text.
@@ -428,6 +448,19 @@ class ShopFloorScreen(
             Gdx.input.inputProcessor = null
         }
     }
+
+    /** False when capture mode hides menus. */
+    private fun openPauseMenu(): Boolean =
+        menu.open(menuPages.pause(shiftLifecycle::replayLevel, shiftLifecycle::returnToFactoryMap))
+
+    private fun holdInteraction() {
+        input.cancelDrags()
+        cameraInput.clear()
+    }
+
+    private fun wrappedTextHeight(text: String, width: Float): Float = renderContext.hintLayout
+        .apply { setText(game.renderContext.uiFont, text, Color.WHITE, width, Align.left, true) }
+        .height
 
     private fun clearInteractionStateForShiftEnd() {
         input.clearInteractionStateForShiftEnd()

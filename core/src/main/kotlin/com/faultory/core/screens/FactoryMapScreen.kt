@@ -23,7 +23,6 @@ import com.faultory.core.factorymap.FactoryMapScene
 import com.faultory.core.factorymap.LevelStatusResolver
 import com.faultory.core.factorymap.wallOpenings
 import com.faultory.core.graphics.SkinFrameLookup
-import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.save.MapSeenState
 import com.faultory.core.scenery.SceneryLayout
 import com.faultory.core.screens.factorymap.FactoryMapController
@@ -32,13 +31,12 @@ import com.faultory.core.screens.factorymap.MapActions
 import com.faultory.core.screens.factorymap.MapArt
 import com.faultory.core.screens.factorymap.MapCardLayer
 import com.faultory.core.screens.factorymap.MapConfirmationLayer
-import com.faultory.core.screens.factorymap.MapControl
-import com.faultory.core.screens.factorymap.MapControlsLayer
 import com.faultory.core.screens.factorymap.MapGraphics
 import com.faultory.core.screens.factorymap.MapHighlightLayer
 import com.faultory.core.screens.factorymap.MapHud
 import com.faultory.core.screens.factorymap.MapLabelLayer
 import com.faultory.core.screens.factorymap.MapLayout
+import com.faultory.core.screens.factorymap.MapMenuButtonLayer
 import com.faultory.core.screens.factorymap.MapRenderContext
 import com.faultory.core.screens.factorymap.MapSceneLayer
 import com.faultory.core.screens.factorymap.MapSceneState
@@ -54,6 +52,9 @@ import com.faultory.core.screens.factorymap.mapBeltTiles
 import com.faultory.core.screens.factorymap.plotActorAt
 import com.faultory.core.screens.factorymap.seeMap
 import com.faultory.core.screens.factorymap.startNewRun
+import com.faultory.core.screens.menu.GameMenu
+import com.faultory.core.screens.menu.MenuInput
+import com.faultory.core.screens.menu.MenuLayer
 import com.faultory.core.screens.worldview.AllVisible
 import com.faultory.core.screens.worldview.CameraBounds
 import com.faultory.core.screens.worldview.CameraGate
@@ -68,7 +69,6 @@ import com.faultory.core.screens.worldview.PlayWindow
 import com.faultory.core.screens.worldview.PointerState
 import com.faultory.core.screens.worldview.TerrainRenderer
 import com.faultory.core.screens.worldview.WallRenderer
-import com.faultory.core.tutorial.TutorialSettings
 
 /**
  * The whole factory: each level is a building, picked and started here. Built afresh each time the
@@ -76,6 +76,8 @@ import com.faultory.core.tutorial.TutorialSettings
  */
 class FactoryMapScreen(
     private val game: FaultoryGame,
+    /** The game has just started: the factory shows behind the main menu. */
+    private val opensMainMenu: Boolean = false,
     private val captureRuntime: CaptureRuntime = CaptureRuntime.forLevel(null)
 ) : ScreenAdapter() {
     private val uiViewport = FitViewport(GameConfig.virtualWidth, GameConfig.virtualHeight)
@@ -94,10 +96,6 @@ class FactoryMapScreen(
     // A preset applies only to a capture run: hiding the card drops the confirmations, which must
     // never happen against the player's saves.
     private val chromeVisibility = if (captureRuntime.isActive) captureRuntime.chromeVisibility else AllVisible
-
-    private val tutorialSettings = TutorialSettings(game.preferencesRepository, game.tutorialProgressRepository)
-    private var hintsEnabled = tutorialSettings.hintsEnabled
-    private var replayedMessageSeconds = 0f
 
     private val actions = object : MapActions {
         override fun openLevel(levelId: String) {
@@ -183,23 +181,25 @@ class FactoryMapScreen(
         camera = camera,
         visibility = chromeVisibility,
         cardText = { card -> cardTextOf(card, controller::levelCard) },
-        textHeight = { text, width ->
-            titleGlyphs
-                .apply { setText(game.renderContext.uiFont, text, game.colors { map.text }, width, Align.left, true) }
-                .height
-        }
+        textHeight = ::wrappedTextHeight
     )
+    private val menu = GameMenu(
+        visibility = chromeVisibility,
+        textHeight = ::wrappedTextHeight,
+        onOpened = { cameraInput.clear() }
+    )
+    private val menuPages = game.menuPages(menu)
     private val input = FactoryMapInput(
         controller = controller,
         layout = layout,
         hud = hud,
         pointerState = pointerState,
-        onControl = ::press,
+        openMenu = ::openMenu,
         actorAt = { x, y -> plotActorAt(scene.actors, x, y) },
         isPropShown = scene::isPropVisible,
         returnScene = returnScene
     )
-    private val cameraInput = CameraInput(
+    private val cameraInput: CameraInput = CameraInput(
         camera = camera,
         pointerState = pointerState,
         gate = object : CameraGate {
@@ -213,6 +213,7 @@ class FactoryMapScreen(
     )
     private val inputProcessor = InputMultiplexer().apply {
         captureRuntime.input?.let { addProcessor(it) }
+        addProcessor(MenuInput(menu, pointerState, game.windowSettings::toggleFullscreen))
         addProcessor(input)
         addProcessor(cameraInput)
     }
@@ -265,17 +266,14 @@ class FactoryMapScreen(
     private val cardView = LayerView(
         listOf(GatedLayer(MapCardLayer(hud), ChromeElement.MAP_CARD, chromeVisibility))
     )
-    private val controlsView = LayerView(
-        listOf(
-            GatedLayer(
-                MapControlsLayer({ hintsEnabled }, { replayedMessageSeconds > 0f }),
-                ChromeElement.MAP_CONTROLS,
-                chromeVisibility
-            )
-        )
+    private val menuButtonView = LayerView(
+        listOf(GatedLayer(MapMenuButtonLayer(), ChromeElement.MAP_CONTROLS, chromeVisibility))
     )
     private val confirmationView = LayerView(
         listOf(GatedLayer(MapConfirmationLayer(controller), ChromeElement.MAP_CARD, chromeVisibility))
+    )
+    private val menuView = LayerView<MapRenderContext>(
+        listOf(GatedLayer(MenuLayer(menu), ChromeElement.GAME_MENU, chromeVisibility))
     )
 
     override fun show() {
@@ -303,6 +301,7 @@ class FactoryMapScreen(
         applyCameraPose()
         scene.open()
         Gdx.input.inputProcessor = inputProcessor
+        if (opensMainMenu) openMenu()
     }
 
     override fun hide() {
@@ -324,8 +323,8 @@ class FactoryMapScreen(
         val effectiveDelta = captureRuntime.fixedDeltaSeconds ?: delta.coerceAtMost(MAX_FRAME_DELTA_SECONDS)
         controller.update(effectiveDelta)
         scene.update(effectiveDelta)
-        returnScene.update(effectiveDelta)
-        replayedMessageSeconds = (replayedMessageSeconds - effectiveDelta).coerceAtLeast(0f)
+        // The factory works on behind the menu, but its news waits until the player can see it.
+        if (!menu.isOpen) returnScene.update(effectiveDelta)
         camera.update(effectiveDelta)
         applyCameraPose()
         hud.update()
@@ -349,9 +348,10 @@ class FactoryMapScreen(
         uiViewport.camera.update()
         useProjection(uiViewport.camera.combined)
         labelView.render(context)
-        controlsView.render(context)
+        menuButtonView.render(context)
         cardView.render(context)
         confirmationView.render(context)
+        menuView.render(context)
         frameLookup.endFrame()
         captureRuntime.captureFrameIfRecording()
         captureRuntime.overlay?.render(
@@ -367,16 +367,13 @@ class FactoryMapScreen(
         camera.glideTo(CameraShot(bounds.centerX(), bounds.centerY(), camera.targetZoom, seconds))
     }
 
-    private fun press(control: MapControl) {
-        when (control) {
-            MapControl.LANGUAGE -> LocaleManager.cycleLocale()
-            MapControl.HINTS -> hintsEnabled = tutorialSettings.toggleHints()
-            MapControl.REPLAY_TUTORIAL -> {
-                tutorialSettings.replayTutorial(levels)
-                replayedMessageSeconds = MESSAGE_SECONDS
-            }
-        }
+    private fun openMenu() {
+        menu.open(menuPages.main(resetProgress = game::resetProgress))
     }
+
+    private fun wrappedTextHeight(text: String, width: Float): Float = titleGlyphs
+        .apply { setText(game.renderContext.uiFont, text, game.colors { map.text }, width, Align.left, true) }
+        .height
 
     private fun updateViewports(width: Int, height: Int) {
         uiViewport.update(width, height, true)
@@ -398,7 +395,6 @@ class FactoryMapScreen(
 
     private companion object {
         const val LOG_TAG = "FactoryMapScreen"
-        const val MESSAGE_SECONDS = 2.5f
         const val MAX_FRAME_DELTA_SECONDS = 0.1f
     }
 }

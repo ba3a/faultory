@@ -8,10 +8,8 @@ import com.faultory.core.screens.worldview.CameraShot
 import com.faultory.core.screens.worldview.ChromeElement
 import com.faultory.core.screens.worldview.ChromeVisibility
 
-enum class MapControl { LANGUAGE, HINTS, REPLAY_TUTORIAL }
-
 /**
- * The map's interface in screen space: the fixed buttons, the confirmation and the card beside its
+ * The map's interface in screen space: the menu button, the confirmation and the card beside its
  * building. Renderers draw from it and input hit-tests it, so what shows is what clicks.
  */
 class MapHud(
@@ -27,10 +25,8 @@ class MapHud(
     /** Where the opening click landed on the building; null to zoom about its middle. */
     private var clickedUi: Vector2? = null
 
-    fun controlAt(uiX: Float, uiY: Float): MapControl? {
-        if (!visibility.isVisible(ChromeElement.MAP_CONTROLS)) return null
-        return MapControl.entries.firstOrNull { controlBounds(it).contains(uiX, uiY) }
-    }
+    fun isMenuButtonAt(uiX: Float, uiY: Float): Boolean =
+        visibility.isVisible(ChromeElement.MAP_CONTROLS) && menuButtonBounds.contains(uiX, uiY)
 
     /** The building or prop [card] belongs to, on screen. */
     private fun anchorOf(card: OpenCard): Rectangle? {
@@ -104,21 +100,16 @@ class MapHud(
     companion object {
         private const val FOLLOW_SECONDS = 0.35f
         private const val BUTTON_HEIGHT = 40f
-        private const val BUTTON_GAP = 12f
-        private const val LANGUAGE_WIDTH = 96f
-        private const val HINTS_WIDTH = 200f
-        private const val REPLAY_WIDTH = 220f
+        private const val MENU_WIDTH = 120f
         private const val RIGHT_INSET = 36f
         private const val TOP_INSET = 40f
 
-        private val languageBounds = Rectangle(
-            GameConfig.virtualWidth - RIGHT_INSET - LANGUAGE_WIDTH,
+        val menuButtonBounds = Rectangle(
+            GameConfig.virtualWidth - RIGHT_INSET - MENU_WIDTH,
             GameConfig.virtualHeight - TOP_INSET - BUTTON_HEIGHT,
-            LANGUAGE_WIDTH,
+            MENU_WIDTH,
             BUTTON_HEIGHT
         )
-        private val hintsBounds = leftOf(languageBounds, HINTS_WIDTH)
-        private val replayBounds = leftOf(hintsBounds, REPLAY_WIDTH)
 
         private const val DIALOG_WIDTH = 560f
         private const val DIALOG_HEIGHT = 180f
@@ -144,14 +135,5 @@ class MapHud(
             DIALOG_BUTTON_WIDTH,
             BUTTON_HEIGHT
         )
-
-        fun controlBounds(control: MapControl): Rectangle = when (control) {
-            MapControl.LANGUAGE -> languageBounds
-            MapControl.HINTS -> hintsBounds
-            MapControl.REPLAY_TUTORIAL -> replayBounds
-        }
-
-        private fun leftOf(neighbour: Rectangle, width: Float) =
-            Rectangle(neighbour.x - BUTTON_GAP - width, neighbour.y, width, neighbour.height)
     }
 }

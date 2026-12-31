@@ -5,7 +5,6 @@ import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.utils.Align
 import com.faultory.core.graphics.InterfaceActionResolver
 import com.faultory.core.graphics.SpriteAction
-import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
 import com.faultory.core.screens.worldview.RenderLayer
@@ -116,49 +115,21 @@ class MapCardLayer(private val hud: MapHud) : RenderLayer<MapRenderContext> {
     }
 }
 
-/** The language, hints and replay-tutorial buttons, and the note that the tutorial restarted. */
-class MapControlsLayer(
-    private val hintsEnabled: () -> Boolean,
-    private val isTutorialReplayed: () -> Boolean
-) : RenderLayer<MapRenderContext> {
+/** The button that opens the menu. */
+class MapMenuButtonLayer : RenderLayer<MapRenderContext> {
     override fun drawFill(ctx: MapRenderContext) {
-        MapControl.entries.forEach { ctx.button(MapHud.controlBounds(it), ctx.colors { map.panel }) }
+        ctx.button(MapHud.menuButtonBounds, ctx.colors { map.panel })
     }
 
     override fun drawLine(ctx: MapRenderContext) {
-        MapControl.entries.forEach { control ->
-            ctx.art.outline(UiSlot.BUTTON) {
-                ctx.shapeRenderer.color = ctx.colors { map.panelBorder }
-                ctx.shapeRenderer.rect(MapHud.controlBounds(control))
-            }
+        ctx.art.outline(UiSlot.BUTTON) {
+            ctx.shapeRenderer.color = ctx.colors { map.panelBorder }
+            ctx.shapeRenderer.rect(MapHud.menuButtonBounds)
         }
     }
 
     override fun drawText(ctx: MapRenderContext) {
-        for (control in MapControl.entries) {
-            val label = when (control) {
-                MapControl.LANGUAGE -> LocaleManager.currentLocale.toLanguageTag().uppercase()
-                MapControl.HINTS -> Messages.text(
-                    if (hintsEnabled()) UiMessageKey.FACTORY_MAP_HINTS_ON else UiMessageKey.FACTORY_MAP_HINTS_OFF
-                )
-
-                MapControl.REPLAY_TUTORIAL -> Messages.text(UiMessageKey.FACTORY_MAP_REPLAY_TUTORIAL)
-            }
-            ctx.drawCentred(label, ctx.colors { map.text }, MapHud.controlBounds(control))
-        }
-        if (isTutorialReplayed()) {
-            val replay = MapHud.controlBounds(MapControl.REPLAY_TUTORIAL)
-            ctx.drawWrapped(
-                Messages.text(UiMessageKey.FACTORY_MAP_TUTORIAL_REPLAYED),
-                ctx.colors { map.hintText },
-                Rectangle(replay.x, replay.y - MESSAGE_DROP, replay.width, 0f),
-                Align.center
-            )
-        }
-    }
-
-    private companion object {
-        const val MESSAGE_DROP = 10f
+        ctx.drawCentred(Messages.text(UiMessageKey.MENU_BUTTON), ctx.colors { map.text }, MapHud.menuButtonBounds)
     }
 }
 

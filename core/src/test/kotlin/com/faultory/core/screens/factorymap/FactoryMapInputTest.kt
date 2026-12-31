@@ -43,7 +43,7 @@ class FactoryMapInputTest {
         assertFalse(map.returnScene.isPlaying)
         assertNull(map.controller.selectedLevelId)
         assertNull(map.controller.openCard)
-        assertTrue(map.opened.isEmpty() && map.clicked.isEmpty() && map.controls.isEmpty())
+        assertTrue(map.opened.isEmpty() && map.clicked.isEmpty() && map.menuOpened == 0)
     }
 
     @Test
@@ -199,6 +199,16 @@ class FactoryMapInputTest {
     }
 
     @Test
+    fun `Esc with no card and the menu button both open the menu`() {
+        press(Input.Keys.ESCAPE)
+        assertEquals(1, map.menuOpened)
+
+        val button = MapHud.menuButtonBounds
+        map.click(button.centerX().toInt(), button.centerY().toInt())
+        assertEquals(2, map.menuOpened)
+    }
+
+    @Test
     fun `hover names at once and its timer runs while it rests`() {
         val (x, y) = map.screenOf("a")
         map.input.mouseMoved(x, y)
@@ -264,20 +274,20 @@ class FactoryMapInputTest {
     }
 
     @Test
-    fun `a press inside a card that lies over a control never reaches the control`() {
-        map.camera.glideTo(CameraShot(1600f, 450f, 1f, 0.1f))
+    fun `a press inside a card that lies over the menu button never reaches the button`() {
+        map.camera.glideTo(CameraShot(1350f, 450f, 1f, 0.1f))
         map.frames(FRAMES_TO_SETTLE)
         val (x, y) = map.screenOf("finished")
         map.click(x, y)
         map.frames(FRAMES_TO_SETTLE)
         val card = requireNotNull(map.hud.placedCard())
-        val control = MapHud.controlBounds(MapControl.REPLAY_TUTORIAL)
+        val control = MapHud.menuButtonBounds
         val overlap = Rectangle()
         assertTrue(Intersector.intersectRectangles(card.bounds, control, overlap))
 
         map.click(overlap.centerX().toInt(), overlap.centerY().toInt())
 
-        assertTrue(map.controls.isEmpty())
+        assertEquals(0, map.menuOpened)
         assertEquals(OpenCard.Level("finished"), map.controller.openCard)
     }
 
