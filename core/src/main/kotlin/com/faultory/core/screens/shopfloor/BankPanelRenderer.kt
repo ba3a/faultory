@@ -44,12 +44,7 @@ class BankPanelRenderer(
                 renderer.rect(entry.bounds.x, entry.bounds.y, entry.bounds.width, entry.bounds.height)
             }
 
-            renderer.color = if (entry.key.kind == PlacedShopObjectKind.WORKER) {
-                ctx.colors { bank.workerStripe }
-            } else {
-                ctx.colors { bank.machineStripe }
-            }
-            renderer.rect(entry.bounds.x, entry.bounds.y + entry.bounds.height - 10f, entry.bounds.width, 10f)
+            drawStripe(ctx, entry)
         }
         drawBadgeFills(ctx)
 
@@ -60,6 +55,23 @@ class BankPanelRenderer(
             renderer.color = if (isHighlighted) ctx.colors { bank.cardHovered } else ctx.colors { bank.card }
             renderer.rect(button.x, button.y, button.width, button.height)
         }
+    }
+
+    /** Along the top of a card; down the left side of a low counter item card. */
+    private fun drawStripe(ctx: ShopFloorRenderContext, entry: BankEntry) {
+        val renderer = ctx.shapeRenderer
+        val bounds = entry.bounds
+        if (bankPanel.isCounterItem(entry.key)) {
+            renderer.color = ctx.colors { bank.counterItemStripe }
+            renderer.rect(bounds.x, bounds.y, COUNTER_ITEM_STRIPE_WIDTH, bounds.height)
+            return
+        }
+        renderer.color = if (entry.key.kind == PlacedShopObjectKind.WORKER) {
+            ctx.colors { bank.workerStripe }
+        } else {
+            ctx.colors { bank.machineStripe }
+        }
+        renderer.rect(bounds.x, bounds.y + bounds.height - 10f, bounds.width, 10f)
     }
 
     private fun actionFor(entry: BankEntry): String = InterfaceActionResolver.actionFor(
@@ -97,14 +109,11 @@ class BankPanelRenderer(
         val titleLayout = ctx.titleLayout
         val hintLayout = ctx.hintLayout
 
-        font.color = ctx.colors { bank.headerText }
-        titleLayout.setText(font, Messages.text(UiMessageKey.BANK_WORKERS))
-        font.draw(batch, titleLayout, BankPanel.WORKER_SECTION_X, GameConfig.bankHeight - 18f)
+        val (counterItems, unitEntries) = bankPanel.entries.partition { bankPanel.isCounterItem(it.key) }
+        drawHeaders(ctx, hasCounterItems = counterItems.isNotEmpty())
+        counterItems.forEach { drawCounterItemText(ctx, it) }
 
-        titleLayout.setText(font, Messages.text(UiMessageKey.BANK_MACHINES))
-        font.draw(batch, titleLayout, BankPanel.MACHINE_SECTION_X, GameConfig.bankHeight - 18f)
-
-        for (entry in bankPanel.entries) {
+        for (entry in unitEntries) {
             val (nameKey, kindKey) = when (entry.key.kind) {
                 PlacedShopObjectKind.WORKER -> CatalogMessageKey.WORKER_DISPLAYNAME to UiMessageKey.BANK_WORKER
                 PlacedShopObjectKind.MACHINE -> CatalogMessageKey.MACHINE_DISPLAYNAME to UiMessageKey.BANK_MACHINE
@@ -132,22 +141,71 @@ class BankPanelRenderer(
         drawAutoAssignLabel(ctx)
     }
 
-    private fun newEntries(): List<BankEntry> =
-        if (chromeVisibility.isVisible(ChromeElement.NEW_BADGES)) {
-            bankPanel.entries.filter { bankPanel.isNew(it.key) }
+    /** Counter items take the room of the other headers; those cards name their own kind. */
+    private fun drawHeaders(ctx: ShopFloorRenderContext, hasCounterItems: Boolean) {
+        val layout = ctx.titleLayout
+        ctx.font.color = ctx.colors { bank.headerText }
+        if (hasCounterItems) {
+            layout.setText(ctx.font, Messages.text(UiMessageKey.BANK_COUNTER_ITEMS))
+            val y = UiMetrics.bankCounterItemRowY + (UiMetrics.bankCounterItemHeight + layout.height) / 2f
+            ctx.font.draw(ctx.spriteBatch, layout, UiMetrics.bankSectionPaddingX, y)
+            return
+        }
+        layout.setText(ctx.font, Messages.text(UiMessageKey.BANK_WORKERS))
+        ctx.font.draw(ctx.spriteBatch, layout, BankPanel.WORKER_SECTION_X, GameConfig.bankHeight - 18f)
+        layout.setText(ctx.font, Messages.text(UiMessageKey.BANK_MACHINES))
+        ctx.font.draw(ctx.spriteBatch, layout, BankPanel.MACHINE_SECTION_X, GameConfig.bankHeight - 18f)
+    }
+
+    /** One line: the name, cut short if it must be, then the price, then the badge. */
+    private fun drawCounterItemText(ctx: ShopFloorRenderContext, entry: BankEntry) {
+        val font = ctx.font
+        val bounds = entry.bounds
+        val (price, affordable) = bankCardPrice(entry, shopFloor, catalogLookup.workerProfilesById)
+        val badgeRoom = if (isBadged(entry)) badgeWidth(ctx) + BADGE_INSET else 0f
+
+        font.color = ctx.colors { if (affordable) accents.highlightText else bank.dimmedText }
+        val priceLayout = ctx.hintLayout
+        priceLayout.setText(font, Messages.format(UiMessageKey.BANK_PRICE, price))
+        val priceX = bounds.x + bounds.width - UiMetrics.bankCardTextInset - badgeRoom - priceLayout.width
+        font.draw(ctx.spriteBatch, priceLayout, priceX, bounds.y + (bounds.height + priceLayout.height) / 2f)
+
+        font.color = ctx.colors { if (affordable) bank.titleText else bank.dimmedText }
+        val name = Messages.catalog(CatalogMessageKey.MACHINE_DISPLAYNAME, entry.key.catalogId)
+        val nameX = bounds.x + COUNTER_ITEM_STRIPE_WIDTH + UiMetrics.bankCardTextInset
+        val nameLayout = ctx.titleLayout
+        nameLayout.setText(
+            font, name, 0, name.length, font.color,
+            priceX - UiMetrics.bankCardTextInset - nameX, Align.left, false, ELLIPSIS
+        )
+        font.draw(ctx.spriteBatch, nameLayout, nameX, bounds.y + (bounds.height + nameLayout.height) / 2f)
+    }
+
+    private fun newEntries(): List<BankEntry> = bankPanel.entries.filter(::isBadged)
+
+    private fun isBadged(entry: BankEntry): Boolean =
+        chromeVisibility.isVisible(ChromeElement.NEW_BADGES) && bankPanel.isNew(entry.key)
+
+    private fun badgeWidth(ctx: ShopFloorRenderContext): Float {
+        ctx.hintLayout.setText(ctx.font, Messages.text(UiMessageKey.BANK_NEW))
+        return ctx.hintLayout.width + 2 * BADGE_PADDING
+    }
+
+    private fun badgeY(entry: BankEntry): Float =
+        if (bankPanel.isCounterItem(entry.key)) {
+            entry.bounds.y + (entry.bounds.height - BADGE_HEIGHT) / 2f
         } else {
-            emptyList()
+            entry.bounds.y + BADGE_INSET
         }
 
-    /** A tag in the card's bottom-right corner, clear of the name and the price. */
+    /** A tag at the right end of the card, low in a tall one, clear of the name and the price. */
     private fun drawBadgeFills(ctx: ShopFloorRenderContext) {
-        ctx.hintLayout.setText(ctx.font, Messages.text(UiMessageKey.BANK_NEW))
-        val width = ctx.hintLayout.width + 2 * BADGE_PADDING
+        val width = badgeWidth(ctx)
         ctx.shapeRenderer.color = ctx.colors { bank.badge }
         for (entry in newEntries()) {
             ctx.shapeRenderer.rect(
                 entry.bounds.x + entry.bounds.width - width - BADGE_INSET,
-                entry.bounds.y + BADGE_INSET,
+                badgeY(entry),
                 width,
                 BADGE_HEIGHT
             )
@@ -156,14 +214,13 @@ class BankPanelRenderer(
 
     private fun drawBadgeLabels(ctx: ShopFloorRenderContext) {
         ctx.font.color = ctx.colors { bank.badgeText }
-        ctx.hintLayout.setText(ctx.font, Messages.text(UiMessageKey.BANK_NEW))
-        val width = ctx.hintLayout.width + 2 * BADGE_PADDING
+        val width = badgeWidth(ctx)
         for (entry in newEntries()) {
             ctx.font.draw(
                 ctx.spriteBatch,
                 ctx.hintLayout,
                 entry.bounds.x + entry.bounds.width - width - BADGE_INSET + BADGE_PADDING,
-                entry.bounds.y + BADGE_INSET + (BADGE_HEIGHT + ctx.hintLayout.height) / 2f
+                badgeY(entry) + (BADGE_HEIGHT + ctx.hintLayout.height) / 2f
             )
         }
     }
@@ -193,6 +250,8 @@ class BankPanelRenderer(
         private const val TITLE_TOP_INSET = 16f
         private const val KIND_BASELINE = 40f
         private const val PRICE_BASELINE = 20f
+        private const val COUNTER_ITEM_STRIPE_WIDTH = 6f
+        private const val ELLIPSIS = "..."
         private const val BADGE_PADDING = 4f
         private const val BADGE_INSET = 4f
         private const val BADGE_HEIGHT = 18f

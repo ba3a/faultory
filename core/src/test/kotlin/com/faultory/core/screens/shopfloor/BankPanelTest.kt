@@ -1,7 +1,9 @@
 package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.math.Rectangle
+import com.faultory.core.TestAssets
 import com.faultory.core.config.GameConfig
+import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelStarThresholds
 import com.faultory.core.content.MachineRecipe
@@ -12,6 +14,7 @@ import com.faultory.core.content.ShopCatalog
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.content.counterItem
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EvaluationContext
@@ -126,6 +129,35 @@ class BankPanelTest {
         assertTrue(workerCards.maxOf { it.bounds.x + it.bounds.width } < button.x)
         assertTrue(button.x + button.width < machineCards.first().bounds.x)
     }
+
+    @Test
+    fun `seven counter items get a section of their own and move no other card of any shipped level`() {
+        val content = FileSystemContentSource(TestAssets.root).load()
+        val shipped = content.shopCatalog
+        val items = (1..7).map { counterItem("item-$it") }
+        val bank = Rectangle(0f, 0f, GameConfig.virtualWidth, GameConfig.bankHeight)
+
+        for (level in content.levelCatalog.levels) {
+            val before = laidOut(shipped, level)
+            val after = laidOut(shipped.copy(machines = shipped.machines + items), level)
+
+            val (counterItems, others) = after.entries.partition { after.isCounterItem(it.key) }
+            assertEquals(items.map { it.id }, counterItems.map { it.key.catalogId })
+            assertEquals(before.entries, others, level.id)
+            assertTrue(counterItems.all { after.isNew(it.key) && it.bounds.width >= 200f })
+            val boxes = after.entries.map { it.bounds } + after.autoAssignBounds
+            boxes.forEach { assertTrue(bank.contains(it), "$it leaves the bank") }
+            boxes.forEachIndexed { index, box ->
+                boxes.drop(index + 1).forEach { assertFalse(box.overlaps(it), "${level.id}: $box $it") }
+            }
+        }
+    }
+
+    private fun laidOut(catalog: ShopCatalog, level: LevelDefinition) =
+        BankPanel(CatalogLookup(catalog)).apply {
+            rebuild(level, ctx())
+            layout()
+        }
 
     @Test
     fun `a worker card costs the hire cost and a machine card the install cost`() {

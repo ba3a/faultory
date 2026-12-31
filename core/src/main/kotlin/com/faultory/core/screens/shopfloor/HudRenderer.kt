@@ -150,11 +150,12 @@ class HudRenderer(
             PlacedShopObjectKind.WORKER -> Messages.format(UiMessageKey.HUD_HELP_WORKER, displayName)
             PlacedShopObjectKind.MACHINE -> {
                 val machine = catalogLookup.machineSpecsById[entry.key.catalogId]
-                if (machine?.type == MachineType.QA) {
-                    Messages.format(UiMessageKey.HUD_HELP_QA, displayName)
-                } else {
-                    Messages.format(UiMessageKey.HUD_HELP_PRODUCER, displayName)
+                val help = when (machine?.type) {
+                    MachineType.QA -> UiMessageKey.HUD_HELP_QA
+                    MachineType.FIXTURE -> UiMessageKey.HUD_HELP_FIXTURE
+                    MachineType.PRODUCER, MachineType.SECURITY_CAMERA, null -> UiMessageKey.HUD_HELP_PRODUCER
                 }
+                Messages.format(help, displayName)
             }
         }
     }

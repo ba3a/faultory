@@ -6,6 +6,7 @@ import com.faultory.core.content.LevelWave
 import com.faultory.core.content.VisitorBehaviour
 import com.faultory.core.content.WaveContent
 import com.faultory.core.content.WorkerRoleProfile
+import com.faultory.core.content.numbersNotPositive
 
 object RangeValidator {
     fun validate(content: GameContent): List<String> {
@@ -78,6 +79,9 @@ object RangeValidator {
                     warnings += "$mPath/qaProfile/inspectionDurationSeconds=${qa.inspectionDurationSeconds}" +
                         " must be positive"
                 }
+            }
+            machine.fixtureProfile?.numbersNotPositive()?.forEach { (name, number) ->
+                warnings += "$mPath/fixtureProfile/$name=$number must be positive"
             }
         }
     }

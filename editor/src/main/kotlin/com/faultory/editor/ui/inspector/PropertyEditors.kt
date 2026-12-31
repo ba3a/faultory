@@ -90,30 +90,36 @@ data class DateEditor(
 
 /**
  * A sealed value: its [type], picked from [options], and the editors of that type's fields. [open]
- * turns the value into another type.
+ * turns the value into another type. A nullable one also has the option [NONE], which commits null.
  */
 class SealedEditor(
     override val fieldName: String,
     val options: List<String>,
     initial: Form,
-    private val open: (type: String, current: JsonObject) -> Form,
+    private val open: (type: String, current: JsonObject?) -> Form,
 ) : PropertyEditor {
     /** One type of the value: its JSON, which holds what the editors do not, and the editors. */
-    data class Form(val type: String, val template: JsonObject, val children: List<PropertyEditor>)
+    data class Form(val type: String, val template: JsonObject?, val children: List<PropertyEditor>) {
+        fun toJson(): JsonObject? = template?.let { EditorCommitter.commit(children, it) }
+    }
 
     private var form = initial
 
     val type: String get() = form.type
     val children: List<PropertyEditor> get() = form.children
-    val template: JsonObject get() = form.template
+    val template: JsonObject? get() = form.template
 
     fun select(type: String): Boolean {
         if (type == this.type) return false
-        form = open(type, toJson())
+        form = open(type, form.toJson())
         return true
     }
 
-    fun toJson(): JsonObject = EditorCommitter.commit(form.children, form.template)
+    fun toJson(): JsonElement = form.toJson() ?: JsonNull
+
+    companion object {
+        const val NONE = "(none)"
+    }
 }
 
 class SealedListEditor(

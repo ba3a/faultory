@@ -1,8 +1,10 @@
 package com.faultory.editor.validation
 
 import com.faultory.editor.model.BuildingCollection
+import com.faultory.core.content.FixtureProfile
 import com.faultory.core.content.LevelContentCheck
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.MachineType
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.CountScope
@@ -91,6 +93,23 @@ class LevelValidatorTest {
         replaceSingleLevel { it.copy(availableMachineIds = listOf("missing-machine")) }
         val issues = validate(AssetSelection.Level("wheel-works"))
         assertTrue(issues.any { it.fieldName == "availableMachineIds[0]" })
+    }
+
+    @Test
+    fun `a level that lists a counter item is an error`() {
+        val catalog = document.shopCatalog
+        val item = catalog.machines.first()
+            .copy(id = "box", type = MachineType.FIXTURE, recipe = null, fixtureProfile = FixtureProfile.Area())
+        document = document.copy(shopCatalog = catalog.copy(machines = catalog.machines + item))
+        assertEquals(emptyList(), validate(AssetSelection.Level("wheel-works")))
+
+        val level = document.levelCatalog.levels.single()
+        val listing = level.copy(availableMachineIds = level.availableMachineIds + "box")
+        document = document.copy(levelCatalog = document.levelCatalog.copy(levels = listOf(listing)))
+
+        val issue = validate(AssetSelection.Level("wheel-works")).single()
+        assertEquals("availableMachineIds[${level.availableMachineIds.size}]", issue.fieldName)
+        assertEquals(Severity.ERROR, issue.severity)
     }
 
     @Test

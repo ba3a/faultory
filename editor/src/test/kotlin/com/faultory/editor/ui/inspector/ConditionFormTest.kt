@@ -86,9 +86,9 @@ class ConditionFormTest {
             sealed.select(type)
             assertEquals(type, sealed.type)
             assertEquals(fieldNames(descriptor), sealed.children.map { it.fieldName }, type)
-            val blank = sealed.toJson()
+            val blank = sealed.toJson().jsonObject
             sealed.children.forEach(::edit)
-            val edited = sealed.toJson()
+            val edited = sealed.toJson().jsonObject
             sealed.children.map { it.fieldName }.forEach {
                 assertNotEquals(blank[it], edited[it], "$type.$it")
             }

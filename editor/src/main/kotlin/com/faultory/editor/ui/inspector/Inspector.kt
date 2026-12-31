@@ -719,7 +719,7 @@ class Inspector(
     }
 
     companion object {
-        private const val NONE_OPTION = "(none)"
+        private const val NONE_OPTION = SealedEditor.NONE
         private const val NESTED_INDENT = 16f
         internal val MAP_LIST_FIELDS = setOf("buildings", "belts", "actors", "routes", "meetings", "props")
     }

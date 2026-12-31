@@ -39,7 +39,8 @@ sealed interface LevelContentProblem {
 /**
  * The one rule for "a level offers only useful items", shared by the shipped-content test and the
  * editor's level validation. Offered ids that are missing from the catalog are skipped here; the
- * editor reports those as unresolved references.
+ * editor reports those as unresolved references. A counter item ([MachineType.FIXTURE]) is sold in
+ * every level, useful there or not, so it is never a problem.
  */
 object LevelContentCheck {
     fun problems(
@@ -88,6 +89,7 @@ object LevelContentCheck {
     private fun usableMachines(level: LevelDefinition, machinesById: Map<String, MachineSpec>): List<MachineSpec> {
         val upgrades = reachableUpgrades(level, level.availableMachineIds) { machinesById[it]?.upgradeTree }
         return (level.availableMachineIds + upgrades).distinct().mapNotNull(machinesById::get)
+            .filter { it.type != MachineType.FIXTURE }
     }
 
     /** A chain stops at an upgrade the level does not allow, as the game refuses that step. */

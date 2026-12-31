@@ -70,11 +70,7 @@ object ReflectionForm {
             if (referenceEditor != null) return referenceEditor
         }
 
-        if (descriptor.isNullable) optionalEditorFor(name, descriptor, value)?.let { return it }
-
-        if (descriptor.isNullable && descriptor.kind == StructureKind.CLASS) {
-            return nullableEditorFor(ownerChain + descriptor, name, descriptor, value as? JsonObject)
-        }
+        if (descriptor.isNullable) editorOrNoneFor(ownerChain, name, descriptor, value)?.let { return it }
         if (descriptor.isNullable && value is JsonNull) unsupported(ownerChain, name, descriptor)
         return when (descriptor.kind) {
             PolymorphicKind.SEALED -> sealedEditorFor(name, descriptor, objectOf(name, value))
@@ -83,6 +79,18 @@ object ReflectionForm {
             StructureKind.LIST -> listEditorFor(ownerChain, name, descriptor, value as? JsonArray)
             else -> primitiveEditorFor(name, descriptor, value as? JsonPrimitive)
         } ?: unsupported(ownerChain, name, descriptor)
+    }
+
+    /** The editor of a field that may be null, or null for a kind that has no such editor. */
+    private fun editorOrNoneFor(
+        ownerChain: List<SerialDescriptor>,
+        name: String,
+        descriptor: SerialDescriptor,
+        value: JsonElement?,
+    ): PropertyEditor? = when (descriptor.kind) {
+        StructureKind.CLASS -> nullableEditorFor(ownerChain + descriptor, name, descriptor, value as? JsonObject)
+        PolymorphicKind.SEALED -> sealedEditorFor(name, descriptor, value as? JsonObject)
+        else -> optionalEditorFor(name, descriptor, value)
     }
 
     private fun nullableEditorFor(
@@ -167,16 +175,20 @@ object ReflectionForm {
         )
     }
 
-    /** The type box and fields of the sealed [value]; its subtype starts a new owner chain. */
+    /** The type box and fields of the sealed [value], or null; its subtype starts a new owner chain. */
     @OptIn(ExperimentalSerializationApi::class)
-    private fun sealedEditorFor(name: String, descriptor: SerialDescriptor, value: JsonObject): SealedEditor {
+    private fun sealedEditorFor(name: String, descriptor: SerialDescriptor, value: JsonObject?): SealedEditor {
         val subtypes = Defaults.subtypes(descriptor)
+        val none = SealedEditor.Form(SealedEditor.NONE, template = null, children = emptyList())
         fun form(json: JsonObject): SealedEditor.Form {
             val type = json.getValue(Defaults.TYPE).jsonPrimitive.content
             return SealedEditor.Form(type, json, editorsFrom(subtypes.getValue(type), json))
         }
-        return SealedEditor(name, subtypes.keys.toList(), form(value)) { type, current ->
-            form(retype(subtypes, current, Defaults.blank(descriptor, type)))
+        val options = listOfNotNull(SealedEditor.NONE.takeIf { descriptor.isNullable }) + subtypes.keys
+        return SealedEditor(name, options, value?.let(::form) ?: none) { type, current ->
+            if (type == SealedEditor.NONE) return@SealedEditor none
+            val blank = Defaults.blank(descriptor, type)
+            form(current?.let { retype(subtypes, it, blank) } ?: blank)
         }
     }
 

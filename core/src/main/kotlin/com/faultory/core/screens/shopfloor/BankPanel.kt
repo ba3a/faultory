@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
 import com.faultory.core.config.UiMetrics
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.MachineType
 import com.faultory.core.content.PurchaseOffer
 import com.faultory.core.content.PurchaseOfferResolver
 import com.faultory.core.content.WorkerProfile
@@ -36,6 +37,10 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
         usedUnitIds = usedUnitIds + catalogId
     }
 
+    fun isCounterItem(key: PurchaseOffer): Boolean =
+        key.kind == PlacedShopObjectKind.MACHINE &&
+            catalogLookup.machineSpecsById[key.catalogId]?.type == MachineType.FIXTURE
+
     fun isNew(key: PurchaseOffer): Boolean = key.catalogId !in usedUnitIds
 
     fun rebuild(level: LevelDefinition, ctx: EvaluationContext) {
@@ -53,12 +58,21 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
 
     fun layout() {
         val workerEntries = mutableEntries.filter { it.key.kind == PlacedShopObjectKind.WORKER }
-        val machineEntries = mutableEntries.filter { it.key.kind == PlacedShopObjectKind.MACHINE }
-        layoutSection(workerEntries, WORKER_SECTION_X, UiMetrics.bankWorkerSectionWidth)
+        val (counterItems, machineEntries) = mutableEntries
+            .filter { it.key.kind == PlacedShopObjectKind.MACHINE }
+            .partition { isCounterItem(it.key) }
+        val rightEdge = GameConfig.virtualWidth - UiMetrics.bankSectionPaddingX
+        layoutSection(workerEntries, cardRow(WORKER_SECTION_X, UiMetrics.bankWorkerSectionWidth))
+        layoutSection(machineEntries, cardRow(MACHINE_SECTION_X, rightEdge - MACHINE_SECTION_X))
         layoutSection(
-            machineEntries,
-            MACHINE_SECTION_X,
-            GameConfig.virtualWidth - UiMetrics.bankSectionPaddingX - MACHINE_SECTION_X
+            counterItems,
+            Rectangle(
+                COUNTER_ITEM_SECTION_X,
+                UiMetrics.bankCounterItemRowY,
+                rightEdge - COUNTER_ITEM_SECTION_X,
+                UiMetrics.bankCounterItemHeight
+            ),
+            UiMetrics.bankCounterItemWidth
         )
     }
 
@@ -86,13 +100,21 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
 
     fun selectedEntry(): BankEntry? = mutableEntries.firstOrNull { it.key == selectedKey }
 
-    private fun layoutSection(entries: List<BankEntry>, startX: Float, sectionWidth: Float) {
+    private fun cardRow(x: Float, width: Float) =
+        Rectangle(x, UiMetrics.bankSectionPaddingY, width, UiMetrics.bankCardHeight)
+
+    /** Lays [entries] out from the left of [section], narrower than [maxCardWidth] if they need to be. */
+    private fun layoutSection(
+        entries: List<BankEntry>,
+        section: Rectangle,
+        maxCardWidth: Float = UiMetrics.bankCardWidth
+    ) {
         if (entries.isEmpty()) return
         val gaps = (entries.size - 1) * UiMetrics.bankCardGap
-        val cardWidth = minOf(UiMetrics.bankCardWidth, (sectionWidth - gaps) / entries.size)
-        var currentX = startX
+        val cardWidth = minOf(maxCardWidth, (section.width - gaps) / entries.size)
+        var currentX = section.x
         for (entry in entries) {
-            entry.bounds.set(currentX, UiMetrics.bankSectionPaddingY, cardWidth, UiMetrics.bankCardHeight)
+            entry.bounds.set(currentX, section.y, cardWidth, section.height)
             currentX += cardWidth + UiMetrics.bankCardGap
         }
     }
@@ -101,6 +123,7 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
         const val WORKER_SECTION_X = UiMetrics.bankSectionPaddingX
         const val MACHINE_SECTION_X = WORKER_SECTION_X + UiMetrics.bankWorkerSectionWidth +
             UiMetrics.bankSectionGap + UiMetrics.bankWorkerButtonSlotWidth + UiMetrics.bankSectionGap
+        const val COUNTER_ITEM_SECTION_X = UiMetrics.bankSectionPaddingX + UiMetrics.bankCounterItemHeaderWidth
     }
 }
 

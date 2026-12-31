@@ -19,6 +19,11 @@ object UiMetrics {
     const val bankWorkerSectionWidth = 434f
     /** Room kept right of the worker cards for a worker-section button. */
     const val bankWorkerButtonSlotWidth = 104f
+    /** The counter items lie in one low row above the other cards, where the headers are without them. */
+    const val bankCounterItemRowY = 126f
+    const val bankCounterItemHeight = 30f
+    const val bankCounterItemWidth = 250f
+    const val bankCounterItemHeaderWidth = 96f
     /** How long the pointer rests on a bank card before its item card opens. */
     const val itemCardRestSeconds = 0.6f
     const val itemCardWidth = 460f

@@ -2,6 +2,7 @@ package com.faultory.core.screens.shopfloor
 
 import com.faultory.core.config.GameConfig
 import com.faultory.core.content.FaultyProductStrategy
+import com.faultory.core.content.FixtureProfile
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
@@ -69,6 +70,7 @@ class ItemCardContent(
             MachineType.PRODUCER -> addRecipe(machine)
             MachineType.QA -> addQa(machine)
             MachineType.SECURITY_CAMERA -> add(body(UiMessageKey.ITEM_CARD_GUARDED))
+            MachineType.FIXTURE -> addFixture(machine)
         }
         addUpgrades(machine.id) { id ->
             catalog.machineSpecsById[id]?.let {
@@ -138,6 +140,13 @@ class ItemCardContent(
     private fun MutableList<ItemCardLine>.addQa(machine: MachineSpec) {
         val profile = machine.qaProfile ?: return
         addInspection(profile, machine.productIds, indent = 0)
+    }
+
+    private fun MutableList<ItemCardLine>.addFixture(machine: MachineSpec) {
+        when (val profile = requireNotNull(machine.fixtureProfile)) {
+            is FixtureProfile.Area -> add(body(UiMessageKey.ITEM_CARD_REACH, profile.radiusTiles))
+        }
+        if (machine.requiresOperator()) add(body(UiMessageKey.ITEM_CARD_GUARDED))
     }
 
     private fun MutableList<ItemCardLine>.addInspection(

@@ -82,10 +82,12 @@ data class UiTheme(
         val fillAutomaticProducer: String = "#CCA338",
         val fillHumanQa: String = "#497CAD",
         val fillSecurityCamera: String = "#6B4C8C",
+        val fillFixture: String = "#5E8C4A",
         val fillOther: String = "#339EA3",
         val outlineUnknown: String = "#939EA8",
         val outlineProducer: String = "#F9C966",
         val outlineSecurityCamera: String = "#C69EF2",
+        val outlineFixture: String = "#B5E09A",
         val outlineOther: String = "#AADDE5"
     )
 
@@ -184,6 +186,7 @@ data class UiTheme(
         val cardBorder: String = "#707C89",
         val workerStripe: String = "#35AFD1",
         val machineStripe: String = "#BF8738",
+        val counterItemStripe: String = "#5E8C4A",
         val headerText: String = "#EDF2F7",
         val titleText: String = "#F2F4F7",
         val hintText: String = "#BCC9D6",

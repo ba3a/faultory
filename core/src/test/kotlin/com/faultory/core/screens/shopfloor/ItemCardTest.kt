@@ -5,7 +5,9 @@ import com.faultory.core.TestAssets
 import com.faultory.core.config.GameConfig
 import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.Manuality
 import com.faultory.core.content.PurchaseOffer
+import com.faultory.core.content.counterItem
 import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.i18n.LocaleManager
@@ -53,6 +55,18 @@ class ItemCardTest {
         val gate = linesFor("wheel-works", machine("camera-gate")).map { it.text }
         assertTrue("Inspection: 0.35 s" in gate, "$gate")
         assertTrue("Finds 86% of faults" in gate, "$gate")
+    }
+
+    @Test
+    fun `a counter item card shows its reach, and its guard if it needs one`() {
+        val desk = counterItem("desk").copy(manuality = Manuality.HUMAN_OPERATED)
+        val catalog = CatalogLookup(content.shopCatalog.copy(machines = listOf(counterItem("box"), desk)))
+        fun texts(id: String) =
+            ItemCardContent(catalog, level("wheel-works"), context()).linesFor(machine(id)).map { it.text }
+
+        assertTrue("Works within 3 tiles" in texts("box"), "${texts("box")}")
+        assertTrue("Needs a guard to watch it" !in texts("box"))
+        assertTrue("Needs a guard to watch it" in texts("desk"), "${texts("desk")}")
     }
 
     @Test

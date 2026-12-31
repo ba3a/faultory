@@ -21,8 +21,8 @@ data class FormObject(val editors: List<PropertyEditor>, val template: JsonObjec
         )
         is NullableEditor -> listOfNotNull(editor.template?.let { FormObject(editor.children, it) })
         is ClassListEditor -> editor.items.map { FormObject(it.editors, it.original) }
-        is SealedEditor -> listOf(FormObject(editor.children, editor.template))
-        is SealedListEditor -> editor.items.map { FormObject(it.children, it.template) }
+        is SealedEditor -> listOfNotNull(editor.template?.let { FormObject(editor.children, it) })
+        is SealedListEditor -> editor.items.flatMap(::nested)
         is WorkerRoleProfilesEditor -> editor.slots.filter { it.enabled }.map { FormObject(it.editors, it.original) }
         else -> emptyList()
     }

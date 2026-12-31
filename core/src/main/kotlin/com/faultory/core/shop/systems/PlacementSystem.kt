@@ -90,7 +90,8 @@ internal class PlacementSystem(
             MachineType.PRODUCER -> hasAvailableOperatorSlot(machineSpec, placedObject, ignoreObjectId)
             MachineType.QA -> hasQaSlotFacingBelt(machineSpec, placedObject, ignoreObjectId) &&
                 (!machineSpec.requiresOperator() || hasAvailableOperatorSlot(machineSpec, placedObject, ignoreObjectId))
-            MachineType.SECURITY_CAMERA -> hasAvailableOperatorSlot(machineSpec, placedObject, ignoreObjectId)
+            MachineType.SECURITY_CAMERA, MachineType.FIXTURE ->
+                hasAvailableOperatorSlot(machineSpec, placedObject, ignoreObjectId)
         }
     }
 

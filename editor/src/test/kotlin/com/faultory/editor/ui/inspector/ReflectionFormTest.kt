@@ -11,6 +11,7 @@ import com.faultory.core.factorymap.FactoryMetric
 import com.faultory.core.encounters.Condition
 import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.FaultyProductStrategy
+import com.faultory.core.content.FixtureProfile
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelLesson
 import com.faultory.core.content.LevelStarThresholds
@@ -88,7 +89,7 @@ class ReflectionFormTest {
         val typeEditor = editors.filterIsInstance<EnumEditor>().single { it.fieldName == "type" }
         val manualityEditor = editors.filterIsInstance<EnumEditor>().single { it.fieldName == "manuality" }
 
-        assertEquals(EnumEditor("type", "PRODUCER", listOf("PRODUCER", "QA", "SECURITY_CAMERA")), typeEditor)
+        assertEquals(EnumEditor("type", "PRODUCER", listOf("PRODUCER", "QA", "SECURITY_CAMERA", "FIXTURE")), typeEditor)
         assertEquals(
             EnumEditor("manuality", "HUMAN_OPERATED", listOf("HUMAN_OPERATED", "AUTOMATIC")),
             manualityEditor,
@@ -121,6 +122,36 @@ class ReflectionFormTest {
             nullables,
         )
         nullables.forEach { assertEquals(true, it.isNull) }
+    }
+
+    @Test
+    fun `a machine can be given a fixture profile and lose it again`() {
+        val machine = MachineSpec(
+            id = "box",
+            level = 1,
+            type = MachineType.QA,
+            manuality = Manuality.AUTOMATIC,
+            skin = "box",
+            installCost = 15,
+            operationDurationSeconds = 1f,
+        )
+        val original = EditorJson.instance.encodeToJsonElement(MachineSpec.serializer(), machine).jsonObject
+        val editors = ReflectionForm.editorsFor(machine)
+        val profile = editors.single { it.fieldName == "fixtureProfile" } as SealedEditor
+        fun committed() = EditorJson.instance.decodeFromJsonElement(
+            MachineSpec.serializer(),
+            FormObject(editors, original).json(),
+        ).fixtureProfile
+        assertEquals(listOf(SealedEditor.NONE, "area"), profile.options)
+        assertEquals(null, committed())
+
+        assertTrue(profile.select("area"))
+        (profile.children.single() as IntEditor).value = 12
+        assertEquals(FixtureProfile.Area(radiusTiles = 12), committed())
+        assertTrue(FormObject(editors, original).objectOf(profile.children.single()) != null)
+
+        assertTrue(profile.select(SealedEditor.NONE))
+        assertEquals(null, committed())
     }
 
     @Test

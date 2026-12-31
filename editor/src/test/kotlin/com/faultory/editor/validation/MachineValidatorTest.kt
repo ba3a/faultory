@@ -2,6 +2,7 @@ package com.faultory.editor.validation
 
 import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.core.content.FaultyProductStrategy
+import com.faultory.core.content.FixtureProfile
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.QaMachineProfile
@@ -130,6 +131,37 @@ class MachineValidatorTest {
         val issues = validate(AssetSelection.Machine("wheel-press"))
         assertTrue(issues.any { it.fieldName == "recipe" })
     }
+
+    @Test
+    fun `a sound FIXTURE has no issues`() {
+        replaceSingleMachine { it.fixture() }
+        assertEquals(emptyList(), validate(AssetSelection.Machine("wheel-press")))
+    }
+
+    @Test
+    fun `FIXTURE with a recipe, a qaProfile or a number that is not positive is an error`() {
+        replaceSingleMachine {
+            it.fixture(radiusTiles = 0).copy(
+                recipe = it.recipe,
+                qaProfile = QaMachineProfile(1f, 0.9f, faultyProductStrategy = FaultyProductStrategy.DESTROY),
+            )
+        }
+        val issues = validate(AssetSelection.Machine("wheel-press"))
+        assertEquals(setOf("recipe", "qaProfile", "fixtureProfile.radiusTiles"), issues.map { it.fieldName }.toSet())
+    }
+
+    @Test
+    fun `a fixtureProfile on another type is an error`() {
+        replaceSingleMachine { it.copy(fixtureProfile = FixtureProfile.Area()) }
+        val issues = validate(AssetSelection.Machine("wheel-press"))
+        assertEquals(listOf<String?>("fixtureProfile"), issues.map { it.fieldName })
+    }
+
+    private fun MachineSpec.fixture(radiusTiles: Int = 3) = copy(
+        type = MachineType.FIXTURE,
+        recipe = null,
+        fixtureProfile = FixtureProfile.Area(radiusTiles),
+    )
 
     @Test
     fun `unresolved upgrade ids are errors`() {

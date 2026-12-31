@@ -2,6 +2,7 @@ package com.faultory.editor.validation
 
 import com.faultory.core.content.LevelContentCheck
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.MachineType
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.ui.tree.AssetSelection
 
@@ -62,11 +63,19 @@ object LevelValidator : Validator<AssetSelection.Level> {
         }
 
         val machineIds = document.shopCatalog.machines.map { it.id }.toSet()
+        val counterItemIds = document.shopCatalog.machines.filter { it.type == MachineType.FIXTURE }.map { it.id }
         level.availableMachineIds.forEachIndexed { index, id ->
             if (id !in machineIds) {
                 issues += ValidationIssue(
                     Severity.ERROR,
                     "availableMachineIds[$index] '$id' does not resolve to a machine",
+                    fieldName = "availableMachineIds[$index]",
+                )
+            }
+            if (id in counterItemIds) {
+                issues += ValidationIssue(
+                    Severity.ERROR,
+                    "availableMachineIds[$index] '$id' is a FIXTURE, which every level sells without listing it",
                     fieldName = "availableMachineIds[$index]",
                 )
             }

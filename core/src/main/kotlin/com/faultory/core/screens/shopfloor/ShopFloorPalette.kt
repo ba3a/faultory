@@ -18,6 +18,7 @@ fun ThemeColors.machineFill(machine: MachineSpec?): Color {
             machines.fillAutomaticProducer
         machine.type == MachineType.QA && machine.manuality == Manuality.HUMAN_OPERATED -> machines.fillHumanQa
         machine.type == MachineType.SECURITY_CAMERA -> machines.fillSecurityCamera
+        machine.type == MachineType.FIXTURE -> machines.fillFixture
         else -> machines.fillOther
     }
     return this[text]
@@ -29,6 +30,7 @@ fun ThemeColors.machineOutline(machine: MachineSpec?): Color {
         machine == null -> machines.outlineUnknown
         machine.type == MachineType.PRODUCER -> machines.outlineProducer
         machine.type == MachineType.SECURITY_CAMERA -> machines.outlineSecurityCamera
+        machine.type == MachineType.FIXTURE -> machines.outlineFixture
         else -> machines.outlineOther
     }
     return this[text]

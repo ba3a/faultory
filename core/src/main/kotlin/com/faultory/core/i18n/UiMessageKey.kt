@@ -18,6 +18,7 @@ enum class UiMessageKey(override val path: String) : MessageKey {
 
     BANK_WORKERS("bank.workers"),
     BANK_MACHINES("bank.machines"),
+    BANK_COUNTER_ITEMS("bank.counter_items"),
     BANK_WORKER("bank.worker"),
     BANK_MACHINE("bank.machine"),
     BANK_PRICE("bank.price"),
@@ -46,6 +47,7 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     ITEM_CARD_OPERATED("item_card.operated"),
     ITEM_CARD_AUTOMATIC("item_card.automatic"),
     ITEM_CARD_GUARDED("item_card.guarded"),
+    ITEM_CARD_REACH("item_card.reach"),
     ITEM_CARD_UPGRADES("item_card.upgrades"),
     ITEM_CARD_NOT_ON_LEVEL("item_card.not_on_level"),
     ITEM_CARD_LOCKED("item_card.locked"),
@@ -71,6 +73,7 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     HUD_HELP_WORKER("hud.help.worker"),
     HUD_HELP_QA("hud.help.qa"),
     HUD_HELP_PRODUCER("hud.help.producer"),
+    HUD_HELP_FIXTURE("hud.help.fixture"),
 
     WAVE_TITLE("wave.title"),
     WAVE_ENTRY("wave.entry"),

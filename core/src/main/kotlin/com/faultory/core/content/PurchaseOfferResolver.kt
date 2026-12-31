@@ -16,9 +16,10 @@ data class PurchaseOffer(
 /**
  * Which catalog entries [level] currently offers: [LevelDefinition.availableWorkerIds] and
  * [LevelDefinition.availableMachineIds], filtered to catalog ids that still exist and whose
- * [WorkerProfile.unlockCondition] / [MachineSpec.unlockCondition] is met. The one place this
- * filtering happens — [com.faultory.core.screens.shopfloor.BankPanel] and a headless caller both
- * read through here, so an unlock rule cannot drift between them.
+ * [WorkerProfile.unlockCondition] / [MachineSpec.unlockCondition] is met, then every unlocked
+ * [MachineType.FIXTURE] of the catalog, which no level lists. The one place this filtering
+ * happens — [com.faultory.core.screens.shopfloor.BankPanel] and a headless caller both read
+ * through here, so an unlock rule cannot drift between them.
  */
 object PurchaseOfferResolver {
     fun offersFor(
@@ -32,11 +33,12 @@ object PurchaseOfferResolver {
             if (!worker.unlockCondition.evaluate(evaluationContext)) return@mapNotNull null
             PurchaseOffer(PlacedShopObjectKind.WORKER, worker.id)
         }
-        val machineOffers = level.availableMachineIds.mapNotNull { machineId ->
-            val machine = machineSpecsById[machineId] ?: return@mapNotNull null
-            if (!machine.unlockCondition.evaluate(evaluationContext)) return@mapNotNull null
-            PurchaseOffer(PlacedShopObjectKind.MACHINE, machine.id)
-        }
+        val listedMachines = level.availableMachineIds.mapNotNull(machineSpecsById::get)
+            .filter { it.type != MachineType.FIXTURE }
+        val counterItems = machineSpecsById.values.filter { it.type == MachineType.FIXTURE }
+        val machineOffers = (listedMachines + counterItems)
+            .filter { it.unlockCondition.evaluate(evaluationContext) }
+            .map { PurchaseOffer(PlacedShopObjectKind.MACHINE, it.id) }
         return workerOffers + machineOffers
     }
 }

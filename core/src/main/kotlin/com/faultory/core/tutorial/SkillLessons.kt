@@ -48,7 +48,7 @@ internal class SkillLessons(
             PlacedShopObjectKind.MACHINE -> when (world.machinesById[event.catalogId]?.type) {
                 MachineType.PRODUCER -> add(HintSkill.PLACE_PRODUCER)
                 MachineType.QA -> add(HintSkill.ADD_QA)
-                MachineType.SECURITY_CAMERA, null -> Unit
+                MachineType.SECURITY_CAMERA, MachineType.FIXTURE, null -> Unit
             }
         }
     }

@@ -26,7 +26,9 @@ data class MachineSpec(
     val unlockCondition: Condition = Condition.Always,
     val upgradeTree: BinaryUpgradeTree? = null,
     val qaProfile: QaMachineProfile? = null,
-    val recipe: MachineRecipe? = null
+    val recipe: MachineRecipe? = null,
+    /** What a [MachineType.FIXTURE] does on the floor. */
+    val fixtureProfile: FixtureProfile? = null
 ) {
     init {
         require(slots.count { it.type == MachineSlotType.BELT_OUTPUT } <= 1) {
@@ -34,6 +36,9 @@ data class MachineSpec(
         }
         require(type != MachineType.PRODUCER || recipe != null) {
             "PRODUCER machine $id requires a recipe"
+        }
+        require(type != MachineType.FIXTURE || fixtureProfile != null) {
+            "FIXTURE machine $id requires a fixtureProfile"
         }
     }
 
@@ -55,7 +60,7 @@ data class MachineSpec(
         return when (type) {
             MachineType.PRODUCER -> WorkerRole.PRODUCER_OPERATOR
             MachineType.QA -> WorkerRole.QA
-            MachineType.SECURITY_CAMERA -> WorkerRole.SECURITY
+            MachineType.SECURITY_CAMERA, MachineType.FIXTURE -> WorkerRole.SECURITY
         }
     }
 
@@ -123,7 +128,13 @@ data class MachineSpec(
 enum class MachineType {
     PRODUCER,
     QA,
-    SECURITY_CAMERA
+    SECURITY_CAMERA,
+
+    /**
+     * A counter item: it makes and inspects nothing, and acts on visitors and workers around it.
+     * Every level sells it once its condition holds, so no level lists it.
+     */
+    FIXTURE
 }
 
 @Serializable

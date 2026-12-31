@@ -1,5 +1,6 @@
 package com.faultory.editor.ui.inspector
 
+import com.faultory.core.content.FixtureProfile
 import com.faultory.core.content.VisitorBehaviour
 import com.faultory.core.content.WaveContent
 import com.faultory.core.encounters.Condition
@@ -39,11 +40,14 @@ object Defaults {
         Sealed(Condition.serializer(), Condition.Always),
         Sealed(EncounterEffect.serializer(), EncounterEffect.MarkTriggered),
         Sealed(VisitorBehaviour.serializer(), VisitorBehaviour.WaitNearDoor()),
+        Sealed(FixtureProfile.serializer(), FixtureProfile.Area()),
         Sealed(WaveContent.serializer(), WaveContent.Visitors(emptyList())),
     ).associateBy { it.serializer.descriptor.serialName }
 
-    private fun sealedType(descriptor: SerialDescriptor): Sealed<*> =
-        requireNotNull(sealedTypes[descriptor.serialName]) { "No default for ${descriptor.serialName}" }
+    private fun sealedType(descriptor: SerialDescriptor): Sealed<*> {
+        val name = descriptor.serialName.removeSuffix("?")
+        return requireNotNull(sealedTypes[name]) { "No default for $name" }
+    }
 
     fun fallback(descriptor: SerialDescriptor): JsonObject = sealedType(descriptor).fallback()
 

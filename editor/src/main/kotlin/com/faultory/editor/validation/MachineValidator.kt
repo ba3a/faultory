@@ -1,6 +1,8 @@
 package com.faultory.editor.validation
 
+import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
+import com.faultory.core.content.numbersNotPositive
 import com.faultory.editor.ui.tree.AssetSelection
 
 object MachineValidator : Validator<AssetSelection.Machine> {
@@ -118,7 +120,25 @@ object MachineValidator : Validator<AssetSelection.Machine> {
                     )
                 }
             }
+            MachineType.FIXTURE -> {
+                if (machine.qaProfile != null) {
+                    issues += ValidationIssue(
+                        Severity.ERROR,
+                        "FIXTURE machine must not have qaProfile",
+                        fieldName = "qaProfile",
+                    )
+                }
+                if (machine.recipe != null) {
+                    issues += ValidationIssue(
+                        Severity.ERROR,
+                        "FIXTURE machine must not have recipe",
+                        fieldName = "recipe",
+                    )
+                }
+            }
         }
+
+        issues += fixtureProfileIssues(machine)
 
         machine.upgradeTree?.let { tree ->
             val machineIds = machines.map { it.id }.toSet()
@@ -143,5 +163,21 @@ object MachineValidator : Validator<AssetSelection.Machine> {
         }
 
         return issues
+    }
+
+    private fun fixtureProfileIssues(machine: MachineSpec): List<ValidationIssue> {
+        val profile = machine.fixtureProfile ?: return emptyList()
+        if (machine.type != MachineType.FIXTURE) {
+            return listOf(
+                ValidationIssue(
+                    Severity.ERROR,
+                    "${machine.type} machine must not have fixtureProfile",
+                    fieldName = "fixtureProfile",
+                ),
+            )
+        }
+        return profile.numbersNotPositive().keys.map { name ->
+            ValidationIssue(Severity.ERROR, "$name must be greater than zero", fieldName = "fixtureProfile.$name")
+        }
     }
 }
