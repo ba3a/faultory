@@ -8,7 +8,6 @@ import com.badlogic.gdx.assets.loaders.resolvers.InternalFileHandleResolver
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
-import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter
 import com.faultory.core.assets.AssetPaths
 import com.faultory.core.assets.RequiredAssetFailure
 import com.faultory.core.capture.defaultPreferencesFor
@@ -74,6 +73,7 @@ import com.faultory.core.shop.ShopBlueprintAssetLoader
 import com.faultory.core.theme.ThemeColors
 import com.faultory.core.theme.UiTheme
 import com.faultory.core.theme.fontCharacters
+import com.faultory.core.theme.interfaceFontParameter
 import com.faultory.core.theme.readUiTheme
 import com.faultory.core.tutorial.HintCatalog
 import com.faultory.core.tutorial.HintCatalogAssetLoader
@@ -320,15 +320,8 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         var generator: FreeTypeFontGenerator? = null
         try {
             generator = FreeTypeFontGenerator(handle)
-            val parameter = FreeTypeFontParameter().apply {
-                size = font.size
-                characters = fontCharacters(texts, FreeTypeFontGenerator.DEFAULT_CHARS)
-                minFilter = com.badlogic.gdx.graphics.Texture.TextureFilter.Nearest
-                magFilter = com.badlogic.gdx.graphics.Texture.TextureFilter.Nearest
-                mono = true
-                hinting = FreeTypeFontGenerator.Hinting.None
-            }
-            return generator.generateFont(parameter)
+            val characters = fontCharacters(texts, FreeTypeFontGenerator.DEFAULT_CHARS)
+            return generator.generateFont(interfaceFontParameter(font.size, characters))
         } catch (e: GdxRuntimeException) {
             Gdx.app.error("FaultoryGame", "UI font '${font.file}' is broken, falling back to default ASCII font", e)
             return BitmapFont()

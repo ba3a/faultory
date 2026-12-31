@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.GdxRuntimeException
 import com.faultory.core.i18n.UiMessageKey
 import com.faultory.core.theme.UiTheme
 import com.faultory.core.theme.fontCharacters
+import com.faultory.core.theme.interfaceFontParameter
 import com.faultory.editor.i18n.InterfaceTextsPage
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.ui.inspector.WhitePixel
@@ -87,12 +88,7 @@ class ThemeSamplePanel(private val assetsRoot: Path) : Disposable {
     private fun generate(file: Path, size: Int, characters: String): BitmapFont? = try {
         val generator = FreeTypeFontGenerator(Gdx.files.absolute(file.toString()))
         try {
-            generator.generateFont(
-                FreeTypeFontGenerator.FreeTypeFontParameter().also {
-                    it.size = size
-                    it.characters = characters
-                }
-            )
+            generator.generateFont(interfaceFontParameter(size, characters))
         } finally {
             generator.dispose()
         }
