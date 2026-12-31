@@ -13,7 +13,6 @@ import com.faultory.core.encounters.ProductPlacedOnFloorEvent
 import com.faultory.core.encounters.ProductSuppliedEvent
 import com.faultory.core.encounters.TileWettedEvent
 import com.faultory.core.graphics.MachineActionResolver
-import com.faultory.core.graphics.WorkerActionResolver
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ShopFloor
 import com.faultory.core.shop.TileCoordinate
@@ -30,10 +29,11 @@ class ShopFloorSounds(
     private val player: SoundPlayer,
     private val placeOf: (worldX: Float, worldY: Float) -> SoundPlace,
     private val shopFloor: ShopFloor,
+    /** The one the floor is drawn with, so that a sound matches what is seen. */
+    private val geometry: ShopFloorGeometry,
     /** How far the drawn animation of an object has run; see [EntitySpriteLayer.cyclesOf]. */
     private val cyclesOf: (objectId: String) -> Float?
 ) {
-    private val geometry = ShopFloorGeometry(shopFloor)
     private val cuesByAction = catalog.actionCues.associateBy { it.action }
     private val loopsByAction = catalog.actionLoops.associate { it.action to it.loop }
     private val layersBySound = catalog.sounds.associate { it.id to it.layer }
@@ -78,11 +78,7 @@ class ShopFloorSounds(
 
     private fun actionOf(placedObject: PlacedShopObject): String = when (placedObject) {
         is PlacedShopObject.Machine -> MachineActionResolver.actionFor(shopFloor, placedObject)
-        is PlacedShopObject.Worker -> WorkerActionResolver.actionFor(
-            placedObject,
-            shopFloor.workerAnimationState(placedObject.id),
-            shopFloor::interactionDefinitionFor
-        )
+        is PlacedShopObject.Worker -> geometry.walkers.actionOf(placedObject)
     }
 
     /** The middle of the screen for an event that names no place, or a unit that is gone already. */

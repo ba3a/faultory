@@ -67,8 +67,9 @@ class ShopFloorSoundsTest {
         snapshot = ShopFloorSnapshot(placements = listOf(walker))
     )
     private var cycles = 0f
-    private val sounds = ShopFloorSounds(catalog, player, { x, _ -> SoundPlace(1f, x) }, shopFloor) { cycles }
-    private val frames = ShopFloorFrameFactory(shopFloor, ShopFloorGeometry(shopFloor))
+    private val geometry = ShopFloorGeometry(shopFloor)
+    private val sounds = ShopFloorSounds(catalog, player, { x, _ -> SoundPlace(1f, x) }, shopFloor, geometry) { cycles }
+    private val frames = ShopFloorFrameFactory(shopFloor, geometry)
 
     private fun update(isRunning: Boolean = true) = sounds.update(frames.capture(), 0.1f, isRunning)
 

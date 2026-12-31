@@ -109,6 +109,24 @@ Stand-ins are tried in the **requested facing first** (action, then stand-in), a
 other facings of the action, so partial per-facing art degrades to the stand-in, not to the wrong
 facing.
 
+## Walk cycles play by distance
+
+A clip with `strideLength` (pixels the body covers in one run-through) plays by distance walked, not
+by time, so a planted foot stays put at any walking speed. Author it for every clip that moves the
+body (`walk`, `carry`, `pursue`, `load`); `ShippedCatalogAssetTest` checks this. Measure it in the
+side view: the pixels a planted foot moves back per frame, times the frame count. The planted foot
+must move back on every frame. If it jumps forward, the frames are out of order.
+
+`easedWalkProgress` eases the drawn position in the first and last tile of a walk. The simulation
+keeps its constant speed. The stride follows the drawn position, so the legs ease too.
+
+Get a drawn worker's position, action and facing from `WalkerMotion` (`ShopFloorGeometry.walkers`), not
+from `WorkerActionResolver`. It makes a blocked worker wait or walk back where the simulation resets it
+to its tile (`DrawnWalkTest`).
+
+On the factory map the easing is real: `MapActorState.speed` rises and falls by its `acceleration`, and
+`RouteTraffic` brakes for the next halt and for the vehicle ahead. A vehicle also brakes for corners.
+
 ## Where art lives
 
 Raw art lives in `raw-art/<skinId>/<action>_<orientation-lowercase>/NNN.png` and is baked with the

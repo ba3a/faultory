@@ -276,8 +276,7 @@ internal class WorkerObjectiveSystem(
             else -> worker.orientation
         }
         access.updateWorker(worker.id) {
-            it.movementPath = path
-            it.movementProgress = 0f
+            it.followPath(path)
             it.orientation = orientation
         }
         return true
@@ -372,8 +371,7 @@ internal class WorkerObjectiveSystem(
     ) {
         val deliveryPlan = chooseDeliveryPlan(worker, deltaSeconds, workerProfilesById) ?: return
         access.updateWorker(worker.id) {
-            it.movementPath = deliveryPlan.path
-            it.movementProgress = 0f
+            it.followPath(deliveryPlan.path)
             it.orientation = when {
                 deliveryPlan.path.isNotEmpty() -> Orientation.between(worker.position, deliveryPlan.path.first()) ?: worker.orientation
                 else -> worker.orientation
@@ -447,8 +445,7 @@ internal class WorkerObjectiveSystem(
         } ?: return
 
         access.updateWorker(worker.id) {
-            it.movementPath = path
-            it.movementProgress = 0f
+            it.followPath(path)
             it.orientation = Orientation.between(worker.position, path.firstOrNull() ?: worker.position)
                 ?: worker.orientation
         }
@@ -484,8 +481,7 @@ internal class WorkerObjectiveSystem(
         } ?: return
 
         access.updateWorker(worker.id) {
-            it.movementPath = path
-            it.movementProgress = 0f
+            it.followPath(path)
             it.orientation = Orientation.between(worker.position, path.firstOrNull() ?: worker.position)
                 ?: worker.orientation
         }

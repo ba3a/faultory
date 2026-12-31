@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color
 import com.faultory.core.config.DebugFlags
 import com.faultory.core.config.GameConfig
 import com.faultory.core.graphics.MachineActionResolver
+import com.faultory.core.graphics.Odometer
 import com.faultory.core.graphics.ProductActionResolver
 import com.faultory.core.graphics.SpriteAction
 import com.faultory.core.graphics.SkinDefinition
@@ -11,7 +12,6 @@ import com.faultory.core.graphics.SkinFrameLookup
 import com.faultory.core.graphics.SkinRegistry
 import com.faultory.core.graphics.SocketNames
 import com.faultory.core.graphics.SocketPoint
-import com.faultory.core.graphics.WorkerActionResolver
 import com.faultory.core.shop.InteractionRole
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
@@ -39,6 +39,7 @@ class EntitySpriteLayer(
     private val drawnProductIds: MutableSet<String> = mutableSetOf()
 ) : ShopFloorLayer {
     private val planned = PlannedSpriteBuffer()
+    private val odometer = Odometer()
 
     // Scratch geometry for a carried product: where its holder holds it, and where its handover
     // partner would. Both are read and consumed inside one product's planning pass.
@@ -127,18 +128,19 @@ class EntitySpriteLayer(
     private fun planPlacedObjects(ctx: ShopFloorRenderContext, skinRegistry: SkinRegistry, delta: Float) {
         for (placedObject in ctx.frame.placedObjects) {
             val definition = skinDefinitionFor(placedObject, skinRegistry) ?: continue
+            val anchor = ctx.frame.renderPositionOf(placedObject)
             val frame = ctx.frameLookup.resolveFrame(
                 definition = definition,
                 animationId = placedObject.id,
                 action = actionFor(placedObject),
                 orientation = orientationFor(placedObject),
-                delta = delta
+                delta = delta,
+                distance = odometer.moveTo(placedObject.id, anchor.worldX, anchor.worldY)
             ) ?: continue
 
             // Cached because resolving twice in one frame would advance this entity's clock twice.
             framesByObjectId[placedObject.id] = frame
 
-            val anchor = ctx.frame.renderPositionOf(placedObject)
             val group = groupsByObjectId[placedObject.id]
             val roleKey = group?.roleKeyFor(placedObject.id)
             val sort = group?.anchor ?: anchor
@@ -156,6 +158,7 @@ class EntitySpriteLayer(
             planParts(frame, base.placement, group, roleKey)
             drawnIds += placedObject.id
         }
+        odometer.endFrame()
     }
 
     /**
@@ -389,17 +392,12 @@ class EntitySpriteLayer(
 
     private fun actionFor(placedObject: PlacedShopObject): String = when (placedObject) {
         is PlacedShopObject.Machine -> MachineActionResolver.actionFor(shopFloor, placedObject)
-        is PlacedShopObject.Worker -> WorkerActionResolver.actionFor(
-            placedObject,
-            shopFloor.workerAnimationState(placedObject.id),
-            shopFloor::interactionDefinitionFor
-        )
+        is PlacedShopObject.Worker -> geometry.walkers.actionOf(placedObject)
     }
 
     private fun orientationFor(placedObject: PlacedShopObject): Orientation = when (placedObject) {
         is PlacedShopObject.Machine -> placedObject.orientation
-        is PlacedShopObject.Worker ->
-            WorkerActionResolver.orientationFor(placedObject, shopFloor.workerAnimationState(placedObject.id))
+        is PlacedShopObject.Worker -> geometry.walkers.orientationOf(placedObject)
     }
 
     private fun skinDefinitionFor(placedObject: PlacedShopObject, skinRegistry: SkinRegistry): SkinDefinition? {

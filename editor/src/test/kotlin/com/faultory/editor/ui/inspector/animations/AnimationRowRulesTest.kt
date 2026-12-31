@@ -58,10 +58,10 @@ class AnimationRowRulesTest {
 
     @Test
     fun `an empty duration is the default and only values above zero are accepted`() {
-        assertEquals(DurationInput.Valid(null), parseFrameDuration("  "))
-        assertEquals(DurationInput.Valid(0.25f), parseFrameDuration(" 0.25 "))
+        assertEquals(NumberInput.Valid(null), parseNumberInput("  "))
+        assertEquals(NumberInput.Valid(0.25f), parseNumberInput(" 0.25 "))
         listOf("0", "-1", "abc", "NaN", "Infinity").forEach {
-            assertEquals(DurationInput.Invalid, parseFrameDuration(it), it)
+            assertEquals(NumberInput.Invalid, parseNumberInput(it), it)
         }
     }
 

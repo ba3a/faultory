@@ -139,8 +139,7 @@ internal class SecuritySystem(
             val path = planSecurityPursuit(security, target, workerProfile) ?: return
             if (path.isEmpty()) return
             access.updateWorker(security.id) {
-                it.movementPath = path
-                it.movementProgress = 0f
+                it.followPath(path)
                 it.orientation = Orientation.between(security.position, path.first()) ?: security.orientation
             }
         }
@@ -205,8 +204,7 @@ internal class SecuritySystem(
             val path = planSecurityRoamingPath(security, profile)
             if (path.isNotEmpty()) {
                 access.updateWorker(security.id) {
-                    it.movementPath = path
-                    it.movementProgress = 0f
+                    it.followPath(path)
                     it.orientation = Orientation.between(security.position, path.first()) ?: security.orientation
                 }
             }
@@ -237,11 +235,10 @@ internal class SecuritySystem(
         val path = planSecurityPursuit(current, target, workerProfile)
         access.updateWorker(current.id) {
             it.pursuitTargetWorkerId = target.id
-            it.movementPath = path ?: emptyList()
+            it.followPath(path.orEmpty())
             it.orientation = path?.firstOrNull()
                 ?.let { first -> Orientation.between(it.position, first) }
                 ?: it.orientation
-            it.movementProgress = 0f
         }
         val sabotagedMachineId = target.assignedMachineId ?: return
         events.publish {

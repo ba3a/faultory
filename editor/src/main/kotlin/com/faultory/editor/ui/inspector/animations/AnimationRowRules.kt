@@ -34,17 +34,18 @@ fun timingAccess(clip: ActionClip?, rawDir: Path, skinId: String, action: String
     }
 }
 
-sealed interface DurationInput {
-    /** [seconds] is null for the game's default. */
-    data class Valid(val seconds: Float?) : DurationInput
+/** What a field for an optional number above 0 holds. */
+sealed interface NumberInput {
+    /** [value] is null for an empty field. */
+    data class Valid(val value: Float?) : NumberInput
 
-    data object Invalid : DurationInput
+    data object Invalid : NumberInput
 }
 
-fun parseFrameDuration(text: String): DurationInput {
-    if (text.isBlank()) return DurationInput.Valid(null)
-    val seconds = text.trim().toFloatOrNull()?.takeIf { it > 0f && it.isFinite() }
-    return if (seconds == null) DurationInput.Invalid else DurationInput.Valid(seconds)
+fun parseNumberInput(text: String): NumberInput {
+    if (text.isBlank()) return NumberInput.Valid(null)
+    val value = text.trim().toFloatOrNull()?.takeIf { it > 0f && it.isFinite() }
+    return if (value == null) NumberInput.Invalid else NumberInput.Valid(value)
 }
 
 /** What a placed socket belongs to. */

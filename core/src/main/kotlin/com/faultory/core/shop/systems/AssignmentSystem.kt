@@ -211,8 +211,7 @@ internal class AssignmentSystem(
             assigned.assignedMachineId = machine.id
             assigned.assignedSlotIndex = slot.slotIndex
             assigned.qaPostTile = null
-            assigned.movementPath = path
-            assigned.movementProgress = 0f
+            assigned.followPath(path)
         }
     }
 
@@ -245,8 +244,7 @@ internal class AssignmentSystem(
             assigned.assignedMachineId = null
             assigned.assignedSlotIndex = null
             assigned.qaPostTile = post.postTile
-            assigned.movementPath = path
-            assigned.movementProgress = 0f
+            assigned.followPath(path)
         }
     }
 

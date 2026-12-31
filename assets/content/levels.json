@@ -4,9 +4,9 @@
       "id": "wheel-works",
       "shopAssetPath": "shops/wheel-works.json",
       "starThresholds": {
-        "oneStar": 10,
-        "twoStar": 20,
-        "threeStar": 28
+        "oneStar": 8,
+        "twoStar": 16,
+        "threeStar": 23
       },
       "recommendedNextLevelId": "spring-shop",
       "supplyingLevelIds": [],
@@ -87,9 +87,9 @@
       "id": "servo-rush",
       "shopAssetPath": "shops/servo-rush.json",
       "starThresholds": {
-        "oneStar": 12,
-        "twoStar": 17,
-        "threeStar": 22
+        "oneStar": 9,
+        "twoStar": 12,
+        "threeStar": 15
       },
       "recommendedNextLevelId": null,
       "unlockCondition": { "type": "level.completed", "levelId": "gear-hall", "minStars": 1 },

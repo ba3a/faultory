@@ -202,17 +202,27 @@ class AnimationsPanel(
             action = action,
             clip = clip,
             access = timingAccess(clip, defaultRawArtRoot(assetsRoot), skinId, action),
-            onLoop = { loop ->
-                saveTiming(action) { skinStateService.setLoop(it, action, loop) }
-            },
-            onDuration = { input ->
-                when (input) {
-                    is DurationInput.Valid ->
-                        saveTiming(action) { skinStateService.setFrameDuration(it, action, input.seconds) }
-                    DurationInput.Invalid ->
-                        statusLabel.setText("Frame duration of $action must be empty or a number above 0.")
-                }
-            },
+            edits = TimingEdits(
+                onLoop = { loop ->
+                    saveTiming(action) { skinStateService.setLoop(it, action, loop) }
+                },
+                onDuration = { input ->
+                    when (input) {
+                        is NumberInput.Valid ->
+                            saveTiming(action) { skinStateService.setFrameDuration(it, action, input.value) }
+                        NumberInput.Invalid ->
+                            statusLabel.setText("Frame duration of $action must be empty or a number above 0.")
+                    }
+                },
+                onStride = { input ->
+                    when (input) {
+                        is NumberInput.Valid ->
+                            saveTiming(action) { skinStateService.setStrideLength(it, action, input.value) }
+                        NumberInput.Invalid ->
+                            statusLabel.setText("Stride of $action must be empty or a number above 0.")
+                    }
+                },
+            ),
         )
     }
 

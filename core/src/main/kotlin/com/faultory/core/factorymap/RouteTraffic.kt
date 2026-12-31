@@ -31,6 +31,12 @@ internal class RouteTraffic(
     private val lastIndex = route.path.lastIndex
     private val loopFrom = route.loopFromIndex?.takeIf { it in 0 until lastIndex }
     private val stopsAt = route.path.indices.map { index -> route.stops.filter { it.pathIndex == index } }
+
+    /** The path points where an actor comes to a stand; it passes the others at speed. */
+    private val haltsAt = BooleanArray(route.path.size) { index ->
+        stopsAt[index].any { it.seconds > 0f || meetingAt(it) != null }
+    }
+
     private val lapLength = loopFrom?.let { from ->
         var length = 0f
         for (index in from..lastIndex) {
@@ -123,6 +129,8 @@ internal class RouteTraffic(
             state.shiftX = (hashed(number, Draw.SHIFT_X) - HALF) * 2f * LAP_SHIFT
             state.shiftY = (hashed(number, Draw.SHIFT_Y) - HALF) * 2f * LAP_SHIFT
         }
+        // It comes from outside the map or out of a door, so it is under way.
+        state.speed = actor.speed
         state.x = pointX(state, 0)
         state.y = pointY(state, 0)
         actors.add(state)
@@ -169,13 +177,17 @@ internal class RouteTraffic(
         (ahead.size.width + behind.size.width) / 2f + VEHICLE_GAP
 
     private fun walk(state: MapActorState, deltaSeconds: Float, leader: MapActorState?, tail: MapActorState?) {
-        var budget = state.actor.speed * deltaSeconds
+        val gained = state.speed + state.acceleration * deltaSeconds
+        state.speed = minOf(gained, state.actor.speed, safeSpeed(state))
+        var room = Float.POSITIVE_INFINITY
         val ahead = leader ?: tail?.takeIf { it !== state }
         if (ahead != null && isQueued(state)) {
             val laps = if (leader == null) lapLength else 0f
-            val room = ahead.travelled + laps - gapBetween(ahead.actor, state.actor) - state.travelled
-            budget = minOf(budget, room).coerceAtLeast(0f)
+            room = ahead.travelled + laps - gapBetween(ahead.actor, state.actor) - state.travelled
+            room = room.coerceAtLeast(0f)
+            state.speed = minOf(state.speed, followingSpeed(state, room, ahead.speed, deltaSeconds))
         }
+        var budget = minOf(state.speed * deltaSeconds, room)
         // Bounded, so a lap of no length cannot hang the frame.
         var arrivals = 0
         while (state.phase == ActorPhase.WALKING && budget > 0f && arrivals <= lastIndex) {
@@ -199,16 +211,73 @@ internal class RouteTraffic(
         }
     }
 
+    /** The most [state] may do now and still take the corners ahead and stand at its next halt. */
+    private fun safeSpeed(state: MapActorState): Float {
+        var limit = state.actor.speed
+        val farthest = limit * limit / (2f * state.acceleration)
+        var index = state.target
+        var inX = pointX(state, index) - state.x
+        var inY = pointY(state, index) - state.y
+        var distance = hypot(inX, inY)
+        // Bounded, so a lap of no length cannot hang the frame.
+        var looked = 0
+        while (distance < farthest && looked++ <= lastIndex) {
+            // The end of the route is no halt: an actor leaves the map there.
+            val next = nextIndex(state, index) ?: index
+            val outX = pointX(state, next) - pointX(state, index)
+            val outY = pointY(state, next) - pointY(state, index)
+            val passing = if (isHalt(state, index)) 0f else cornerSpeed(state.actor, inX, inY, outX, outY)
+            limit = minOf(limit, brakingSpeed(state, distance, passing))
+            val length = hypot(outX, outY)
+            if (length > 0f) {
+                inX = outX
+                inY = outY
+            }
+            distance += length
+            index = next
+        }
+        return limit
+    }
+
+    /** A vehicle takes a right angle at half its speed, and less the further it turns; a person just turns. */
+    private fun cornerSpeed(actor: MapActor, inX: Float, inY: Float, outX: Float, outY: Float): Float {
+        val lengths = hypot(inX, inY) * hypot(outX, outY)
+        if (actor.kind != MapActorKind.VEHICLE || lengths == 0f) return actor.speed
+        val straightness = (inX * outX + inY * outY) / lengths
+        return actor.speed * ((1f + straightness) / 2f).coerceIn(0f, 1f)
+    }
+
+    /** The speed that falls to [endSpeed] over [distance]. */
+    private fun brakingSpeed(state: MapActorState, distance: Float, endSpeed: Float): Float =
+        sqrt(endSpeed * endSpeed + 2f * state.acceleration * distance)
+
+    /**
+     * As [brakingSpeed], but with this step's move taken from [room] first. Without that a follower
+     * reaches its gap a little too fast and stops against it.
+     */
+    private fun followingSpeed(state: MapActorState, room: Float, leaderSpeed: Float, deltaSeconds: Float): Float {
+        val gained = state.acceleration * deltaSeconds
+        return sqrt(gained * gained + leaderSpeed * leaderSpeed + 2f * state.acceleration * room) - gained
+    }
+
+    private fun isHalt(state: MapActorState, index: Int): Boolean =
+        !state.isReturning && (haltsAt[index] || turnsBackAt(index))
+
+    /** A lap ends where it began; there an actor no longer wanted turns back. */
+    private fun turnsBackAt(index: Int): Boolean = index == loopFrom && !isWanted
+
+    private fun nextIndex(state: MapActorState, index: Int): Int? = when {
+        state.isReturning -> (index - 1).takeIf { it >= 0 }
+        index < lastIndex -> index + 1
+        else -> loopFrom
+    }
+
     private fun arrive(state: MapActorState) {
         state.at = state.target
-        // A lap ends where it began; there an actor no longer wanted turns back.
-        if (state.at == loopFrom && !isWanted) state.isReturning = true
+        if (isHalt(state, state.at)) state.speed = 0f
+        if (turnsBackAt(state.at)) state.isReturning = true
         if (state.isReturning) {
-            if (state.at == 0) {
-                state.phase = ActorPhase.LEFT
-            } else {
-                walkTo(state, state.at - 1)
-            }
+            walkOn(state)
             return
         }
         state.stopNumber = 0
@@ -218,8 +287,7 @@ internal class RouteTraffic(
     private fun nextStop(state: MapActorState) {
         val stop = stopsAt[state.at].getOrNull(state.stopNumber)
         if (stop == null) {
-            val next = if (state.at < lastIndex) state.at + 1 else loopFrom
-            if (next == null) state.phase = ActorPhase.LEFT else walkTo(state, next)
+            walkOn(state)
             return
         }
         state.stop = stop
@@ -231,9 +299,7 @@ internal class RouteTraffic(
 
     private fun endStop(state: MapActorState) {
         val stop = state.stop
-        val meeting = stop?.meetingId?.let(meetingsById::get)?.takeIf { meeting ->
-            meeting.roles.any { it.id == stop.role }
-        }
+        val meeting = stop?.let(::meetingAt)
         if (meeting == null) {
             proceed(state)
             return
@@ -242,6 +308,15 @@ internal class RouteTraffic(
         state.action = SpriteAction.IDLE.id
         state.timer = 0f
         state.maxWaitSeconds = meeting.maxWaitSeconds
+    }
+
+    /** The meeting to wait for at [stop], when it has the stop's role. */
+    private fun meetingAt(stop: RouteStop): MapMeeting? =
+        stop.meetingId?.let(meetingsById::get)?.takeIf { meeting -> meeting.roles.any { it.id == stop.role } }
+
+    private fun walkOn(state: MapActorState) {
+        val next = nextIndex(state, state.at)
+        if (next == null) state.phase = ActorPhase.LEFT else walkTo(state, next)
     }
 
     private fun walkTo(state: MapActorState, target: Int) {

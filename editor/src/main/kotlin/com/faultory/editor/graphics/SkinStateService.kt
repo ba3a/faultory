@@ -72,6 +72,12 @@ class SkinStateService(private val assetsRoot: Path) {
         return current.copy(actions = current.actions + (action to clip.copy(frameDurationSeconds = seconds)))
     }
 
+    /** A null [pixels] makes the action play on time again; see [ActionClip.strideLength]. */
+    fun setStrideLength(current: SkinDefinition, action: String, pixels: Float?): SkinDefinition {
+        val clip = current.actions[action] ?: return current
+        return current.copy(actions = current.actions + (action to clip.copy(strideLength = pixels)))
+    }
+
     /** Sets, or with a null [point] removes, the fallback every action without this socket uses. */
     fun setSkinSocket(current: SkinDefinition, socketName: String, point: SocketPoint?): SkinDefinition {
         val sockets = if (point == null) current.sockets - socketName else current.sockets + (socketName to point)
@@ -181,7 +187,7 @@ class SkinStateService(private val assetsRoot: Path) {
     /**
      * Prepares [toAction] to receive a copy of [fromAction]'s pose for [orientation], unflipped.
      *
-     * A clip that does not exist yet inherits the source's loop flag and frame duration, so a copied
+     * A clip that does not exist yet inherits the source's loop flag, frame duration and stride, so a copied
      * walk keeps its pace. Sockets for [orientation] are copied as-is; a clip that already exists
      * keeps its own timing. Frames and cutout layers are set separately with [setOrientationFrames]
      * and [setPart], since they need the baked region names.
@@ -198,6 +204,7 @@ class SkinStateService(private val assetsRoot: Path) {
                 frames = emptyMap(),
                 loop = source.loop,
                 frameDurationSeconds = source.frameDurationSeconds,
+                strideLength = source.strideLength,
             )
 
         var sockets = target.sockets

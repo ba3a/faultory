@@ -4,7 +4,7 @@
       "id": "target-intern",
       "level": 1,
       "hireCost": 120,
-      "walkSpeed": 128.0,
+      "walkSpeed": 77.0,
       "skin": "worker_line_inspector",
       "roleProfiles": [
         {
@@ -46,7 +46,7 @@
       "id": "target-inspector",
       "level": 2,
       "hireCost": 40,
-      "walkSpeed": 134.0,
+      "walkSpeed": 80.0,
       "skin": "worker_line_inspector_lead",
       "roleProfiles": [
         {
@@ -74,7 +74,7 @@
       "id": "anywork-1",
       "level": 1,
       "hireCost": 60,
-      "walkSpeed": 100.0,
+      "walkSpeed": 60.0,
       "skin": "worker_float_tech",
       "roleProfiles": [
         {
@@ -116,7 +116,7 @@
       "id": "target-worker",
       "level": 2,
       "hireCost": 40,
-      "walkSpeed": 168.0,
+      "walkSpeed": 100.0,
       "skin": "worker_line_inspector_rover",
       "roleProfiles": [
         {
@@ -138,7 +138,7 @@
       "id": "anywork-2",
       "level": 2,
       "hireCost": 50,
-      "walkSpeed": 120.0,
+      "walkSpeed": 72.0,
       "skin": "worker_float_tech_analyst",
       "roleProfiles": [
         {
@@ -180,7 +180,7 @@
       "id": "anywork-3",
       "level": 3,
       "hireCost": 40,
-      "walkSpeed": 150.0,
+      "walkSpeed": 90.0,
       "skin": "worker_float_tech_foreman",
       "roleProfiles": [
         {
@@ -220,7 +220,7 @@
       "id": "shop-guard",
       "level": 1,
       "hireCost": 70,
-      "walkSpeed": 200.0,
+      "walkSpeed": 110.0,
       "skin": "worker_shop_guard",
       "roleProfiles": [
         {
@@ -248,7 +248,7 @@
       "id": "shop-guard-watcher",
       "level": 2,
       "hireCost": 107,
-      "walkSpeed": 210.0,
+      "walkSpeed": 115.0,
       "skin": "worker_shop_guard_watcher",
       "roleProfiles": [
         {
@@ -274,7 +274,7 @@
       "id": "shop-guard-radio",
       "level": 2,
       "hireCost": 117,
-      "walkSpeed": 220.0,
+      "walkSpeed": 120.0,
       "skin": "worker_shop_guard_radio",
       "roleProfiles": [
         {
@@ -300,7 +300,7 @@
       "id": "cleaner-basic",
       "level": 1,
       "hireCost": 0,
-      "walkSpeed": 96.0,
+      "walkSpeed": 58.0,
       "skin": "worker_shop_guard",
       "roleProfiles": [
         {

@@ -65,14 +65,17 @@ class AnimationPlayer {
      *
      * Sockets and parts resolve against this same index, so an attachment can never drift onto a
      * frame other than the one being drawn.
+     *
+     * [distance] is how far the entity has walked in all, in world units. A clip with a stride
+     * follows it; without a distance, such a clip plays on time like any other.
      */
-    fun frameIndexFor(clip: ActionClip, orientation: Orientation, elapsed: Float): Int? {
+    fun frameIndexFor(clip: ActionClip, orientation: Orientation, elapsed: Float, distance: Float? = null): Int? {
         val frameCount = clip.frames[orientation].orEmpty().size
         if (frameCount == 0) {
             return null
         }
 
-        val frameIndex = floor(elapsed.coerceAtLeast(0f) / frameDurationOf(clip)).toInt().coerceAtLeast(0)
+        val frameIndex = floor(framesRun(clip, frameCount, elapsed, distance)).toInt().coerceAtLeast(0)
         return if (clip.loop) {
             frameIndex % frameCount
         } else {
@@ -80,11 +83,20 @@ class AnimationPlayer {
         }
     }
 
-    /** [elapsed] in run-throughs of the clip, for what has to keep time with the frames on screen. */
-    fun cyclesFor(clip: ActionClip, orientation: Orientation, elapsed: Float): Float {
+    /** [elapsed], or [distance] for a clip with a stride, in run-throughs of the clip, for what has to keep time with the frames on screen. */
+    fun cyclesFor(clip: ActionClip, orientation: Orientation, elapsed: Float, distance: Float? = null): Float {
         val frameCount = clip.frames[orientation].orEmpty().size.coerceAtLeast(1)
-        val cycles = elapsed.coerceAtLeast(0f) / (frameCount * frameDurationOf(clip))
+        val cycles = framesRun(clip, frameCount, elapsed, distance) / frameCount
         return if (clip.loop) cycles else cycles.coerceAtMost(LAST_MOMENT)
+    }
+
+    private fun framesRun(clip: ActionClip, frameCount: Int, elapsed: Float, distance: Float?): Float {
+        val stride = clip.strideLength?.takeIf { it > 0f }
+        return if (stride != null && distance != null) {
+            distance.coerceAtLeast(0f) / stride * frameCount
+        } else {
+            elapsed.coerceAtLeast(0f) / frameDurationOf(clip)
+        }
     }
 
     private fun frameDurationOf(clip: ActionClip): Float =

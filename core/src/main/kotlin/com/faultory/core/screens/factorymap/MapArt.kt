@@ -2,6 +2,7 @@ package com.faultory.core.screens.factorymap
 
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.faultory.core.config.DebugFlags
+import com.faultory.core.config.GameConfig
 import com.faultory.core.factorymap.MapActorState
 import com.faultory.core.graphics.BuildingActionResolver
 import com.faultory.core.graphics.SkinDefinition
@@ -57,8 +58,14 @@ class MapArt(
         delta
     )
 
-    fun actor(actor: MapActorState, delta: Float): TextureRegion? =
-        region(actor.actor.skin, actor.animationId, actor.action, actor.heading, delta)
+    fun actor(actor: MapActorState, delta: Float): TextureRegion? = region(
+        actor.actor.skin,
+        actor.animationId,
+        actor.action,
+        actor.heading,
+        delta,
+        distance = actor.travelled * GameConfig.tileSize
+    )
 
     fun belt(tile: MapBeltArt, isRunning: Boolean, delta: Float): TextureRegion? {
         val info = tile.belt.info
@@ -70,9 +77,10 @@ class MapArt(
         animationId: String,
         action: String,
         orientation: Orientation,
-        delta: Float
+        delta: Float,
+        distance: Float? = null
     ): TextureRegion? {
         val definition = definition(skinId) ?: return null
-        return frameLookup.region(definition, animationId, action, orientation, delta)
+        return frameLookup.region(definition, animationId, action, orientation, delta, distance)
     }
 }

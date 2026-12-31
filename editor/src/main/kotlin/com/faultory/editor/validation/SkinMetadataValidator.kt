@@ -65,6 +65,14 @@ object SkinMetadataValidator {
             return issues
         }
 
+        if (clip.strideLength != null && clip.strideLength!! <= 0f) {
+            issues += ValidationIssue(
+                Severity.WARNING,
+                "Action '$actionName' stride must be above 0; it plays on time instead",
+                fieldName = "actions.$actionName.strideLength",
+            )
+        }
+
         for (orientation in Orientation.entries) {
             val frames = clip.frames[orientation]
             val fieldPath = "actions.$actionName.frames.$orientation"

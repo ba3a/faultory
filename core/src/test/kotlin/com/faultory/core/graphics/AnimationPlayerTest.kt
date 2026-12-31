@@ -142,6 +142,28 @@ class AnimationPlayerTest {
     }
 
     @Test
+    fun `a clip with a stride follows the distance walked and not the time`() {
+        val player = AnimationPlayer()
+        val walk = clip(loop = true).copy(strideLength = 30f)
+        fun frameAt(distance: Float?) = player.frameIndexFor(walk, Orientation.NORTH, elapsed = 0.1f, distance)
+
+        assertEquals(listOf<Int?>(0, 1, 2, 0), listOf(5f, 15f, 25f, 35f).map(::frameAt))
+        assertEquals(1.5f, player.cyclesFor(walk, Orientation.NORTH, elapsed = 9f, distance = 45f))
+        assertEquals(1, frameAt(null))
+    }
+
+    @Test
+    fun `an odometer adds up the way walked and forgets what is gone`() {
+        val odometer = Odometer()
+        assertEquals(0f, odometer.moveTo("a", 10f, 10f))
+        assertEquals(5f, odometer.moveTo("a", 13f, 14f))
+        assertEquals(10f, odometer.moveTo("a", 10f, 10f))
+        odometer.endFrame()
+        odometer.endFrame()
+        assertEquals(0f, odometer.moveTo("a", 50f, 50f))
+    }
+
+    @Test
     fun `frameIndexFor returns null when no frames exist for the orientation`() {
         val player = AnimationPlayer()
 

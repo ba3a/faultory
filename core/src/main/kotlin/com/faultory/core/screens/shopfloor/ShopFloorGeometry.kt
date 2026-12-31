@@ -9,20 +9,13 @@ import com.faultory.core.shop.ShopProductState
 import com.faultory.core.shop.TileCoordinate
 
 class ShopFloorGeometry(private val shopFloor: ShopFloor) {
-    fun renderPositionFor(placedObject: PlacedShopObject): RenderPosition {
-        val startX = shopFloor.grid.worldXFor(placedObject.position)
-        val startY = shopFloor.grid.worldYFor(placedObject.position)
-        if (placedObject !is PlacedShopObject.Worker || placedObject.movementPath.isEmpty()) {
-            return RenderPosition(startX, startY)
-        }
+    val walkers = WalkerMotion(shopFloor)
 
-        val nextTile = placedObject.movementPath.first()
-        val endX = shopFloor.grid.worldXFor(nextTile)
-        val endY = shopFloor.grid.worldYFor(nextTile)
-        val progress = placedObject.movementProgress.coerceIn(0f, 1f)
-        return RenderPosition(
-            worldX = startX + (endX - startX) * progress,
-            worldY = startY + (endY - startY) * progress
+    fun renderPositionFor(placedObject: PlacedShopObject): RenderPosition = when (placedObject) {
+        is PlacedShopObject.Worker -> walkers.positionOf(placedObject)
+        is PlacedShopObject.Machine -> RenderPosition(
+            worldX = shopFloor.grid.worldXFor(placedObject.position),
+            worldY = shopFloor.grid.worldYFor(placedObject.position)
         )
     }
 

@@ -41,6 +41,7 @@ internal class WorkerMovementSystem(
             val placedObject = access.placedObjects[index] as? PlacedShopObject.Worker ?: continue
             val animation = access.animationStateFor(placedObject.id)
             if (animation.isBusy) {
+                setInStride(placedObject.id, animation, false)
                 continue
             }
 
@@ -50,6 +51,7 @@ internal class WorkerMovementSystem(
             }
 
             if (placedObject.movementPath.isEmpty()) {
+                setInStride(placedObject.id, animation, false)
                 continue
             }
 
@@ -63,6 +65,7 @@ internal class WorkerMovementSystem(
             var remainingPath = placedObject.movementPath
             var currentPosition = placedObject.position
             var currentOrientation = placedObject.orientation
+            var hasCrossedTile = false
             var enteredBelt = false
             var slipped = false
             var blockedAt: TileCoordinate? = null
@@ -79,6 +82,7 @@ internal class WorkerMovementSystem(
                 currentPosition = nextTile
                 remainingPath = remainingPath.drop(1)
                 progress -= 1f
+                hasCrossedTile = true
 
                 if (placedObject.workerRole != WorkerRole.CLEANER && wetFloor.isWet(currentPosition)) {
                     if (chance.roll(ChanceKind.WORKER_SLIP, jitteredSlipChance())) {
@@ -120,7 +124,7 @@ internal class WorkerMovementSystem(
                     it.movementProgress = 0f
                 }
                 access.updateAnimation(placedObject.id) {
-                    it.copy(beltRidePhase = BeltRidePhase.ENTERING, beltRideTimer = 0f)
+                    it.copy(beltRidePhase = BeltRidePhase.ENTERING, beltRideTimer = 0f, isInStride = false)
                 }
                 events.publish {
                     WorkerBoardedBeltEvent(objectId = placedObject.id, tile = currentPosition, levelId = it)
@@ -143,8 +147,15 @@ internal class WorkerMovementSystem(
                     it.movementPath = remainingPath
                     it.movementProgress = progress
                 }
+                if (hasCrossedTile) setInStride(placedObject.id, animation, true)
             }
         }
+    }
+
+    /** Written only on a change, since the state is copied to change it. */
+    private fun setInStride(workerId: String, animation: WorkerAnimationState, isInStride: Boolean) {
+        if (animation.isInStride == isInStride) return
+        access.updateAnimation(workerId) { it.copy(isInStride = isInStride) }
     }
 
     private fun handleBeltPhase(

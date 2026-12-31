@@ -37,19 +37,19 @@ class SkinFrameLookup(
             atlasProvider(definition.atlas)?.findRegion(part.regionName)
     }
 
+    /** [distance] is how far the entity has walked in all; see [AnimationPlayer.frameIndexFor]. */
     fun resolveFrame(
         definition: SkinDefinition,
         animationId: String,
         action: String,
         orientation: Orientation,
-        delta: Float
+        delta: Float,
+        distance: Float? = null
     ): ResolvedFrame? = resolvedFrameFor(
         definition = definition,
         resolution = SkinFrameResolver.resolve(definition, action, orientation),
-        animationId = animationId,
-        action = action,
-        orientation = orientation,
-        delta = delta
+        state = animationPlayer.advance(animationId, action, orientation, delta),
+        distance = distance
     )
 
     fun region(
@@ -57,8 +57,9 @@ class SkinFrameLookup(
         animationId: String,
         action: String,
         orientation: Orientation,
-        delta: Float
-    ): TextureRegion? = resolveFrame(definition, animationId, action, orientation, delta)?.region
+        delta: Float,
+        distance: Float? = null
+    ): TextureRegion? = resolveFrame(definition, animationId, action, orientation, delta, distance)?.region
 
     /**
      * Resolves without the idle fallback, for overlay masks — an overlay that fell back to idle
@@ -75,10 +76,7 @@ class SkinFrameLookup(
     ): TextureRegion? = resolvedFrameFor(
         definition = definition,
         resolution = SkinFrameResolver.resolveExactAction(definition, action, orientation),
-        animationId = animationId,
-        action = action,
-        orientation = orientation,
-        delta = delta
+        state = animationPlayer.advance(animationId, action, orientation, delta)
     )?.region
 
     fun endFrame() = animationPlayer.endFrame()
@@ -86,17 +84,14 @@ class SkinFrameLookup(
     private fun resolvedFrameFor(
         definition: SkinDefinition,
         resolution: SkinFrameResolver.Resolution?,
-        animationId: String,
-        action: String,
-        orientation: Orientation,
-        delta: Float
+        state: AnimationState,
+        distance: Float? = null
     ): ResolvedFrame? {
         if (resolution == null) {
             return null
         }
         val atlas = atlasProvider(definition.atlas) ?: return null
-        val state = animationPlayer.advance(animationId, action, orientation, delta)
-        val frameIndex = animationPlayer.frameIndexFor(resolution.clip, resolution.orientation, state.elapsed)
+        val frameIndex = animationPlayer.frameIndexFor(resolution.clip, resolution.orientation, state.elapsed, distance)
             ?: return null
         val regionName = resolution.clip.frames[resolution.orientation]?.getOrNull(frameIndex) ?: return null
         val region = atlas.findRegion(regionName) ?: return null
@@ -105,7 +100,7 @@ class SkinFrameLookup(
             definition = definition,
             resolution = resolution,
             frameIndex = frameIndex,
-            cycles = animationPlayer.cyclesFor(resolution.clip, resolution.orientation, state.elapsed)
+            cycles = animationPlayer.cyclesFor(resolution.clip, resolution.orientation, state.elapsed, distance)
         )
     }
 }

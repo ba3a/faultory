@@ -53,7 +53,16 @@ class MapActorState internal constructor(
     internal var maxWaitSeconds = 0f
 
     /** Tiles walked, which orders the vehicles of a route. It starts at [enteredAt]. */
-    internal var travelled = 0f
+    var travelled = 0f
+        internal set
+
+    /** Tiles a second now. It rises and falls by [acceleration], so nobody starts or stops at once. */
+    internal var speed = 0f
+
+    internal val acceleration: Float = actor.speed / when (actor.kind) {
+        MapActorKind.PERSON -> PERSON_EASE_SECONDS
+        MapActorKind.VEHICLE -> VEHICLE_EASE_SECONDS
+    }
 
     /** Whole laps, for a vehicle that joins a loop behind others. */
     internal var enteredAt = 0f
@@ -61,4 +70,10 @@ class MapActorState internal constructor(
     /** How far this actor's lap lies from the authored one. */
     internal var shiftX = 0f
     internal var shiftY = 0f
+
+    private companion object {
+        /** From standing to full speed, and back. */
+        const val PERSON_EASE_SECONDS = 0.5f
+        const val VEHICLE_EASE_SECONDS = 1f
+    }
 }

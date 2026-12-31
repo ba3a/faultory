@@ -27,6 +27,7 @@ import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.TileRect
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -216,6 +217,89 @@ class FactoryMapActorsTest {
         assertTrue(waits.isNotEmpty())
         assertTrue(waits.values.all { it * STEP <= MAX_WAIT + 2 * STEP }, "$waits")
         assertTrue(rig.published.filterIsInstance<MapActorLeftEvent>().size > 1)
+    }
+
+    @Test
+    fun `actors gain and lose speed little by little, at a stop, in a queue and on turning back`() {
+        val stop = listOf(RouteStop(pathIndex = 1, seconds = 4f))
+        assertEases(Rig(mapOf(route("staff", "person", Rate(base = 30f), stops = stop))), person, easeSeconds = 0.5f)
+        assertEases(Rig(mapOf(route("trucks", "truck", Rate(base = 20f), stops = stop))), truck, easeSeconds = 1f)
+        assertEases(Rig(meetingMap(loaderStart = 2)), truck, easeSeconds = 1f)
+        assertEases(Rig(mapOf(truckLoop(width = 10, height = 8))), truck, easeSeconds = 1f)
+
+        encounterProgress = encounterProgress.withTriggered("protest")
+        val protest = Rig(mapOf(protest()))
+        assertEases(protest, person, easeSeconds = 0.5f) { tick ->
+            if (tick == PROTEST_ENDS_AT) {
+                encounterProgress = EncounterProgress()
+                protest.wake()
+            }
+        }
+        assertEquals(emptyList(), protest.scene.actors)
+    }
+
+    @Test
+    fun `a truck slows for a corner but not on a straight, and a person for neither`() {
+        val corner = listOf(TileCoordinate(0, 0), TileCoordinate(5, 0), TileCoordinate(10, 0), TileCoordinate(10, 10))
+
+        val truckSpeeds = speedsAlong(corner, "truck")
+        assertEquals(truck.speed, truckSpeeds.getValue(5), ROUNDING)
+        assertEquals(truck.speed / 2f, truckSpeeds.getValue(10), 0.1f)
+        assertEquals(truck.speed, truckSpeeds.getValue(15), ROUNDING)
+        assertTrue(speedsAlong(corner, "person").values.all { abs(it - person.speed) < ROUNDING })
+
+        val uTurn = listOf(TileCoordinate(0, 0), TileCoordinate(10, 0), TileCoordinate(0, 0))
+        assertTrue(speedsAlong(uTurn, "truck").getValue(10) < 0.2f)
+    }
+
+    @Test
+    fun `a lap of no length does not hang the map`() {
+        val point = TileCoordinate(5, 0)
+        val still = route("still", "truck", Rate(base = 60f), maxActors = 1)
+            .copy(path = listOf(TileCoordinate(0, 0), point, point, point), loopFromIndex = 1)
+
+        val rig = Rig(mapOf(still))
+        rig.run(seconds = 10f)
+
+        assertEquals(5.5f, rig.scene.actors.single().x)
+    }
+
+    /** The slowest speed of the first actor on [path] around each whole tile it has travelled. */
+    private fun speedsAlong(path: List<TileCoordinate>, actorId: String): Map<Int, Float> {
+        val rig = Rig(mapOf(route("bend", actorId, Rate(base = 60f), maxActors = 1).copy(path = path)))
+        val slowest = HashMap<Int, Float>()
+        var before: Float? = null
+        repeat(EASE_TICKS) {
+            rig.step()
+            val state = rig.scene.actors.firstOrNull { it.number == 0L } ?: return@repeat
+            before?.let { slowest.merge(state.travelled.roundToInt(), (state.travelled - it) / STEP, ::minOf) }
+            before = state.travelled
+        }
+        return slowest
+    }
+
+    private fun assertEases(rig: Rig, actor: MapActor, easeSeconds: Float, onTick: (Int) -> Unit = {}) {
+        val speeds = HashMap<String, Float>()
+        val travelled = HashMap<String, Float>()
+        var starts = 0
+        val jumps = mutableListOf<String>()
+        repeat(EASE_TICKS) { tick ->
+            onTick(tick)
+            rig.step()
+            for (state in rig.scene.actors.filter { it.actor == actor }) {
+                val before = travelled.put(state.animationId, state.travelled) ?: continue
+                val speed = (state.travelled - before) / STEP
+                val last = speeds.put(state.animationId, speed) ?: continue
+                if (last == 0f && speed > 0f) starts++
+                val change = abs(speed - last)
+                // The last step before a stand is cut short, hence twice.
+                if (change > 2f * actor.speed / easeSeconds * STEP + ROUNDING) {
+                    jumps += "tick $tick ${state.animationId}: $last to $speed"
+                }
+            }
+        }
+        assertEquals(emptyList(), jumps)
+        assertTrue(starts > 0, "nobody stopped and went on")
     }
 
     @Test
@@ -516,6 +600,11 @@ class FactoryMapActorsTest {
     private companion object {
         const val STEP = 1f / 60f
         const val MAX_WAIT = 3f
+        const val EASE_TICKS = 3600
+        const val PROTEST_ENDS_AT = 1500
+
+        /** Tiles a second that rounding of the distance walked may add. */
+        const val ROUNDING = 0.01f
         const val TEN_MINUTES_OF_STEPS = 36_000
     }
 }

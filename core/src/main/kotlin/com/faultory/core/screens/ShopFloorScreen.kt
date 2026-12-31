@@ -187,6 +187,7 @@ class ShopFloorScreen(
         player = game.audio.player,
         placeOf = FloorEar(camera)::placeOf,
         shopFloor = shopFloor,
+        geometry = geometry,
         cyclesOf = entityLayer::cyclesOf
     )
 
@@ -429,6 +430,7 @@ class ShopFloorScreen(
         ScreenUtils.clear(game.colors { floor.clear })
         renderContext.delta = floorDelta
         renderContext.art.update(effectiveDelta)
+        geometry.walkers.advance(floorDelta)
         renderContext.frame = frameFactory.capture()
 
         worldViewport.apply()

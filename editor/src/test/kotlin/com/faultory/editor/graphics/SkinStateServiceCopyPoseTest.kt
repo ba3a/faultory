@@ -19,6 +19,7 @@ class SkinStateServiceCopyPoseTest {
         frames = mapOf(Orientation.EAST to listOf("w_e_0"), Orientation.NORTH to listOf("w_n_0")),
         loop = false,
         frameDurationSeconds = 0.2f,
+        strideLength = 30f,
         sockets = mapOf(
             SocketNames.HANDS to SocketClip(
                 byOrientation = mapOf(
@@ -37,6 +38,7 @@ class SkinStateServiceCopyPoseTest {
         val carry = copied.actions.getValue(SpriteAction.CARRY.id)
         assertEquals(false, carry.loop)
         assertEquals(0.2f, carry.frameDurationSeconds)
+        assertEquals(30f, carry.strideLength)
         val hands = carry.sockets.getValue(SocketNames.HANDS).byOrientation
         assertEquals(SocketPoint(10f, 20f), hands[Orientation.EAST])
         assertNull(hands[Orientation.NORTH])

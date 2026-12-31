@@ -24,7 +24,9 @@ data class WorkerAnimationState(
     val unitPhase: UnitPhase? = null,
     val unitPhaseTimer: Float = 0f,
     val unitPhaseDurationSeconds: Float = 0f,
-    val interaction: ActiveInteraction? = null
+    val interaction: ActiveInteraction? = null,
+    /** True when the worker entered its tile already walking; false on the first tile after a stop. */
+    val isInStride: Boolean = false
 ) {
     /** True while the worker is playing a phase or an interaction — must not be moved or re-tasked. */
     val isBusy: Boolean

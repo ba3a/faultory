@@ -98,6 +98,20 @@ class ShippedCatalogAssetTest {
     }
 
     @Test
+    fun `every walk cycle has a stride, so no foot slips`() {
+        val moving = listOf(SpriteAction.WALK, SpriteAction.CARRY, SpriteAction.PURSUE, SpriteAction.LOAD)
+        val skins = TestAssets.root.resolve("skins").toFile()
+            .listFiles { file -> file.name.startsWith("worker_") }.orEmpty()
+        val sliding = skins.flatMap { file ->
+            val skin = FaultoryJson.instance.decodeFromString(SkinDefinition.serializer(), file.readText())
+            moving.filter { action -> skin.actions[action.id]?.let { (it.strideLength ?: 0f) <= 0f } == true }
+                .map { "${file.name}: ${it.id}" }
+        }
+        assertTrue(skins.isNotEmpty())
+        assertEquals(emptyList(), sliding)
+    }
+
+    @Test
     fun `names match the robot-parts theme in both languages`() {
         val expected = mapOf(
             (CatalogMessageKey.PRODUCT_DISPLAYNAME to "wheel") to ("Wheel" to "Колесо"),

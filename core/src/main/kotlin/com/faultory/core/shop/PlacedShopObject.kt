@@ -66,6 +66,16 @@ sealed interface PlacedShopObject {
     ) : PlacedShopObject {
         override val kind: PlacedShopObjectKind get() = PlacedShopObjectKind.WORKER
 
+        /**
+         * Sets off along [path]. A worker already walking to its first tile keeps going, rather than
+         * start that tile again.
+         */
+        fun followPath(path: List<TileCoordinate>) {
+            val isUnderWay = path.isNotEmpty() && path.first() == movementPath.firstOrNull()
+            movementPath = path
+            if (!isUnderWay) movementProgress = 0f
+        }
+
         override fun detached(): Worker = copy()
     }
 

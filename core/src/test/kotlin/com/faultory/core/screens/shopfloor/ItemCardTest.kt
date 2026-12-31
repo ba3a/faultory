@@ -37,7 +37,7 @@ class ItemCardTest {
 
         assertEquals("Intern", texts.first())
         assertTrue("\$120" in texts, "$texts")
-        assertTrue("Walks 3.2 tiles/s" in texts, "$texts")
+        assertTrue("Walks 1.9 tiles/s" in texts, "$texts")
         assertTrue("Makes defects at 30% of the machine's rate" in texts, "$texts")
         assertTrue("Sabotages 25% of products" in texts, "$texts")
         assertTrue("Finds 55% of faults" in texts, "$texts")

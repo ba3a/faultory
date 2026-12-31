@@ -148,8 +148,7 @@ internal class CleanerSystem(
         val path = roamer.nextRoam(grid, cleaner.position, blocked, random)
         if (path.isEmpty()) return
         access.updateWorker(cleaner.id) {
-            it.movementPath = path
-            it.movementProgress = 0f
+            it.followPath(path)
             it.orientation = Orientation.between(cleaner.position, path.first()) ?: cleaner.orientation
         }
     }
@@ -181,8 +180,7 @@ internal class CleanerSystem(
         )
         val path = pathFinder.findPath(grid, cleaner.position, standTilesByWorker.keys, blocked) ?: return false
         access.updateWorker(cleaner.id) {
-            it.movementPath = path
-            it.movementProgress = 0f
+            it.followPath(path)
             it.orientation = when {
                 path.isNotEmpty() -> Orientation.between(cleaner.position, path.first()) ?: cleaner.orientation
                 else -> cleaner.orientation

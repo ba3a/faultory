@@ -63,6 +63,15 @@ class SkinStateServiceTimingTest {
     }
 
     @Test
+    fun `a stride is set and cleared, and survives a save`() {
+        val strided = service.setStrideLength(skin, walk, 32f)
+        service.save("s", strided)
+
+        assertEquals(32f, service.load("s")!!.actions.getValue(walk).strideLength)
+        assertEquals(skin, service.setStrideLength(strided, walk, null))
+    }
+
+    @Test
     fun `timing an action without a clip changes nothing`() {
         assertEquals(skin, service.setLoop(skin, SpriteAction.IDLE.id, false))
         assertEquals(skin, service.setFrameDuration(skin, SpriteAction.IDLE.id, 1f))
