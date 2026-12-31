@@ -28,3 +28,5 @@ paths:
   Its variation comes from `PositionHash`.
 - Load the `skin-actions` skill before you change a resolver, renderer, render layer or anything
   under `raw-art/`.
+- Shapes are drawn only through the shared `BlendedShapeRenderer`. A plain `ShapeRenderer` draws a
+  translucent colour opaque, because `SpriteBatch.end` turns blending off.

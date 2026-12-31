@@ -7,7 +7,6 @@ import com.badlogic.gdx.assets.AssetManager
 import com.badlogic.gdx.assets.loaders.resolvers.InternalFileHandleResolver
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter
 import com.faultory.core.assets.AssetPaths
@@ -50,6 +49,7 @@ import com.faultory.core.i18n.InterfaceTexts
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.SupportedLocale
 import com.faultory.core.i18n.gameTexts
+import com.faultory.core.render.BlendedShapeRenderer
 import com.faultory.core.render.RenderContext
 import com.faultory.core.save.EncounterProgressRepository
 import com.faultory.core.save.GameSave
@@ -128,7 +128,7 @@ class FaultoryGame : Game(), ShiftLifecycleHost {
         renderContext = RenderContext(
             spriteBatch = SpriteBatch(),
             uiFont = createUiFont(colors.theme.font, gameTexts(::readAsset, interfaceTexts)),
-            shapeRenderer = ShapeRenderer()
+            shapeRenderer = BlendedShapeRenderer()
         )
         val persistenceRoot = persistenceRoot()
         saveRepository = LocalSaveRepository(rootDirectory = persistenceRoot)
