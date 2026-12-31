@@ -26,12 +26,12 @@ import kotlin.random.Random
  * its placement rules) plus the content catalog. No RNG state, defect roll or other seed is read.
  * `BotIsolationTest` locks this.
  *
- * Randomness comes from one [Random] built from the run [seed], used only to break ties between
- * equally good tiles, so the same (bot, level, seed) always plays the same shift.
+ * Randomness comes from one [Random] built from the run [seed], used to break ties between
+ * equally good tiles and for a choice that a style leaves to luck, so the same (bot, level, seed) always plays the same shift.
  */
 abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPlayer {
 
-    private val random = Random(seed xor SEED_SALT)
+    protected val random = Random(seed xor SEED_SALT)
 
     protected val workersById: Map<String, WorkerProfile> = content.shopCatalog.workers.associateBy { it.id }
     protected val machinesById: Map<String, MachineSpec> = content.shopCatalog.machines.associateBy { it.id }
@@ -177,20 +177,30 @@ abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPl
     ): Boolean {
         val signature = session.placedObjects.size
         if (placementFailedAt[catalogId] == signature) return false
-        val floor = session.shopFloor
         // Workers go far from the belt so they do not crowd the operator and QA slots machines need.
         val tiles = preferred ?: tilesNearestBeltFirst(session)
             .let { if (kind == PlacedShopObjectKind.MACHINE) it else it.asReversed() }
-        for (tile in tiles) {
-            val candidates = floor.placementCandidates(kind, catalogId, tile, PROBE_ID, workersById)
-            val placed = candidates.firstOrNull(floor::canPlaceObject) ?: continue
-            // An operator standing on the belt would stop everything behind them.
-            val operatorSlots = floor.slotPositionsFor(placed, MachineSlotType.OPERATOR)
-            if (operatorSlots.any { it.accessTile in floor.grid.beltTiles }) continue
-            return session.buyAndPlace(kind, catalogId, tile) is PurchaseResult.Success
+        val tile = tiles.firstOrNull { fits(session, kind, catalogId, it) }
+        if (tile == null) {
+            placementFailedAt[catalogId] = signature
+            return false
         }
-        placementFailedAt[catalogId] = signature
-        return false
+        return session.buyAndPlace(kind, catalogId, tile) is PurchaseResult.Success
+    }
+
+    /** Whether [catalogId] can stand on [tile] and do its job there. */
+    protected fun fits(
+        session: HeadlessLevelSession,
+        kind: PlacedShopObjectKind,
+        catalogId: String,
+        tile: TileCoordinate
+    ): Boolean {
+        val floor = session.shopFloor
+        val candidates = floor.placementCandidates(kind, catalogId, tile, PROBE_ID, workersById)
+        val placed = candidates.firstOrNull(floor::canPlaceObject) ?: return false
+        // An operator standing on the belt would stop everything behind them.
+        val operatorSlots = floor.slotPositionsFor(placed, MachineSlotType.OPERATOR)
+        return operatorSlots.none { it.accessTile in floor.grid.beltTiles }
     }
 
     /** Upgrades [objectId] to [targetCatalogId]; remembers a refusal until the floor changes. */

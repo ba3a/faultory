@@ -150,17 +150,20 @@ object OverlayApplier {
         cfg: NavConfig
     ): JsonElement {
         val list = arr.toMutableList()
-        val idx = list.indexOfFirst { el ->
-            el is JsonObject && (
-                el["id"]?.jsonPrimitive?.content == seg ||
-                el["role"]?.jsonPrimitive?.content == seg
+        val idx = arr.indexOfSegment(seg)
+            ?: throw OverlayException(
+                "UNKNOWN_ELEMENT", cfg.fullPath, "No element with id/role or place '$seg' in array"
             )
-        }
-        if (idx < 0) {
-            throw OverlayException("UNKNOWN_ELEMENT", cfg.fullPath, "No element with id/role='$seg' in array")
-        }
         list[idx] = navigate(list[idx], segments, cfg)
         return JsonArray(list)
+    }
+
+    /** An element goes by its id or role. One that has neither goes by its place, from 0. */
+    private fun JsonArray.indexOfSegment(seg: String): Int? {
+        fun nameOf(element: JsonElement) =
+            (element as? JsonObject)?.let { it["id"] ?: it["role"] }?.jsonPrimitive?.content
+        return indexOfFirst { nameOf(it) == seg }.takeIf { it >= 0 }
+            ?: seg.toIntOrNull()?.takeIf { it in indices && nameOf(get(it)) == null }
     }
 
     private fun applyOp(current: JsonElement, cfg: NavConfig): JsonElement {
@@ -208,15 +211,7 @@ object OverlayApplier {
         val rest = segments.drop(1)
         return when (element) {
             is JsonObject -> element[seg]?.let { navigateTo(it, rest) }
-            is JsonArray -> {
-                val found = element.firstOrNull { el ->
-                    el is JsonObject && (
-                        el["id"]?.jsonPrimitive?.content == seg ||
-                        el["role"]?.jsonPrimitive?.content == seg
-                    )
-                }
-                found?.let { navigateTo(it, rest) }
-            }
+            is JsonArray -> element.indexOfSegment(seg)?.let { navigateTo(element[it], rest) }
             else -> if (rest.isEmpty()) element else null
         }
     }

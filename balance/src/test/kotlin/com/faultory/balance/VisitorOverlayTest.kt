@@ -98,6 +98,27 @@ class VisitorOverlayTest {
     }
 
     @Test
+    fun `a group of a wave is patched by its place`() {
+        val base = content.baseContent
+        val wave = LevelWave("w", 10f, content = WaveContent.Visitors(listOf(VisitorGroup("guest", 1, "west"))))
+        val withWave = base.copy(
+            levelCatalog = base.levelCatalog.copy(
+                levels = base.levelCatalog.levels.map {
+                    if (it.id == "wheel-works") it.copy(waves = listOf(wave)) else it
+                }
+            )
+        )
+        fun patch(place: Int) =
+            PatchOperation(PatchOp.SET, "levels/wheel-works/waves/w/content/groups/$place/count", JsonPrimitive(4))
+
+        val tuned = OverlayApplier.apply(withWave, listOf(patch(0))).content
+
+        val patched = tuned.levelCatalog.levels.first { it.id == "wheel-works" }.waves.single().content
+        assertEquals(4, (patched as WaveContent.Visitors).groups.single().count)
+        assertFailsWith<OverlayException> { OverlayApplier.apply(withWave, listOf(patch(1))) }
+    }
+
+    @Test
     fun `doors are geometry`() {
         assertFailsWith<OverlayException> {
             OverlayApplier.apply(content.baseContent, listOf(set("blueprint/wheel-works/doors", 0f)))

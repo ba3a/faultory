@@ -22,7 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/** The four shipped tutorial levels, played without a screen. */
+/** The shipped tutorial levels and the unlocks of every level, played without a screen. */
 class TutorialLevelsTest {
     private val content = FileSystemContentSource(TestAssets.root).load()
     private val levels = content.levelCatalog.levels
@@ -52,7 +52,8 @@ class TutorialLevelsTest {
             "wheel-works" to listOf("target-intern", "anywork-1", "wheel-press", "camera-gate"),
             "spring-shop" to listOf("spring-coiler", "shop-guard", "security-camera"),
             "gear-hall" to listOf("gear-mill", "auto-wheel-press", "weight-checker"),
-            "servo-rush" to listOf("servo-station")
+            "servo-rush" to listOf("servo-station"),
+            "office-party" to listOf("snack-table", "coffee-machine")
         )
         val costs = content.shopCatalog.workers.associate { it.id to it.hireCost } +
             content.shopCatalog.machines.associate { it.id to it.installCost }
@@ -65,6 +66,19 @@ class TutorialLevelsTest {
             newItems.getValue(level.id).forEach { id ->
                 assertTrue(id in offered, "${level.id} does not offer $id")
                 assertTrue(costs.getValue(id) <= session.cash, "${level.id} cannot pay for $id")
+            }
+        }
+    }
+
+    @Test
+    fun `the items of the Party are sold in every level once Servo Rush has a star, and nowhere before`() {
+        val items = setOf("snack-table", "coffee-machine")
+        val servoRush = levels.indexOfFirst { it.id == "servo-rush" }
+        for ((passed, sold) in mapOf(servoRush to emptySet(), servoRush + 1 to items)) {
+            val saves = savesWithStars(levels.take(passed), stars = 1)
+            for (level in levels) {
+                val offers = HeadlessGame(content = content, saveRepository = saves).openLevel(level.id).offers()
+                assertEquals(sold, offers.map { it.catalogId }.filter { it in items }.toSet(), level.id)
             }
         }
     }

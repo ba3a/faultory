@@ -49,7 +49,7 @@ class BotPlayerTest {
     @Test
     fun `bot_list lists exactly the implemented bots`() {
         val listed = handleBotList().jsonArray.map { it.jsonObject }
-        val bots = listOf("naive", "competent", "lesson", "lesson-blind")
+        val bots = listOf("naive", "competent", "lesson", "first-timer", "lesson-blind")
         assertEquals(bots, listed.map { it["name"]!!.jsonPrimitive.content })
         assertEquals(bots, BotRegistry.list().map { it.name })
         listed.forEach {
@@ -89,8 +89,8 @@ class BotPlayerTest {
     }
 
     @Test
-    fun `lesson and lesson-blind run on every level without error`() {
-        listOf("lesson", "lesson-blind").forEach { bot ->
+    fun `the lesson styles run on every level without error`() {
+        listOf("lesson", "first-timer", "lesson-blind").forEach { bot ->
             assertEquals(levelIds.size, engine().run(request(bot, listOf(1L, 2L))).size)
         }
     }

@@ -64,6 +64,16 @@
       "minGapSeconds": 1.0
     },
     {
+      "id": "arrival",
+      "layer": "WORKERS",
+      "files": [
+        "audio/interface/bell.ogg"
+      ],
+      "volume": 0.35,
+      "pitchSpread": 0.08,
+      "minGapSeconds": 1.0
+    },
+    {
       "id": "stamp",
       "layer": "MACHINERY",
       "files": [
@@ -283,6 +293,14 @@
     {
       "counterName": "security.saboteurSpotted",
       "sound": "shout"
+    },
+    {
+      "counterName": "security.visitorSpotted",
+      "sound": "shout"
+    },
+    {
+      "counterName": "visitor.entered",
+      "sound": "arrival"
     },
     {
       "counterName": "production.started",

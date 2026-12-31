@@ -47,7 +47,7 @@ class CounterItemBalanceTest {
     }
 
     @Test
-    fun `every bot plays the same shift with a cheap counter item on sale`() {
+    fun `every bot plays the same shift with a cheap counter item it does not know on sale`() {
         val withBox = tempDir.resolve("assets")
         for (folder in listOf("content", "shops")) {
             TestAssets.root.resolve(folder).toFile().copyRecursively(withBox.resolve(folder).toFile())
@@ -55,7 +55,7 @@ class CounterItemBalanceTest {
         val catalog = withBox.resolve("content/shop-catalog.json")
         catalog.writeText(catalog.readText().replaceFirst("\"machines\": [", "\"machines\": [$BOX_JSON,"))
 
-        for (bot in listOf("naive", "competent", "lesson", "lesson-blind")) {
+        for (bot in listOf("naive", "competent", "lesson", "first-timer", "lesson-blind")) {
             assertEquals(reports(TestAssets.root, bot), reports(withBox, bot), bot)
         }
     }

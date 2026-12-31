@@ -84,7 +84,8 @@ internal enum class SimulationPhase {
     MOVEMENT,
 
     /**
-     * Waves start and their visitors come, stay and go: `WaveSystem`, then `VisitorSystem`. After
+     * Waves start and their visitors come, stay and go: `WaveSystem`, `VisitorSystem`, `FriendSystem`,
+     * then `TipsySystem`, which sobers up whoever they left tipsy. After
      * [MOVEMENT] so a visitor who arrives this frame acts this frame, and before [PRODUCTION] and
      * [SECURITY] so the machines feel it and the guards see it in that same frame. `WaveSystem` first,
      * so a visitor sets off in the frame it comes in. The wave clock stands still during prep.

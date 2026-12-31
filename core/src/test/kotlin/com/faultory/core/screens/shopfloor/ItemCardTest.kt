@@ -8,7 +8,6 @@ import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.Manuality
 import com.faultory.core.content.PurchaseOffer
 import com.faultory.core.content.counterItem
-import com.faultory.core.encounters.ConditionLibrary
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.i18n.LocaleManager
 import com.faultory.core.i18n.SupportedLocale
@@ -70,6 +69,17 @@ class ItemCardTest {
     }
 
     @Test
+    fun `the cards of the party items show how far they work and what they do`() {
+        val table = linesFor("office-party", machine("snack-table")).map { it.text }
+        assertTrue("Draws friends from 15 tiles away" in table, "$table")
+        assertTrue("Drinks reach workers within 2 tiles" in table, "$table")
+
+        val coffee = linesFor("office-party", machine("coffee-machine")).map { it.text }
+        assertTrue("Works within 3 tiles" in coffee, "$coffee")
+        assertTrue("Sobers workers up in 5 s" in coffee, "$coffee")
+    }
+
+    @Test
     fun `the upgrade tree marks what this level does not offer and what is locked`() {
         val elsewhere = linesFor("wheel-works", worker("anywork-1")).filter { it.style == ItemCardStyle.DIMMED }
         assertEquals(
@@ -117,7 +127,7 @@ class ItemCardTest {
 
     private fun level(id: String): LevelDefinition = content.levelCatalog.levels.first { it.id == id }
 
-    private fun context() = EvaluationContext(InMemorySaveRepository(), EncounterProgress(), ConditionLibrary())
+    private fun context() = EvaluationContext(InMemorySaveRepository(), EncounterProgress(), content.conditionLibrary)
 
     private fun worker(id: String) = PurchaseOffer(PlacedShopObjectKind.WORKER, id)
 

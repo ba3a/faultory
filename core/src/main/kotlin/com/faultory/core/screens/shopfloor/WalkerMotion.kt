@@ -59,12 +59,13 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
         val action = WorkerActionResolver.actionFor(
             worker,
             shopFloor.workerAnimationState(worker.id),
+            shopFloor.isTipsy(worker.id),
             shopFloor::interactionDefinitionFor
         )
         val walker = walkersById[worker.id] ?: return action
         return when {
             walker.isWaiting && walker.closingHeading == null && action in onFoot -> SpriteAction.IDLE.id
-            walker.closingHeading == null || action != SpriteAction.IDLE.id -> action
+            walker.closingHeading == null || action !in standing -> action
             worker.carriedProductId != null -> SpriteAction.CARRY.id
             else -> SpriteAction.WALK.id
         }
@@ -201,8 +202,8 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
     }
 
     private companion object {
-        val onFoot = setOf(
-            SpriteAction.IDLE.id,
+        val standing = setOf(SpriteAction.IDLE.id, SpriteAction.DRINK.id)
+        val onFoot = standing + setOf(
             SpriteAction.WALK.id,
             SpriteAction.CARRY.id,
             SpriteAction.PURSUE.id

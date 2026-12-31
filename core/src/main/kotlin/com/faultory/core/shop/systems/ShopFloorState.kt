@@ -40,6 +40,7 @@ internal class ShopFloorState(
     UnitPhaseAccess,
     WorkerMovementAccess,
     WaveAccess,
+    DoorAccess,
     VisitorAccess,
     ConveyorAccess,
     ProductionAccess,

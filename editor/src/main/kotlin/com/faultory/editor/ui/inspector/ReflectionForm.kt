@@ -135,14 +135,12 @@ object ReflectionForm {
             }
             StructureKind.CLASS -> {
                 val elementChain = ownerChain + elementDescriptor
-                val template = Defaults.defaultJsonObject(elementDescriptor)
+                fun item(json: JsonObject) =
+                    ClassListEditor.Item(original = json, editors = editorsFrom(elementChain, json))
                 ClassListEditor(
                     fieldName = name,
-                    template = template,
-                    newItemEditors = { editorsFrom(elementChain, template) },
-                    initialItems = value.orEmpty().mapNotNull { it as? JsonObject }.map { item ->
-                        ClassListEditor.Item(original = item, editors = editorsFrom(elementChain, item))
-                    },
+                    newItem = { item(Defaults.defaultJsonObject(elementDescriptor)) },
+                    initialItems = value.orEmpty().mapNotNull { it as? JsonObject }.map(::item),
                 )
             }
             else -> null

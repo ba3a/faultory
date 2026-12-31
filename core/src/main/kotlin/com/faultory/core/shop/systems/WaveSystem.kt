@@ -19,6 +19,7 @@ internal class WaveSystem(
     private val access: WaveAccess,
     private val roster: VisitorRoster,
     private val schedule: WaveSchedule,
+    private val doorKeeper: DoorKeeper,
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) : SimulationSystem {
     override val phase = SimulationPhase.VISITORS
@@ -59,7 +60,10 @@ internal class WaveSystem(
             Gdx.app?.error(LOG_TAG, "Wave '${arrival.waveId}' cannot bring '${arrival.kindId}' to '${arrival.doorId}'.")
             return true
         }
-        if (access.isOccupied(door.tile)) return false
+        if (access.isOccupied(door.tile)) {
+            doorKeeper.clear(door.tile, workerProfilesById)
+            return false
+        }
 
         val workerId = access.createObjectId(PlacedShopObjectKind.WORKER)
         access.addPlacedObject(

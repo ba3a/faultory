@@ -91,7 +91,7 @@
         "twoStar": 12,
         "threeStar": 15
       },
-      "recommendedNextLevelId": null,
+      "recommendedNextLevelId": "office-party",
       "unlockCondition": { "type": "level.completed", "levelId": "gear-hall", "minStars": 1 },
       "supplyingLevelIds": [
         "spring-shop"
@@ -122,6 +122,63 @@
       "cleanerSpawnCondition": { "type": "always" },
       "targetProductIds": [
         "servo"
+      ]
+    },
+    {
+      "id": "office-party",
+      "shopAssetPath": "shops/office-party.json",
+      "starThresholds": {
+        "oneStar": 60,
+        "twoStar": 72,
+        "threeStar": 82
+      },
+      "recommendedNextLevelId": null,
+      "unlockCondition": { "type": "ref", "refId": "office-party-unlocked" },
+      "supplyingLevelIds": [],
+      "availableWorkerIds": [
+        "target-intern",
+        "anywork-1",
+        "shop-guard"
+      ],
+      "availableMachineIds": [
+        "wheel-press",
+        "camera-gate"
+      ],
+      "availableUpgradeIds": [
+        "target-worker",
+        "anywork-2",
+        "anywork-3",
+        "shop-guard-watcher",
+        "shop-guard-radio",
+        "spectral-camera-gate",
+        "multi-angle-camera-gate"
+      ],
+      "startingCash": 800,
+      "waves": [
+        {
+          "id": "first-friends",
+          "startSeconds": 40.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "party-friend", "count": 2, "doorId": "west" },
+              { "kindId": "party-friend", "count": 1, "doorId": "north" }
+            ]
+          }
+        },
+        {
+          "id": "whole-office",
+          "startSeconds": 85.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "party-friend", "count": 2, "doorId": "west" },
+              { "kindId": "party-friend", "count": 2, "doorId": "north" }
+            ]
+          }
+        }
       ]
     }
   ]

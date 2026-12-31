@@ -2,6 +2,7 @@ package com.faultory.core.headless
 
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.WaveContent
 import com.faultory.core.encounters.EncounterEngine
 import com.faultory.core.encounters.EventBus
 import com.faultory.core.encounters.ShopFloorEvents
@@ -14,6 +15,7 @@ import com.faultory.core.save.InMemoryTutorialProgressRepository
 import com.faultory.core.save.SaveRepository
 import com.faultory.core.save.TutorialProgressRepository
 import com.faultory.core.screens.shopfloor.ShiftLifecycleHost
+import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.shop.ShopFloorFactory
 import com.faultory.core.shop.systems.ChanceOracle
 import com.faultory.core.shop.systems.LessonChanceOracle
@@ -78,6 +80,7 @@ class HeadlessGame(
         val level = content.levelCatalog.levels.firstOrNull { it.id == levelId }
             ?: error("Unknown level '$levelId'")
         val blueprint = content.blueprintFor(level)
+        requireVisitors(level, blueprint)
         val save = saveRepository.load(level.id) ?: GameSave.forLevel(
             slotId = level.id,
             shopId = blueprint.id,
@@ -121,5 +124,22 @@ class HeadlessGame(
             events = events,
             seed = seed
         )
+    }
+
+    /** The game leaves out a visitor it cannot bring; a run that measures a level must not. */
+    private fun requireVisitors(level: LevelDefinition, blueprint: ShopBlueprint) {
+        for (wave in level.waves) when (val waveContent = wave.content) {
+            is WaveContent.Visitors -> for (group in waveContent.groups) {
+                val place = "Wave '${wave.id}' of level '${level.id}'"
+                val visitor = content.visitorCatalog.visitors.firstOrNull { it.id == group.kindId }
+                    ?: error("$place names the unknown visitor '${group.kindId}'")
+                check(content.shopCatalog.workers.any { it.id == visitor.workerId }) {
+                    "$place brings '${visitor.id}', whose worker '${visitor.workerId}' is unknown"
+                }
+                check(blueprint.doors.any { it.id == group.doorId }) {
+                    "$place brings '${visitor.id}' through the unknown door '${group.doorId}'"
+                }
+            }
+        }
     }
 }

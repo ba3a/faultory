@@ -1,6 +1,7 @@
 package com.faultory.core.headless
 
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.LevelWave
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.PurchaseOffer
 import com.faultory.core.content.PurchaseOfferResolver
@@ -85,6 +86,9 @@ class HeadlessLevelSession internal constructor(
     val stars: Int get() = shiftLifecycle.dayDirector.earnedStars
     val isShiftStarted: Boolean get() = shiftLifecycle.dayDirector.hasStarted
     val isShiftEnded: Boolean get() = shiftLifecycle.isShiftEnded
+
+    /** What prep tells the player of the waves of this level, the first one first. */
+    val waves: List<LevelWave> = level.waves.sortedBy { it.startSeconds }
 
     fun offers(): List<PurchaseOffer> =
         PurchaseOfferResolver.offersFor(level, workerProfilesById, machineSpecsById, evaluationContext)

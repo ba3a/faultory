@@ -40,7 +40,10 @@ class SkinActionCatalogTest {
         ) to WorkerAnimationState()
 
         (listOf(standing, walking, pursuing) + riding + phased).forEach { (placedObject, animation) ->
-            assertContains(SkinActionCatalog.worker, WorkerActionResolver.actionFor(placedObject, animation))
+            for (isTipsy in listOf(false, true)) {
+                val action = WorkerActionResolver.actionFor(placedObject, animation, isTipsy)
+                assertContains(SkinActionCatalog.worker, action)
+            }
         }
     }
 
@@ -76,7 +79,8 @@ class SkinActionCatalogTest {
                     transferSeconds = 0.3f
                 )
             )
-            assertContains(authorable, WorkerActionResolver.actionFor(worker(), animation, catalog::find))
+            val action = WorkerActionResolver.actionFor(worker(), animation, catalogLookup = catalog::find)
+            assertContains(authorable, action)
         }
     }
 

@@ -54,6 +54,9 @@ enum class SpriteAction(
     STAND_UP("stand_up", setOf(WORKER)),
     DESTROY("destroy", setOf(WORKER)),
 
+    /** Standing with a beverage in hand: a tipsy worker. */
+    DRINK("drink", setOf(WORKER), standInId = "idle"),
+
     /** Carrying a crate to or from a vehicle on the factory map. */
     LOAD("load", setOf(WORKER), standInId = "carry"),
     PROTEST("protest", setOf(WORKER)),

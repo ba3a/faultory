@@ -21,9 +21,41 @@ data class VisitorDefinition(
 
 /** What a kind of visitor does on the floor, with the numbers that tune it. */
 @Serializable
-sealed interface VisitorBehaviour {
+sealed interface VisitorBehaviour : TunedNumbers {
     /** Stands on a free tile at most [distanceTiles] from its door. */
     @Serializable
     @SerialName("wait")
-    data class WaitNearDoor(val distanceTiles: Int = 3) : VisitorBehaviour
+    data class WaitNearDoor(val distanceTiles: Int = 3) : VisitorBehaviour {
+        override val numbers: Map<String, Number> get() = mapOf("distanceTiles" to distanceTiles)
+    }
+
+    /**
+     * Brings beverages to a snack table near by, or else to a random worker at work, and leaves. A
+     * guard who gets there first shows it out.
+     */
+    @Serializable
+    @SerialName("hand-out")
+    data class HandOut(
+        /** How far from a worker the beverages go around; a snack table has a radius of its own. */
+        val radiusTiles: Int = 2,
+        /** How long it stays at a snack table. */
+        val tableSeconds: Float = 8f,
+        val tipsySeconds: Float = 20f,
+        /** Replaces the chance that recipe and worker make together. */
+        val tipsyDefectChance: Float = 0.6f,
+        /** Multiplies the accuracy of a tipsy inspector. */
+        val tipsyDetectionFactor: Float = 0.5f
+    ) : VisitorBehaviour {
+        override val numbers: Map<String, Number>
+            get() = mapOf(
+                "radiusTiles" to radiusTiles,
+                "tableSeconds" to tableSeconds,
+                "tipsySeconds" to tipsySeconds
+            )
+        override val shares: Map<String, Float>
+            get() = mapOf(
+                "tipsyDefectChance" to tipsyDefectChance,
+                "tipsyDetectionFactor" to tipsyDetectionFactor
+            )
+    }
 }

@@ -93,6 +93,20 @@ class WorkerActionResolverTest {
         assertEquals(SpriteAction.PURSUE.id, WorkerActionResolver.actionFor(chasing, WorkerAnimationState()))
     }
 
+    private fun tipsyActionFor(worker: PlacedShopObject.Worker) =
+        WorkerActionResolver.actionFor(worker, WorkerAnimationState(), isTipsy = true)
+
+    @Test
+    fun `a tipsy worker drinks when it stands, and walks when it walks`() {
+        val standing = worker(movementPath = emptyList())
+        val walking = worker(movementPath = listOf(TileCoordinate(5, 6)))
+
+        assertEquals(SpriteAction.DRINK.id, tipsyActionFor(standing))
+        assertEquals(SpriteAction.WALK.id, tipsyActionFor(walking))
+        val holding = standing.copy(carriedProductId = "product-1")
+        assertEquals(SpriteAction.IDLE.id, tipsyActionFor(holding))
+    }
+
     @Test
     fun `a worker carrying a product while moving plays carry`() {
         val carrier = worker(
@@ -150,7 +164,10 @@ class WorkerActionResolverTest {
             interaction = interaction(InteractionRole.INITIATOR)
         )
 
-        assertEquals(SpriteAction.FALL.id, WorkerActionResolver.actionFor(slipped, slippedAnimation, ::definitionFor))
+        assertEquals(
+            SpriteAction.FALL.id,
+            WorkerActionResolver.actionFor(slipped, slippedAnimation, catalogLookup = ::definitionFor)
+        )
     }
 
     private fun actionFor(phase: UnitPhase): String =
@@ -169,7 +186,7 @@ class WorkerActionResolverTest {
             interaction = interaction(InteractionRole.INITIATOR)
         )
 
-        assertEquals(GIVE, WorkerActionResolver.actionFor(giver, giverAnimation, ::definitionFor))
+        assertEquals(GIVE, WorkerActionResolver.actionFor(giver, giverAnimation, catalogLookup = ::definitionFor))
     }
 
     @Test
@@ -179,8 +196,8 @@ class WorkerActionResolverTest {
         val giverAnimation = WorkerAnimationState(interaction = interaction(InteractionRole.INITIATOR))
         val takerAnimation = WorkerAnimationState(interaction = interaction(InteractionRole.RECIPIENT))
 
-        assertEquals(GIVE, WorkerActionResolver.actionFor(giver, giverAnimation, ::definitionFor))
-        assertEquals(TAKE, WorkerActionResolver.actionFor(taker, takerAnimation, ::definitionFor))
+        assertEquals(GIVE, WorkerActionResolver.actionFor(giver, giverAnimation, catalogLookup = ::definitionFor))
+        assertEquals(TAKE, WorkerActionResolver.actionFor(taker, takerAnimation, catalogLookup = ::definitionFor))
     }
 
     @Test

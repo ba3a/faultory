@@ -33,7 +33,8 @@ internal class ProductionSystem(
     private val recipeBuffers: MachineRecipeBuffers,
     private val random: Random,
     private val events: ShopFloorEvents = ShopFloorEvents(),
-    private val chance: ChanceOracle = RandomChanceOracle(random)
+    private val chance: ChanceOracle = RandomChanceOracle(random),
+    private val conditions: WorkerConditions = WorkerConditions.NONE
 ) : SimulationSystem {
     private val grid get() = access.grid
     private val placedMachines get() = access.placedMachines
@@ -137,7 +138,8 @@ internal class ProductionSystem(
             return
         }
 
-        val updatedProgress = (productionState.progressSeconds + deltaSeconds).coerceAtMost(recipe.durationSeconds)
+        val updatedProgress = (productionState.progressSeconds + deltaSeconds * speedFactorOf(machine, machineSpec))
+            .coerceAtMost(recipe.durationSeconds)
         val isComplete = updatedProgress >= recipe.durationSeconds
         if (isComplete) {
             val completedState = productionState.copy(
@@ -168,6 +170,10 @@ internal class ProductionSystem(
             isComplete = false
         )
     }
+
+    private fun speedFactorOf(machine: PlacedShopObject.Machine, machineSpec: MachineSpec): Float =
+        if (machineSpec.manuality == Manuality.AUTOMATIC) 1f
+        else access.operatorWorkerForMachine(machine.id)?.let { conditions.conditionOf(it.id).speedFactor } ?: 1f
 
     private fun canStartRecipeProduction(
         machine: PlacedShopObject.Machine,
@@ -414,12 +420,14 @@ internal class ProductionSystem(
         val operatorWorker = access.operatorWorkerForMachine(machine.id) ?: return null
         val workerProfile = workerProfilesById[operatorWorker.catalogId] ?: return null
         val workerRoleProfile = workerProfile.profileFor(WorkerRole.PRODUCER_OPERATOR) ?: return null
-        val workerDefectChance = workerRoleProfile.defectChance
+        val condition = conditions.conditionOf(operatorWorker.id)
+        val defectChance = condition.fixedDefectChance
+            ?: workerRoleProfile.defectChance?.let { recipe.defectChance * it }
 
         return when {
-            chance.roll(ChanceKind.SABOTAGE, workerRoleProfile.sabotageChance) -> ProductFaultReason.SABOTAGE
-            workerDefectChance != null &&
-                chance.roll(ChanceKind.PRODUCTION_DEFECT, recipe.defectChance * workerDefectChance) ->
+            condition.canSabotage && chance.roll(ChanceKind.SABOTAGE, workerRoleProfile.sabotageChance) ->
+                ProductFaultReason.SABOTAGE
+            defectChance != null && chance.roll(ChanceKind.PRODUCTION_DEFECT, defectChance) ->
                 ProductFaultReason.PRODUCTION_DEFECT
             else -> null
         }

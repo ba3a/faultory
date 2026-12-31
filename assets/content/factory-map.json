@@ -22,7 +22,8 @@
         { "id": "wheel-works-building", "levelId": "wheel-works", "area": { "x": 4, "y": 14, "width": 9, "height": 7 }, "skin": "building_wheel_works" },
         { "id": "spring-shop-building", "levelId": "spring-shop", "area": { "x": 18, "y": 14, "width": 9, "height": 7 }, "skin": "building_spring_shop" },
         { "id": "gear-hall-building", "levelId": "gear-hall", "area": { "x": 32, "y": 14, "width": 9, "height": 7 }, "skin": "building_gear_hall" },
-        { "id": "servo-rush-building", "levelId": "servo-rush", "area": { "x": 46, "y": 14, "width": 9, "height": 7 }, "skin": "building_servo_rush" }
+        { "id": "servo-rush-building", "levelId": "servo-rush", "area": { "x": 46, "y": 14, "width": 9, "height": 7 }, "skin": "building_servo_rush" },
+        { "id": "office-party-building", "levelId": "office-party", "area": { "x": 46, "y": 23, "width": 9, "height": 7 }, "skin": "building_office_party" }
     ],
     "belts": [
         {

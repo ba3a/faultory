@@ -39,7 +39,8 @@ internal class QaSystem(
     private val qaPostLocator: QaPostLocator,
     private val random: Random,
     private val events: ShopFloorEvents = ShopFloorEvents(),
-    private val chance: ChanceOracle = RandomChanceOracle(random)
+    private val chance: ChanceOracle = RandomChanceOracle(random),
+    private val conditions: WorkerConditions = WorkerConditions.NONE
 ) : SimulationSystem {
     private val placedMachines get() = access.placedMachines
     private val placedWorkers get() = access.placedWorkers
@@ -84,10 +85,11 @@ internal class QaSystem(
             return
         }
 
-        val updatedProgress =
-            (currentState.progressSeconds + deltaSeconds).coerceAtMost(config.inspectionDurationSeconds)
+        val condition = conditionOf(inspector)
+        val updatedProgress = (currentState.progressSeconds + deltaSeconds * condition.speedFactor)
+            .coerceAtMost(config.inspectionDurationSeconds)
         val isComplete = updatedProgress >= config.inspectionDurationSeconds
-        val verdict = if (isComplete) classifyProduct(product, config) else null
+        val verdict = if (isComplete) classifyProduct(product, config, condition) else null
         mutableQaInspectionStates[inspectionIndex] = currentState.copy(
             progressSeconds = updatedProgress,
             isComplete = isComplete,
@@ -468,9 +470,22 @@ internal class QaSystem(
         return access.slotPositionsFor(machine, MachineSlotType.QA).firstOrNull()?.accessTile
     }
 
-    private fun classifyProduct(product: ShopProduct, config: QaInspectorConfig): Boolean {
+    /** The condition of [inspector], or of whoever operates it. */
+    private fun conditionOf(inspector: PlacedShopObject): WorkerCondition {
+        val inspecting = when (inspector) {
+            is PlacedShopObject.Worker -> inspector
+            is PlacedShopObject.Machine -> access.operatorWorkerForMachine(inspector.id)
+        }
+        return inspecting?.let { conditions.conditionOf(it.id) } ?: WorkerCondition.NONE
+    }
+
+    private fun classifyProduct(
+        product: ShopProduct,
+        config: QaInspectorConfig,
+        condition: WorkerCondition
+    ): Boolean {
         return if (product.isFaulty) {
-            chance.roll(ChanceKind.QA_DETECTION, config.detectionAccuracy)
+            chance.roll(ChanceKind.QA_DETECTION, config.detectionAccuracy * condition.detectionFactor)
         } else {
             chance.roll(ChanceKind.QA_FALSE_POSITIVE, config.falsePositiveChance)
         }

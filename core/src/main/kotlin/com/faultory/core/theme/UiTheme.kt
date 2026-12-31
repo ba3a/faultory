@@ -61,7 +61,9 @@ data class UiTheme(
         val failureBlink: String = "#F7473D",
         val door: String = "#6B4F35",
         val doorFrame: String = "#C9A877",
-        val doorLight: String = "#FFC247B2"
+        val doorLight: String = "#FFC247B2",
+        /** The bubbles over a worker who had a beverage. */
+        val tipsy: String = "#B86BE0"
     )
 
     /** Shared by several parts of the interface. */

@@ -1,32 +1,31 @@
 package com.faultory.core.shop.systems
 
-import com.faultory.core.config.GameConfig
 import com.faultory.core.content.VisitorBehaviour
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.encounters.VisitorLeftEvent
 import com.faultory.core.encounters.VisitorReachedTargetEvent
-import com.faultory.core.shop.BeltRidePhase
-import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.VisitorPhase
 import com.faultory.core.shop.VisitorState
 import com.faultory.core.shop.manhattanDistanceTo
-import com.faultory.core.shop.pathfinding.MovementStrategyResolver
 
 /**
  * The life of every visitor after the door: walk to a target, stay there, and leave by the nearest
- * door when its time is up. [WorkerMovementSystem] does the walking.
+ * door when its time is up. [WorkerMovementSystem] does the walking, and [FriendSystem] finds the
+ * target of a visitor who hands something out.
  *
  * A visitor never gets stuck for good. One that is blocked looks for a new way after a cooldown, and
- * one that cannot get out for [LEAVE_PATIENCE_SECONDS] is taken off the floor where it stands.
+ * one that does not get off its tile on the way out for [LEAVE_PATIENCE_SECONDS] is taken off the
+ * floor where it stands.
  */
 internal class VisitorSystem(
     private val access: VisitorAccess,
     private val roster: VisitorRoster,
     private val schedule: WaveSchedule,
-    private val movementStrategyResolver: MovementStrategyResolver,
+    private val steps: VisitorSteps,
+    private val doorKeeper: DoorKeeper,
     private val chance: ChanceOracle,
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) : SimulationSystem {
@@ -47,7 +46,7 @@ internal class VisitorSystem(
             when (visitor.phase) {
                 VisitorPhase.ARRIVING -> arrive(visitor, worker, profile)
                 VisitorPhase.STAYING -> Unit
-                VisitorPhase.LEAVING -> leave(visitor, worker, profile, context.deltaSeconds)
+                VisitorPhase.LEAVING -> leave(visitor, worker, context)
             }
         }
     }
@@ -58,11 +57,13 @@ internal class VisitorSystem(
             replanSeconds = (visitor.replanSeconds - deltaSeconds).coerceAtLeast(0f)
         )
         if (aged.phase == VisitorPhase.LEAVING || aged.remainingSeconds > 0f) return aged
-        return aged.copy(phase = VisitorPhase.LEAVING, target = null, replanSeconds = 0f)
+        return aged.leaving()
     }
 
     private fun arrive(visitor: VisitorState, worker: PlacedShopObject.Worker, profile: WorkerProfile?) {
-        if (!isFreeToWalk(worker) || worker.movementPath.isNotEmpty()) return
+        val behaviour = schedule.visitorsById[visitor.kindId]?.behaviour
+        if (behaviour is VisitorBehaviour.HandOut) return
+        if (!steps.isFreeToWalk(worker) || worker.movementPath.isNotEmpty()) return
         if (worker.position == visitor.target) {
             roster.put(visitor.copy(phase = VisitorPhase.STAYING))
             events.publish {
@@ -77,24 +78,30 @@ internal class VisitorSystem(
         }
         if (visitor.replanSeconds > 0f) return
 
-        val candidates = targetsFor(visitor)
+        val candidates = targetsFor(visitor, behaviour)
             .filterTo(LinkedHashSet()) { !access.isOccupied(it, ignoreObjectId = worker.id) }
         val chosen = visitor.target?.takeIf { it in candidates } ?: pickTarget(candidates)
-        val path = chosen?.let { findPath(worker, profile, setOf(it)) ?: findPath(worker, profile, candidates) }
-        walk(visitor, worker, path, targetWithoutPath = chosen)
+        val path = chosen?.let {
+            steps.findPath(worker, profile, setOf(it)) ?: steps.findPath(worker, profile, candidates)
+        }
+        steps.walk(visitor, worker, path, targetWithoutPath = chosen)
     }
 
     private fun leave(
         visitor: VisitorState,
         worker: PlacedShopObject.Worker,
-        profile: WorkerProfile?,
-        deltaSeconds: Float
+        context: SystemContext
     ) {
-        val blockedSeconds = visitor.blockedSeconds + if (isHeldUp(worker, profile)) deltaSeconds else 0f
-        val isOut = worker.position in grid.doorTiles && isFreeToWalk(worker)
+        val profile = context.workerProfilesById[worker.catalogId]
+        // Any time on one tile counts, since a walker sees only at the end of a step that it cannot go on.
+        val blockedBefore = if (worker.position == visitor.blockedAt) visitor.blockedSeconds else 0f
+        val isBusy = access.animationStateFor(worker.id).isBusy
+        val blockedSeconds = blockedBefore + if (isBusy) 0f else context.deltaSeconds
+        val isOut = worker.position in grid.doorTiles && steps.isFreeToWalk(worker)
         if (isOut || blockedSeconds >= LEAVE_PATIENCE_SECONDS) {
             access.removePlacedObject(worker.id)
             roster.remove(worker.id)
+            visitor.escortId?.let { freeGuard(it, worker.id) }
             events.publish {
                 VisitorLeftEvent(
                     objectId = worker.id,
@@ -106,52 +113,37 @@ internal class VisitorSystem(
             return
         }
 
-        val leaving = visitor.copy(blockedSeconds = blockedSeconds)
+        val leaving = visitor.copy(blockedSeconds = blockedSeconds, blockedAt = worker.position)
         roster.put(leaving)
         // Until it has an exit for a target, the path it walks still leads to where it wanted to stay.
         val needsPath = visitor.target == null || worker.movementPath.isEmpty()
-        if (needsPath && leaving.replanSeconds <= 0f && isFreeToWalk(worker)) {
-            walk(leaving, worker, findPath(worker, profile, grid.doorTiles), targetWithoutPath = null)
+        if (needsPath && leaving.replanSeconds <= 0f && steps.isFreeToWalk(worker)) {
+            val path = steps.findPath(worker, profile, grid.doorTiles)
+            // The way may end at a door that somebody stands on, or lead through one.
+            val neededDoors = path?.takeLast(1) ?: grid.doorTiles
+            neededDoors.forEach { doorKeeper.clear(it, context.workerProfilesById) }
+            steps.walk(leaving, worker, path)
         }
     }
 
-    /** Sends [worker] along [path], and lets it look again after a cooldown whether there is one or not. */
-    private fun walk(
-        visitor: VisitorState,
-        worker: PlacedShopObject.Worker,
-        path: List<TileCoordinate>?,
-        targetWithoutPath: TileCoordinate?
-    ) {
-        val target = if (path == null) targetWithoutPath else path.lastOrNull() ?: worker.position
-        roster.put(visitor.copy(target = target, replanSeconds = GameConfig.workerReplanCooldownBaseSeconds))
-        if (path.isNullOrEmpty()) return
-        access.updateWorker(worker.id) {
-            it.followPath(path)
-            it.orientation = Orientation.between(it.position, path.first()) ?: it.orientation
+    private fun freeGuard(guardId: String, visitorId: String) {
+        val guard = access.findObjectById(guardId) as? PlacedShopObject.Worker ?: return
+        if (guard.pursuitTargetWorkerId != visitorId) return
+        access.updateWorker(guardId) {
+            it.pursuitTargetWorkerId = null
+            it.followPath(emptyList())
         }
     }
-
-    private fun findPath(
-        worker: PlacedShopObject.Worker,
-        profile: WorkerProfile?,
-        goals: Set<TileCoordinate>
-    ): List<TileCoordinate>? =
-        movementStrategyResolver.strategyFor(worker, profile).pathFinder.findPath(
-            grid = grid,
-            start = worker.position,
-            goals = goals,
-            blockedTiles = access.blockedTilesForPath(ignoreWorkerId = worker.id)
-        )
 
     private fun pickTarget(candidates: Set<TileCoordinate>): TileCoordinate? =
         if (candidates.isEmpty()) null
         else candidates.elementAt(chance.pick(ChanceKind.VISITOR_TARGET, candidates.size))
 
     /** Where [visitor] may want to go, taken or not; empty for a kind that is no longer authored. */
-    private fun targetsFor(visitor: VisitorState): List<TileCoordinate> =
-        when (val behaviour = schedule.visitorsById[visitor.kindId]?.behaviour) {
+    private fun targetsFor(visitor: VisitorState, behaviour: VisitorBehaviour?): List<TileCoordinate> =
+        when (behaviour) {
             is VisitorBehaviour.WaitNearDoor -> tilesNearDoor(visitor, behaviour.distanceTiles)
-            null -> emptyList()
+            is VisitorBehaviour.HandOut, null -> emptyList()
         }
 
     private fun tilesNearDoor(visitor: VisitorState, distanceTiles: Int): List<TileCoordinate> {
@@ -165,18 +157,6 @@ internal class VisitorSystem(
                 door.manhattanDistanceTo(tile) <= distanceTiles && grid.isBuildable(tile) &&
                     tile !in grid.doorTiles && tile !in grid.beltTiles && tile !in claimed
             }
-    }
-
-    private fun isFreeToWalk(worker: PlacedShopObject.Worker): Boolean {
-        val animation = access.animationStateFor(worker.id)
-        return !animation.isBusy && animation.beltRidePhase == null
-    }
-
-    /** Standing with nowhere to go, waiting on a belt that may be full, or unable to walk at all. */
-    private fun isHeldUp(worker: PlacedShopObject.Worker, profile: WorkerProfile?): Boolean {
-        val animation = access.animationStateFor(worker.id)
-        if (animation.isBusy) return false
-        return worker.movementPath.isEmpty() || animation.beltRidePhase == BeltRidePhase.RIDING || profile == null
     }
 
     private companion object {

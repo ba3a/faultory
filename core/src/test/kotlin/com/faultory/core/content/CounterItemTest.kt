@@ -28,7 +28,10 @@ class CounterItemTest {
     private val content = FileSystemContentSource(TestAssets.root).load()
     private val levels = content.levelCatalog.levels
     private val conditions =
-        ConditionLibrary(listOf(NamedCondition("boss-unlocked", Condition.LevelCompleted("wheel-works"))))
+        ConditionLibrary(
+            content.conditionLibrary.namedConditions +
+                NamedCondition("boss-unlocked", Condition.LevelCompleted("wheel-works"))
+        )
     private val box = counterItem("box", Condition.Ref("boss-unlocked"))
     private val desk = counterItem("desk").copy(
         manuality = Manuality.HUMAN_OPERATED,

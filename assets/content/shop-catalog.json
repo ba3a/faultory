@@ -321,6 +321,21 @@
       ],
       "unlockCondition": { "type": "never" },
       "upgradeTree": null
+    },
+    {
+      "id": "party-friend",
+      "level": 1,
+      "hireCost": 0,
+      "walkSpeed": 70.0,
+      "skin": "worker_party_friend",
+      "roleProfiles": [
+        {
+          "role": "VISITOR",
+          "taskDurationSeconds": 0.0
+        }
+      ],
+      "unlockCondition": { "type": "never" },
+      "upgradeTree": null
     }
   ],
   "machines": [
@@ -703,6 +718,52 @@
       "upgradeTree": null,
       "qaProfile": null,
       "recipe": null
+    },
+    {
+      "id": "snack-table",
+      "level": 1,
+      "type": "FIXTURE",
+      "manuality": "AUTOMATIC",
+      "skin": "machine_snack_table",
+      "productIds": [],
+      "shape": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "slots": [],
+      "minimumOperatorWorkerIds": [],
+      "installCost": 40,
+      "operationDurationSeconds": 1.0,
+      "unlockCondition": { "type": "ref", "refId": "office-party-unlocked" },
+      "upgradeTree": null,
+      "qaProfile": null,
+      "recipe": null,
+      "fixtureProfile": { "type": "snack-table", "radiusTiles": 15, "effectRadiusTiles": 2 }
+    },
+    {
+      "id": "coffee-machine",
+      "level": 1,
+      "type": "FIXTURE",
+      "manuality": "AUTOMATIC",
+      "skin": "machine_coffee_machine",
+      "productIds": [],
+      "shape": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "slots": [],
+      "minimumOperatorWorkerIds": [],
+      "installCost": 60,
+      "operationDurationSeconds": 1.0,
+      "unlockCondition": { "type": "ref", "refId": "office-party-unlocked" },
+      "upgradeTree": null,
+      "qaProfile": null,
+      "recipe": null,
+      "fixtureProfile": { "type": "coffee-machine", "radiusTiles": 3, "tipsySeconds": 5.0 }
     }
   ],
   "products": [

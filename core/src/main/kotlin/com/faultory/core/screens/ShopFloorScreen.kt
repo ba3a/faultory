@@ -75,6 +75,7 @@ import com.faultory.core.screens.shopfloor.ShopFloorInput
 import com.faultory.core.screens.shopfloor.ShopFloorRenderContext
 import com.faultory.core.screens.shopfloor.ShopFloorView
 import com.faultory.core.screens.shopfloor.UpgradeFlowController
+import com.faultory.core.screens.shopfloor.TipsyMarkRenderer
 import com.faultory.core.screens.shopfloor.UpgradeModalRenderer
 import com.faultory.core.screens.shopfloor.WaveNotices
 import com.faultory.core.screens.shopfloor.WaveNoticesRenderer
@@ -253,8 +254,10 @@ class ShopFloorScreen(
             GatedLayer(CaptureDebugLayer(shopFloor), ChromeElement.DEBUG_OVERLAY, chromeVisibility)
         )
     )
-    // Over the whole floor, so that a sprite hides no puff.
-    private val effectsView = ShopFloorView(listOf(FloorEffectsRenderer(effects, game.artSource, chromeVisibility)))
+    // Over the whole floor, so that a sprite hides no puff and no bubble.
+    private val effectsView = ShopFloorView(
+        listOf(TipsyMarkRenderer(shopFloor), FloorEffectsRenderer(effects, game.artSource, chromeVisibility))
+    )
     private val chromeView = ShopFloorView(
         listOf(
             GatedLayer(

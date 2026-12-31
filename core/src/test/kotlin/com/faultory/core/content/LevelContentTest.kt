@@ -79,11 +79,11 @@ class LevelContentTest {
     }
 
     @Test
-    fun `the four tutorial levels are shipped in order, each recommending the next`() {
+    fun `the levels are shipped in play order, each recommending the next`() {
         val levels = content.levelCatalog.levels
 
-        assertEquals(TUTORIAL_LEVELS, levels.map { it.id })
-        assertEquals(TUTORIAL_LEVELS.drop(1) + null, levels.map { it.recommendedNextLevelId })
+        assertEquals(PLAY_ORDER, levels.map { it.id })
+        assertEquals(PLAY_ORDER.drop(1) + null, levels.map { it.recommendedNextLevelId })
     }
 
     @Test
@@ -190,7 +190,7 @@ class LevelContentTest {
     }
 
     private companion object {
-        val TUTORIAL_LEVELS = listOf("wheel-works", "spring-shop", "gear-hall", "servo-rush")
+        val PLAY_ORDER = listOf("wheel-works", "spring-shop", "gear-hall", "servo-rush", "office-party")
     }
 
     private fun problemsOf(level: LevelDefinition) = LevelContentCheck.problems(level, listOf(level), catalog)

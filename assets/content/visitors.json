@@ -1,3 +1,17 @@
 {
-  "visitors": []
+  "visitors": [
+    {
+      "id": "party-friend",
+      "workerId": "party-friend",
+      "visitSeconds": 45.0,
+      "behaviour": {
+        "type": "hand-out",
+        "radiusTiles": 2,
+        "tableSeconds": 8.0,
+        "tipsySeconds": 20.0,
+        "tipsyDefectChance": 0.6,
+        "tipsyDetectionFactor": 0.5
+      }
+    }
+  ]
 }

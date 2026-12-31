@@ -1,31 +1,49 @@
 package com.faultory.balance.bot
 
 import com.faultory.core.content.GameContent
+import com.faultory.core.content.LevelWave
 import com.faultory.core.content.MachineSlotType
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.Manuality
+import com.faultory.core.content.VisitorBehaviour
+import com.faultory.core.content.WaveContent
+import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.headless.HeadlessLevelSession
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.TileCoordinate
+import com.faultory.core.shop.manhattanDistanceTo
 import kotlin.math.abs
 
-/** What a level teaches: the newest mechanic among the things it offers. */
-private enum class Lesson { QUALITY, SECURITY, AUTOMATION, ASSEMBLY }
+/** What a level teaches: how to counter its waves, or else the newest mechanic among the things it offers. */
+private enum class Lesson { QUALITY, SECURITY, AUTOMATION, ASSEMBLY, COUNTER }
+
+/** How much of its level's lesson a [LessonBot] knows. */
+enum class LessonStyle {
+    /** Has the counter in place before the first wave. */
+    KNOWS,
+
+    /** Learns from the first wave and then buys one counter. Without waves it plays like [KNOWS]. */
+    REACTS,
+    IGNORES
+}
 
 /**
  * Tier 3. A fixed, sensible build order: the parts chain, then quality gates, guards and cameras,
- * and producers for the rest of the money. Without [usesLesson] it plays the same way and leaves out
- * only what the level teaches:
+ * and producers for the rest of the money. A bot that ignores the lesson plays the same way and leaves
+ * out only what the level teaches:
  *
  * - quality: no QA;
  * - security: no guards and no cameras;
  * - automation: no automatic producers and no upgrades;
- * - assembly: no machine that consumes parts, so only simple producers.
+ * - assembly: no machine that consumes parts, so only simple producers;
+ * - counter, on a level with waves: nothing against the visitors. The three styles share the plan for
+ *   producers and gates there, and differ in nothing but the counter.
  */
-class LessonBot(content: GameContent, seed: Long, private val usesLesson: Boolean) : PolicyBot(content, seed) {
+class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle) :
+    PolicyBot(content, seed) {
 
     private class Purchase(val cost: Int, val buy: () -> Boolean)
 
@@ -33,10 +51,16 @@ class LessonBot(content: GameContent, seed: Long, private val usesLesson: Boolea
     private var clusteredTiles: List<TileCoordinate>? = null
     private var shippingTiles: List<TileCoordinate>? = null
 
-    override fun decide(session: HeadlessLevelSession): Boolean = when (ensureStaffed(session)) {
-        Staffing.HIRED -> true
-        Staffing.WAITING -> false
-        Staffing.OK -> session.shiftProgress <= BUY_CUTOFF && build(session)
+    private val visitorsById = content.visitorCatalog.visitors.associateBy { it.id }
+
+    override fun decide(session: HeadlessLevelSession): Boolean {
+        val lateCounter = if (style == LessonStyle.REACTS) lateCounterPurchase(session) else null
+        if (lateCounter != null) return afford(session, lateCounter)
+        return when (ensureStaffed(session)) {
+            Staffing.HIRED -> true
+            Staffing.WAITING -> false
+            Staffing.OK -> session.shiftProgress <= BUY_CUTOFF && build(session)
+        }
     }
 
     /** The next step of the build order. False while saving for it, or when nothing is left. */
@@ -56,12 +80,16 @@ class LessonBot(content: GameContent, seed: Long, private val usesLesson: Boolea
     private fun fixturePurchase(session: HeadlessLevelSession, lesson: Lesson): Purchase? =
         (if (practises(lesson, Lesson.ASSEMBLY)) assemblyPurchase(session) else null)
             ?: (if (uses(lesson, Lesson.QUALITY)) gatePurchase(session) else null)
-            ?: (if (uses(lesson, Lesson.SECURITY)) securityPurchase(session) else null)
+            ?: when {
+                lesson == Lesson.COUNTER -> if (style == LessonStyle.KNOWS) counterPurchase(session) else null
+                uses(lesson, Lesson.SECURITY) -> securityPurchase(session)
+                else -> null
+            }
 
     /** Both styles use what the level does not teach; only 'lesson' uses what it does. */
-    private fun uses(lesson: Lesson, topic: Lesson) = usesLesson || lesson != topic
+    private fun uses(lesson: Lesson, topic: Lesson) = style != LessonStyle.IGNORES || lesson != topic
 
-    private fun practises(lesson: Lesson, topic: Lesson) = usesLesson && lesson == topic
+    private fun practises(lesson: Lesson, topic: Lesson) = style != LessonStyle.IGNORES && lesson == topic
 
     private fun afford(session: HeadlessLevelSession, purchase: Purchase): Boolean =
         session.cash >= purchase.cost && purchase.buy()
@@ -69,6 +97,7 @@ class LessonBot(content: GameContent, seed: Long, private val usesLesson: Boolea
     private fun lessonOf(session: HeadlessLevelSession): Lesson {
         val offered = allMachineOffers(session)
         return when {
+            session.waves.isNotEmpty() -> Lesson.COUNTER
             offered.any { !it.recipe?.inputs.isNullOrEmpty() } -> Lesson.ASSEMBLY
             offered.any { it.type == MachineType.PRODUCER && it.manuality == Manuality.AUTOMATIC } ->
                 Lesson.AUTOMATION
@@ -142,27 +171,62 @@ class LessonBot(content: GameContent, seed: Long, private val usesLesson: Boolea
             .also { shippingTiles = it }
     }
 
+    /** One guard for each friend of the largest wave, once there are operators for them to visit. */
+    private fun counterPurchase(session: HeadlessLevelSession): Purchase? {
+        val operated = owned(session, MachineType.PRODUCER).count { specOf(it)?.requiresOperator() == true }
+        val needed = session.waves.maxOf(::friendsIn)
+        if (operated < OPERATORS_BEFORE_SECURITY || roamingGuards(session) >= needed) return null
+        val guard = cheapestGuard(session) ?: return null
+        return Purchase(guard.hireCost) {
+            buy(session, PlacedShopObjectKind.WORKER, guard.id, guardTiles(session))
+        }
+    }
+
+    /** The one counter of a player who has just seen what a wave does, somewhere near the right place. */
+    private fun lateCounterPurchase(session: HeadlessLevelSession): Purchase? {
+        val firstStart = session.waves.firstOrNull()?.startSeconds ?: return null
+        if (session.elapsedSeconds < firstStart + REACTION_SECONDS) return null
+        if (session.waves.none { friendsIn(it) > 0 } || roamingGuards(session) > 0) return null
+        val guard = cheapestGuard(session) ?: return null
+        return Purchase(guard.hireCost) {
+            val best = guardTiles(session).firstOrNull { fits(session, PlacedShopObjectKind.WORKER, guard.id, it) }
+            val near = tilesNearestBeltFirst(session)
+                .filter { best != null && it.manhattanDistanceTo(best) <= GUESS_TILES }
+                .shuffled(random)
+            buy(session, PlacedShopObjectKind.WORKER, guard.id, near)
+        }
+    }
+
+    private fun friendsIn(wave: LevelWave): Int = when (val content = wave.content) {
+        is WaveContent.Visitors -> content.groups
+            .filter { visitorsById[it.kindId]?.behaviour is VisitorBehaviour.HandOut }
+            .sumOf { it.count }
+    }
+
+    private fun cheapestGuard(session: HeadlessLevelSession): WorkerProfile? = workerOffers(session)
+        .filter { it.profileFor(WorkerRole.SECURITY) != null }
+        .minByOrNull { it.hireCost }
+
+    private fun roamingGuards(session: HeadlessLevelSession): Int = workers(session).count {
+        it.assignedMachineId == null && workersById[it.catalogId]?.profileFor(WorkerRole.SECURITY) != null
+    }
+
+    /** Among the producers, but away from the belt: a guard it carries off cannot walk back against it. */
+    private fun guardTiles(session: HeadlessLevelSession): List<TileCoordinate> = clusteredTiles(session)
+        .filter { beltDistance(session.shopFloor.grid.beltTiles, it) >= GUARD_BELT_CLEARANCE }
+
     /** A camera and guards, once there are human operators to watch. */
     private fun securityPurchase(session: HeadlessLevelSession): Purchase? {
         val operated = owned(session, MachineType.PRODUCER).count { specOf(it)?.requiresOperator() == true }
         if (operated < OPERATORS_BEFORE_SECURITY) return null
-        val guard = workerOffers(session)
-            .filter { it.profileFor(WorkerRole.SECURITY) != null }
-            .minByOrNull { it.hireCost }
-            ?: return null
+        val guard = cheapestGuard(session) ?: return null
         val camera = allMachineOffers(session).firstOrNull { it.type == MachineType.SECURITY_CAMERA }
         if (camera != null && owned(session, MachineType.SECURITY_CAMERA).isEmpty()) {
             return purchase(session, camera)
         }
-        val roaming = workers(session).count {
-            it.assignedMachineId == null && workersById[it.catalogId]?.profileFor(WorkerRole.SECURITY) != null
-        }
-        if (roaming >= ROAMING_GUARDS) return null
+        if (roamingGuards(session) >= ROAMING_GUARDS) return null
         return Purchase(guard.hireCost) {
-            // Away from the belt: a guard it carries off cannot walk back against it.
-            val clearOfBelt = clusteredTiles(session)
-                .filter { beltDistance(session.shopFloor.grid.beltTiles, it) >= GUARD_BELT_CLEARANCE }
-            buy(session, PlacedShopObjectKind.WORKER, guard.id, clearOfBelt)
+            buy(session, PlacedShopObjectKind.WORKER, guard.id, guardTiles(session))
         }
     }
 
@@ -206,5 +270,11 @@ class LessonBot(content: GameContent, seed: Long, private val usesLesson: Boolea
         const val OPERATORS_BEFORE_SECURITY = 2
         const val ROAMING_GUARDS = 5
         const val GUARD_BELT_CLEARANCE = 3
+
+        /** How long after the start of the first wave a player understands it. */
+        const val REACTION_SECONDS = 20f
+
+        /** How far from the best place such a player puts the counter. */
+        const val GUESS_TILES = 8
     }
 }

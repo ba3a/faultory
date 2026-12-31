@@ -24,7 +24,8 @@
         "failureBlink": "#F7473D",
         "door": "#6B4F35",
         "doorFrame": "#C9A877",
-        "doorLight": "#FFC247B2"
+        "doorLight": "#FFC247B2",
+        "tipsy": "#B86BE0"
     },
     "accents": {
         "highlight": "#FCE59E",

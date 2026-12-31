@@ -58,11 +58,20 @@ class ShopFloor(
 
     private val wetFloor: WetFloor = WetFloor(snapshot.wetTiles)
     private val visitorRoster: VisitorRoster = VisitorRoster(snapshot.visitors)
+    private val tipsyWorkers: TipsyWorkers = TipsyWorkers(waveSchedule, snapshot.tipsyWorkers)
+    private val doorKeeper: DoorKeeper = DoorKeeper(state, movementStrategyResolver)
+    private val visitorSteps: VisitorSteps = VisitorSteps(state, visitorRoster, movementStrategyResolver)
     private val qaPostLocator: QaPostLocator =
         QaPostLocator(world = state, objects = state, occupancy = state)
     private val wetTileSystem: WetTileSystem = WetTileSystem(wetFloor, events)
     private val unitPhaseSystem: UnitPhaseSystem = UnitPhaseSystem(state, random, events)
-    private val securitySystem: SecuritySystem = SecuritySystem(state, movementStrategyResolver, random, events)
+    private val securitySystem: SecuritySystem = SecuritySystem(
+        access = state,
+        movementStrategyResolver = movementStrategyResolver,
+        random = random,
+        escorts = VisitorEscorts(visitorRoster, waveSchedule),
+        events = events
+    )
     private val workerMovementSystem: WorkerMovementSystem = WorkerMovementSystem(
         access = state,
         movementStrategyResolver = movementStrategyResolver,
@@ -71,18 +80,28 @@ class ShopFloor(
         chance = chanceOracle,
         events = events
     )
-    private val waveSystem: WaveSystem = WaveSystem(state, visitorRoster, waveSchedule, events)
+    private val waveSystem: WaveSystem = WaveSystem(state, visitorRoster, waveSchedule, doorKeeper, events)
     private val visitorSystem: VisitorSystem =
-        VisitorSystem(state, visitorRoster, waveSchedule, movementStrategyResolver, chanceOracle, events)
+        VisitorSystem(state, visitorRoster, waveSchedule, visitorSteps, doorKeeper, chanceOracle, events)
+    private val friendSystem: FriendSystem = FriendSystem(
+        access = state,
+        roster = visitorRoster,
+        schedule = waveSchedule,
+        steps = visitorSteps,
+        tipsyWorkers = tipsyWorkers,
+        chance = chanceOracle,
+        events = events
+    )
+    private val tipsySystem: TipsySystem = TipsySystem(state, tipsyWorkers, events)
     private val conveyorSystem: ConveyorSystem = ConveyorSystem(state, events)
-    private val qaSystem: QaSystem = QaSystem(state, qaPostLocator, random, events, chanceOracle)
+    private val qaSystem: QaSystem = QaSystem(state, qaPostLocator, random, events, chanceOracle, tipsyWorkers)
     private val assignmentSystem: AssignmentSystem =
         AssignmentSystem(state, qaPostLocator, movementStrategyResolver, events)
     private val recipeBuffers: MachineRecipeBuffers = MachineRecipeBuffers(state)
     private val workerObjectiveSystem: WorkerObjectiveSystem =
         WorkerObjectiveSystem(state, qaPostLocator, recipeBuffers, movementStrategyResolver, random, events)
     private val productionSystem: ProductionSystem =
-        ProductionSystem(state, recipeBuffers, random, events, chanceOracle)
+        ProductionSystem(state, recipeBuffers, random, events, chanceOracle, tipsyWorkers)
     private val cleanerSpawnSystem: CleanerSpawnSystem? = cleanerSpawnGate?.let {
         CleanerSpawnSystem(state, random, events, it)
     }
@@ -118,6 +137,8 @@ class ShopFloor(
             add(workerMovementSystem)
             add(waveSystem)
             add(visitorSystem)
+            add(friendSystem)
+            add(tipsySystem)
             add(ProductionBeltIntakeSystem(productionSystem))
             add(productionSystem)
             add(ProductionOutputSystem(productionSystem))
@@ -182,15 +203,16 @@ class ShopFloor(
         state.machineRecipeStateFor(machineId)
 
     /**
-     * This floor's full persisted state — [ShopFloorState]'s slice plus the puddle map and the
-     * visitors, which [ShopFloorState] does not know about. The type this class is seeded from via [snapshot] in
+     * This floor's full persisted state — [ShopFloorState]'s slice plus the puddle map, the
+     * visitors and the tipsy workers, which [ShopFloorState] does not know about. The type this class is seeded from via [snapshot] in
      * the constructor and hands back here are the same, so a save row and a test fixture are always
      * built the same way.
      */
     fun snapshot(): ShopFloorSnapshot = state.snapshot().copy(
         wetTiles = wetFloor.snapshotRows(),
         lesson = chanceOracle.lessonSnapshot(),
-        visitors = visitorRoster.snapshot()
+        visitors = visitorRoster.snapshot(),
+        tipsyWorkers = tipsyWorkers.snapshot { findObjectById(it) != null }
     )
 
     /** [isShiftStarted] is false during prep, when belt supply and waves do not advance. */
@@ -207,6 +229,8 @@ class ShopFloor(
 
     val wetTiles: Map<TileCoordinate, Float>
         get() = wetFloor.wetTiles.toMap()
+
+    fun isTipsy(workerId: String): Boolean = workerId in tipsyWorkers
 
     /** The waves between their announcement and their start. */
     val announcedWaves: List<LevelWave>

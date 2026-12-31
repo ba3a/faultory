@@ -15,10 +15,13 @@ object BotRegistry {
         Entry(BotInfo("naive", 1, "Cheapest-first buyer, minimal optimisation"), ::NaiveBot),
         Entry(BotInfo("competent", 2, "Heuristic cost-value buyer, balances QA"), ::CompetentBot),
         Entry(BotInfo("lesson", 3, "Plays well and uses the level's lesson")) { content, seed ->
-            LessonBot(content, seed, usesLesson = true)
+            LessonBot(content, seed, LessonStyle.KNOWS)
+        },
+        Entry(BotInfo("first-timer", 3, "Buys one counter only after the first wave has hit")) { content, seed ->
+            LessonBot(content, seed, LessonStyle.REACTS)
         },
         Entry(BotInfo("lesson-blind", 3, "Plays like 'lesson' but ignores the level's lesson")) { content, seed ->
-            LessonBot(content, seed, usesLesson = false)
+            LessonBot(content, seed, LessonStyle.IGNORES)
         }
     )
 

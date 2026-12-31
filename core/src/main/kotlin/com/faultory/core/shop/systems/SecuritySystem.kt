@@ -8,18 +8,27 @@ import com.faultory.core.encounters.PursuitAbandonedEvent
 import com.faultory.core.encounters.SaboteurSpottedEvent
 import com.faultory.core.encounters.SabotageStoppedEvent
 import com.faultory.core.encounters.ShopFloorEvents
+import com.faultory.core.encounters.VisitorEscortedEvent
+import com.faultory.core.encounters.VisitorSpottedEvent
 import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ProductFaultReason
 import com.faultory.core.shop.TileCoordinate
+import com.faultory.core.shop.VisitorState
 import com.faultory.core.shop.manhattanDistanceTo
 import com.faultory.core.shop.pathfinding.MovementStrategyResolver
 import kotlin.random.Random
 
+/**
+ * Guards go after saboteurs and after friends who have not handed anything out yet, whoever is
+ * nearest. A saboteur is stopped at the machine; a friend is walked to the door, and the pursuit
+ * lasts until it is out.
+ */
 internal class SecuritySystem(
     private val access: SecurityAccess,
     private val movementStrategyResolver: MovementStrategyResolver,
     private val random: Random,
+    private val escorts: VisitorEscorts,
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) : SimulationSystem {
     private val placedWorkers get() = access.placedWorkers
@@ -30,17 +39,31 @@ internal class SecuritySystem(
 
     override val phase = SimulationPhase.SECURITY
 
+    /**
+     * Whom the guards go after in one step, by id, and who of them has a guard already. Whoever is
+     * stopped or escorted in this step stays in [pursuedIds], so no other guard sets off after them.
+     */
+    private class Targets(
+        val byId: Map<String, PlacedShopObject.Worker>,
+        val visitorsAtLarge: Map<String, VisitorState>,
+        val pursuedIds: MutableSet<String>
+    ) {
+        fun unattended(): List<PlacedShopObject.Worker> = byId.values.filter { it.id !in pursuedIds }
+    }
+
     override fun step(context: SystemContext) = update(context.workerProfilesById)
 
     fun update(workerProfilesById: Map<String, WorkerProfile>) {
         val securityWorkers = placedSecurityWorkers
         if (securityWorkers.isEmpty()) return
 
-        val saboteursById = activeSaboteurs().associateBy { it.id }
-        val pursuedSaboteurIds = securityWorkers
+        val visitorsAtLarge = escorts.atLarge()
+        val targetsById = (activeSaboteurs() + placedWorkers.filter { it.id in visitorsAtLarge }).associateBy { it.id }
+        val pursuedIds = securityWorkers
             .mapNotNull { it.pursuitTargetWorkerId }
-            .filter { it in saboteursById }
+            .filter { it in targetsById }
             .toMutableSet()
+        val targets = Targets(targetsById, visitorsAtLarge, pursuedIds)
 
         // Iterating a snapshot of the ids, not the live index, mirroring the QA inspection loop:
         // placedSecurityWorkers is the live list, and a worker whose role changes to or from
@@ -57,16 +80,16 @@ internal class SecuritySystem(
             val roleProfile = profile.profileFor(WorkerRole.SECURITY) ?: continue
 
             if (current.pursuitTargetWorkerId != null) {
-                handleSecurityPursuit(current, saboteursById, pursuedSaboteurIds, profile)
+                handleSecurityPursuit(current, targets, profile)
                 continue
             }
 
             if (isSecurityOnDutyAtCamera(current)) {
-                dispatchFromCamera(current, securityWorkers, saboteursById, pursuedSaboteurIds, workerProfilesById)
+                dispatchFromCamera(current, securityWorkers, targets, workerProfilesById)
                 continue
             }
 
-            handleRoamingSecurity(current, profile, roleProfile, saboteursById, pursuedSaboteurIds)
+            handleRoamingSecurity(current, profile, roleProfile, targets)
         }
     }
 
@@ -94,48 +117,69 @@ internal class SecuritySystem(
 
     private fun handleSecurityPursuit(
         security: PlacedShopObject.Worker,
-        saboteursById: Map<String, PlacedShopObject.Worker>,
-        pursuedSaboteurIds: MutableSet<String>,
+        targets: Targets,
         workerProfile: WorkerProfile?
     ) {
         val targetId = security.pursuitTargetWorkerId ?: return
-        val target = saboteursById[targetId]
-        if (target == null) {
-            pursuedSaboteurIds.remove(targetId)
-            access.updateWorker(security.id) {
-                it.pursuitTargetWorkerId = null
-                it.movementPath = emptyList()
-                it.movementProgress = 0f
-            }
-            events.publish {
-                PursuitAbandonedEvent(objectId = security.id, saboteurObjectId = targetId, levelId = it)
-            }
+        if (escorts.isEscortedBy(targetId, security.id)) {
+            val visitor = access.findObjectById(targetId) as? PlacedShopObject.Worker ?: return
+            keepUpWith(visitor, security, workerProfile)
             return
         }
-
-        if (security.position.manhattanDistanceTo(target.position) <= 1) {
-            val sabotagedMachineId = target.assignedMachineId ?: return
-            cancelSabotage(sabotagedMachineId)
-            pursuedSaboteurIds.remove(targetId)
-            val orientation = Orientation.between(security.position, target.position) ?: security.orientation
-            access.updateWorker(security.id) {
-                it.pursuitTargetWorkerId = null
-                it.movementPath = emptyList()
-                it.movementProgress = 0f
-                it.orientation = orientation
+        val target = targets.byId[targetId]
+        when {
+            target == null -> abandonPursuit(security, targetId, targets)
+            security.position.manhattanDistanceTo(target.position) <= 1 -> {
+                val visitor = targets.visitorsAtLarge[targetId]
+                if (visitor == null) {
+                    stopSaboteur(security, target)
+                } else {
+                    beginEscort(security, target, visitor)
+                }
             }
-            events.publish {
-                SabotageStoppedEvent(
-                    objectId = security.id,
-                    saboteurObjectId = targetId,
-                    machineId = sabotagedMachineId,
-                    levelId = it
-                )
-            }
-            return
+            else -> pursue(security, target, workerProfile)
         }
+    }
 
-        if (security.movementPath.isEmpty() || !isPathStillValid(security)) {
+    private fun abandonPursuit(security: PlacedShopObject.Worker, targetId: String, targets: Targets) {
+        targets.pursuedIds.remove(targetId)
+        access.updateWorker(security.id) {
+            it.pursuitTargetWorkerId = null
+            it.movementPath = emptyList()
+            it.movementProgress = 0f
+        }
+        events.publish {
+            PursuitAbandonedEvent(objectId = security.id, targetObjectId = targetId, levelId = it)
+        }
+    }
+
+    private fun stopSaboteur(security: PlacedShopObject.Worker, target: PlacedShopObject.Worker) {
+        val sabotagedMachineId = target.assignedMachineId ?: return
+        cancelSabotage(sabotagedMachineId)
+        val orientation = Orientation.between(security.position, target.position) ?: security.orientation
+        access.updateWorker(security.id) {
+            it.pursuitTargetWorkerId = null
+            it.movementPath = emptyList()
+            it.movementProgress = 0f
+            it.orientation = orientation
+        }
+        events.publish {
+            SabotageStoppedEvent(
+                objectId = security.id,
+                saboteurObjectId = target.id,
+                machineId = sabotagedMachineId,
+                levelId = it
+            )
+        }
+    }
+
+    private fun pursue(
+        security: PlacedShopObject.Worker,
+        target: PlacedShopObject.Worker,
+        workerProfile: WorkerProfile?
+    ) {
+        val leadsToTarget = security.movementPath.lastOrNull()?.let { it.manhattanDistanceTo(target.position) <= 1 }
+        if (leadsToTarget != true || !isPathStillValid(security)) {
             val path = planSecurityPursuit(security, target, workerProfile) ?: return
             if (path.isEmpty()) return
             access.updateWorker(security.id) {
@@ -145,14 +189,50 @@ internal class SecuritySystem(
         }
     }
 
+    private fun beginEscort(
+        security: PlacedShopObject.Worker,
+        target: PlacedShopObject.Worker,
+        visitor: VisitorState
+    ) {
+        escorts.begin(visitor, security.id)
+        access.updateWorker(security.id) {
+            it.followPath(emptyList())
+            it.orientation = Orientation.between(security.position, target.position) ?: security.orientation
+        }
+        events.publish {
+            VisitorEscortedEvent(
+                objectId = target.id,
+                guardObjectId = security.id,
+                kindId = visitor.kindId,
+                tile = target.position,
+                levelId = it
+            )
+        }
+    }
+
+    /** Walks beside [visitor], out of its way and out of the door. */
+    private fun keepUpWith(
+        visitor: PlacedShopObject.Worker,
+        security: PlacedShopObject.Worker,
+        workerProfile: WorkerProfile?
+    ) {
+        val heading = security.movementPath.lastOrNull() ?: security.position
+        if (heading.manhattanDistanceTo(visitor.position) <= 1 && security.position !in grid.doorTiles) return
+        val path = planSecurityPursuit(security, visitor, workerProfile, avoid = grid.doorTiles + visitor.movementPath)
+        if (path.isNullOrEmpty()) return
+        access.updateWorker(security.id) {
+            it.followPath(path)
+            it.orientation = Orientation.between(security.position, path.first()) ?: security.orientation
+        }
+    }
+
     private fun dispatchFromCamera(
         cameraSecurity: PlacedShopObject.Worker,
         allSecurityWorkers: List<PlacedShopObject.Worker>,
-        saboteursById: Map<String, PlacedShopObject.Worker>,
-        pursuedSaboteurIds: MutableSet<String>,
+        targets: Targets,
         workerProfilesById: Map<String, WorkerProfile>
     ) {
-        val unattended = saboteursById.values.filter { it.id !in pursuedSaboteurIds }
+        val unattended = targets.unattended()
         if (unattended.isEmpty()) return
 
         val unattendedSorted = unattended.sortedWith(
@@ -160,16 +240,16 @@ internal class SecuritySystem(
                 .thenBy { it.id }
         )
 
-        for (saboteur in unattendedSorted) {
-            if (saboteur.id in pursuedSaboteurIds) continue
+        for (target in unattendedSorted) {
+            if (target.id in targets.pursuedIds) continue
             val freeOnFoot = freeOnFootSecurity(allSecurityWorkers, excludeId = cameraSecurity.id)
             val pursuer = if (freeOnFoot != null) {
                 freeOnFoot
             } else {
                 cameraSecurity
             }
-            assignPursuer(pursuer, saboteur, workerProfilesById[pursuer.catalogId])
-            pursuedSaboteurIds += saboteur.id
+            assignPursuer(pursuer, target, targets.visitorsAtLarge[target.id], workerProfilesById[pursuer.catalogId])
+            targets.pursuedIds += target.id
             if (pursuer.id == cameraSecurity.id) {
                 return
             }
@@ -180,13 +260,11 @@ internal class SecuritySystem(
         security: PlacedShopObject.Worker,
         profile: WorkerProfile,
         roleProfile: WorkerRoleProfile,
-        saboteursById: Map<String, PlacedShopObject.Worker>,
-        pursuedSaboteurIds: MutableSet<String>
+        targets: Targets
     ) {
         val eyesightRadius = roleProfile.eyesightRadius
         if (eyesightRadius != null && eyesightRadius > 0f) {
-            val visible = saboteursById.values
-                .filter { it.id !in pursuedSaboteurIds }
+            val visible = targets.unattended()
                 .filter { euclideanDistance(security.position, it.position) <= eyesightRadius }
                 .sortedWith(
                     compareBy<PlacedShopObject.Worker> { euclideanDistance(security.position, it.position) }
@@ -194,8 +272,8 @@ internal class SecuritySystem(
                 )
             val target = visible.firstOrNull()
             if (target != null) {
-                pursuedSaboteurIds += target.id
-                assignPursuer(security, target, profile)
+                targets.pursuedIds += target.id
+                assignPursuer(security, target, targets.visitorsAtLarge[target.id], profile)
                 return
             }
         }
@@ -225,10 +303,11 @@ internal class SecuritySystem(
             .firstOrNull()
     }
 
-    /** The single place a saboteur becomes someone's target, whether spotted on foot or on camera. */
+    /** The single place anyone becomes a guard's target, whether spotted on foot or on camera. */
     private fun assignPursuer(
         pursuer: PlacedShopObject.Worker,
         target: PlacedShopObject.Worker,
+        visitor: VisitorState?,
         workerProfile: WorkerProfile?
     ) {
         val current = access.findObjectById(pursuer.id) as? PlacedShopObject.Worker ?: return
@@ -239,6 +318,17 @@ internal class SecuritySystem(
             it.orientation = path?.firstOrNull()
                 ?.let { first -> Orientation.between(it.position, first) }
                 ?: it.orientation
+        }
+        if (visitor != null) {
+            events.publish {
+                VisitorSpottedEvent(
+                    objectId = current.id,
+                    visitorObjectId = target.id,
+                    kindId = visitor.kindId,
+                    levelId = it
+                )
+            }
+            return
         }
         val sabotagedMachineId = target.assignedMachineId ?: return
         events.publish {
@@ -254,11 +344,12 @@ internal class SecuritySystem(
     private fun planSecurityPursuit(
         security: PlacedShopObject.Worker,
         target: PlacedShopObject.Worker,
-        workerProfile: WorkerProfile?
+        workerProfile: WorkerProfile?,
+        avoid: Collection<TileCoordinate> = emptySet()
     ): List<TileCoordinate>? {
         val standTiles = grid.orthogonalNeighbors(target.position)
             .filter { tile ->
-                grid.isBuildable(tile) &&
+                tile !in avoid && grid.isBuildable(tile) &&
                     (tile == security.position || !access.isOccupied(tile, ignoreObjectId = security.id))
             }
             .toSet()

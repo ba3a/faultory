@@ -4,6 +4,8 @@ import com.faultory.core.TestAssets
 import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelWave
+import com.faultory.core.content.VisitorGroup
+import com.faultory.core.content.WaveContent
 import com.faultory.core.encounters.GameEvent
 import com.faultory.core.encounters.WaveAnnouncedEvent
 import com.faultory.core.save.InMemorySaveRepository
@@ -12,6 +14,7 @@ import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.TileCoordinate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -53,6 +56,16 @@ class HeadlessWaveTest {
             assertEquals(plain, play(contentWith(wave(1_000f)), seed))
             assertNull(plain.counters["wave.announced.$LEVEL"])
         }
+    }
+
+    @Test
+    fun `a wave with an unknown visitor fails the run by name`() {
+        val group = VisitorGroup("ghost", 1, GUEST_DOOR)
+        val ghosts = LevelWave("wave-9", 20f, content = WaveContent.Visitors(listOf(group)))
+
+        val failure = assertFailsWith<IllegalStateException> { HeadlessGame(contentWith(ghosts)).openLevel(LEVEL) }
+
+        assertTrue("wave-9" in failure.message.orEmpty() && "ghost" in failure.message.orEmpty(), failure.message)
     }
 
     @Test

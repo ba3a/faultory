@@ -206,8 +206,7 @@ data class StringListEditor(
 
 class ClassListEditor(
     override val fieldName: String,
-    val template: JsonObject,
-    val newItemEditors: () -> List<PropertyEditor>,
+    private val newItem: () -> Item,
     initialItems: List<Item>,
 ) : PropertyEditor {
 
@@ -221,7 +220,7 @@ class ClassListEditor(
     val items: List<Item> get() = mutableItems
 
     fun add() {
-        mutableItems += Item(original = template, editors = newItemEditors())
+        mutableItems += newItem()
     }
 
     fun removeAt(index: Int) {

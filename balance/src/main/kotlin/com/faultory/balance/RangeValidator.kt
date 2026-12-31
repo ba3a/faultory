@@ -3,10 +3,10 @@ package com.faultory.balance
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelWave
-import com.faultory.core.content.VisitorBehaviour
 import com.faultory.core.content.WaveContent
 import com.faultory.core.content.WorkerRoleProfile
 import com.faultory.core.content.numbersNotPositive
+import com.faultory.core.content.sharesOutOfRange
 
 object RangeValidator {
     fun validate(content: GameContent): List<String> {
@@ -124,10 +124,11 @@ object RangeValidator {
             if (visitor.visitSeconds <= 0f) {
                 warnings += "$vPath/visitSeconds=${visitor.visitSeconds} must be positive"
             }
-            when (val behaviour = visitor.behaviour) {
-                is VisitorBehaviour.WaitNearDoor -> if (behaviour.distanceTiles <= 0) {
-                    warnings += "$vPath/behaviour/distanceTiles=${behaviour.distanceTiles} must be positive"
-                }
+            visitor.behaviour.numbersNotPositive().forEach { (name, number) ->
+                warnings += "$vPath/behaviour/$name=$number must be positive"
+            }
+            visitor.behaviour.sharesOutOfRange().forEach { (name, share) ->
+                warnings += "$vPath/behaviour/$name=$share outside [0,1]"
             }
         }
     }

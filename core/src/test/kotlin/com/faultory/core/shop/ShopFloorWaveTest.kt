@@ -63,6 +63,7 @@ class ShopFloorWaveTest {
         floor: TileRect = TileRect(0, 0, 10, 5),
         snapshot: ShopFloorSnapshot = ShopFloorSnapshot(),
         elapsedSeconds: Float = 0f,
+        kindId: String = guest.id,
         pick: (Int) -> Int = { it - 1 }
     ): Rig {
         val published = mutableListOf<GameEvent>()
@@ -70,7 +71,7 @@ class ShopFloorWaveTest {
         val wave = LevelWave(
             id = "wave-1",
             startSeconds = 20f,
-            content = WaveContent.Visitors(listOf(VisitorGroup(guest.id, count, doorId = "west")))
+            content = WaveContent.Visitors(listOf(VisitorGroup(kindId, count, doorId = "west")))
         )
         val shopFloor = ShopFloor(
             blueprint = ShopBlueprint(
@@ -91,8 +92,8 @@ class ShopFloorWaveTest {
         return Rig(shopFloor, published, profiles)
     }
 
-    private fun bystander(tile: TileCoordinate) =
-        PlacedShopObject.Worker(id = "bystander", catalogId = "anywork-1", position = tile)
+    private fun bystander(tile: TileCoordinate, id: String = "bystander") =
+        PlacedShopObject.Worker(id = id, catalogId = "anywork-1", position = tile)
 
     @Test
     fun `a wave is announced, starts, and its visitors enter, wait and leave`() {
@@ -184,6 +185,87 @@ class ShopFloorWaveTest {
     }
 
     @Test
+    fun `short blocks on the way out do not add up`() {
+        val rig = rig(floor = TileRect(0, 2, 4, 1))
+        rig.run(20f + VISIT_SECONDS - 1f)
+        val spot = rig.visitors().single().position
+        assertEquals(TileCoordinate(3, 2), spot)
+
+        for (tile in listOf(TileCoordinate(2, 2), TileCoordinate(1, 2))) {
+            assertTrue(rig.floor.placeObject(bystander(tile)))
+            rig.run(PATIENCE_SECONDS - 3f)
+            assertEquals(1, rig.visitors().size)
+            rig.floor.sell("bystander", isShiftStarted = true)
+            repeat(100) { if (rig.visitors().singleOrNull()?.position != tile) rig.run(STEP) }
+        }
+        rig.run(10f)
+
+        assertEquals(door, rig.all<VisitorLeftEvent>().single().second.tile)
+    }
+
+    @Test
+    fun `one block of the full limit takes a visitor off the floor`() {
+        val rig = rig(floor = TileRect(0, 2, 4, 1))
+        rig.run(20f + VISIT_SECONDS - 1f)
+        assertTrue(rig.floor.placeObject(bystander(TileCoordinate(2, 2))))
+
+        rig.run(30f)
+
+        val (at, left) = rig.all<VisitorLeftEvent>().single()
+        assertEquals(TileCoordinate(3, 2), left.tile)
+        assertEquals(20f + VISIT_SECONDS + PATIENCE_SECONDS, at, 2 * TOLERANCE)
+    }
+
+    @Test
+    fun `an idle worker at the door steps aside for whoever comes in`() {
+        val elsewhere = bystander(TileCoordinate(6, 4), id = "elsewhere")
+        val rig = rig(snapshot = ShopFloorSnapshot(listOf(bystander(door), elsewhere)))
+        rig.run(19f)
+        assertEquals(door, rig.floor.findObjectById("bystander")?.position, "nobody needs the door yet")
+
+        rig.run(3f)
+
+        assertEquals(1, rig.all<VisitorEnteredEvent>().size)
+        assertEquals(1, checkNotNull(rig.floor.findObjectById("bystander")).position.manhattanDistanceTo(door))
+        assertEquals(elsewhere.position, rig.floor.findObjectById("elsewhere")?.position)
+    }
+
+    @Test
+    fun `an idle worker at the door steps aside for whoever goes out`() {
+        val inside = rig().apply { run(20f + VISIT_SECONDS - 1f) }.floor.snapshot()
+        val atDoor = inside.copy(placements = inside.placements + bystander(door))
+        val rig = rig(snapshot = atDoor, elapsedSeconds = 20f + VISIT_SECONDS - 1f)
+
+        rig.run(9f)
+
+        assertEquals(door, rig.all<VisitorLeftEvent>().single().second.tile)
+        assertNotEquals(door, rig.floor.findObjectById("bystander")?.position)
+    }
+
+    @Test
+    fun `a visitor waits outside while whoever stands at the door has nowhere to go`() {
+        val inTheWay = listOf(bystander(door), bystander(TileCoordinate(1, 2), id = "neighbour"))
+        val rig = rig(floor = TileRect(0, 2, 2, 1), snapshot = ShopFloorSnapshot(inTheWay))
+        rig.run(25f)
+        assertTrue(rig.all<VisitorEnteredEvent>().isEmpty())
+
+        rig.floor.sell("neighbour", isShiftStarted = true)
+        rig.run(2f)
+
+        assertEquals(1, rig.all<VisitorEnteredEvent>().size)
+    }
+
+    @Test
+    fun `the game plays on without a visitor that is not authored`() {
+        val rig = rig(kindId = "ghost")
+
+        rig.run(25f)
+
+        assertEquals(1, rig.all<WaveStartedEvent>().size)
+        assertTrue(rig.visitors().isEmpty() && rig.floor.snapshot().visitors.arrivals.isEmpty())
+    }
+
+    @Test
     fun `a save in the middle of a wave gives the same floor and the wave goes on to its end`() {
         val original = rig(count = 3)
         original.run(20.5f)
@@ -244,6 +326,7 @@ class ShopFloorWaveTest {
         const val STEP = 0.05f
         const val TOLERANCE = 0.11f
         const val VISIT_SECONDS = 10f
+        const val PATIENCE_SECONDS = 10f
         val door = TileCoordinate(0, 2)
     }
 }

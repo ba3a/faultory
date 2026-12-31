@@ -33,6 +33,7 @@ data class ShopFloorSnapshot(
     /** Null when the shift runs without bounded luck. */
     val lesson: LessonSnapshot? = null,
     val visitors: VisitorsSnapshot = VisitorsSnapshot(),
+    val tipsyWorkers: List<TipsyWorker> = emptyList(),
     @Transient val workerAnimationStates: Map<String, WorkerAnimationState> = emptyMap(),
     @Transient val workerReplanStates: Map<String, WorkerReplanState> = emptyMap()
 )
@@ -69,13 +70,27 @@ data class VisitorState(
     val phase: VisitorPhase = VisitorPhase.ARRIVING,
     /** The tile it walks to or stays on; null until it has chosen one. */
     val target: TileCoordinate? = null,
+    /** The worker or machine it goes to; null for a kind that only looks for a tile. */
+    val targetObjectId: String? = null,
     /** Until its time on the floor is up. */
     val remainingSeconds: Float,
     /** Until it may look for a way again. */
     val replanSeconds: Float = 0f,
-    /** How long it could not move on its way out. */
-    val blockedSeconds: Float = 0f
-)
+    /** How long it has been on one tile on its way out. */
+    val blockedSeconds: Float = 0f,
+    /** The tile that [blockedSeconds] counts for. */
+    val blockedAt: TileCoordinate? = null,
+    /** The guard who shows it out. */
+    val escortId: String? = null
+) {
+    /** On its way out, without a way to the door yet. */
+    fun leaving(): VisitorState =
+        copy(phase = VisitorPhase.LEAVING, target = null, targetObjectId = null, replanSeconds = 0f)
+}
+
+/** The worker [workerId] had a beverage from a visitor of [kindId], which wears off with time. */
+@Serializable
+data class TipsyWorker(val workerId: String, val kindId: String, val remainingSeconds: Float)
 
 @Serializable
 enum class VisitorPhase {

@@ -16,6 +16,7 @@ object WorkerActionResolver {
     fun actionFor(
         placedObject: PlacedShopObject.Worker,
         animation: WorkerAnimationState,
+        isTipsy: Boolean = false,
         catalogLookup: (String) -> InteractionDefinition? = { null }
     ): String {
         // A unit phase outranks everything: it is involuntary and the worker is off its feet, so
@@ -35,13 +36,17 @@ object WorkerActionResolver {
             // Pursuit is alert locomotion, so it only replaces the walk cycle. A guard standing
             // still mid-chase - replanning its route - is idle, and reads better as such.
             null -> when {
-                !isMoving(placedObject) -> SpriteAction.IDLE.id
+                !isMoving(placedObject) -> standingAction(placedObject, isTipsy).id
                 placedObject.pursuitTargetWorkerId != null -> SpriteAction.PURSUE.id
                 placedObject.carriedProductId != null -> SpriteAction.CARRY.id
                 else -> SpriteAction.WALK.id
             }
         }
     }
+
+    /** Hands that hold a product hold no glass. */
+    private fun standingAction(placedObject: PlacedShopObject.Worker, isTipsy: Boolean): SpriteAction =
+        if (isTipsy && placedObject.carriedProductId == null) SpriteAction.DRINK else SpriteAction.IDLE
 
     private fun isMoving(placedObject: PlacedShopObject.Worker): Boolean =
         placedObject.movementPath.isNotEmpty() && placedObject.movementProgress < 1f

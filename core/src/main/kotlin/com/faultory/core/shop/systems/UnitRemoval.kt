@@ -165,12 +165,12 @@ internal class UnitRemoval(
         access.updateReplanState(workerId) { WorkerReplanState() }
     }
 
-    private fun abandonPursuit(workerId: String, saboteurId: String) {
+    private fun abandonPursuit(workerId: String, targetId: String) {
         access.updateWorker(workerId) {
             it.pursuitTargetWorkerId = null
             it.movementPath = emptyList()
             it.movementProgress = 0f
         }
-        events.publish { PursuitAbandonedEvent(objectId = workerId, saboteurObjectId = saboteurId, levelId = it) }
+        events.publish { PursuitAbandonedEvent(objectId = workerId, targetObjectId = targetId, levelId = it) }
     }
 }

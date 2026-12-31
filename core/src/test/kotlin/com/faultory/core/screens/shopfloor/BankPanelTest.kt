@@ -138,8 +138,8 @@ class BankPanelTest {
         val bank = Rectangle(0f, 0f, GameConfig.virtualWidth, GameConfig.bankHeight)
 
         for (level in content.levelCatalog.levels) {
-            val before = laidOut(shipped, level)
-            val after = laidOut(shipped.copy(machines = shipped.machines + items), level)
+            val before = laidOut(shipped, level, content.conditionLibrary)
+            val after = laidOut(shipped.copy(machines = shipped.machines + items), level, content.conditionLibrary)
 
             val (counterItems, others) = after.entries.partition { after.isCounterItem(it.key) }
             assertEquals(items.map { it.id }, counterItems.map { it.key.catalogId })
@@ -153,9 +153,9 @@ class BankPanelTest {
         }
     }
 
-    private fun laidOut(catalog: ShopCatalog, level: LevelDefinition) =
+    private fun laidOut(catalog: ShopCatalog, level: LevelDefinition, conditions: ConditionLibrary) =
         BankPanel(CatalogLookup(catalog)).apply {
-            rebuild(level, ctx())
+            rebuild(level, ctx(conditions = conditions))
             layout()
         }
 
@@ -202,11 +202,14 @@ class BankPanelTest {
             availableMachineIds = machines
         )
 
-    private fun ctx(starsFor: Map<String, Int> = emptyMap()): EvaluationContext =
+    private fun ctx(
+        starsFor: Map<String, Int> = emptyMap(),
+        conditions: ConditionLibrary = ConditionLibrary()
+    ): EvaluationContext =
         EvaluationContext(
             saveRepository = BankPanelStubSaveRepository(starsFor),
             encounterProgress = EncounterProgress(),
-            conditionLibrary = ConditionLibrary()
+            conditionLibrary = conditions
         )
 
     private fun workerProfile(id: String, unlockCondition: Condition): WorkerProfile =

@@ -546,10 +546,42 @@ data class SabotageStoppedEvent(
 
 data class PursuitAbandonedEvent(
     override val objectId: String,
-    val saboteurObjectId: String,
+    /** The saboteur or visitor the guard was after. */
+    val targetObjectId: String,
     override val levelId: String?
 ) : ActorEvent {
     override val counterName: String get() = "security.pursuitAbandoned"
+}
+
+/** A guard sets off after a visitor. */
+data class VisitorSpottedEvent(
+    override val objectId: String,
+    val visitorObjectId: String,
+    val kindId: String,
+    override val levelId: String?
+) : ActorEvent {
+    override val counterName: String get() = "security.visitorSpotted"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("kind", kindId)
+    }
+}
+
+/** A guard has reached a visitor in time and shows it out. */
+data class VisitorEscortedEvent(
+    override val objectId: String,
+    val guardObjectId: String,
+    val kindId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, TileEvent {
+    override val counterName: String get() = "visitor.escorted"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("kind", kindId)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -619,6 +651,22 @@ data class VisitorLeftEvent(
         total()
         breakdown("kind", kindId)
     }
+}
+
+data class WorkerTipsyEvent(
+    override val objectId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, TileEvent {
+    override val counterName: String get() = "worker.tipsy"
+}
+
+data class WorkerSoberEvent(
+    override val objectId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, TileEvent {
+    override val counterName: String get() = "worker.sober"
 }
 
 data class UnitFellEvent(

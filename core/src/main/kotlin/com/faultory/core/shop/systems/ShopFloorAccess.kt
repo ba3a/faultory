@@ -255,7 +255,10 @@ internal interface ConveyorAccess :
 
 internal interface WaveAccess : ShopWorld, PlacedObjectWrites, OccupancyReads, FloorIdFactory
 
-internal interface VisitorAccess : ShopWorld, PlacedObjectWrites, OccupancyReads, WorkerAnimationReads
+internal interface DoorAccess : ShopWorld, PlacedObjectWrites, OccupancyReads, WorkerAnimationReads
+
+internal interface VisitorAccess :
+    ShopWorld, PlacedObjectWrites, OccupancyReads, WorkerAnimationReads, WorkerPostReads, FixtureReads
 
 internal interface ProductionAccess :
     ShopWorld, PlacedObjectWrites, ProductWrites, ProductionStateWrites, RecipeStateWrites,

@@ -20,6 +20,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.serializer
 
 object Defaults {
 
@@ -59,14 +60,16 @@ object Defaults {
     }
 
     /** A new value of the subtype [type]: its own defaults, and blanks for what has none. */
-    @OptIn(ExperimentalSerializationApi::class)
     fun blank(descriptor: SerialDescriptor, type: String): JsonObject {
-        val subtype = subtypes(descriptor).getValue(type)
-        val required = (0 until subtype.elementsCount)
-            .filterNot(subtype::isElementOptional)
-            .associate { subtype.getElementName(it) to defaultJsonElement(subtype.getElementDescriptor(it)) }
+        val required = blanksOf(subtypes(descriptor).getValue(type))
         return sealedType(descriptor).complete(JsonObject(mapOf(TYPE to JsonPrimitive(type)) + required))
     }
+
+    /** A blank for every field of the class [descriptor] that has no default of its own. */
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun blanksOf(descriptor: SerialDescriptor): Map<String, JsonElement> = (0 until descriptor.elementsCount)
+        .filterNot(descriptor::isElementOptional)
+        .associate { descriptor.getElementName(it) to defaultJsonElement(descriptor.getElementDescriptor(it)) }
 
     @OptIn(ExperimentalSerializationApi::class)
     fun defaultJsonElement(descriptor: SerialDescriptor): JsonElement {
@@ -94,13 +97,25 @@ object Defaults {
         if (descriptor.serialName == MonthDaySerializer.descriptor.serialName) "01-01" else ""
     )
 
+    /** A new value of the class [descriptor]: its own defaults, and blanks for what has none. */
     fun defaultJsonObject(descriptor: SerialDescriptor): JsonObject {
-        val map = linkedMapOf<String, JsonElement>()
-        for (i in 0 until descriptor.elementsCount) {
-            val name = descriptor.getElementName(i)
-            val child = descriptor.getElementDescriptor(i)
-            map[name] = defaultJsonElement(child)
-        }
-        return JsonObject(map)
+        val serializer = serializerOf(descriptor)
+        val value = EditorJson.instance.decodeFromJsonElement(serializer, JsonObject(blanksOf(descriptor)))
+        return EditorJson.instance.encodeToJsonElement(serializer, value).jsonObject
     }
+
+    /**
+     * Only the class itself knows its defaults; a descriptor names it, but writes the name of a nested
+     * class with dots.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun serializerOf(descriptor: SerialDescriptor): KSerializer<Any> {
+        val name = descriptor.serialName.removeSuffix("?")
+        val owner = generateSequence(name) { it.replaceLast('.', '$') }
+            .firstNotNullOfOrNull { runCatching { Class.forName(it) }.getOrNull() }
+        return serializer(requireNotNull(owner) { "No class for $name" })
+    }
+
+    private fun String.replaceLast(old: Char, new: Char): String? =
+        lastIndexOf(old).takeIf { it >= 0 }?.let { replaceRange(it, it + 1, new.toString()) }
 }

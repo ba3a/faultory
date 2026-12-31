@@ -108,6 +108,7 @@ class UiThemeDefaultsTest {
         "floor.door" to packed(0x6B4F35FF),
         "floor.doorFrame" to packed(0xC9A877FF.toInt()),
         "floor.doorLight" to packed(0xFFC247B2.toInt()),
+        "floor.tipsy" to packed(0xB86BE0FF.toInt()),
         "accents.highlight" to drawn(0.99f, 0.90f, 0.62f),
         "accents.highlightText" to drawn(1.00f, 0.94f, 0.71f),
         "accents.secondaryText" to drawn(0.76f, 0.80f, 0.84f),

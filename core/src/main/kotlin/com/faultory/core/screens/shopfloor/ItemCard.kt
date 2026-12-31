@@ -145,6 +145,14 @@ class ItemCardContent(
     private fun MutableList<ItemCardLine>.addFixture(machine: MachineSpec) {
         when (val profile = requireNotNull(machine.fixtureProfile)) {
             is FixtureProfile.Area -> add(body(UiMessageKey.ITEM_CARD_REACH, profile.radiusTiles))
+            is FixtureProfile.SnackTable -> {
+                add(body(UiMessageKey.ITEM_CARD_SNACK_LURE, profile.radiusTiles))
+                add(body(UiMessageKey.ITEM_CARD_SNACK_GUESTS, profile.effectRadiusTiles))
+            }
+            is FixtureProfile.CoffeeMachine -> {
+                add(body(UiMessageKey.ITEM_CARD_REACH, profile.radiusTiles))
+                add(body(UiMessageKey.ITEM_CARD_COFFEE, profile.tipsySeconds))
+            }
         }
         if (machine.requiresOperator()) add(body(UiMessageKey.ITEM_CARD_GUARDED))
     }
