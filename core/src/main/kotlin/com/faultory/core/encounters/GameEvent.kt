@@ -136,7 +136,8 @@ enum class CashFlowReason {
     UPGRADE,
     REFUND,
     SALE,
-    COSTUME
+    COSTUME,
+    REPAIR
 }
 
 data class CashEarnedEvent(
@@ -305,7 +306,7 @@ data class ProductionStartedEvent(
     override val counterName: String get() = "production.started"
 }
 
-/** An unfinished batch is lost, because its operator was taken away. */
+/** An unfinished batch is lost, because its operator was taken away or its machine broke. */
 data class ProductionCancelledEvent(
     override val machineId: String,
     override val productInstanceId: String,
@@ -713,6 +714,41 @@ data class WorkerReturnedEvent(
     override val levelId: String?
 ) : ActorEvent, TileEvent {
     override val counterName: String get() = "worker.returned"
+}
+
+/** [breakerObjectId] broke a machine, which stands still until it is repaired. */
+data class MachineBrokenEvent(
+    override val machineId: String,
+    val catalogId: String,
+    val breakerObjectId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : MachineEvent, TileEvent {
+    override val counterName: String get() = "machine.broken"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("catalog", catalogId)
+    }
+}
+
+data class MachineRepairStartedEvent(
+    override val machineId: String,
+    val cost: Int,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : MachineEvent, TileEvent, PricedEvent {
+    override val counterName: String get() = "machine.repairStarted"
+
+    override val cashChange: Int get() = -cost
+}
+
+data class MachineRepairedEvent(
+    override val machineId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : MachineEvent, TileEvent {
+    override val counterName: String get() = "machine.repaired"
 }
 
 data class CostumePutOnEvent(

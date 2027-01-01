@@ -112,6 +112,7 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     CONTEXT_ASSIGN_MACHINE("context.assign_machine"),
     CONTEXT_ASSIGN_QA("context.assign_qa"),
     CONTEXT_SELL("context.sell"),
+    CONTEXT_REPAIR("context.repair"),
     CONTEXT_PUT_ON_COSTUME("context.put_on_costume"),
     CONTEXT_TAKE_OFF_COSTUME("context.take_off_costume"),
     CONTEXT_UPGRADE("context.upgrade"),

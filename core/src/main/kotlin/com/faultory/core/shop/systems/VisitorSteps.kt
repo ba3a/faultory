@@ -84,10 +84,7 @@ internal class VisitorSteps(
         worker: PlacedShopObject.Worker
     ): Set<TileCoordinate> {
         val grid = access.grid
-        val workplaces = access.placedMachines.flatMapTo(HashSet()) { machine ->
-            access.slotPositionsFor(machine).map { it.accessTile }
-        }
-        access.placedWorkers.mapNotNullTo(workplaces) { it.qaPostTile }
+        val workplaces = access.workplaceTiles()
         return tiles.filterTo(LinkedHashSet()) {
             it !in workplaces && it !in grid.beltTiles && it !in grid.doorTiles &&
                 !access.isOccupied(it, ignoreObjectId = worker.id)

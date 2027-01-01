@@ -4,6 +4,7 @@ import com.badlogic.gdx.files.FileHandle
 import com.faultory.core.TestAssets
 import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.PurchaseOffer
+import com.faultory.core.encounters.CashFlowReason
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.SabotageCommittedEvent
 import com.faultory.core.headless.HeadlessGame
@@ -241,6 +242,34 @@ class HintEngineTest {
         assertTrue(level.session.putOnCostume(worker.objectId, "robot-costume"))
 
         assertEquals(setOf(HintSkill.WEAR_COSTUME), level.learned())
+        level.wait(30f)
+        assertNull(level.shown)
+    }
+
+    @Test
+    fun `a repair hint points at a broken machine while there is cash, and the first repair ends it for good`() {
+        val hint = HintDefinition(
+            "repair", HintSkill.REPAIR_MACHINE, listOf("wheel-works"), HintSituation.MACHINE_BROKEN,
+            HintTarget.UNIT, HintGesture.RIGHT_CLICK, priority = 1
+        )
+        val level = Level("wheel-works", hints = HintCatalog(listOf(hint)))
+        val press = level.machine("wheel-press", 10, 5)
+        val floor = level.session.shopFloor
+        level.wait(9f)
+        assertNull(level.shown)
+
+        floor.state.updateMachine(press.id) { it.isBroken = true }
+        level.wait(9f)
+        assertEquals(listOf<HintMark>(HintMark.Placed(press.id)), level.engine.activeHint?.marks)
+
+        val cash = floor.cash
+        floor.tryDeductCash(cash, CashFlowReason.PLACEMENT)
+        level.wait(1f)
+        assertNull(level.shown)
+
+        floor.creditCash(cash, CashFlowReason.REFUND)
+        assertTrue(level.session.repair(press.id))
+        assertEquals(setOf(HintSkill.REPAIR_MACHINE), level.learned())
         level.wait(30f)
         assertNull(level.shown)
     }

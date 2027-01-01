@@ -66,6 +66,7 @@
   "context.assign_qa": "Assign To QA",
   "context.upgrade": "Upgrade",
   "context.sell": "Sell ${0}",
+  "context.repair": "Repair ${0}",
   "context.put_on_costume": "{0} ${1}",
   "context.take_off_costume": "Take off costume",
   "item_card.walk_speed": "Walks {0,number,#.#} tiles/s",

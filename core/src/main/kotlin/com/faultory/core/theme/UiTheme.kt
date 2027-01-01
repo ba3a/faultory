@@ -90,7 +90,11 @@ data class UiTheme(
         val outlineProducer: String = "#F9C966",
         val outlineSecurityCamera: String = "#C69EF2",
         val outlineFixture: String = "#B5E09A",
-        val outlineOther: String = "#AADDE5"
+        val outlineOther: String = "#AADDE5",
+        /** The cracks over a broken machine. */
+        val broken: String = "#F0562B",
+        /** How far its repair has got. */
+        val repair: String = "#8FE388"
     )
 
     /** Workers drawn as shapes. */
@@ -105,6 +109,8 @@ data class UiTheme(
         /** The robot head over a worker in a costume. */
         val costume: String = "#9FB4C4",
         val costumeDetail: String = "#F2C14E",
+        /** What a protester breaks a machine with. */
+        val tool: String = "#C9B799",
         val outline: String = "#E2F2F9"
     )
 

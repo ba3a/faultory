@@ -3,6 +3,7 @@ package com.faultory.editor.model
 import com.faultory.core.audio.EventSound
 import com.faultory.core.audio.SoundCatalog
 import com.faultory.core.content.LevelWave
+import com.faultory.core.content.VisitorBehaviour
 import com.faultory.core.content.VisitorDefinition
 import com.faultory.core.content.VisitorGroup
 import com.faultory.core.content.WaveContent
@@ -174,6 +175,18 @@ class VisitorEditingTest {
         val issues = issuesOf(AssetSelection.Visitor("guest"))
 
         assertEquals(listOf("id", "workerId", "visitSeconds"), issues.map { it.fieldName })
+        assertTrue(issues.all { it.severity == Severity.ERROR })
+    }
+
+    @Test
+    fun `validation reports what is wrong with a kind that breaks machines`() {
+        editGuest { it.copy(behaviour = VisitorBehaviour.BreakMachines()) }
+        assertEquals(emptyList(), issuesOf(AssetSelection.Visitor("guest")))
+
+        editGuest { it.copy(behaviour = VisitorBehaviour.BreakMachines(breakSeconds = 0f, machineLimit = 0)) }
+
+        val issues = issuesOf(AssetSelection.Visitor("guest"))
+        assertEquals(listOf("behaviour.breakSeconds", "behaviour.machineLimit"), issues.map { it.fieldName })
         assertTrue(issues.all { it.severity == Severity.ERROR })
     }
 

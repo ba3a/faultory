@@ -9,6 +9,7 @@ import com.faultory.core.shop.AssignmentTarget
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.PurchaseResult
+import com.faultory.core.shop.ShopFloorSnapshot
 import com.faultory.core.shop.TileCoordinate
 import kotlin.math.abs
 import kotlin.test.Test
@@ -162,6 +163,26 @@ class PlanPlayerTest {
         val undress = PlanPlayer(Plan(forLevel = levelId, steps = listOf(off, off)))
         undress.act(s)
         assertEquals("takeOffCostume ${worker.id}: wears no costume", undress.failures.single().reason)
+    }
+
+    @Test
+    fun `REPAIR repairs a broken machine once`() {
+        val press = PlacedShopObject.Machine("press", "wheel-press", TileCoordinate(10, 5), isBroken = true)
+        val fresh = GameSave.forLevel(levelId, levelId, emptyList(), emptyList())
+        val floor = ShopFloorSnapshot(placements = listOf(press), cash = 100)
+        val saves = InMemorySaveRepository().apply {
+            save(fresh.copy(activeShift = fresh.activeShift.copy(floor = floor)))
+        }
+        val s = HeadlessGame(content = content, seed = 1L, saveRepository = saves).openLevel(levelId)
+        val repair = PlanStep(at = 0f, `do` = PlanCommand.REPAIR, `object` = "press")
+        val player = PlanPlayer(Plan(forLevel = levelId, steps = listOf(repair, repair)))
+
+        player.act(s)
+
+        assertEquals(82, s.cash)
+        assertEquals("repair press: not a broken machine that waits for a repair", player.failures.single().reason)
+        repeat(60) { s.step(0.1f) }
+        assertEquals(press.copy(isBroken = false), s.placedObjects.single())
     }
 
     @Test

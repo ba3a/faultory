@@ -94,6 +94,12 @@ class WorkerAssignmentController(
                 true
             }
 
+            ObjectContextAction.REPAIR -> {
+                bankPanel.clearSelection()
+                shiftLifecycle.repair(menu.objectId)
+                true
+            }
+
             ObjectContextAction.SELL -> {
                 bankPanel.clearSelection()
                 shiftLifecycle.sell(menu.objectId)
@@ -143,6 +149,7 @@ class WorkerAssignmentController(
         val machine = shopFloor.findObjectById(machineId) ?: return
         if (machine !is PlacedShopObject.Machine) return
         val rows = buildList {
+            if (shopFloor.repairQuote(machineId) != null) add(Row(ObjectContextAction.REPAIR))
             if (upgradeFlow.hasUpgradesFor(machineId)) add(Row(ObjectContextAction.UPGRADE))
             add(Row(ObjectContextAction.SELL))
         }
@@ -193,7 +200,14 @@ class WorkerAssignmentController(
     }
 
     /** Whether there is cash for [option]. Asked on every draw, as the floor goes on while the menu is open. */
-    fun isAffordable(option: ObjectContextMenuOption): Boolean = (option.costume?.price ?: 0) <= shopFloor.cash
+    fun isAffordable(option: ObjectContextMenuOption): Boolean {
+        val price = when (option.action) {
+            ObjectContextAction.PUT_ON_COSTUME -> option.costume?.price
+            ObjectContextAction.REPAIR -> contextMenu?.let { shopFloor.repairQuote(it.objectId) }
+            else -> null
+        }
+        return (price ?: 0) <= shopFloor.cash
+    }
 
     /** Asked on every draw, so the sale price follows the phase while the menu is open. */
     fun labelFor(objectId: String, option: ObjectContextMenuOption): String = when (option.action) {
@@ -205,6 +219,8 @@ class WorkerAssignmentController(
             Messages.format(UiMessageKey.CONTEXT_PUT_ON_COSTUME, name, it.price)
         }.orEmpty()
         ObjectContextAction.TAKE_OFF_COSTUME -> Messages.text(UiMessageKey.CONTEXT_TAKE_OFF_COSTUME)
+        ObjectContextAction.REPAIR ->
+            Messages.format(UiMessageKey.CONTEXT_REPAIR, shopFloor.repairQuote(objectId) ?: 0)
         ObjectContextAction.SELL ->
             Messages.format(UiMessageKey.CONTEXT_SELL, shiftLifecycle.saleQuote(objectId) ?: 0)
     }

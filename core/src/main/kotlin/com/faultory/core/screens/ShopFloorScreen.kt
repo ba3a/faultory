@@ -36,6 +36,7 @@ import com.faultory.core.screens.shopfloor.AssignmentGlowRenderer
 import com.faultory.core.screens.shopfloor.BankPanel
 import com.faultory.core.screens.shopfloor.BankPanelRenderer
 import com.faultory.core.screens.shopfloor.BeltSpriteRenderer
+import com.faultory.core.screens.shopfloor.BreakageRenderer
 import com.faultory.core.screens.shopfloor.CaptureDebugLayer
 import com.faultory.core.screens.shopfloor.CatalogLookup
 import com.faultory.core.screens.shopfloor.CostumeRenderer
@@ -255,9 +256,10 @@ class ShopFloorScreen(
             GatedLayer(CaptureDebugLayer(shopFloor), ChromeElement.DEBUG_OVERLAY, chromeVisibility)
         )
     )
-    // Over the whole floor, so that a sprite hides no costume, no puff and no bubble.
+    // Over the whole floor, so that a sprite hides no costume, no puff, no bubble and no crack.
     private val effectsView = ShopFloorView(
         listOf(
+            BreakageRenderer(shopFloor, chromeVisibility),
             CostumeRenderer(),
             TipsyMarkRenderer(shopFloor),
             FloorEffectsRenderer(effects, game.artSource, chromeVisibility)

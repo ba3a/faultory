@@ -86,11 +86,11 @@ internal class FriendSystem(
         steps.walk(visitor.copy(targetObjectId = null), worker, path = null)
     }
 
-    /** A host that is sold, or has lost its job, is a host no more: the friend stops and picks again. */
+    /** A host that is sold or broken, or has lost its job, is a host no more: the friend stops and picks again. */
     private fun forgetLostHost(visitor: VisitorState, worker: PlacedShopObject.Worker): VisitorState {
         val hostId = visitor.targetObjectId ?: return visitor
         val isHost = when (val host = access.findObjectById(hostId)) {
-            is PlacedShopObject.Machine -> true
+            is PlacedShopObject.Machine -> !host.isBroken
             is PlacedShopObject.Worker -> workplaceOf(host) != null
             null -> false
         }

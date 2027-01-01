@@ -15,8 +15,8 @@ import com.faultory.core.shop.manhattanDistanceTo
  * The life of every visitor after the door: walk to a target, stay there, and leave by the nearest
  * door when its time is up. [WorkerMovementSystem] does the walking. [FriendSystem] finds the target of
  * a visitor who hands something out, [CatSystem] the seats of one that sits around,
- * [InspectorSystem] the violations for one that inspects, and [AgentSystem] the worker for one that
- * takes somebody away.
+ * [InspectorSystem] the violations for one that inspects, [AgentSystem] the worker for one that takes
+ * somebody away, and [ProtesterSystem] the machines for one that breaks them.
  *
  * A visitor never gets stuck for good. One that is blocked looks for a new way after a cooldown, and
  * one that does not get off its tile on the way out is taken off the floor where it stands; [WayOut]
@@ -141,6 +141,7 @@ internal class VisitorSystem(
             is VisitorBehaviour.SitAround,
             is VisitorBehaviour.Inspect,
             is VisitorBehaviour.TakeAway,
+            is VisitorBehaviour.BreakMachines,
             null -> emptyList()
         }
 

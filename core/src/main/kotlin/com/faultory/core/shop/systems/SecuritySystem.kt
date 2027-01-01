@@ -91,8 +91,10 @@ internal class SecuritySystem(
         when {
             staysAtDesk(security, targets) -> Unit
             security.pursuitTargetWorkerId != null -> handleSecurityPursuit(security, targets, profile)
-            isSecurityOnDutyAtCamera(security) ->
+            // At a broken camera the guard sees nobody, and waits for the repair.
+            isSecurityOnDutyAtCamera(security) -> if (access.workingMachine(security.assignedMachineId) != null) {
                 dispatchFromCamera(security, placedSecurityWorkers, targets, workerProfilesById)
+            }
             else -> handleRoamingSecurity(security, profile, roleProfile, targets)
         }
     }

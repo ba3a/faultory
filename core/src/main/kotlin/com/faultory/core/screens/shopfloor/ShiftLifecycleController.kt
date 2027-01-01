@@ -94,6 +94,8 @@ class ShiftLifecycleController(
     fun sell(objectId: String): Int? =
         shopFloor.sell(objectId, dayDirector.hasStarted)?.also { markDirty() }
 
+    fun repair(machineId: String): Boolean = shopFloor.repair(machineId).also { if (it) markDirty() }
+
     fun putOnCostume(workerId: String, costumeId: String): Boolean =
         shopFloor.putOnCostume(workerId, costumeId).also { if (it) markDirty() }
 

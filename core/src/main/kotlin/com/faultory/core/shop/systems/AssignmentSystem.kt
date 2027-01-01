@@ -96,7 +96,8 @@ internal class AssignmentSystem(
      * Staffs machines with the hired workers that have no job, in hiring order, and returns how many
      * took one. A worker goes to work only when exactly one machine type is within reach; it then
      * takes the nearest free slot of that type. Anyone else stays put and says why. Never assigns QA.
-     * A machine whose operator was taken away waits for them; only the player gives it to someone else.
+     * It skips broken machines. A machine whose operator was taken away waits for them; only the
+     * player gives it to someone else.
      */
     fun autoAssign(workersById: Map<String, WorkerProfile>): Int =
         idleWorkerIds().count { autoAssignWorker(it, workersById) }
@@ -125,7 +126,7 @@ internal class AssignmentSystem(
         val staffedMachineIds = access.placedObjects
             .filterIsInstance<PlacedShopObject.Worker>()
             .mapNotNullTo(HashSet()) { it.assignedMachineId } + absentWorkers.waitingMachineIds
-        return access.placedMachines
+        return access.workingMachines
             .filter { it.id !in staffedMachineIds }
             .groupBy { it.catalogId }
             .mapNotNull { (catalogId, machines) ->

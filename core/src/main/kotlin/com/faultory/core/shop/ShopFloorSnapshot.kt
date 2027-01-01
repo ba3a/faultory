@@ -90,7 +90,9 @@ data class VisitorState(
     /** For a kind that inspects. */
     val inspection: InspectionState = InspectionState(),
     /** For a kind that takes workers away. */
-    val agent: AgentState = AgentState()
+    val agent: AgentState = AgentState(),
+    /** For a kind that breaks machines. */
+    val protester: ProtesterState = ProtesterState()
 ) {
     /** On its way out, without a way to the door yet. */
     fun leaving(): VisitorState =
@@ -119,6 +121,14 @@ enum class AgentErrand {
     /** Fills in forms at a paperwork desk. */
     FORMS
 }
+
+/** How far a protester has got on this visit. */
+@Serializable
+data class ProtesterState(
+    /** Until the machine breaks, once the protester is at it. */
+    val breakSeconds: Float = 0f,
+    val brokenMachines: Int = 0
+)
 
 /** What an inspector is at, and what it has written up on this visit. */
 @Serializable

@@ -26,16 +26,25 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
     }
 
     private fun tuningIssues(blueprint: ShopBlueprint): List<ValidationIssue> {
-        val share = blueprint.floorTuning.shiftRefundShare
-        if (share in 0f..1f) return emptyList()
-        return listOf(
+        val tuning = blueprint.floorTuning
+        return listOfNotNull(
+            shareIssue("Refund share", "shiftRefundShare", tuning.shiftRefundShare),
+            shareIssue("Repair price share", "repairPriceShare", tuning.repairPriceShare),
             ValidationIssue(
                 Severity.ERROR,
-                "Refund share must be from 0 to 1 (got $share)",
-                fieldName = "floorTuning.shiftRefundShare",
-            ),
+                "Repair time must be more than 0 (got ${tuning.repairSeconds})",
+                fieldName = "floorTuning.repairSeconds",
+            ).takeUnless { tuning.repairSeconds > 0f },
         )
     }
+
+    private fun shareIssue(name: String, field: String, share: Float): ValidationIssue? =
+        if (share in 0f..1f) null
+        else ValidationIssue(
+            Severity.ERROR,
+            "$name must be from 0 to 1 (got $share)",
+            fieldName = "floorTuning.$field",
+        )
 
     private fun beltIssues(blueprint: ShopBlueprint): List<ValidationIssue> {
         val issues = mutableListOf<ValidationIssue>()

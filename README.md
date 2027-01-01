@@ -222,7 +222,7 @@ and hit areas do not change.
 
 A level opens in **prep**: the floor runs and you can build, but the shift clock and belt supply
 stand still. The first production starts the shift, or start it yourself. Pause stops the simulation
-and the clock; building, assigning, rotating, upgrading, selling and the camera still work.
+and the clock; building, assigning, rotating, upgrading, selling, repairing and the camera still work.
 
 | Input | Action |
 |---|---|
@@ -232,6 +232,7 @@ and the clock; building, assigning, rotating, upgrading, selling and the camera 
 | Right-click a worker > assign | pick a target with a click instead, or take the nearest QA post |
 | **Auto-assign** button in the bank | send each idle worker to a free machine, if only one machine type is within reach |
 | Right-click a unit > **Sell $N** | sell a hired worker or a machine: full refund in prep, then the shop's refund share (`floorTuning.shiftRefundShare`, half by default) |
+| Right-click a broken machine > **Repair $N** | pay a share of its price (`floorTuning.repairPriceShare`, 30% by default); it works again after `floorTuning.repairSeconds`. A broken machine sells for $0 |
 | Right-click a worker > **Robot costume $N** / **Take off costume** | agents ignore the worker, who works slower; once the costume is unlocked, every level sells it |
 | `Esc` | cancel a worker drag, close an item card or the upgrade window, or open the pause menu |
 | Rest the pointer on a bank card for 0.6 s | show its item card: price, stats, upgrades; it closes when the pointer leaves |

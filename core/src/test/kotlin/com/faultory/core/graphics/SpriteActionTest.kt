@@ -47,12 +47,12 @@ class SpriteActionTest {
             listOf(
                 "idle", "walk", "carry", "belt_enter", "belt_ride", "belt_exit",
                 "pursue", "fall", "lie", "stand_up", "destroy", "drink", "sit", "pet",
-                "write", "load", "protest"
+                "write", "break", "load", "protest"
             ),
             SpriteAction.idsFor(SpriteKind.WORKER)
         )
         assertEquals(
-            listOf("idle", "working", "inspect", "blocked"),
+            listOf("idle", "working", "inspect", "blocked", "broken"),
             SpriteAction.idsFor(SpriteKind.MACHINE)
         )
         assertEquals(
@@ -94,6 +94,8 @@ class SpriteActionTest {
                 "sit" to listOf("idle"),
                 "pet" to listOf("idle"),
                 "write" to listOf("idle"),
+                "break" to listOf("destroy"),
+                "broken" to listOf("idle"),
                 // A stand-in's own stand-in follows it, so an unauthored load still walks.
                 "load" to listOf("carry", "walk"),
                 "hover" to listOf("idle"),

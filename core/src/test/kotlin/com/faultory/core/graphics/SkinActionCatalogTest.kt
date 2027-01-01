@@ -40,8 +40,10 @@ class SkinActionCatalogTest {
         ) to WorkerAnimationState()
 
         (listOf(standing, walking, pursuing) + riding + phased).forEach { (placedObject, animation) ->
-            val pastimes =
-                listOf(SpriteAction.IDLE, SpriteAction.DRINK, SpriteAction.SIT, SpriteAction.PET, SpriteAction.WRITE)
+            val pastimes = listOf(
+                SpriteAction.IDLE, SpriteAction.DRINK, SpriteAction.SIT, SpriteAction.PET,
+                SpriteAction.WRITE, SpriteAction.BREAK
+            )
             for (pastime in pastimes) {
                 val action = WorkerActionResolver.actionFor(placedObject, animation, pastime)
                 assertContains(SkinActionCatalog.worker, action)
@@ -142,6 +144,9 @@ class SkinActionCatalogTest {
         listOf(shopFloor(), producing, inspecting, blocked).forEach { floor ->
             assertContains(SkinActionCatalog.machine, MachineActionResolver.actionFor(floor, machine))
         }
+        val brokenAction = MachineActionResolver.actionFor(producing, machine.copy(isBroken = true))
+        assertEquals(SpriteAction.BROKEN.id, brokenAction)
+        assertContains(SkinActionCatalog.machine, brokenAction)
     }
 
     @Test

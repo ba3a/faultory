@@ -24,5 +24,6 @@ enum class ObjectContextAction {
     UPGRADE,
     PUT_ON_COSTUME,
     TAKE_OFF_COSTUME,
+    REPAIR,
     SELL
 }

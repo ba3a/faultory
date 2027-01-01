@@ -51,6 +51,8 @@ internal class ShopFloorState(
     WorkerObjectiveAccess,
     CleanerAccess,
     PlacementAccess,
+    MachineBreakingAccess,
+    MachineRepairAccess,
     AssignmentAccess {
     override var cash: Int = snapshot.cash
         private set

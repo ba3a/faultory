@@ -50,9 +50,14 @@ internal class ProductRelease(
         if (tile == null) destroy(product, unit.id) else publishPlaced(product, tile, unit.id)
     }
 
-    /** Puts [product], which the unit [unitId] on [footprint] had inside, on the floor beside it. */
+    /**
+     * Puts [product], which the unit [unitId] on [footprint] had inside, on the floor beside it. It
+     * keeps a workplace free as long as it can, as nobody could get to their job through a product.
+     */
     fun releaseStored(product: ShopProduct, unitId: String, footprint: Set<TileCoordinate>) {
-        val tile = freeTiles.nearestOnFloor(footprint)
+        val workplaces = access.workplaceTiles()
+        val tile = freeTiles.nearest(footprint) { it !in grid.beltTiles && it !in workplaces }
+            ?: freeTiles.nearestOnFloor(footprint)
         if (tile == null) {
             destroy(product, unitId)
             return

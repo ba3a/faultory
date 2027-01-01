@@ -80,7 +80,8 @@ internal class AgentSystem(
         val target = visitor.targetObjectId?.let(access::findObjectById)
         val isLost = visitor.targetObjectId != null && when (target) {
             is PlacedShopObject.Worker -> !canTake(target)
-            is PlacedShopObject.Machine -> visitor.agent.errand == AgentErrand.FORMS && !isStaffed(target)
+            is PlacedShopObject.Machine ->
+                target.isBroken || visitor.agent.errand == AgentErrand.FORMS && !isStaffed(target)
             null -> true
         }
         if (!isLost) return visitor
@@ -102,7 +103,7 @@ internal class AgentSystem(
         return goTo(desks, AgentErrand.FORMS, visitor, turn)
     }
 
-    private fun machinesNear(turn: Turn): List<PlacedShopObject.Machine> = access.placedMachines
+    private fun machinesNear(turn: Turn): List<PlacedShopObject.Machine> = access.workingMachines
         .filter { access.distanceBetween(it, turn.agent.position) <= turn.behaviour.radiusTiles }
 
     /** Sets off to the nearest reachable of [machines]; false when there is none. */
@@ -174,9 +175,9 @@ internal class AgentSystem(
         }
     }
 
-    /** Ends early when nobody is at the desk any more, or the machine is gone. */
+    /** Ends early when nobody is at the desk any more, or the machine is broken or gone. */
     private fun doPaperwork(visitor: VisitorState, deltaSeconds: Float) {
-        val machine = visitor.targetObjectId?.let(access::findObjectById) as? PlacedShopObject.Machine
+        val machine = access.workingMachine(visitor.targetObjectId)
         val canGoOn = machine != null && (visitor.agent.errand != AgentErrand.FORMS || isStaffed(machine))
         val errandSeconds = visitor.agent.errandSeconds - deltaSeconds
         if (canGoOn && errandSeconds > 0f) {
@@ -265,7 +266,7 @@ internal class AgentSystem(
         steps.canTurnTo(worker) && worker.costumeId == null && !isAtDesk(worker)
 
     private fun isAtDesk(worker: PlacedShopObject.Worker): Boolean {
-        val machine = worker.assignedMachineId?.let(access::findObjectById) as? PlacedShopObject.Machine
+        val machine = access.workingMachine(worker.assignedMachineId)
         return machine != null && deskProfileOf(machine) != null && access.isWorkerAtAssignedSlot(worker)
     }
 

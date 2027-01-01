@@ -158,7 +158,7 @@ internal class WorkerObjectiveSystem(
         workerProfilesById: Map<String, WorkerProfile>
     ): Boolean {
         val machineId = worker.assignedMachineId ?: return false
-        val machine = access.findObjectById(machineId) ?: return false
+        val machine = access.workingMachine(machineId) ?: return false
         val machineSpec = machineSpecsById[machine.catalogId] ?: return false
         val recipe = machineSpec.recipe ?: return false
         if (machineSpec.slots.any { it.type == MachineSlotType.BELT_INPUT }) return false

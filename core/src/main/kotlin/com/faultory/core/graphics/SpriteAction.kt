@@ -66,6 +66,9 @@ enum class SpriteAction(
     /** Standing with a notebook: an inspector who writes a violation up. */
     WRITE("write", setOf(WORKER), standInId = "idle"),
 
+    /** Standing at a machine with a tool in hand: a protester who breaks it. */
+    BREAK("break", setOf(WORKER), standInId = "destroy"),
+
     /** Carrying a crate to or from a vehicle on the factory map. */
     LOAD("load", setOf(WORKER), standInId = "carry"),
     PROTEST("protest", setOf(WORKER)),
@@ -74,6 +77,9 @@ enum class SpriteAction(
     UNLOCKING("unlocking", setOf(BUILDING)),
     INSPECT("inspect", setOf(MACHINE)),
     BLOCKED("blocked", setOf(MACHINE)),
+
+    /** Until its repair is done. */
+    BROKEN("broken", setOf(MACHINE), standInId = "idle"),
     PRODUCING("producing", setOf(PRODUCT)),
     ON_BELT("on_belt", setOf(PRODUCT)),
     CARRIED("carried", setOf(PRODUCT)),

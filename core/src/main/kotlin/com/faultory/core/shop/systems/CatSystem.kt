@@ -55,11 +55,11 @@ internal class CatSystem(
         behaviour: VisitorBehaviour.SitAround
     ) {
         if (!steps.isFreeToWalk(cat)) return
-        val unit = visitor.targetObjectId?.let(access::findObjectById)
-        val isSeatSold = visitor.targetObjectId != null && unit == null
+        val unit = access.workingMachine(visitor.targetObjectId)
+        val isSeatGone = visitor.targetObjectId != null && unit == null
         val isWalking = cat.movementPath.isNotEmpty()
         when {
-            isSeatSold -> {
+            isSeatGone -> {
                 access.updateWorker(cat.id) { it.followPath(emptyList()) }
                 chooseSeat(visitor.withoutSeat(), cat, profile)
             }
@@ -79,8 +79,8 @@ internal class CatSystem(
         deltaSeconds: Float
     ) {
         val sittingSeconds = visitor.sittingSeconds - deltaSeconds
-        val isSeatSold = visitor.targetObjectId != null && access.findObjectById(visitor.targetObjectId) == null
-        if (sittingSeconds > 0f && !isSeatSold) {
+        val isSeatGone = visitor.targetObjectId != null && access.workingMachine(visitor.targetObjectId) == null
+        if (sittingSeconds > 0f && !isSeatGone) {
             roster.put(visitor.copy(sittingSeconds = sittingSeconds))
             return
         }
@@ -177,7 +177,7 @@ internal class CatSystem(
 
     /** Only a machine that works is worth sitting on: a cat on it stops the work. */
     private fun freeMachines(cat: PlacedShopObject.Worker, visitor: VisitorState): List<Seat> =
-        access.placedMachines
+        access.workingMachines
             .filter { access.machineSpecsById[it.catalogId]?.type in WORKING_TYPES }
             .mapNotNull { seatAt(it, cat, visitor) }
 

@@ -11,6 +11,7 @@ import com.faultory.core.encounters.CashFlowReason
 import com.faultory.core.encounters.CostumePutOnEvent
 import com.faultory.core.encounters.CostumeTakenOffEvent
 import com.faultory.core.encounters.EvaluationContext
+import com.faultory.core.encounters.MachineRepairStartedEvent
 import com.faultory.core.encounters.ObjectPlacedEvent
 import com.faultory.core.encounters.ObjectRotatedEvent
 import com.faultory.core.encounters.ObjectSoldEvent
@@ -33,7 +34,7 @@ import java.math.RoundingMode
 /**
  * The rules for putting things on the grid and changing them there: can an object stand on these
  * tiles, place it, rotate a machine, upgrade one in place, drop a supplied product onto a feeder
- * belt, sell a unit, dress a worker up.
+ * belt, sell a unit, repair a broken machine, dress a worker up.
  *
  * This is a command handler the screen controllers ([com.faultory.core.screens.shopfloor.PlacementController],
  * [com.faultory.core.screens.shopfloor.MachineDragController],
@@ -284,8 +285,8 @@ internal class PlacementSystem(
 
     /**
      * What selling [objectId] pays back: everything invested in it during prep, the floor tuning's
-     * refund share of that (rounded down) once the shift has started. Null when the unit cannot be
-     * sold.
+     * refund share of that (rounded down) once the shift has started, and nothing for a broken
+     * machine. Null when the unit cannot be sold.
      */
     fun saleQuote(objectId: String, isShiftStarted: Boolean): Int? =
         hiredUnit(objectId)?.let { refundFor(it, isShiftStarted) }
@@ -349,10 +350,30 @@ internal class PlacementSystem(
     }
 
     private fun refundFor(unit: PlacedShopObject, isShiftStarted: Boolean): Int {
+        if (unit is PlacedShopObject.Machine && unit.isBroken) return 0
         if (!isShiftStarted) return unit.investedCash
-        // The share's decimal value: as floats, 0.7 of 100 falls just below 70 and would pay 69.
-        val share = BigDecimal(access.floorTuning.shiftRefundShare.toString())
-        return share.multiply(unit.investedCash.toBigDecimal()).setScale(0, RoundingMode.DOWN).toInt()
+        return shareOf(unit.investedCash, access.floorTuning.shiftRefundShare)
+    }
+
+    /** Rounded down, and by the share's decimal value: as floats, 0.7 of 100 falls just below 70. */
+    private fun shareOf(amount: Int, share: Float): Int =
+        BigDecimal(share.toString()).multiply(amount.toBigDecimal()).setScale(0, RoundingMode.DOWN).toInt()
+
+    /** What the repair of [machineId] costs; null unless it is broken and nobody repairs it yet. */
+    fun repairQuote(machineId: String): Int? {
+        val machine = machineById(machineId)?.takeIf { it.isBroken && it.repairSeconds == null } ?: return null
+        val spec = machineSpecsById[machine.catalogId] ?: return null
+        return shareOf(spec.installCost, access.floorTuning.repairPriceShare)
+    }
+
+    /** Pays [repairQuote] and starts the repair, which [MachineRepairSystem] finishes. */
+    fun repair(machineId: String): Boolean {
+        val cost = repairQuote(machineId) ?: return false
+        if (!access.tryDeductCash(cost, CashFlowReason.REPAIR)) return false
+        val machine = access.updateMachine(machineId) { it.repairSeconds = access.floorTuning.repairSeconds }
+            ?: return false
+        events.publish { MachineRepairStartedEvent(machineId, cost, machine.position, it) }
+        return true
     }
 
     /** The catalog price of one unit, or null for an unknown id. */
@@ -369,7 +390,7 @@ internal class PlacementSystem(
         machineId: String,
         orientation: Orientation
     ): Boolean {
-        val machine = machineById(machineId) ?: return false
+        val machine = access.workingMachine(machineId) ?: return false
         if (machine.orientation == orientation) return true
         if (!machineHasNoActiveWork(machineId)) return false
 
@@ -407,7 +428,7 @@ internal class PlacementSystem(
         targetCatalogId: String,
         cost: Int
     ): Boolean {
-        val current = hiredUnit(objectId) ?: return false
+        val current = upgradableUnit(objectId) ?: return false
         if (current.catalogId == targetCatalogId || targetCatalogId !in availableUpgradeIds) return false
         if (current is PlacedShopObject.Machine && !upgradedMachineFits(current, targetCatalogId)) {
             return false
@@ -435,6 +456,10 @@ internal class PlacementSystem(
         return true
     }
 
+    /** A broken machine has to be repaired first. */
+    private fun upgradableUnit(objectId: String): PlacedShopObject? =
+        hiredUnit(objectId)?.takeUnless { it is PlacedShopObject.Machine && it.isBroken }
+
     /** The upgraded machine keeps its tile and orientation, so its new shape still has to fit. */
     private fun upgradedMachineFits(
         current: PlacedShopObject.Machine,
@@ -459,7 +484,7 @@ internal class PlacementSystem(
         workersById: Map<String, WorkerProfile>,
         evaluationContext: EvaluationContext? = null
     ): List<UpgradeOption> {
-        val current = hiredUnit(objectId) ?: return emptyList()
+        val current = upgradableUnit(objectId) ?: return emptyList()
         return when (current) {
             is PlacedShopObject.Worker -> {
                 val profile = workersById[current.catalogId] ?: return emptyList()

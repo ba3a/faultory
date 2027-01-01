@@ -311,6 +311,32 @@ class WorkerAssignmentControllerTest {
     }
 
     @Test
+    fun `a broken machine is offered a repair with its price, dimmed when cash is short, until it starts`() {
+        val floor = shopFloor(
+            PlacedShopObject.Machine("machine-1", "press", TileCoordinate(3, 3), isBroken = true, investedCash = 100),
+            PlacedShopObject.Machine("machine-2", "press", TileCoordinate(5, 3), isBroken = true),
+            cash = 50
+        )
+        val ctrl = controller(floor)
+        fun open(machineId: String): ObjectContextMenuOption {
+            ctrl.openContextMenuForMachine(machineId, 100f, 200f)
+            return assertNotNull(ctrl.contextMenu).options.first()
+        }
+
+        val offer = open("machine-1")
+        assertEquals(ObjectContextAction.REPAIR, offer.action)
+        assertEquals("Repair $30", ctrl.labelFor("machine-1", offer))
+        assertEquals("Sell $0", ctrl.labelFor("machine-1", ctrl.contextMenu!!.options.last()))
+        assertTrue(ctrl.isAffordable(offer))
+        ctrl.handleContextMenuClick()
+        assertEquals(20, floor.cash)
+        assertNull(floor.repairQuote("machine-1"))
+
+        assertFalse(ctrl.isAffordable(open("machine-2")))
+        assertEquals(ObjectContextAction.SELL, open("machine-1").action)
+    }
+
+    @Test
     fun `a machine without upgrades offers a sale at the live price`() {
         val floor = shopFloor(
             PlacedShopObject.Machine("machine-1", "press", TileCoordinate(3, 3), investedCash = 100)

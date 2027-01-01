@@ -22,6 +22,7 @@ class ChromePresetTest {
             ChromeElement.GRID_LINES,
             ChromeElement.ORIENTATION_MARKERS,
             ChromeElement.RECIPE_INDICATORS,
+            ChromeElement.REPAIR_PROGRESS,
             ChromeElement.DOOR_LIGHT,
             ChromeElement.DEBUG_OVERLAY
         )

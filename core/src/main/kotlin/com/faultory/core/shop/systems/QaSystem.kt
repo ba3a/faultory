@@ -387,7 +387,7 @@ internal class QaSystem(
             .filter { it.carriedProductId == null && it.movementPath.isEmpty() }
             .filter(access::isWorkerAtAssignedSlot)
             .filter { worker ->
-                val machine = worker.assignedMachineId?.let { access.findObjectById(it) } ?: return@filter false
+                val machine = access.workingMachine(worker.assignedMachineId) ?: return@filter false
                 val machineSpec = machineSpecsById[machine.catalogId] ?: return@filter false
                 machineSpec.type == MachineType.PRODUCER
             }

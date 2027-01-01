@@ -66,6 +66,7 @@
   "context.assign_qa": "Назначить на ОТК",
   "context.upgrade": "Улучшить",
   "context.sell": "Продать ${0}",
+  "context.repair": "Починить ${0}",
   "context.put_on_costume": "{0} ${1}",
   "context.take_off_costume": "Снять костюм",
   "item_card.walk_speed": "Скорость: {0,number,#.#} клет./с",

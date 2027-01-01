@@ -75,6 +75,7 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
     private fun pastimeOf(worker: PlacedShopObject.Worker): SpriteAction = when {
         shopFloor.isSitting(worker.id) -> SpriteAction.SIT
         shopFloor.isWriting(worker.id) -> SpriteAction.WRITE
+        shopFloor.isBreaking(worker.id) -> SpriteAction.BREAK
         shopFloor.isPetting(worker.id) -> SpriteAction.PET
         shopFloor.isTipsy(worker.id) -> SpriteAction.DRINK
         else -> SpriteAction.IDLE
@@ -220,7 +221,8 @@ class WalkerMotion(private val shopFloor: ShopFloor) {
             SpriteAction.DRINK.id,
             SpriteAction.SIT.id,
             SpriteAction.PET.id,
-            SpriteAction.WRITE.id
+            SpriteAction.WRITE.id,
+            SpriteAction.BREAK.id
         )
         val onFoot = standing + setOf(
             SpriteAction.WALK.id,

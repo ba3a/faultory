@@ -5,6 +5,10 @@ import com.faultory.core.shop.ShopFloor
 
 object MachineActionResolver {
     fun actionFor(shopFloor: ShopFloor, placedObject: PlacedShopObject.Machine): String {
+        if (placedObject.isBroken) {
+            return SpriteAction.BROKEN.id
+        }
+
         // It keeps its batch or its inspection, but nothing moves.
         if (shopFloor.isHalted(placedObject.id)) {
             return SpriteAction.IDLE.id

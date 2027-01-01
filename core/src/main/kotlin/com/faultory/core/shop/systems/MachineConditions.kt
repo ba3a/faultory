@@ -1,6 +1,7 @@
 package com.faultory.core.shop.systems
 
 import com.faultory.core.content.VisitorBehaviour
+import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.VisitorPhase
 import com.faultory.core.shop.VisitorState
 
@@ -15,6 +16,28 @@ internal fun interface MachineConditions {
         val NONE = MachineConditions { false }
     }
 }
+
+/** One answer from several sources: any of them halts a machine. */
+internal class CombinedMachineConditions(private vararg val sources: MachineConditions) : MachineConditions {
+    override fun isHalted(machineId: String): Boolean = sources.any { it.isHalted(machineId) }
+}
+
+/** A broken machine stands still until its repair is done. */
+internal class BrokenMachines(private val objects: PlacedObjectReads) : MachineConditions {
+    override fun isHalted(machineId: String): Boolean =
+        (objects.findObjectById(machineId) as? PlacedShopObject.Machine)?.isBroken == true
+}
+
+/**
+ * The machines that are not broken. Every system that picks a machine for a job, a visit or a worker
+ * asks here or for [workingMachine], so that all of them leave the broken ones alone.
+ */
+internal val PlacedObjectReads.workingMachines: List<PlacedShopObject.Machine>
+    get() = placedMachines.filterNot { it.isBroken }
+
+/** The machine [machineId], or null when it is gone or broken. */
+internal fun PlacedObjectReads.workingMachine(machineId: String?): PlacedShopObject.Machine? =
+    (machineId?.let(::findObjectById) as? PlacedShopObject.Machine)?.takeUnless { it.isBroken }
 
 /** The cats that sit somewhere, and what they sit on. [CatSystem] moves them. */
 internal class SittingCats(private val roster: VisitorRoster, private val schedule: WaveSchedule) : MachineConditions {

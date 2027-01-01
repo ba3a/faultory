@@ -1,6 +1,5 @@
 package com.faultory.core.shop.systems
 
-import com.faultory.core.encounters.ProductionCancelledEvent
 import com.faultory.core.encounters.PursuitAbandonedEvent
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.encounters.WorkerTakenEvent
@@ -22,7 +21,7 @@ internal class WorkerTaking(
     /** [takerId] takes [worker], who comes back [absenceSeconds] after they have left the shop. */
     fun take(worker: PlacedShopObject.Worker, takerId: String, absenceSeconds: Float) {
         interactions.cancel(worker.id)
-        cancelBatchOf(worker)
+        worker.assignedMachineId?.let { access.cancelBatch(it, events) }
         dropProductsOf(worker)
         val pursuedId = worker.pursuitTargetWorkerId
         absentWorkers.put(
@@ -52,20 +51,6 @@ internal class WorkerTaking(
         }
         events.publish {
             WorkerTakenEvent(objectId = worker.id, visitorObjectId = takerId, tile = worker.position, levelId = it)
-        }
-    }
-
-    private fun cancelBatchOf(worker: PlacedShopObject.Worker) {
-        val machine = worker.assignedMachineId?.let(access::findObjectById) ?: return
-        val batch = access.machineProductionStateFor(machine.id)?.takeUnless { it.isComplete } ?: return
-        access.mutableMachineProductionStates.removeAll { it.machineId == machine.id }
-        events.publish {
-            ProductionCancelledEvent(
-                machineId = machine.id,
-                productInstanceId = batch.productInstanceId,
-                productId = batch.productId,
-                levelId = it
-            )
         }
     }
 

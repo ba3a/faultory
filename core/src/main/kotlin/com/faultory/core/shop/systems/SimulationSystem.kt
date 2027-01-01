@@ -95,7 +95,8 @@ internal enum class SimulationPhase {
     VISITORS,
 
     /**
-     * Machine recipes, in a strict internal order kept visible by three systems: belt intake pulls
+     * `MachineRepairSystem` first, so a machine works in the frame its repair ends. Then machine
+     * recipes, in a strict internal order kept visible by three systems: belt intake pulls
      * belt items into input buffers, then the recipe tick consumes buffers and advances production —
      * creating the `MachineProductionState` rows, including the `SABOTAGE` fault flag [SECURITY]
      * reads — then output drain pushes finished goods onto the belt / floor / operator. Intake

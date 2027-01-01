@@ -61,8 +61,11 @@ class ShopFloor(
     private val visitorRoster: VisitorRoster = VisitorRoster(snapshot.visitors)
     private val tipsyWorkers: TipsyWorkers = TipsyWorkers(waveSchedule, snapshot.tipsyWorkers)
     private val sittingCats: SittingCats = SittingCats(visitorRoster, waveSchedule)
+    private val machineConditions: MachineConditions =
+        CombinedMachineConditions(sittingCats, BrokenMachines(state))
     private val inspectors: Inspectors = Inspectors(visitorRoster, waveSchedule, state)
     private val agents: Agents = Agents(visitorRoster, waveSchedule)
+    private val protesters: Protesters = Protesters(visitorRoster, waveSchedule)
     private val absentWorkers: AbsentWorkers = AbsentWorkers(snapshot.absentWorkers)
     private val availability: WorkerAvailability<*> = WorkerAvailability(state, absentWorkers)
     private val workerConditions: WorkerConditions =
@@ -117,7 +120,7 @@ class ShopFloor(
     private val tipsySystem: TipsySystem = TipsySystem(state, tipsyWorkers, events)
     private val conveyorSystem: ConveyorSystem = ConveyorSystem(state, events)
     private val qaSystem: QaSystem =
-        QaSystem(state, qaPostLocator, random, events, chanceOracle, workerConditions, sittingCats)
+        QaSystem(state, qaPostLocator, random, events, chanceOracle, workerConditions, machineConditions)
     private val assignmentSystem: AssignmentSystem =
         AssignmentSystem(state, qaPostLocator, movementStrategyResolver, absentWorkers, events)
     private val recipeBuffers: MachineRecipeBuffers = MachineRecipeBuffers(state)
@@ -128,10 +131,11 @@ class ShopFloor(
         movementStrategyResolver = movementStrategyResolver,
         random = random,
         events = events,
-        machineConditions = sittingCats
+        machineConditions = machineConditions
     )
     private val productionSystem: ProductionSystem =
-        ProductionSystem(state, recipeBuffers, random, events, chanceOracle, workerConditions, sittingCats)
+        ProductionSystem(state, recipeBuffers, random, events, chanceOracle, workerConditions, machineConditions)
+    private val machineRepairSystem: MachineRepairSystem = MachineRepairSystem(state, events)
     private val cleanerSpawnSystem: CleanerSpawnSystem? = cleanerSpawnGate?.let {
         CleanerSpawnSystem(state, random, events, it)
     }
@@ -143,6 +147,15 @@ class ShopFloor(
         agents = agents,
         steps = visitorSteps,
         taking = WorkerTaking(state, interactionController, absentWorkers, events),
+        chance = chanceOracle,
+        events = events
+    )
+    private val protesterSystem: ProtesterSystem = ProtesterSystem(
+        access = state,
+        roster = visitorRoster,
+        protesters = protesters,
+        steps = visitorSteps,
+        breaking = MachineBreaking(state, events),
         chance = chanceOracle,
         events = events
     )
@@ -190,8 +203,10 @@ class ShopFloor(
             add(catSystem)
             add(inspectorSystem)
             add(agentSystem)
+            add(protesterSystem)
             add(absentWorkerSystem)
             add(tipsySystem)
+            add(machineRepairSystem)
             add(ProductionBeltIntakeSystem(productionSystem))
             add(productionSystem)
             add(ProductionOutputSystem(productionSystem))
@@ -296,6 +311,9 @@ class ShopFloor(
     /** Whether [workerId] is a visitor with paperwork: a write-up, a form or a machine's papers. */
     fun isWriting(workerId: String): Boolean = inspectors.isWriting(workerId) || agents.isWriting(workerId)
 
+    /** Whether [workerId] is a visitor who breaks a machine now. */
+    fun isBreaking(workerId: String): Boolean = protesters.isBreaking(workerId)
+
     val isAnyoneAbsent: Boolean
         get() = absentWorkers.all.isNotEmpty()
 
@@ -307,7 +325,7 @@ class ShopFloor(
     fun seatOf(workerId: String): String? = sittingCats.seatOf(workerId)
 
     /** Whether something keeps [machineId] from working. */
-    fun isHalted(machineId: String): Boolean = sittingCats.isHalted(machineId)
+    fun isHalted(machineId: String): Boolean = machineConditions.isHalted(machineId)
 
     /** Whether [workerId] is at a machine with a cat on it and has nothing else to do. */
     fun isPetting(workerId: String): Boolean {
@@ -406,6 +424,12 @@ class ShopFloor(
 
     /** Sells [objectId]; see [PlacementSystem.sell]. */
     fun sell(objectId: String, isShiftStarted: Boolean): Int? = placementSystem.sell(objectId, isShiftStarted)
+
+    /** See [PlacementSystem.repairQuote]. */
+    fun repairQuote(machineId: String): Int? = placementSystem.repairQuote(machineId)
+
+    /** See [PlacementSystem.repair]. */
+    fun repair(machineId: String): Boolean = placementSystem.repair(machineId)
 
     /** See [PlacementSystem.costumeOptionsFor]. */
     fun costumeOptionsFor(workerId: String, evaluationContext: EvaluationContext? = null): List<CostumeDefinition> =

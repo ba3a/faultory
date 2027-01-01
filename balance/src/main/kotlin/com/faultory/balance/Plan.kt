@@ -41,7 +41,7 @@ data class PlanStep(
     val tile: List<Int>? = null,
     /** For `rotate`: target orientation name. */
     val orientation: String? = null,
-    /** For `upgrade`/`sell`/`putOnCostume`/`takeOffCostume`: label or runtime id of the object. */
+    /** For `upgrade`/`sell`/`repair`/`putOnCostume`/`takeOffCostume`: label or runtime id of the object. */
     val `object`: String? = null,
     /** For `upgrade`: catalog id to upgrade to. */
     val target: String? = null,
@@ -52,7 +52,8 @@ data class PlanStep(
 )
 
 enum class PlanCommand {
-    BUY, ROTATE, UPGRADE, ASSIGN, ASSIGN_QA, START_SHIFT, SELL, AUTO_ASSIGN, PUT_ON_COSTUME, TAKE_OFF_COSTUME
+    BUY, ROTATE, UPGRADE, ASSIGN, ASSIGN_QA, START_SHIFT, SELL, AUTO_ASSIGN, PUT_ON_COSTUME, TAKE_OFF_COSTUME,
+    REPAIR
 }
 
 /** A stored plan: a name, the level it was authored for, and the [Plan] itself. */

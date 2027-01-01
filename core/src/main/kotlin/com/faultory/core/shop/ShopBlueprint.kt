@@ -56,7 +56,10 @@ data class FloorTuning(
     val unitStandingSeconds: Float = 0.4f,
     val destroyProductSeconds: Float = 1.0f,
     /** The part of the money invested in a unit that selling it pays back once the shift has started. */
-    val shiftRefundShare: Float = 0.5f
+    val shiftRefundShare: Float = 0.5f,
+    /** The part of its catalog price that the repair of a broken machine costs. */
+    val repairPriceShare: Float = 0.3f,
+    val repairSeconds: Float = 5f
 ) {
     companion object {
         /** The baseline tuning every shop had before this became authorable - cheap to construct

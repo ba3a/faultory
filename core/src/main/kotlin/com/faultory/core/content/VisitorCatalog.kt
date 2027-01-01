@@ -130,4 +130,22 @@ sealed interface VisitorBehaviour : TunedNumbers {
             )
         override val shares: Map<String, Float> get() = mapOf("paperCheckChance" to paperCheckChance)
     }
+
+    /** Walks to the nearest machine, breaks it and goes on to the next, until it has broken enough. */
+    @Serializable
+    @SerialName("break-machines")
+    data class BreakMachines(
+        val breakSeconds: Float = 4f,
+        /** How many machines it breaks before it leaves. */
+        val machineLimit: Int = 2,
+        /** How far it walks at a time while it can reach no machine. */
+        val strollTiles: Int = 6
+    ) : VisitorBehaviour {
+        override val numbers: Map<String, Number>
+            get() = mapOf(
+                "breakSeconds" to breakSeconds,
+                "machineLimit" to machineLimit,
+                "strollTiles" to strollTiles
+            )
+    }
 }

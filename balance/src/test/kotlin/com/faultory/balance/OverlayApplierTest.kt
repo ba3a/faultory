@@ -24,6 +24,18 @@ class OverlayApplierTest {
     }
 
     @Test
+    fun `a repair outside its range is a warning`() {
+        fun warningsFor(field: String, value: Float) = OverlayApplier.apply(
+            base,
+            listOf(PatchOperation(PatchOp.SET, "blueprint/wheel-works/floorTuning/$field", JsonPrimitive(value)))
+        ).warnings
+
+        assertTrue(warningsFor("repairPriceShare", 1f).isEmpty())
+        assertTrue(warningsFor("repairPriceShare", -0.1f).single().endsWith("repairPriceShare outside [0,1]"))
+        assertTrue(warningsFor("repairSeconds", 0f).single().endsWith("repairSeconds must be positive"))
+    }
+
+    @Test
     fun `SET replaces a catalog worker field`() {
         val result = OverlayApplier.apply(base, listOf(
             PatchOperation(PatchOp.SET, "catalog/workers/target-intern/hireCost", JsonPrimitive(999))

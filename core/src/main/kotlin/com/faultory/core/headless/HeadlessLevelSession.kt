@@ -26,7 +26,7 @@ import kotlin.random.Random
 /**
  * One open level, run without a screen: the same [ShiftLifecycleController] fixed-step loop the
  * shipping game drives, and the same [ShopFloor] command surface a player's clicks reach. A
- * balance-tuning driver issues buy/place/assign/upgrade/rotate/sell commands and [step]s time forward,
+ * balance-tuning driver issues buy/place/assign/upgrade/rotate/sell/repair commands and [step]s time forward,
  * then reads [report] for the shift's outcome.
  *
  * Constructed only by [HeadlessGame.openLevel] — that is where its save, its random stream and its
@@ -99,6 +99,9 @@ class HeadlessLevelSession internal constructor(
     fun upgradeOptions(objectId: String): List<UpgradeOption> =
         shopFloor.upgradeOptionsFor(objectId, workerProfilesById, evaluationContext)
 
+    /** What the repair of [machineId] costs; null unless it is broken and nobody repairs it yet. */
+    fun repairQuote(machineId: String): Int? = shopFloor.repairQuote(machineId)
+
     /** The costumes that [workerId] could put on now, affordable or not. */
     fun costumeOptions(workerId: String): List<CostumeDefinition> =
         shopFloor.costumeOptionsFor(workerId, evaluationContext)
@@ -127,6 +130,9 @@ class HeadlessLevelSession internal constructor(
         costumeOptions(workerId).any { it.id == costumeId } && shiftLifecycle.putOnCostume(workerId, costumeId)
 
     fun takeOffCostume(workerId: String): Boolean = shiftLifecycle.takeOffCostume(workerId)
+
+    /** False when [repairQuote] is null for [machineId], or when cash is short. */
+    fun repair(machineId: String): Boolean = shiftLifecycle.repair(machineId)
 
     /** Sells the unit; returns the refund, or null when it cannot be sold. */
     fun sell(objectId: String): Int? = shiftLifecycle.sell(objectId)

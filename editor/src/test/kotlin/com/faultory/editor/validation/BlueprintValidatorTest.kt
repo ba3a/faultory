@@ -65,6 +65,16 @@ class BlueprintValidatorTest {
     }
 
     @Test
+    fun `a repair needs a price share from 0 to 1 and a time`() {
+        mutateBlueprint { it.copy(floorTuning = it.floorTuning.copy(repairPriceShare = 1.1f, repairSeconds = 0f)) }
+
+        val issues = validate(AssetSelection.Blueprint(blueprintKey))
+
+        assertEquals(listOf("floorTuning.repairPriceShare", "floorTuning.repairSeconds"), issues.map { it.fieldName })
+        assertTrue(issues.all { it.severity == Severity.ERROR })
+    }
+
+    @Test
     fun `belt with fewer than two checkpoints is an error`() {
         mutateBlueprint {
             it.copy(conveyorBelts = listOf(ConveyorBelt(id = "stub", checkpoints = listOf(TileCoordinate(0, 0)))))

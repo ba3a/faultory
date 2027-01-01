@@ -63,8 +63,17 @@ internal class HintSituations(
             idleWorkerFor(unstaffedMachines().filter { specOf(it)?.type == MachineType.SECURITY_CAMERA })
         HintSituation.UPGRADE_AFFORDABLE -> upgradeAffordable()
         HintSituation.MACHINE_LACKS_INPUT -> machineLacksInput()
+        HintSituation.CAT_WITHOUT_BOX,
+        HintSituation.WORKER_TAKEN,
+        HintSituation.MACHINE_BROKEN -> matchVisit(situation)
+    }
+
+    /** The situations that visitors bring about. */
+    private fun matchVisit(situation: HintSituation): Match? = when (situation) {
         HintSituation.CAT_WITHOUT_BOX -> catWithoutBox()
         HintSituation.WORKER_TAKEN -> workerTaken()
+        HintSituation.MACHINE_BROKEN -> machineBroken()
+        else -> null
     }
 
     private fun noProducer(): Match? {
@@ -125,6 +134,7 @@ internal class HintSituations(
 
     private fun machineLacksInput(): Match? =
         machines()
+            .filterNot { it.isBroken }
             .firstOrNull { machine ->
                 val buffer = floor.machineRecipeStateFor(machine.id)?.inputBuffer.orEmpty()
                 floor.machineProductionStateFor(machine.id) == null &&
@@ -155,6 +165,12 @@ internal class HintSituations(
             ?.let { Match(workerId = it.id) }
     }
 
+    /** Points at the first broken machine that there is cash to repair. */
+    private fun machineBroken(): Match? =
+        machines()
+            .firstOrNull { machine -> floor.repairQuote(machine.id)?.let { it <= floor.cash } == true }
+            ?.let { Match(unitId = it.id) }
+
     private fun tilesAround(center: TileCoordinate): List<TileCoordinate> =
         (-BOX_REACH..BOX_REACH).flatMap { x ->
             (-BOX_REACH..BOX_REACH).map { y -> TileCoordinate(center.x + x, center.y + y) }
@@ -173,7 +189,7 @@ internal class HintSituations(
 
     private fun unstaffedMachines(): List<PlacedShopObject.Machine> {
         val staffed = workers().mapNotNullTo(HashSet()) { it.assignedMachineId } + floor.waitingMachineIds
-        return machines().filter { it.id !in staffed && specOf(it)?.requiresOperator() == true }
+        return machines().filter { !it.isBroken && it.id !in staffed && specOf(it)?.requiresOperator() == true }
     }
 
     private fun specOf(machine: PlacedShopObject.Machine): MachineSpec? = world.machinesById[machine.catalogId]

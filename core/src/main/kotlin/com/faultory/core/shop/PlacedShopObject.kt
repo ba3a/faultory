@@ -89,7 +89,11 @@ sealed interface PlacedShopObject {
         override var position: TileCoordinate,
         override var orientation: Orientation = Orientation.SOUTH,
         var faultyInventoryCount: Int = 0,
-        override var investedCash: Int = 0
+        override var investedCash: Int = 0,
+        /** It does nothing and is worth nothing until it is repaired. */
+        var isBroken: Boolean = false,
+        /** Until the repair is done; null while nobody repairs it. */
+        var repairSeconds: Float? = null
     ) : PlacedShopObject {
         override val kind: PlacedShopObjectKind get() = PlacedShopObjectKind.MACHINE
 

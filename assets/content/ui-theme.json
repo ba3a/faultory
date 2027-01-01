@@ -46,7 +46,9 @@
         "outlineProducer": "#F9C966",
         "outlineSecurityCamera": "#C69EF2",
         "outlineFixture": "#B5E09A",
-        "outlineOther": "#AADDE5"
+        "outlineOther": "#AADDE5",
+        "broken": "#F0562B",
+        "repair": "#8FE388"
     },
     "workers": {
         "fillProducerOperator": "#DB8E4C",
@@ -57,6 +59,7 @@
         "fillUnknown": "#A8AFBA",
         "costume": "#9FB4C4",
         "costumeDetail": "#F2C14E",
+        "tool": "#C9B799",
         "outline": "#E2F2F9"
     },
     "products": {
