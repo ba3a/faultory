@@ -54,6 +54,7 @@ class SoundCatalogAssetTest {
 
         assertEquals("cat_arrival", arrivalOf("cat"))
         assertEquals("arrival", arrivalOf("party-friend"))
+        assertEquals("inspector_arrival", arrivalOf("safety-inspector"))
     }
 
     @Test

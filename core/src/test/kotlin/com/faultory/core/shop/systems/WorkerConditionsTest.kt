@@ -147,6 +147,18 @@ class WorkerConditionsTest {
         assertEquals(listOf(ChanceKind.QA_DETECTION to 0.8f, ChanceKind.QA_DETECTION to 0.4f), rolls)
     }
 
+    @Test
+    fun `several sources make one condition`() {
+        val tipsy = WorkerConditions { WorkerCondition(0.5f, 0.6f, canSabotage = false, detectionFactor = 0.5f) }
+        val inspected = WorkerConditions { WorkerCondition(speedFactor = 0.5f) }
+
+        assertEquals(WorkerCondition.NONE, CombinedConditions(WorkerConditions.NONE).conditionOf("worker"))
+        assertEquals(
+            WorkerCondition(0.25f, 0.6f, canSabotage = false, detectionFactor = 0.5f),
+            CombinedConditions(inspected, tipsy).conditionOf("worker")
+        )
+    }
+
     private companion object {
         val beltTile = TileCoordinate(3, 8)
     }

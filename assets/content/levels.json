@@ -189,7 +189,7 @@
         "twoStar": 72,
         "threeStar": 82
       },
-      "recommendedNextLevelId": null,
+      "recommendedNextLevelId": "safety-audit",
       "unlockCondition": { "type": "ref", "refId": "office-party-unlocked" },
       "supplyingLevelIds": [],
       "availableWorkerIds": [
@@ -233,6 +233,74 @@
             "groups": [
               { "kindId": "party-friend", "count": 2, "doorId": "west" },
               { "kindId": "party-friend", "count": 2, "doorId": "north" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "safety-audit",
+      "shopAssetPath": "shops/safety-audit.json",
+      "starThresholds": {
+        "oneStar": 43,
+        "twoStar": 51,
+        "threeStar": 59
+      },
+      "recommendedNextLevelId": null,
+      "unlockCondition": { "type": "ref", "refId": "safety-audit-unlocked" },
+      "supplyingLevelIds": [],
+      "availableWorkerIds": [
+        "target-intern",
+        "anywork-1"
+      ],
+      "availableMachineIds": [
+        "wheel-press",
+        "multi-angle-camera-gate",
+        "spectral-camera-gate"
+      ],
+      "startingCash": 700,
+      "waves": [
+        {
+          "id": "first-inspection",
+          "startSeconds": 10.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "safety-inspector", "count": 2, "doorId": "south" }
+            ]
+          }
+        },
+        {
+          "id": "second-inspection",
+          "startSeconds": 45.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "safety-inspector", "count": 2, "doorId": "south" }
+            ]
+          }
+        },
+        {
+          "id": "third-inspection",
+          "startSeconds": 80.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "safety-inspector", "count": 2, "doorId": "south" }
+            ]
+          }
+        },
+        {
+          "id": "final-inspection",
+          "startSeconds": 115.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "safety-inspector", "count": 2, "doorId": "south" }
             ]
           }
         }

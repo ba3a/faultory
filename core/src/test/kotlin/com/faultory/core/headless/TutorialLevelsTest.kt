@@ -1,9 +1,13 @@
 package com.faultory.core.headless
 
 import com.faultory.core.TestAssets
+import com.faultory.core.content.FaultyProductStrategy
 import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelUnlockResolver
+import com.faultory.core.content.MachineType
+import com.faultory.core.content.Manuality
+import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.ProductDestroyedEvent
 import com.faultory.core.save.CompletedRunStats
@@ -54,7 +58,8 @@ class TutorialLevelsTest {
             "spring-shop" to listOf("spring-coiler", "shop-guard", "security-camera"),
             "gear-hall" to listOf("gear-mill", "auto-wheel-press", "weight-checker"),
             "servo-rush" to listOf("servo-station"),
-            "office-party" to listOf("snack-table", "coffee-machine")
+            "office-party" to listOf("snack-table", "coffee-machine"),
+            "safety-audit" to listOf("leaky-barrel", "multi-angle-camera-gate", "spectral-camera-gate")
         )
         val costs = content.shopCatalog.workers.associate { it.id to it.hireCost } +
             content.shopCatalog.machines.associate { it.id to it.installCost }
@@ -75,6 +80,31 @@ class TutorialLevelsTest {
     fun `the items of a boss are sold in every level once the level before it has a star, and nowhere before`() {
         assertSoldAfter("wheel-works", setOf("cardboard-box"))
         assertSoldAfter("servo-rush", setOf("snack-table", "coffee-machine"))
+        assertSoldAfter("office-party", setOf("leaky-barrel"))
+    }
+
+    @Test
+    fun `Safety Audit offers an untidy and a tidy gate, and nothing that gets around the inspector`() {
+        val level = levels.single { it.id == "safety-audit" }
+        val session = HeadlessGame(content = content, saveRepository = savesWithStars(levels, stars = 3))
+            .openLevel(level.id)
+        val offered = session.offers().map { it.catalogId }.toSet()
+        val machines = content.shopCatalog.machines.filter { it.id in offered }
+        val strategies = machines.filter { it.type == MachineType.QA }
+            .associate { it.id to it.qaProfile?.faultyProductStrategy }
+
+        assertEquals(
+            mapOf<String, FaultyProductStrategy?>(
+                "multi-angle-camera-gate" to FaultyProductStrategy.PUT_ON_FREE_TILE,
+                "spectral-camera-gate" to FaultyProductStrategy.DESTROY
+            ),
+            strategies
+        )
+        val producers = machines.filter { it.type == MachineType.PRODUCER }
+        assertEquals(listOf("wheel-press"), producers.map { it.id })
+        assertTrue(producers.all { it.manuality == Manuality.HUMAN_OPERATED })
+        assertEquals(emptyList(), level.availableUpgradeIds)
+        assertEquals(Condition.Never, level.cleanerSpawnCondition)
     }
 
     private fun assertSoldAfter(levelId: String, items: Set<String>) {

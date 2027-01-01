@@ -157,6 +157,10 @@ class ItemCardContent(
                 add(body(UiMessageKey.ITEM_CARD_BOX_LURE, profile.radiusTiles))
                 add(body(UiMessageKey.ITEM_CARD_BOX_STAY, profile.staySeconds))
             }
+            is FixtureProfile.LeakyBarrel -> {
+                add(body(UiMessageKey.ITEM_CARD_BARREL_WET, profile.radiusTiles))
+                add(body(UiMessageKey.ITEM_CARD_BARREL_WRITE_UPS, profile.writeUpsPerVisit, profile.repeatSeconds))
+            }
         }
         if (machine.requiresOperator()) add(body(UiMessageKey.ITEM_CARD_GUARDED))
     }

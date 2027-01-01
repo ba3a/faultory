@@ -11,7 +11,6 @@ import com.faultory.core.shop.QaInspectionState
 import com.faultory.core.shop.ShopProduct
 import com.faultory.core.shop.ShopProductState
 import com.faultory.core.shop.TileCoordinate
-import com.faultory.core.shop.manhattanDistanceTo
 
 /**
  * Takes a unit off the floor without losing a product or leaving anything that points at it: held
@@ -24,6 +23,7 @@ internal class UnitRemoval(
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) {
     private val grid get() = access.grid
+    private val freeTiles = FreeTiles(world = access, occupancy = access)
 
     fun remove(unit: PlacedShopObject) {
         interactions.cancel(unit.id)
@@ -75,9 +75,9 @@ internal class UnitRemoval(
     private fun releaseHeld(productId: String, unit: PlacedShopObject, inspection: QaInspectionState?) {
         val inspectedAt = inspection?.takeIf { it.productId == productId }?.beltTile
         val origin = inspectedAt ?: unit.position
-        val tile = origin.takeIf { isFree(it, productId) }
-            ?: inspectedAt?.let { nearestFreeTile(setOf(it)) { candidate -> candidate in grid.beltTiles } }
-            ?: nearestFreeTile(setOf(origin)) { true }
+        val tile = origin.takeIf { freeTiles.isFree(it, productId) }
+            ?: inspectedAt?.let { freeTiles.nearest(setOf(it)) { candidate -> candidate in grid.beltTiles } }
+            ?: freeTiles.nearest(setOf(origin)) { true }
         val product = access.updateProduct(productId) {
             it.carrierWorkerId = null
             it.holderObjectId = null
@@ -92,7 +92,7 @@ internal class UnitRemoval(
     }
 
     private fun releaseStored(product: ShopProduct, unitId: String, footprint: Set<TileCoordinate>) {
-        val tile = nearestFreeTile(footprint) { it !in grid.beltTiles }
+        val tile = freeTiles.nearestOnFloor(footprint)
         if (tile == null) {
             destroy(product, unitId)
             return
@@ -101,21 +101,6 @@ internal class UnitRemoval(
         access.addProduct(product)
         publishPlaced(product, tile, unitId)
     }
-
-    private fun isFree(tile: TileCoordinate, productId: String? = null): Boolean =
-        grid.isBuildable(tile) && !access.isOccupied(tile, ignoreProductId = productId)
-
-    private fun nearestFreeTile(
-        origin: Set<TileCoordinate>,
-        allowed: (TileCoordinate) -> Boolean
-    ): TileCoordinate? = grid.floor.xRange.asSequence()
-        .flatMap { x -> grid.floor.yRange.asSequence().map { y -> TileCoordinate(x, y) } }
-        .filter { allowed(it) && it !in grid.doorTiles && isFree(it) }
-        .minWithOrNull(
-            compareBy<TileCoordinate> { tile -> origin.minOf { tile.manhattanDistanceTo(it) } }
-                .thenBy { it.y }
-                .thenBy { it.x }
-        )
 
     private fun stateAt(tile: TileCoordinate): ShopProductState =
         if (tile in grid.beltTiles) ShopProductState.ON_BELT else ShopProductState.ON_FLOOR

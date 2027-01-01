@@ -56,15 +56,18 @@ class ShopFloor(
         events = events
     )
 
-    private val wetFloor: WetFloor = WetFloor(snapshot.wetTiles)
+    internal val wetFloor: WetFloor = WetFloor(snapshot.wetTiles)
     private val visitorRoster: VisitorRoster = VisitorRoster(snapshot.visitors)
     private val tipsyWorkers: TipsyWorkers = TipsyWorkers(waveSchedule, snapshot.tipsyWorkers)
     private val sittingCats: SittingCats = SittingCats(visitorRoster, waveSchedule)
+    private val inspectors: Inspectors = Inspectors(visitorRoster, waveSchedule, state)
+    private val workerConditions: WorkerConditions = CombinedConditions(tipsyWorkers, inspectors)
     private val doorKeeper: DoorKeeper = DoorKeeper(state, movementStrategyResolver)
     private val visitorSteps: VisitorSteps = VisitorSteps(state, visitorRoster, movementStrategyResolver)
     private val qaPostLocator: QaPostLocator =
         QaPostLocator(world = state, objects = state, occupancy = state)
     private val wetTileSystem: WetTileSystem = WetTileSystem(wetFloor, events)
+    private val leakyBarrelSystem: LeakyBarrelSystem = LeakyBarrelSystem(state, wetFloor, events)
     private val unitPhaseSystem: UnitPhaseSystem = UnitPhaseSystem(state, random, events)
     private val securitySystem: SecuritySystem = SecuritySystem(
         access = state,
@@ -95,10 +98,19 @@ class ShopFloor(
     )
     private val catSystem: CatSystem =
         CatSystem(state, visitorRoster, waveSchedule, visitorSteps, chanceOracle, events)
+    private val inspectorSystem: InspectorSystem = InspectorSystem(
+        access = state,
+        roster = visitorRoster,
+        schedule = waveSchedule,
+        steps = visitorSteps,
+        violations = Violations(state, wetFloor, visitorSteps),
+        chance = chanceOracle,
+        events = events
+    )
     private val tipsySystem: TipsySystem = TipsySystem(state, tipsyWorkers, events)
     private val conveyorSystem: ConveyorSystem = ConveyorSystem(state, events)
     private val qaSystem: QaSystem =
-        QaSystem(state, qaPostLocator, random, events, chanceOracle, tipsyWorkers, sittingCats)
+        QaSystem(state, qaPostLocator, random, events, chanceOracle, workerConditions, sittingCats)
     private val assignmentSystem: AssignmentSystem =
         AssignmentSystem(state, qaPostLocator, movementStrategyResolver, events)
     private val recipeBuffers: MachineRecipeBuffers = MachineRecipeBuffers(state)
@@ -112,7 +124,7 @@ class ShopFloor(
         machineConditions = sittingCats
     )
     private val productionSystem: ProductionSystem =
-        ProductionSystem(state, recipeBuffers, random, events, chanceOracle, tipsyWorkers, sittingCats)
+        ProductionSystem(state, recipeBuffers, random, events, chanceOracle, workerConditions, sittingCats)
     private val cleanerSpawnSystem: CleanerSpawnSystem? = cleanerSpawnGate?.let {
         CleanerSpawnSystem(state, random, events, it)
     }
@@ -144,12 +156,14 @@ class ShopFloor(
             add(unitPhaseSystem)
             add(interactionSystem)
             add(wetTileSystem)
+            add(leakyBarrelSystem)
             beltSupplyFeeder?.let { add(BeltSupplyFeederSystem(it, placementSystem::trySpawnSuppliedProduct)) }
             add(workerMovementSystem)
             add(waveSystem)
             add(visitorSystem)
             add(friendSystem)
             add(catSystem)
+            add(inspectorSystem)
             add(tipsySystem)
             add(ProductionBeltIntakeSystem(productionSystem))
             add(productionSystem)
@@ -249,6 +263,9 @@ class ShopFloor(
         get() = sittingCats.all.map { it.workerId }
 
     fun isSitting(workerId: String): Boolean = sittingCats.all.any { it.workerId == workerId }
+
+    /** Whether [workerId] is an inspector who writes a violation up. */
+    fun isWriting(workerId: String): Boolean = inspectors.isWriting(workerId)
 
     /** The machine or box that the cat [workerId] sits on; null when it sits on no unit. */
     fun seatOf(workerId: String): String? = sittingCats.seatOf(workerId)

@@ -1,0 +1,5 @@
+{
+  "displayName": "Safety Inspector",
+  "purpose": "Writes up puddles, fallen workers and products on the floor. Workers near by slow down. A tidy floor makes the visit short.",
+  "flavour": "Has a form for reporting missing forms."
+}

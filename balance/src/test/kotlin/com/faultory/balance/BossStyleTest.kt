@@ -1,6 +1,7 @@
 package com.faultory.balance
 
 import com.faultory.balance.bot.BotRegistry
+import com.faultory.core.content.FaultyProductStrategy
 import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.WorkerRole
@@ -88,12 +89,13 @@ class BossStyleTest {
 
     @Test
     fun `lesson has one kind of counter before the first wave and lesson-blind has none`() {
-        for (level in bossLevels) {
+        // Against an inspector the counter is the gate itself, which has a test of its own.
+        for (level in bossLevels.filter { it.id != INSPECTED }) {
             val counters = counters(play("lesson", level.id, seed = 1L))
             assertEquals(1, counters.map { it.catalogId }.distinct().size)
             assertTrue(counters.count { it.second < level.waves.minOf { wave -> wave.startSeconds } } > 0, "$counters")
-            assertEquals(emptyList(), counters(play("lesson-blind", level.id, seed = 1L)))
         }
+        for (level in bossLevels) assertEquals(emptyList(), counters(play("lesson-blind", level.id, seed = 1L)))
     }
 
     @Test
@@ -104,6 +106,28 @@ class BossStyleTest {
     }
 
     @Test
+    fun `against an inspector only lesson has QA that keeps faulty products off the floor, and no barrel`() {
+        for (bot in listOf("lesson", "first-timer", "lesson-blind")) for (seed in 1L..3L) {
+            val shift = play(bot, INSPECTED, seed)
+            val strategies = shift.floors.flatten().distinctBy { it.id }.mapNotNull(::qaStrategyOf)
+            assertTrue(strategies.isNotEmpty(), "$bot has no QA")
+            val isUntidy = strategies.map { it == FaultyProductStrategy.PUT_ON_FREE_TILE }.distinct()
+            assertEquals(listOf(bot != "lesson"), isUntidy, "$bot: $strategies")
+            val barrels = if (bot == "first-timer") listOf("leaky-barrel") else emptyList()
+            assertEquals(barrels, counters(shift).map { it.catalogId })
+        }
+    }
+
+    /** What the QA machine or the worker at a QA post does with a faulty product; null for anything else. */
+    private fun qaStrategyOf(unit: PlacedShopObject): FaultyProductStrategy? = when (unit) {
+        is PlacedShopObject.Machine ->
+            content.shopCatalog.machines.single { it.id == unit.catalogId }.qaProfile?.faultyProductStrategy
+        is PlacedShopObject.Worker -> content.shopCatalog.workers.single { it.id == unit.catalogId }
+            .takeIf { unit.qaPostTile != null }
+            ?.profileFor(WorkerRole.QA)?.faultyProductStrategy
+    }
+
+    @Test
     fun `without waves a first-timer plays like lesson`() {
         val plain = content.levelCatalog.levels.first { it.waves.isEmpty() }.id
         assertEquals(play("lesson", plain, seed = 1L).report, play("first-timer", plain, seed = 1L).report)
@@ -111,5 +135,6 @@ class BossStyleTest {
 
     private companion object {
         const val REACTION_SECONDS = 20f
+        const val INSPECTED = "safety-audit"
     }
 }

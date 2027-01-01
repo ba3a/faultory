@@ -5,8 +5,8 @@ import com.faultory.core.encounters.TileDriedEvent
 
 /**
  * The drying step: advances every puddle in [WetFloor] and publishes a [TileDriedEvent] for each
- * tile that finished drying this frame. Wetting is done by whoever leaves the trail (the cleaner,
- * via [WetFloorWrites]); this system only takes water away.
+ * tile that finished drying this frame. Wetting is done by the cleaner and by [LeakyBarrelSystem],
+ * via [WetFloorWrites]; this system only takes water away.
  */
 internal class WetTileSystem(
     private val wetFloor: WetFloor,

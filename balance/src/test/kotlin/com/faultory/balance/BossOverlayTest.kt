@@ -67,6 +67,39 @@ class BossOverlayTest {
         assertTunable(whole, fractions)
     }
 
+    @Test
+    fun `a scenario changes every number of the safety inspector`() {
+        val behaviour = "visitors/safety-inspector/behaviour"
+        val barrel = "catalog/machines/leaky-barrel"
+        val level = "levels/safety-audit"
+        assertTunable(
+            whole = listOf(
+                "$behaviour/radiusTiles",
+                "$behaviour/strollTiles",
+                "catalog/workers/safety-inspector/walkSpeed",
+                "$barrel/installCost",
+                "$barrel/fixtureProfile/radiusTiles",
+                "$barrel/fixtureProfile/writeUpsPerVisit",
+                "$level/startingCash",
+                "$level/starThresholds/oneStar",
+                "$level/waves/final-inspection/content/groups/0/count"
+            ),
+            fractions = listOf(
+                "visitors/safety-inspector/visitSeconds",
+                "$behaviour/speedFactor",
+                "$behaviour/writeUpSeconds",
+                "$behaviour/extraSeconds",
+                "$behaviour/patienceSeconds",
+                "$barrel/fixtureProfile/wetSeconds",
+                "$barrel/fixtureProfile/repeatSeconds",
+                "$level/waves/first-inspection/startSeconds",
+                "$level/waves/first-inspection/warningSeconds",
+                "blueprint/safety-audit/shiftLengthSeconds",
+                "blueprint/safety-audit/qualityThresholdPercent"
+            )
+        )
+    }
+
     private fun assertTunable(whole: List<String>, fractions: List<String>) {
         val values = whole.associateWith { JsonPrimitive(4) } + fractions.associateWith { JsonPrimitive(0.75f) }
         for ((path, value) in values) {

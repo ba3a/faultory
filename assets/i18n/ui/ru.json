@@ -94,6 +94,8 @@
   "item_card.coffee": "Отрезвляет рабочих за {0} с",
   "item_card.box_lure": "Манит одного кота, клеток: {0}",
   "item_card.box_stay": "Удерживает кота {0} с",
+  "item_card.barrel_wet": "Мочит пол вокруг, клеток: {0}",
+  "item_card.barrel_write_ups": "Записей за визит: {0}, каждые {1} с",
   "item_card.upgrades": "Улучшения",
   "item_card.not_on_level": "нет на этом уровне",
   "item_card.locked": "закрыто",

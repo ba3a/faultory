@@ -5,6 +5,7 @@ import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.ProductFaultReason
 import com.faultory.core.shop.TileCoordinate
+import com.faultory.core.shop.ViolationKind
 import com.faultory.core.shop.WorkerAssignmentFailureReason
 
 /**
@@ -650,6 +651,21 @@ data class VisitorLeftEvent(
     override fun counterKeys(scope: String): List<String> = counters(scope) {
         total()
         breakdown("kind", kindId)
+    }
+}
+
+/** The inspector [objectId], who stands on [tile], has finished writing up a [violation]. */
+data class ViolationWrittenUpEvent(
+    override val objectId: String,
+    val violation: ViolationKind,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, TileEvent {
+    override val counterName: String get() = "visitor.violationWrittenUp"
+
+    override fun counterKeys(scope: String): List<String> = counters(scope) {
+        total()
+        breakdown("violation", violation)
     }
 }
 

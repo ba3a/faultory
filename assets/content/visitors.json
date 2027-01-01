@@ -21,6 +21,20 @@
         "tipsyDefectChance": 0.6,
         "tipsyDetectionFactor": 0.5
       }
+    },
+    {
+      "id": "safety-inspector",
+      "workerId": "safety-inspector",
+      "visitSeconds": 40.0,
+      "behaviour": {
+        "type": "inspect",
+        "radiusTiles": 5,
+        "speedFactor": 0.5,
+        "writeUpSeconds": 6.0,
+        "extraSeconds": 6.0,
+        "patienceSeconds": 15.0,
+        "strollTiles": 6
+      }
     }
   ]
 }

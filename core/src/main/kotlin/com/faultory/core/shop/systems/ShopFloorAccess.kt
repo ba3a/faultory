@@ -260,6 +260,8 @@ internal interface DoorAccess : ShopWorld, PlacedObjectWrites, OccupancyReads, W
 internal interface VisitorAccess :
     ShopWorld, PlacedObjectWrites, OccupancyReads, WorkerAnimationReads, WorkerPostReads, FixtureReads
 
+internal interface InspectorAccess : VisitorAccess, ProductReads
+
 internal interface ProductionAccess :
     ShopWorld, PlacedObjectWrites, ProductWrites, ProductionStateWrites, RecipeStateWrites,
     OccupancyReads, WorkerPostReads, FloorIdFactory, ProductionStartSink

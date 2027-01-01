@@ -53,6 +53,8 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     ITEM_CARD_COFFEE("item_card.coffee"),
     ITEM_CARD_BOX_LURE("item_card.box_lure"),
     ITEM_CARD_BOX_STAY("item_card.box_stay"),
+    ITEM_CARD_BARREL_WET("item_card.barrel_wet"),
+    ITEM_CARD_BARREL_WRITE_UPS("item_card.barrel_write_ups"),
     ITEM_CARD_UPGRADES("item_card.upgrades"),
     ITEM_CARD_NOT_ON_LEVEL("item_card.not_on_level"),
     ITEM_CARD_LOCKED("item_card.locked"),

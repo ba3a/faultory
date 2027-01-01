@@ -352,6 +352,21 @@
       ],
       "unlockCondition": { "type": "never" },
       "upgradeTree": null
+    },
+    {
+      "id": "safety-inspector",
+      "level": 1,
+      "hireCost": 0,
+      "walkSpeed": 62.0,
+      "skin": "worker_safety_inspector",
+      "roleProfiles": [
+        {
+          "role": "VISITOR",
+          "taskDurationSeconds": 0.0
+        }
+      ],
+      "unlockCondition": { "type": "never" },
+      "upgradeTree": null
     }
   ],
   "machines": [
@@ -803,6 +818,35 @@
       "qaProfile": null,
       "recipe": null,
       "fixtureProfile": { "type": "coffee-machine", "radiusTiles": 3, "tipsySeconds": 5.0 }
+    },
+    {
+      "id": "leaky-barrel",
+      "level": 1,
+      "type": "FIXTURE",
+      "manuality": "AUTOMATIC",
+      "skin": "machine_leaky_barrel",
+      "productIds": [],
+      "shape": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "slots": [],
+      "minimumOperatorWorkerIds": [],
+      "installCost": 30,
+      "operationDurationSeconds": 1.0,
+      "unlockCondition": { "type": "ref", "refId": "safety-audit-unlocked" },
+      "upgradeTree": null,
+      "qaProfile": null,
+      "recipe": null,
+      "fixtureProfile": {
+        "type": "leaky-barrel",
+        "radiusTiles": 1,
+        "wetSeconds": 6.0,
+        "repeatSeconds": 10.0,
+        "writeUpsPerVisit": 3
+      }
     }
   ],
   "products": [

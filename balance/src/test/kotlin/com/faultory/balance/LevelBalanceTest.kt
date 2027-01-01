@@ -2,6 +2,7 @@ package com.faultory.balance
 
 import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.MachineType
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.test.Test
@@ -60,6 +61,32 @@ class LevelBalanceTest {
         }
     }
 
+    @Test
+    fun `against an inspector, a shop without QA and without a leaky barrel loses`() {
+        RunEngine(ContentManager(TestAssets.root), ScenarioStore(tempDir), PlanStore(tempDir)).use { engine ->
+            val shipped = FileSystemContentSource(TestAssets.root).load()
+            val gates = shipped.shopCatalog.machines.filter { it.type == MachineType.QA }.map { it.id }.toSet()
+            val withoutQa = shipped.copy(
+                levelCatalog = shipped.levelCatalog.copy(
+                    levels = levels.map { it.copy(availableMachineIds = it.availableMachineIds - gates) }
+                )
+            )
+            val results = engine.runCells(
+                scenarioId = "no-qa",
+                content = withoutQa,
+                levels = listOf(INSPECTED),
+                player = PlayerSpec.BotSpec(BLIND),
+                seeds = SEEDS
+            ).single().seedResults
+
+            val rate = results.count { it.report.passed } * 100.0 / results.size
+            val good = median(results.map { it.report.goodProductsDelivered })
+            val faulty = median(results.map { it.report.faultyProductsDelivered })
+            assertTrue(good > 0, "nothing was produced")
+            assertTrue(rate <= 10.0, "pass $rate%, median good $good, median faulty $faulty")
+        }
+    }
+
     private fun levelsWithoutTargets(levels: List<LevelDefinition>): List<String> =
         levels.filter { it.waves.isNotEmpty() && it.id !in bossTargets }.map { it.id }
 
@@ -81,12 +108,14 @@ class LevelBalanceTest {
         const val LESSON = "lesson"
         const val FIRST_TIMER = "first-timer"
         const val BLIND = "lesson-blind"
+        const val INSPECTED = "safety-audit"
         val plainTargets = mapOf(LESSON to 85.0..100.0, BLIND to 0.0..25.0)
 
         /** By level id: a level with waves is balanced only when it has a row here. */
         val bossTargets = mapOf(
             "cat-visit" to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 65.0..75.0, BLIND to 0.0..25.0),
-            "office-party" to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0)
+            "office-party" to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0),
+            INSPECTED to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0)
         )
         val SEEDS = (1L..200L).toList()
     }

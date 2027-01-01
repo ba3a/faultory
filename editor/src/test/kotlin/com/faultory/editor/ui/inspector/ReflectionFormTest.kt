@@ -143,7 +143,7 @@ class ReflectionFormTest {
             FormObject(editors, original).json(),
         ).fixtureProfile
         assertEquals(
-            listOf(SealedEditor.NONE, "area", "cardboard-box", "coffee-machine", "snack-table"),
+            listOf(SealedEditor.NONE, "area", "cardboard-box", "coffee-machine", "leaky-barrel", "snack-table"),
             profile.options
         )
         assertEquals(null, committed())

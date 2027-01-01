@@ -59,6 +59,17 @@ class WetFloorTest {
     }
 
     @Test
+    fun `a puddle is every wet tile that hangs together by the sides`() {
+        val floor = WetFloor()
+        val puddle = listOf(tile, TileCoordinate(4, 4), TileCoordinate(4, 5))
+        (puddle + TileCoordinate(5, 6) + other).forEach { floor.mark(it, durationSeconds = 5f) }
+
+        puddle.forEach { assertEquals(puddle.toSet(), floor.puddleAt(it)) }
+        assertEquals(setOf(other), floor.puddleAt(other))
+        assertEquals(emptySet(), floor.puddleAt(TileCoordinate(3, 5)))
+    }
+
+    @Test
     fun `dry on an empty floor allocates nothing and returns empty`() {
         assertEquals(emptyList(), WetFloor().dry(deltaSeconds = 1f))
     }

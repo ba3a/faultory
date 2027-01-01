@@ -70,7 +70,7 @@ class FactoryMapTest {
             val map = loader.loadSync(assetManager, path, FileHandle(file.toFile()), null)
 
             val levels = FileSystemContentSource(TestAssets.root).load().levelCatalog.levels
-            assertEquals(levels.map { it.id }, map.buildings.sortedBy { it.area.x }.map { it.levelId })
+            assertEquals(levels.map { it.id }, map.buildings.map { it.levelId })
             assertEquals(
                 levels.flatMap { level -> level.supplyingLevelIds.map { it to level.id } },
                 map.belts.map { it.fromLevelId to it.toLevelId }

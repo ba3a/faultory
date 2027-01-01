@@ -41,7 +41,7 @@ internal class ShopFloorState(
     WorkerMovementAccess,
     WaveAccess,
     DoorAccess,
-    VisitorAccess,
+    InspectorAccess,
     ConveyorAccess,
     ProductionAccess,
     QaAccess,

@@ -87,6 +87,13 @@ class ItemCardTest {
     }
 
     @Test
+    fun `the card of the leaky barrel shows what it wets and how often it is written up`() {
+        val barrel = linesFor("safety-audit", machine("leaky-barrel")).map { it.text }
+        assertTrue("Wets the floor 1 tile around it" in barrel, "$barrel")
+        assertTrue("Written up 3 times a visit, every 10 s" in barrel, "$barrel")
+    }
+
+    @Test
     fun `the upgrade tree marks what this level does not offer and what is locked`() {
         val elsewhere = linesFor("wheel-works", worker("anywork-1")).filter { it.style == ItemCardStyle.DIMMED }
         assertEquals(

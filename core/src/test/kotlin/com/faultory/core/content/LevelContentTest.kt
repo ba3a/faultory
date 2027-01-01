@@ -190,7 +190,15 @@ class LevelContentTest {
     }
 
     private companion object {
-        val PLAY_ORDER = listOf("wheel-works", "cat-visit", "spring-shop", "gear-hall", "servo-rush", "office-party")
+        val PLAY_ORDER = listOf(
+            "wheel-works",
+            "cat-visit",
+            "spring-shop",
+            "gear-hall",
+            "servo-rush",
+            "office-party",
+            "safety-audit"
+        )
     }
 
     private fun problemsOf(level: LevelDefinition) = LevelContentCheck.problems(level, listOf(level), catalog)

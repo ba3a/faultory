@@ -1,5 +1,6 @@
 package com.faultory.balance.bot
 
+import com.faultory.core.content.FaultyProductStrategy
 import com.faultory.core.content.FixtureProfile
 import com.faultory.core.content.GameContent
 import com.faultory.core.content.LevelWave
@@ -42,6 +43,10 @@ enum class LessonStyle {
  * - assembly: no machine that consumes parts, so only simple producers;
  * - counter, on a level with waves: nothing against the visitors. The three styles share the plan for
  *   producers and gates there, and differ in nothing but the counter.
+ *
+ * Where inspectors come, the counter is the gate itself: a bot that knows the lesson has one that
+ * keeps faulty products off the floor, and nothing else. The others have one that does not, and the
+ * one that learns from the first wave adds a leaky barrel to it.
  */
 class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle) :
     PolicyBot(content, seed) {
@@ -166,10 +171,15 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
         val products = allMachineOffers(session).mapNotNull { it.producedProductId() }.toSet()
         val gate = allMachineOffers(session)
             .filter { spec -> spec.type == MachineType.QA && products.all(spec::acceptsProduct) }
+            .filter { inspectorBehaviour(session) == null || isTidy(it) == (style == LessonStyle.KNOWS) }
             .maxByOrNull { it.qaProfile?.detectionAccuracy ?: 0f }
             ?: return null
         return purchase(session, gate, tilesNearShippingFirst(session))
     }
+
+    /** Whether [gate] keeps faulty products off the floor. */
+    private fun isTidy(gate: MachineSpec): Boolean =
+        gate.qaProfile?.faultyProductStrategy != FaultyProductStrategy.PUT_ON_FREE_TILE
 
     /**
      * A gate near the exit sees every product, wherever it joined the belt. It stands a few tiles
@@ -205,7 +215,7 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
         }
     }
 
-    /** What holds off the visitors here: a guard for each friend, or else a box for each cat. */
+    /** What holds off the visitors here: a guard for each friend, a box for each cat, or a leaky barrel. */
     private fun counterOf(session: HeadlessLevelSession): Counter? {
         val friends = session.waves.maxOf { wave -> visitorsIn(wave) { it is VisitorBehaviour.HandOut } }
         val cats = session.waves.maxOf { wave -> visitorsIn(wave) { it is VisitorBehaviour.SitAround } }
@@ -218,12 +228,36 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
                 val boxes = machines(session).count { machine -> machine.catalogId == it.id }
                 Counter(PlacedShopObjectKind.MACHINE, it.id, it.installCost, cats, boxes, boxTiles(session))
             }
-            else -> null
+            // Whoever knows the lesson has the right gate, and needs no barrel.
+            inspectorBehaviour(session) == null || style == LessonStyle.KNOWS -> null
+            else -> barrelOffer(session)?.let {
+                val barrels = machines(session).count { machine -> machine.catalogId == it.id }
+                Counter(PlacedShopObjectKind.MACHINE, it.id, it.installCost, 1, barrels, cornerTiles(session))
+            }
         }
     }
 
     private fun boxOffer(session: HeadlessLevelSession): MachineSpec? =
         allMachineOffers(session).firstOrNull { it.fixtureProfile is FixtureProfile.CardboardBox }
+
+    private fun barrelOffer(session: HeadlessLevelSession): MachineSpec? =
+        allMachineOffers(session).firstOrNull { it.fixtureProfile is FixtureProfile.LeakyBarrel }
+
+    private fun inspectorBehaviour(session: HeadlessLevelSession): VisitorBehaviour.Inspect? = session.waves
+        .flatMap { wave -> (wave.content as? WaveContent.Visitors)?.groups.orEmpty() }
+        .firstNotNullOfOrNull { visitorsById[it.kindId]?.behaviour as? VisitorBehaviour.Inspect }
+
+    /** Around the corner of the floor that is farthest from the belts, a step away from the walls. */
+    private fun cornerTiles(session: HeadlessLevelSession): List<TileCoordinate> {
+        val grid = session.shopFloor.grid
+        val floor = grid.floor
+        val corner = listOf(floor.x + CORNER_CLEARANCE, floor.maxX - CORNER_CLEARANCE)
+            .flatMap { x ->
+                listOf(floor.y + CORNER_CLEARANCE, floor.maxY - CORNER_CLEARANCE).map { y -> TileCoordinate(x, y) }
+            }
+            .maxBy { beltDistance(grid.beltTiles, it) }
+        return tilesNearestBeltFirst(session).sortedBy { it.manhattanDistanceTo(corner) }
+    }
 
     private fun visitorsIn(wave: LevelWave, isOfKind: (VisitorBehaviour?) -> Boolean): Int =
         when (val content = wave.content) {
@@ -307,6 +341,7 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
         const val ROAMING_GUARDS = 5
         const val GUARD_BELT_CLEARANCE = 3
         const val BOX_DOOR_CLEARANCE = 3
+        const val CORNER_CLEARANCE = 2
 
         /** How long after the start of the first wave a player understands it. */
         const val REACTION_SECONDS = 20f

@@ -50,4 +50,24 @@ internal class VisitorSteps(
             it.orientation = Orientation.between(it.position, path.first()) ?: it.orientation
         }
     }
+
+    /** The tiles beside [covered] where [worker] can stand and keeps nobody from their work. */
+    fun tilesBeside(covered: Set<TileCoordinate>, worker: PlacedShopObject.Worker): Set<TileCoordinate> =
+        standingTiles(covered.flatMap(access.grid::orthogonalNeighbors).filter { it !in covered }, worker)
+
+    /** Those of [tiles] where [worker] can stand and keeps nobody from their work. */
+    fun standingTiles(
+        tiles: Collection<TileCoordinate>,
+        worker: PlacedShopObject.Worker
+    ): Set<TileCoordinate> {
+        val grid = access.grid
+        val workplaces = access.placedMachines.flatMapTo(HashSet()) { machine ->
+            access.slotPositionsFor(machine).map { it.accessTile }
+        }
+        access.placedWorkers.mapNotNullTo(workplaces) { it.qaPostTile }
+        return tiles.filterTo(LinkedHashSet()) {
+            it !in workplaces && it !in grid.beltTiles && it !in grid.doorTiles &&
+                !access.isOccupied(it, ignoreObjectId = worker.id)
+        }
+    }
 }

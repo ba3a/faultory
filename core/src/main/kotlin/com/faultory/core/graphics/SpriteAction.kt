@@ -63,6 +63,9 @@ enum class SpriteAction(
     /** Standing at a machine with a cat on it: its operator. */
     PET("pet", setOf(WORKER), standInId = "idle"),
 
+    /** Standing with a notebook: an inspector who writes a violation up. */
+    WRITE("write", setOf(WORKER), standInId = "idle"),
+
     /** Carrying a crate to or from a vehicle on the factory map. */
     LOAD("load", setOf(WORKER), standInId = "carry"),
     PROTEST("protest", setOf(WORKER)),

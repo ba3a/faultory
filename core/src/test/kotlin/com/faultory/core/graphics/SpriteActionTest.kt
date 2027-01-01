@@ -47,7 +47,7 @@ class SpriteActionTest {
             listOf(
                 "idle", "walk", "carry", "belt_enter", "belt_ride", "belt_exit",
                 "pursue", "fall", "lie", "stand_up", "destroy", "drink", "sit", "pet",
-                "load", "protest"
+                "write", "load", "protest"
             ),
             SpriteAction.idsFor(SpriteKind.WORKER)
         )
@@ -93,6 +93,7 @@ class SpriteActionTest {
                 "drink" to listOf("idle"),
                 "sit" to listOf("idle"),
                 "pet" to listOf("idle"),
+                "write" to listOf("idle"),
                 // A stand-in's own stand-in follows it, so an unauthored load still walks.
                 "load" to listOf("carry", "walk"),
                 "hover" to listOf("idle"),

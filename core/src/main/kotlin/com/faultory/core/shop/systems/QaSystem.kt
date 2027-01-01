@@ -47,7 +47,7 @@ internal class QaSystem(
     private val placedWorkers get() = access.placedWorkers
     private val mutableQaInspectionStates get() = access.mutableQaInspectionStates
     private val machineSpecsById get() = access.machineSpecsById
-    private val grid get() = access.grid
+    private val freeTiles = FreeTiles(world = access, occupancy = access)
 
     override val phase = SimulationPhase.QUALITY
 
@@ -296,17 +296,7 @@ internal class QaSystem(
     ): Boolean {
         if (access.productById(productId) == null) return false
 
-        val targetTile = grid.orthogonalNeighbors(beltTile)
-            .filter { candidate ->
-                candidate !in grid.beltTiles &&
-                    candidate !in grid.doorTiles &&
-                    !access.isOccupied(candidate, ignoreProductId = productId, ignoreObjectId = inspector.id)
-            }
-            .minWithOrNull(
-                compareBy<TileCoordinate> { it.manhattanDistanceTo(inspector.position) }
-                    .thenBy { it.x }
-                    .thenBy { it.y }
-            ) ?: return false
+        val targetTile = freeTiles.nearestOnFloor(setOf(beltTile)) ?: return false
 
         val discarded = access.updateProduct(productId) {
             it.state = ShopProductState.ON_FLOOR

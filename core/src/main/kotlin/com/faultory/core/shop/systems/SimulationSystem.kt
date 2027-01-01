@@ -63,7 +63,8 @@ internal enum class SimulationPhase {
     ANIMATION,
 
     /**
-     * Environmental timers — wet-tile drying. Before [MOVEMENT], which rolls a slip chance against
+     * The wet floor: `WetTileSystem` dries it, then `LeakyBarrelSystem` wets the tiles around each
+     * barrel again, so they never dry in between. Before [MOVEMENT], which rolls a slip chance against
      * still-wet tiles: a tile that dries this frame must not also cause a slip on it.
      */
     ENVIRONMENT,
@@ -84,8 +85,8 @@ internal enum class SimulationPhase {
     MOVEMENT,
 
     /**
-     * Waves start and their visitors come, stay and go: `WaveSystem`, `VisitorSystem`, `FriendSystem`,
-     * then `TipsySystem`, which sobers up whoever they left tipsy. After
+     * Waves start and their visitors come, stay and go: `WaveSystem`, `VisitorSystem`, the system
+     * of each kind of visitor, then `TipsySystem`, which sobers up whoever they left tipsy. After
      * [MOVEMENT] so a visitor who arrives this frame acts this frame, and before [PRODUCTION] and
      * [SECURITY] so the machines feel it and the guards see it in that same frame. `WaveSystem` first,
      * so a visitor sets off in the frame it comes in. The wave clock stands still during prep.

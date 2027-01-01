@@ -39,4 +39,26 @@ sealed interface FixtureProfile : TunedNumbers {
         override val numbers: Map<String, Number>
             get() = mapOf("radiusTiles" to radiusTiles, "staySeconds" to staySeconds)
     }
+
+    /**
+     * Keeps every tile of the square up to [radiusTiles] away wet, belts left out; each one dries
+     * within [wetSeconds] once the barrel is gone. An inspector writes the barrel itself up again
+     * after [repeatSeconds], at most [writeUpsPerVisit] times.
+     */
+    @Serializable
+    @SerialName("leaky-barrel")
+    data class LeakyBarrel(
+        val radiusTiles: Int = 1,
+        val wetSeconds: Float = 6f,
+        val repeatSeconds: Float = 10f,
+        val writeUpsPerVisit: Int = 3
+    ) : FixtureProfile {
+        override val numbers: Map<String, Number>
+            get() = mapOf(
+                "radiusTiles" to radiusTiles,
+                "wetSeconds" to wetSeconds,
+                "repeatSeconds" to repeatSeconds,
+                "writeUpsPerVisit" to writeUpsPerVisit
+            )
+    }
 }

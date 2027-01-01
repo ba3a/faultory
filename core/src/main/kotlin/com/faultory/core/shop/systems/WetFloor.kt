@@ -1,14 +1,16 @@
 package com.faultory.core.shop.systems
 
+import com.faultory.core.shop.Orientation
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.WetTileSnapshot
+import com.faultory.core.shop.plus
 
 /**
  * The puddle map: which floor tiles are wet and for how much longer.
  *
  * Owns the state that used to live on [ShopFloorState] as `mutableWetTiles` plus the read/write
  * helpers [WetTileSystem] used to expose to other systems. Keeping it here lets
- * [WorkerMovementSystem] and [CleanerSystem] depend on [WetFloorReads] / [WetFloorWrites] instead of
+ * [WorkerMovementSystem], [CleanerSystem] and [LeakyBarrelSystem] depend on [WetFloorReads] / [WetFloorWrites] instead of
  * on [WetTileSystem] itself, and lets [WetTileSystem] stay a one-line drying step.
  *
  * Deliberately event-free: [mark] and [dry] report what changed so the caller publishes the
@@ -19,9 +21,9 @@ internal class WetFloor(initial: List<WetTileSnapshot> = emptyList()) : WetFloor
     // shortens a puddle" gameplay semantics that a restore has no use for — it just wants the exact
     // remaining time back.
     private val wetByTile: MutableMap<TileCoordinate, Float> =
-        initial.associateTo(HashMap()) { it.tile to it.remainingSeconds }
+        initial.associateTo(LinkedHashMap()) { it.tile to it.remainingSeconds }
 
-    val wetTiles: Map<TileCoordinate, Float> get() = wetByTile
+    override val wetTiles: Map<TileCoordinate, Float> get() = wetByTile
 
     /** This puddle map's own slice of a [com.faultory.core.shop.ShopFloorSnapshot]. */
     fun snapshotRows(): List<WetTileSnapshot> = wetByTile.map { (tile, remaining) -> WetTileSnapshot(tile, remaining) }
@@ -60,12 +62,30 @@ internal class WetFloor(initial: List<WetTileSnapshot> = emptyList()) : WetFloor
     }
 }
 
-/** Read side of [WetFloor] handed to systems that only need to know whether a tile is slippery. */
+/** Read side of [WetFloor] handed to systems that only need to know which tiles are slippery. */
 internal interface WetFloorReads {
+    /** Every wet tile and how much longer it stays wet, the oldest first. */
+    val wetTiles: Map<TileCoordinate, Float>
+
     fun isWet(tile: TileCoordinate): Boolean
 }
 
-/** Write side of [WetFloor] handed to the cleaner, the only actor that leaves a wet trail. */
+/** The wet tiles that hang together with [tile] by their sides; empty when it is dry. */
+internal fun WetFloorReads.puddleAt(tile: TileCoordinate): Set<TileCoordinate> {
+    if (!isWet(tile)) return emptySet()
+    val puddle = linkedSetOf(tile)
+    val edge = ArrayDeque(puddle)
+    while (edge.isNotEmpty()) {
+        val current = edge.removeFirst()
+        for (side in Orientation.entries) {
+            val next = current + side.step()
+            if (isWet(next) && puddle.add(next)) edge += next
+        }
+    }
+    return puddle
+}
+
+/** Write side of [WetFloor] handed to whatever makes the floor wet: the cleaner and the leaky barrels. */
 internal interface WetFloorWrites {
     fun mark(tile: TileCoordinate, durationSeconds: Float): Boolean
 }

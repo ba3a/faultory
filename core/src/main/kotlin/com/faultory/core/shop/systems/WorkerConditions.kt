@@ -23,3 +23,17 @@ internal fun interface WorkerConditions {
         val NONE = WorkerConditions { WorkerCondition.NONE }
     }
 }
+
+/** One answer from several sources: factors multiply, and any source can rule sabotage out. */
+internal class CombinedConditions(private vararg val sources: WorkerConditions) : WorkerConditions {
+    override fun conditionOf(workerId: String): WorkerCondition =
+        sources.fold(WorkerCondition.NONE) { combined, source ->
+            val next = source.conditionOf(workerId)
+            WorkerCondition(
+                speedFactor = combined.speedFactor * next.speedFactor,
+                fixedDefectChance = combined.fixedDefectChance ?: next.fixedDefectChance,
+                canSabotage = combined.canSabotage && next.canSabotage,
+                detectionFactor = combined.detectionFactor * next.detectionFactor
+            )
+        }
+}

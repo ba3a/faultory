@@ -3,6 +3,7 @@ package com.faultory.core.encounters
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.ProductFaultReason
+import com.faultory.core.shop.ViolationKind
 import com.faultory.core.shop.WorkerAssignmentFailureReason
 
 /** A catalog that the values of a breakdown are ids of. */
@@ -79,6 +80,7 @@ object EventCounters {
         counter("visitor.reachedTarget", visitorKind),
         counter("visitor.left", visitorKind),
         counter("visitor.escorted", visitorKind),
+        counter("visitor.violationWrittenUp", values("violation", names<ViolationKind>())),
         counter("worker.tipsy"),
         counter("worker.sober"),
         counter("units.fallen"),

@@ -198,18 +198,8 @@ internal class CatSystem(
     private fun boxProfileOf(unit: PlacedShopObject?): FixtureProfile.CardboardBox? =
         unit?.let { access.machineSpecsById[it.catalogId]?.fixtureProfile as? FixtureProfile.CardboardBox }
 
-    /** The tiles beside [unit] where [cat] keeps nobody from their work. */
-    private fun tilesBeside(unit: PlacedShopObject, cat: PlacedShopObject.Worker): Set<TileCoordinate> {
-        val covered = access.occupiedTilesFor(unit)
-        val workplaces = access.placedMachines.flatMapTo(HashSet()) { machine ->
-            access.slotPositionsFor(machine).map { it.accessTile }
-        }
-        access.placedWorkers.mapNotNullTo(workplaces) { it.qaPostTile }
-        return covered.flatMap(grid::orthogonalNeighbors).filterTo(LinkedHashSet()) {
-            it !in covered && it !in workplaces && it !in grid.beltTiles && it !in grid.doorTiles &&
-                !access.isOccupied(it, ignoreObjectId = cat.id)
-        }
-    }
+    private fun tilesBeside(unit: PlacedShopObject, cat: PlacedShopObject.Worker): Set<TileCoordinate> =
+        steps.tilesBeside(access.occupiedTilesFor(unit), cat)
 
     private companion object {
         val WORKING_TYPES = setOf(MachineType.PRODUCER, MachineType.QA)

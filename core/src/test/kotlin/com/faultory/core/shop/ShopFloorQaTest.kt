@@ -201,6 +201,91 @@ class ShopFloorQaTest {
     }
 
     @Test
+    fun `an untidy gate puts its reject on the nearest free tile when those beside the belt tile are taken`() {
+        // Beside the belt tile (5, 5) are the gate, the door, the belt and a product. (4, 4) is taken as well.
+        val floor = untidyGateFloor(
+            door = TileCoordinate(4, 5),
+            floorProducts = listOf(TileCoordinate(5, 6), TileCoordinate(4, 4))
+        )
+
+        floor.update(0.2f, emptyMap())
+
+        val reject = floor.activeProducts.single { it.id == "reject" }
+        assertEquals(ShopProductState.ON_FLOOR, reject.state)
+        assertEquals(TileCoordinate(6, 4), reject.tile)
+        assertTrue(floor.qaInspectionStates.isEmpty())
+    }
+
+    @Test
+    fun `an untidy gate holds its reject only while no tile off the belts and doors is free`() {
+        val door = TileCoordinate(4, 5)
+        val belt = (5..12).map { TileCoordinate(it, 5) }
+        val last = TileCoordinate(12, 7)
+        val taken = (4..12).flatMap { x -> (4..7).map { y -> TileCoordinate(x, y) } } -
+            belt.toSet() - door - TileCoordinate(5, 4)
+        val floor = untidyGateFloor(door, taken, TileRect(4, 4, 9, 4))
+
+        floor.update(0.2f, emptyMap())
+        assertEquals("machine-1", floor.activeProducts.single { it.id == "reject" }.holderObjectId)
+
+        floor.state.removeProduct("product-$last")
+        floor.update(0.2f, emptyMap())
+        assertEquals(last, floor.activeProducts.single { it.id == "reject" }.tile)
+        assertTrue(floor.qaInspectionStates.isEmpty())
+    }
+
+    @Test
+    fun `an untidy qa worker puts a reject beside itself, not under its feet`() {
+        val worker = qaWorkerProfile(FaultyProductStrategy.PUT_ON_FREE_TILE)
+        val post = TileCoordinate(5, 4)
+        val floor = ShopFloor(
+            blueprint = qaBlueprint(),
+            machineSpecsById = emptyMap(),
+            snapshot = ShopFloorSnapshot(
+                placements = listOf(
+                    PlacedShopObject.Worker(
+                        id = "worker-1",
+                        catalogId = worker.id,
+                        position = post,
+                        orientation = Orientation.NORTH,
+                        workerRole = WorkerRole.QA,
+                        qaPostTile = post
+                    )
+                ),
+                products = listOf(wheel("reject", TileCoordinate(5, 5), ShopProductState.ON_BELT))
+            )
+        )
+
+        floor.update(0.3f, mapOf(worker.id to worker))
+
+        assertEquals(TileCoordinate(4, 5), floor.activeProducts.single().tile)
+        assertNull((floor.findObjectById("worker-1") as? PlacedShopObject.Worker)?.carriedProductId)
+    }
+
+    /** A gate that inspects a faulty wheel on the belt tile (5, 5), with [floorProducts] lying around. */
+    private fun untidyGateFloor(
+        door: TileCoordinate,
+        floorProducts: List<TileCoordinate>,
+        floor: TileRect = qaBlueprint().floor
+    ): ShopFloor {
+        val gate = qaMachineSpec(strategy = FaultyProductStrategy.PUT_ON_FREE_TILE, falsePositiveChance = 0f)
+        return ShopFloor(
+            blueprint = qaBlueprint().copy(floor = floor, doors = listOf(ShopDoor("west", door, Orientation.WEST))),
+            machineSpecsById = mapOf(gate.id to gate),
+            snapshot = ShopFloorSnapshot(
+                placements = listOf(
+                    PlacedShopObject.Machine("machine-1", gate.id, TileCoordinate(5, 4), Orientation.NORTH)
+                ),
+                products = floorProducts.map { wheel("product-$it", it, ShopProductState.ON_FLOOR) } +
+                    wheel("reject", TileCoordinate(5, 5), ShopProductState.ON_BELT)
+            )
+        )
+    }
+
+    private fun wheel(id: String, tile: TileCoordinate, state: ShopProductState) =
+        ShopProduct(id, "wheel", "wheel-press", ProductFaultReason.PRODUCTION_DEFECT, state, tile)
+
+    @Test
     fun `automatic producer with full faulty capacity does not start new production`() {
         val automaticProducer = producerSpec(
             manuality = Manuality.AUTOMATIC,
@@ -228,7 +313,7 @@ class ShopFloorQaTest {
         assertTrue(shopFloor.machineProductionStates.isEmpty())
     }
 
-    private fun qaWorkerProfile(): WorkerProfile {
+    private fun qaWorkerProfile(strategy: FaultyProductStrategy = FaultyProductStrategy.DESTROY): WorkerProfile {
         return WorkerProfile(
             id = "line-inspector",
             level = 1,
@@ -242,7 +327,7 @@ class ShopFloorQaTest {
                     inspectionDurationSeconds = 0.2f,
                     detectionAccuracy = 1f,
                     falsePositiveChance = 0f,
-                    faultyProductStrategy = FaultyProductStrategy.DESTROY,
+                    faultyProductStrategy = strategy,
                     acceptedProductIds = listOf("wheel")
                 )
             )

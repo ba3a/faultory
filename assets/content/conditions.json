@@ -7,6 +7,10 @@
     {
       "id": "office-party-unlocked",
       "body": { "type": "level.completed", "levelId": "servo-rush", "minStars": 1 }
+    },
+    {
+      "id": "safety-audit-unlocked",
+      "body": { "type": "level.completed", "levelId": "office-party", "minStars": 1 }
     }
   ]
 }

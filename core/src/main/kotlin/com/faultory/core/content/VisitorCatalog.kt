@@ -71,4 +71,34 @@ sealed interface VisitorBehaviour : TunedNumbers {
     ) : VisitorBehaviour {
         override val numbers: Map<String, Number> get() = mapOf("sitSeconds" to sitSeconds)
     }
+
+    /**
+     * Walks to the nearest violation, writes it up and looks for the next one. Workers near by go by
+     * the book. It leaves early when it finds nothing.
+     */
+    @Serializable
+    @SerialName("inspect")
+    data class Inspect(
+        /** How far from it workers are slower. */
+        val radiusTiles: Int = 5,
+        /** Multiplies the speed of a worker who goes by the book. */
+        val speedFactor: Float = 0.5f,
+        val writeUpSeconds: Float = 6f,
+        /** How much longer each write-up makes the visit. */
+        val extraSeconds: Float = 6f,
+        /** How long it looks for a violation before it leaves. */
+        val patienceSeconds: Float = 15f,
+        /** How far it walks at a time while it looks. */
+        val strollTiles: Int = 8
+    ) : VisitorBehaviour {
+        override val numbers: Map<String, Number>
+            get() = mapOf(
+                "radiusTiles" to radiusTiles,
+                "writeUpSeconds" to writeUpSeconds,
+                "extraSeconds" to extraSeconds,
+                "patienceSeconds" to patienceSeconds,
+                "strollTiles" to strollTiles
+            )
+        override val shares: Map<String, Float> get() = mapOf("speedFactor" to speedFactor)
+    }
 }

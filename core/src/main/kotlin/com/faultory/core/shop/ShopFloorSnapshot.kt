@@ -85,12 +85,51 @@ data class VisitorState(
     /** The tile that [blockedSeconds] counts for. */
     val blockedAt: TileCoordinate? = null,
     /** The guard who shows it out. */
-    val escortId: String? = null
+    val escortId: String? = null,
+    /** For a kind that inspects. */
+    val inspection: InspectionState = InspectionState()
 ) {
     /** On its way out, without a way to the door yet. */
     fun leaving(): VisitorState =
         copy(phase = VisitorPhase.LEAVING, target = null, targetObjectId = null, replanSeconds = 0f)
 }
+
+/** What an inspector is at, and what it has written up on this visit. */
+@Serializable
+data class InspectionState(
+    /** What it walks to or writes up. */
+    val violation: Violation? = null,
+    /** Until the write-up is done. */
+    val writingSeconds: Float = 0f,
+    /** How long it has looked for a violation in vain. */
+    val idleSeconds: Float = 0f,
+    val writtenProductIds: List<String> = emptyList(),
+    /** The workers who have not got up since. */
+    val writtenWorkerIds: List<String> = emptyList(),
+    /** Every tile, still wet, of the puddles it has written up. */
+    val writtenTiles: List<TileCoordinate> = emptyList(),
+    val writtenBarrels: List<BarrelWriteUps> = emptyList()
+)
+
+/** One thing to write up: the unit or product [objectId], or the puddle that covers [tile]. */
+@Serializable
+data class Violation(
+    val kind: ViolationKind,
+    val objectId: String? = null,
+    val tile: TileCoordinate? = null
+)
+
+@Serializable
+enum class ViolationKind {
+    PUDDLE,
+    PRODUCT,
+    FALLEN_WORKER,
+    LEAKY_BARREL
+}
+
+/** The barrel [machineId] was written up [count] times, and cannot be again for [cooldownSeconds]. */
+@Serializable
+data class BarrelWriteUps(val machineId: String, val count: Int, val cooldownSeconds: Float)
 
 /** Where a visitor sat: on the unit [objectId] from [tile], or on [tile] itself without one. */
 @Serializable
