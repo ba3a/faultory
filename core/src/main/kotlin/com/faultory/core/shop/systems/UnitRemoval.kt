@@ -1,16 +1,11 @@
 package com.faultory.core.shop.systems
 
-import com.faultory.core.encounters.ProductDestroyedEvent
-import com.faultory.core.encounters.ProductPlacedOnBeltEvent
-import com.faultory.core.encounters.ProductPlacedOnFloorEvent
 import com.faultory.core.encounters.PursuitAbandonedEvent
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.ProductFaultReason
-import com.faultory.core.shop.QaInspectionState
 import com.faultory.core.shop.ShopProduct
 import com.faultory.core.shop.ShopProductState
-import com.faultory.core.shop.TileCoordinate
 
 /**
  * Takes a unit off the floor without losing a product or leaving anything that points at it: held
@@ -20,27 +15,25 @@ import com.faultory.core.shop.TileCoordinate
 internal class UnitRemoval(
     private val access: PlacementAccess,
     private val interactions: InteractionCanceller,
+    private val absentWorkers: AbsentWorkers = AbsentWorkers(),
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) {
-    private val grid get() = access.grid
-    private val freeTiles = FreeTiles(world = access, occupancy = access)
+    private val release = ProductRelease(access, events)
 
     fun remove(unit: PlacedShopObject) {
         interactions.cancel(unit.id)
         val footprint = access.occupiedTilesFor(unit)
         val contents = if (unit is PlacedShopObject.Machine) contentsOf(unit) else emptyList()
         val inspection = access.qaInspectionStates.firstOrNull { it.inspectorObjectId == unit.id }
-        val heldProductIds = access.activeProducts
-            .filter { it.holderObjectId == unit.id || it.carrierWorkerId == unit.id }
-            .map { it.id }
+        val heldProductIds = release.heldBy(unit.id)
 
         access.mutableQaInspectionStates.removeAll { it.inspectorObjectId == unit.id }
         access.mutableMachineProductionStates.removeAll { it.machineId == unit.id }
         // Also drops the recipe row, animation and replan state, and frees the unit's tiles.
         access.removePlacedObject(unit.id)
 
-        heldProductIds.forEach { releaseHeld(it, unit, inspection) }
-        contents.forEach { releaseStored(it, unit.id, footprint) }
+        heldProductIds.forEach { release.releaseHeld(it, unit, inspection) }
+        contents.forEach { release.releaseStored(it, unit.id, footprint) }
         clearReferences(unit.id)
     }
 
@@ -67,64 +60,9 @@ internal class UnitRemoval(
         }
     }
 
-    /**
-     * A carried product stays where the worker stood. An inspected one returns to its belt tile, or,
-     * if the belt has moved another product there, to the nearest free belt tile: only a product on
-     * the belt can be inspected again.
-     */
-    private fun releaseHeld(productId: String, unit: PlacedShopObject, inspection: QaInspectionState?) {
-        val inspectedAt = inspection?.takeIf { it.productId == productId }?.beltTile
-        val origin = inspectedAt ?: unit.position
-        val tile = origin.takeIf { freeTiles.isFree(it, productId) }
-            ?: inspectedAt?.let { freeTiles.nearest(setOf(it)) { candidate -> candidate in grid.beltTiles } }
-            ?: freeTiles.nearest(setOf(origin)) { true }
-        val product = access.updateProduct(productId) {
-            it.carrierWorkerId = null
-            it.holderObjectId = null
-            it.reworkTargetMachineId = null
-            it.beltProgress = 0f
-            if (tile != null) {
-                it.state = stateAt(tile)
-                it.tile = tile
-            }
-        } ?: return
-        if (tile == null) destroy(product, unit.id) else publishPlaced(product, tile, unit.id)
-    }
-
-    private fun releaseStored(product: ShopProduct, unitId: String, footprint: Set<TileCoordinate>) {
-        val tile = freeTiles.nearestOnFloor(footprint)
-        if (tile == null) {
-            destroy(product, unitId)
-            return
-        }
-        product.tile = tile
-        access.addProduct(product)
-        publishPlaced(product, tile, unitId)
-    }
-
-    private fun stateAt(tile: TileCoordinate): ShopProductState =
-        if (tile in grid.beltTiles) ShopProductState.ON_BELT else ShopProductState.ON_FLOOR
-
-    private fun publishPlaced(product: ShopProduct, tile: TileCoordinate, byObjectId: String) {
-        events.publish {
-            if (product.state == ShopProductState.ON_BELT) {
-                ProductPlacedOnBeltEvent(product.id, product.productId, tile, byObjectId, it)
-            } else {
-                ProductPlacedOnFloorEvent(product.id, product.productId, tile, byObjectId, it)
-            }
-        }
-    }
-
-    /** The floor is full: the product goes, but not without a trace. */
-    private fun destroy(product: ShopProduct, unitId: String) {
-        access.removeProduct(product.id)
-        events.publish {
-            ProductDestroyedEvent(unitId, product.id, product.productId, product.faultReason, it)
-        }
-    }
-
     /** Ids can be issued again after a reload, so nothing may keep naming a removed unit. */
     private fun clearReferences(unitId: String) {
+        absentWorkers.forgetMachine(unitId)
         for (worker in access.placedWorkers) {
             if (worker.assignedMachineId == unitId) unassign(worker.id)
             if (worker.pursuitTargetWorkerId == unitId) abandonPursuit(worker.id, unitId)

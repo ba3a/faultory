@@ -43,7 +43,8 @@ enum class HintSkill {
     STAFF_CAMERA,
     UPGRADE_UNIT,
     FEED_SERVO,
-    PLACE_BOX
+    PLACE_BOX,
+    WEAR_COSTUME
 }
 
 /** What on the floor calls for a hint; [HintSituations] decides each one. */
@@ -60,7 +61,8 @@ enum class HintSituation {
     CAMERA_WITHOUT_OPERATOR,
     UPGRADE_AFFORDABLE,
     MACHINE_LACKS_INPUT,
-    CAT_WITHOUT_BOX
+    CAT_WITHOUT_BOX,
+    WORKER_TAKEN
 }
 
 /** Which of the things a situation is about the hint points at. */

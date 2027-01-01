@@ -1,0 +1,6 @@
+{
+  "displayName": "Agents",
+  "subtitle": "Keep your workers in the shop.",
+  "description": "Agents walk in two at a time and walk out with your workers, who are back half a minute later. Agents have no interest in robots, and a robot costume fools them. It costs the worker some speed: right-click a worker to buy one.",
+  "lockedHint": "Earn a star in Safety Audit."
+}

@@ -22,7 +22,7 @@ import kotlin.random.Random
 /**
  * Guards go after saboteurs and after friends who have not handed anything out yet, whoever is
  * nearest. A saboteur is stopped at the machine; a friend is walked to the door, and the pursuit
- * lasts until it is out.
+ * lasts until it is out. A guard with a desk goes after nobody.
  */
 internal class SecuritySystem(
     private val access: SecurityAccess,
@@ -68,7 +68,8 @@ internal class SecuritySystem(
         // Iterating a snapshot of the ids, not the live index, mirroring the QA inspection loop:
         // placedSecurityWorkers is the live list, and a worker whose role changes to or from
         // SECURITY is added to or removed from it, which would skip an entry or run off the end.
-        // Nothing in the schedule writes workerRole today, but the loop should not depend on that.
+        // WorkerTaking clears the role of a guard whom an agent takes. That happens in an earlier
+        // phase today, but the loop should not depend on that.
         // Records are also re-read per iteration: an earlier iteration can hand one a payload or
         // send it somewhere, and the snapshot's elements would be as current either way, so the
         // re-read exists to skip a worker that has left the floor entirely.
@@ -76,20 +77,23 @@ internal class SecuritySystem(
 
         for (securityId in securityWorkerIds) {
             val current = access.findObjectById(securityId) as? PlacedShopObject.Worker ?: continue
-            val profile = workerProfilesById[current.catalogId] ?: continue
-            val roleProfile = profile.profileFor(WorkerRole.SECURITY) ?: continue
+            direct(current, targets, workerProfilesById)
+        }
+    }
 
-            if (current.pursuitTargetWorkerId != null) {
-                handleSecurityPursuit(current, targets, profile)
-                continue
-            }
-
-            if (isSecurityOnDutyAtCamera(current)) {
-                dispatchFromCamera(current, securityWorkers, targets, workerProfilesById)
-                continue
-            }
-
-            handleRoamingSecurity(current, profile, roleProfile, targets)
+    private fun direct(
+        security: PlacedShopObject.Worker,
+        targets: Targets,
+        workerProfilesById: Map<String, WorkerProfile>
+    ) {
+        val profile = workerProfilesById[security.catalogId] ?: return
+        val roleProfile = profile.profileFor(WorkerRole.SECURITY) ?: return
+        when {
+            staysAtDesk(security, targets) -> Unit
+            security.pursuitTargetWorkerId != null -> handleSecurityPursuit(security, targets, profile)
+            isSecurityOnDutyAtCamera(security) ->
+                dispatchFromCamera(security, placedSecurityWorkers, targets, workerProfilesById)
+            else -> handleRoamingSecurity(security, profile, roleProfile, targets)
         }
     }
 
@@ -105,6 +109,13 @@ internal class SecuritySystem(
                 worker.assignedMachineId in sabotagingMachineIds &&
                 access.isWorkerAtAssignedSlot(worker)
         }
+    }
+
+    /** A desk needs its guard to stay: WorkerObjectiveSystem walks them there, and nobody calls them off. */
+    private fun staysAtDesk(security: PlacedShopObject.Worker, targets: Targets): Boolean {
+        if (!access.operatesFixture(security)) return false
+        security.pursuitTargetWorkerId?.let { abandonPursuit(security, it, targets) }
+        return true
     }
 
     private fun isSecurityOnDutyAtCamera(security: PlacedShopObject.Worker): Boolean {

@@ -1,12 +1,13 @@
 package com.faultory.editor.ui.inspector
 
 import com.faultory.core.audio.SoundCatalog
-import com.faultory.core.effects.EffectCatalog
+import com.faultory.core.content.CostumeDefinition
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.ProductDefinition
 import com.faultory.core.content.VisitorDefinition
 import com.faultory.core.content.WorkerProfile
+import com.faultory.core.effects.EffectCatalog
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.graphics.InteractionCatalog
 import com.faultory.core.graphics.InteractionDefinition
@@ -14,6 +15,7 @@ import com.faultory.core.shop.ShopBlueprint
 import com.faultory.core.theme.UiTheme
 import com.faultory.core.tutorial.HintCatalog
 import com.faultory.core.tutorial.HintDefinition
+import com.faultory.editor.model.CostumeCollection
 import com.faultory.editor.model.EditorSession
 import com.faultory.editor.model.EncounterCollection
 import com.faultory.editor.model.HintCollection
@@ -73,7 +75,8 @@ class SelectionForms(
         is AssetSelection.MapElement -> mapElementBundle(selection.kind.collection, selection.id)
         is AssetSelection.Encounter -> plotBundle(EncounterCollection, selection.id)
         is AssetSelection.NamedCondition -> plotBundle(NamedConditionCollection, selection.id)
-        is AssetSelection.Hint, is AssetSelection.Interaction, is AssetSelection.Visitor -> entryBundle(selection)
+        is AssetSelection.Hint, is AssetSelection.Interaction, is AssetSelection.Visitor,
+        is AssetSelection.Costume -> entryBundle(selection)
         is AssetSelection.InterfaceTexts, AssetSelection.MapRoot, AssetSelection.TutorialRoot,
         AssetSelection.InteractionsRoot, AssetSelection.InterfaceTheme, AssetSelection.Sounds,
         AssetSelection.Effects -> wholeBundle(selection)
@@ -93,6 +96,10 @@ class SelectionForms(
             instance = VisitorCollection.find(document, selection.id),
             serializer = VisitorDefinition.serializer(),
         ) { session.update(VisitorCollection, selection.id, it) }
+        is AssetSelection.Costume -> bundleFor(
+            instance = CostumeCollection.find(document, selection.id),
+            serializer = CostumeDefinition.serializer(),
+        ) { session.update(CostumeCollection, selection.id, it) }
         else -> null
     }
 

@@ -61,4 +61,15 @@ sealed interface FixtureProfile : TunedNumbers {
                 "writeUpsPerVisit" to writeUpsPerVisit
             )
     }
+
+    /**
+     * While a guard sits at it, an agent who comes as near as [radiusTiles] fills in forms for
+     * [formSeconds]. It serves one agent at a time, and each agent once.
+     */
+    @Serializable
+    @SerialName("paperwork-desk")
+    data class PaperworkDesk(val radiusTiles: Int = 4, val formSeconds: Float = 15f) : FixtureProfile {
+        override val numbers: Map<String, Number>
+            get() = mapOf("radiusTiles" to radiusTiles, "formSeconds" to formSeconds)
+    }
 }

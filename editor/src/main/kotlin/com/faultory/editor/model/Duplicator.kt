@@ -19,9 +19,7 @@ class Duplicator(private val document: EditorDocument) {
 
     private fun duplicateSelected(selection: AssetSelection, newId: String): DocumentEdit<DuplicateResult> =
         when (selection) {
-            is AssetSelection.Product -> duplicateEntry(ProductCollection, selection.id, newId)
-            is AssetSelection.Worker -> duplicateEntry(WorkerCollection, selection.id, newId)
-            is AssetSelection.Machine -> duplicateEntry(MachineCollection, selection.id, newId)
+            is AssetSelection.ShopCatalogEntry -> duplicateShopEntry(selection, newId)
             is AssetSelection.Visitor -> duplicateEntry(VisitorCollection, selection.id, newId)
             is AssetSelection.Level -> duplicateLevel(selection.id, newId)
             is AssetSelection.Blueprint -> duplicateBlueprint(selection.shopAssetPath, newId)
@@ -36,6 +34,16 @@ class Duplicator(private val document: EditorDocument) {
             AssetSelection.Effects ->
                 refused(DuplicateResult.InvalidId("Only an entry of a list can be duplicated"))
         }
+
+    private fun duplicateShopEntry(
+        selection: AssetSelection.ShopCatalogEntry,
+        newId: String,
+    ): DocumentEdit<DuplicateResult> = when (selection) {
+        is AssetSelection.Product -> duplicateEntry(ProductCollection, selection.id, newId)
+        is AssetSelection.Worker -> duplicateEntry(WorkerCollection, selection.id, newId)
+        is AssetSelection.Machine -> duplicateEntry(MachineCollection, selection.id, newId)
+        is AssetSelection.Costume -> duplicateEntry(CostumeCollection, selection.id, newId)
+    }
 
     private fun refused(result: DuplicateResult) = DocumentEdit(result, document)
 

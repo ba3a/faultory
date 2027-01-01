@@ -59,7 +59,8 @@ class TutorialLevelsTest {
             "gear-hall" to listOf("gear-mill", "auto-wheel-press", "weight-checker"),
             "servo-rush" to listOf("servo-station"),
             "office-party" to listOf("snack-table", "coffee-machine"),
-            "safety-audit" to listOf("leaky-barrel", "multi-angle-camera-gate", "spectral-camera-gate")
+            "safety-audit" to listOf("leaky-barrel", "multi-angle-camera-gate", "spectral-camera-gate"),
+            "agent-visit" to listOf("paperwork-desk")
         )
         val costs = content.shopCatalog.workers.associate { it.id to it.hireCost } +
             content.shopCatalog.machines.associate { it.id to it.installCost }
@@ -81,6 +82,33 @@ class TutorialLevelsTest {
         assertSoldAfter("wheel-works", setOf("cardboard-box"))
         assertSoldAfter("servo-rush", setOf("snack-table", "coffee-machine"))
         assertSoldAfter("office-party", setOf("leaky-barrel"))
+        assertSoldAfter("safety-audit", setOf("paperwork-desk"))
+    }
+
+    @Test
+    fun `every level sells the robot costume once Safety Audit has a star, and none before`() {
+        val before = levels.indexOfFirst { it.id == "safety-audit" }
+        for ((passed, sold) in mapOf(before to emptyList(), before + 1 to listOf("robot-costume"))) {
+            val saves = savesWithStars(levels.take(passed), stars = 1)
+            for (level in levels) {
+                val session = HeadlessGame(content = content, saveRepository = saves).openLevel(level.id)
+                val worker = session.hireAnyone()
+                assertEquals(sold, session.costumeOptions(worker.id).map { it.id }, level.id)
+                val cash = session.cash
+                assertEquals(sold.isNotEmpty(), session.putOnCostume(worker.id, "robot-costume"), level.id)
+                assertEquals(if (sold.isEmpty()) 0 else 20, cash - session.cash, level.id)
+                assertEquals(sold.isNotEmpty(), session.takeOffCostume(worker.id), level.id)
+            }
+        }
+    }
+
+    private fun HeadlessLevelSession.hireAnyone(): PlacedShopObject {
+        val worker = offers().first { it.kind == PlacedShopObjectKind.WORKER }
+        val floor = shopFloor.grid.floor
+        val tile = floor.yRange.flatMap { y -> floor.xRange.map { x -> TileCoordinate(x, y) } }
+            .first { shopFloor.grid.isBuildable(it) && !shopFloor.isOccupied(it) }
+        val result = buyAndPlace(worker.kind, worker.catalogId, tile)
+        return assertIs<PurchaseResult.Success>(result).placedObject
     }
 
     @Test
@@ -223,7 +251,7 @@ class TutorialLevelsTest {
         shopId = levelId,
         unlockedWorkerIds = emptyList(),
         unlockedMachineIds = emptyList(),
-        startingCash = 0
+        startingCash = 500
     ).copy(
         bestStars = stars,
         lastCompletedRun = CompletedRunStats(

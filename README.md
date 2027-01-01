@@ -232,6 +232,7 @@ and the clock; building, assigning, rotating, upgrading, selling and the camera 
 | Right-click a worker > assign | pick a target with a click instead, or take the nearest QA post |
 | **Auto-assign** button in the bank | send each idle worker to a free machine, if only one machine type is within reach |
 | Right-click a unit > **Sell $N** | sell a hired worker or a machine: full refund in prep, then the shop's refund share (`floorTuning.shiftRefundShare`, half by default) |
+| Right-click a worker > **Robot costume $N** / **Take off costume** | agents ignore the worker, who works slower; once the costume is unlocked, every level sells it |
 | `Esc` | cancel a worker drag, close an item card or the upgrade window, or open the pause menu |
 | Rest the pointer on a bank card for 0.6 s | show its item card: price, stats, upgrades; it closes when the pointer leaves |
 | Right-click a bank card | keep its item card open until `Esc` or a click elsewhere (that click only closes it) |
@@ -308,9 +309,9 @@ two, on purpose.
 | `F1` | cycle chrome preset — `NORMAL` → `CLEAN` → `TECHNICAL` |
 | `F2` / `F3` / `F4` | toggle the debug overlay / grid lines / HUD + bank panel |
 | `F10` | start / stop frame export |
-| `1`–`6` | cue the *next* roll of that chance to fire (sabotage, defect, QA detect, QA false-positive, worker slip, cleaner spawn) |
-| `Shift`+`1`–`6` | cue the next roll of that chance *not* to fire |
-| `Ctrl`+`1`–`6` | standing force — every roll of that kind fires until cleared |
+| `1`–`7` | cue the *next* roll of that chance to fire (sabotage, defect, QA detect, QA false-positive, worker slip, cleaner spawn, paper check) |
+| `Shift`+`1`–`7` | cue the next roll of that chance *not* to fire |
+| `Ctrl`+`1`–`7` | standing force — every roll of that kind fires until cleared |
 | `Ctrl`+`0` | clear every queued cue and standing force |
 
 `F9` (force shape rendering) and `Esc` keep their normal meaning.

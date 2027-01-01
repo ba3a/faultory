@@ -46,6 +46,8 @@ internal class ShopFloorState(
     ProductionAccess,
     QaAccess,
     SecurityAccess,
+    AbsentWorkerAccess,
+    WorkerTakingAccess,
     WorkerObjectiveAccess,
     CleanerAccess,
     PlacementAccess,
@@ -365,11 +367,11 @@ internal class ShopFloorState(
         }
     }
 
-    var nextObjectSequence: Int = (snapshot.placements.map { it.id } + snapshot.visitors.visitors.map { it.workerId })
-        .mapNotNull { sequenceOf(it) }
-        .maxOrNull()
-        ?.plus(1)
-        ?: 1
+    var nextObjectSequence: Int = buildList {
+        addAll(snapshot.placements.map { it.id })
+        addAll(snapshot.visitors.visitors.map { it.workerId })
+        addAll(snapshot.absentWorkers.map { it.worker.id })
+    }.mapNotNull { sequenceOf(it) }.maxOrNull()?.plus(1) ?: 1
 
     var nextProductSequence: Int = buildList {
         addAll(snapshot.products.mapNotNull { sequenceOf(it.id) })
@@ -383,8 +385,9 @@ internal class ShopFloorState(
 
     /**
      * This state's own slice of a [ShopFloorSnapshot] — everything except [ShopFloorSnapshot.wetTiles],
-     * and [ShopFloorSnapshot.visitors], which [ShopFloor] composes in separately since the puddle map
-     * lives on [WetFloor] and the visitors on [VisitorRoster], not here.
+     * [ShopFloorSnapshot.visitors], [ShopFloorSnapshot.tipsyWorkers] and [ShopFloorSnapshot.absentWorkers],
+     * which [ShopFloor] composes in separately since they live on [WetFloor], [VisitorRoster],
+     * [TipsyWorkers] and [AbsentWorkers], not here.
      * The five tables are read through their `IdIndexedMutableList`s as copies: those lists are live
      * views (see [placedObjects]), and a save row must outlive the tick that took it. Placed
      * objects, products and recipe rows are all mutated in place, so those three are `detached()`

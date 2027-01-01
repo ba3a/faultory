@@ -2,6 +2,7 @@ package com.faultory.balance
 
 import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.headless.HeadlessGame
+import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemoryEncounterProgressRepository
 import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.shop.AssignmentTarget
@@ -135,6 +136,32 @@ class PlanPlayerTest {
         assertEquals(emptyList(), player.failures)
         val posted = assertIs<PlacedShopObject.Worker>(s.placedObjects.single { it.id == worker.id })
         assertEquals(farthest, posted.qaPostTile)
+    }
+
+    @Test
+    fun `a costume goes on and off by plan`() {
+        val saves = InMemorySaveRepository().apply {
+            save(
+                GameSave.forLevel("safety-audit", "safety-audit", emptyList(), emptyList(), startingCash = 0)
+                    .copy(bestStars = 1)
+            )
+        }
+        val s = HeadlessGame(content = content, seed = 1L, saveRepository = saves).openLevel(levelId)
+        val steps = listOf(
+            PlanStep(at = 0f, `do` = PlanCommand.BUY, objectKind = "WORKER", catalogId = "anywork-1",
+                tile = listOf(20, 5), `as` = "robot"),
+            PlanStep(at = 0f, `do` = PlanCommand.PUT_ON_COSTUME, `object` = "robot", catalogId = "robot-costume")
+        )
+        val player = PlanPlayer(Plan(forLevel = levelId, steps = steps))
+        player.act(s)
+        assertEquals(emptyList(), player.failures)
+        val worker = s.placedObjects.filterIsInstance<PlacedShopObject.Worker>().single()
+        assertEquals("robot-costume", worker.costumeId)
+
+        val off = PlanStep(at = 0f, `do` = PlanCommand.TAKE_OFF_COSTUME, `object` = worker.id)
+        val undress = PlanPlayer(Plan(forLevel = levelId, steps = listOf(off, off)))
+        undress.act(s)
+        assertEquals("takeOffCostume ${worker.id}: wears no costume", undress.failures.single().reason)
     }
 
     @Test

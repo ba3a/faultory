@@ -72,7 +72,8 @@ object ShopFloorFactory {
             events = events,
             cleanerSpawnGate = cleanerSpawnGateOverride ?: realCleanerSpawnGate,
             interactionCatalogProvider = interactionCatalogProvider,
-            availableUpgradeIds = level.availableUpgradeIds
+            availableUpgradeIds = level.availableUpgradeIds,
+            costumesById = shopCatalog.costumes.associateBy { it.id }
         )
     }
 }

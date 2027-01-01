@@ -1,5 +1,6 @@
 package com.faultory.editor.model
 
+import com.faultory.core.content.CostumeDefinition
 import com.faultory.core.content.MachineRecipe
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
@@ -11,7 +12,7 @@ import com.faultory.core.content.WorkerRoleProfile
 import com.faultory.editor.ui.tree.AssetSelection
 
 /*
- * The three lists of the shop catalog. Each blank entry gets a skin named after it, so the artist's
+ * The lists of the shop catalog. Each blank entry with a skin gets one named after it, so the artist's
  * next step is to upload art into its grid, as for a new ground tile or wall piece.
  */
 
@@ -90,6 +91,22 @@ object MachineCollection : CatalogCollection<MachineSpec>("machine", "Machines")
     }
 
     override fun selectionOf(id: String): AssetSelection = AssetSelection.Machine(id)
+}
+
+object CostumeCollection : CatalogCollection<CostumeDefinition>("costume", "Costumes") {
+    override fun entries(document: EditorDocument) = document.shopCatalog.costumes
+
+    override fun store(document: EditorDocument, entries: List<CostumeDefinition>) =
+        document.copy(shopCatalog = document.shopCatalog.copy(costumes = entries))
+
+    override fun idOf(entry: CostumeDefinition) = entry.id
+
+    override fun withId(entry: CostumeDefinition, id: String) = entry.copy(id = id)
+
+    /** It slows nobody down. */
+    override fun blank(document: EditorDocument, id: String) = CostumeDefinition(id = id, price = 0, speedFactor = 1f)
+
+    override fun selectionOf(id: String): AssetSelection = AssetSelection.Costume(id)
 }
 
 private const val BLANK_WALK_SPEED = 100f

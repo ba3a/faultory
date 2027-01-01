@@ -192,6 +192,28 @@ class ShopFloorPartyTest {
     }
 
     @Test
+    fun `a friend offers nothing to a worker who is walked out`() {
+        // A taken guard has no role any more, but is no guest either.
+        val leaving = guard(TileCoordinate(9, 3), id = "leaving").copy(workerRole = null)
+        val placements = staffedPress(1, TileCoordinate(8, 2)) + leaving
+        val rig = Rig(
+            placements,
+            ShopFloorSnapshot(
+                placements = placements,
+                absentWorkers = listOf(AbsentWorker(leaving, remainingSeconds = 25f, isWalkingOut = true))
+            )
+        )
+        // Stands still beside the operator, so that the friend comes near.
+        rig.floor.state.updateAnimation("leaving") {
+            it.copy(unitPhase = UnitPhase.LYING, unitPhaseDurationSeconds = 100f)
+        }
+
+        rig.runUntil { rig.all<WorkerTipsyEvent>().isNotEmpty() }
+
+        assertEquals(listOf("operator-1"), rig.all<WorkerTipsyEvent>().map { it.second.objectId })
+    }
+
+    @Test
     fun `a snack table draws a friend away from the workers`() {
         val table = PlacedShopObject.Machine("table-1", "table", TileCoordinate(3, 5))
         val bystander = PlacedShopObject.Worker("bystander", "anywork-1", TileCoordinate(5, 5))

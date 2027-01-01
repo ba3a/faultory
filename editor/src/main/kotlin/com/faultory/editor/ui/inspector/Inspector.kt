@@ -260,6 +260,7 @@ class Inspector(
         is AssetSelection.MapElement -> CatalogMessageKey.MAP_TEXT.category
         is AssetSelection.Encounter -> null
         is AssetSelection.NamedCondition -> null
+        is AssetSelection.Costume -> CatalogMessageKey.COSTUME_DISPLAYNAME.category
         is AssetSelection.Hint -> CatalogMessageKey.HINT_TEXT.category
         is AssetSelection.Visitor, is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
         is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot,
@@ -277,6 +278,7 @@ class Inspector(
         is AssetSelection.MapElement -> textIdOf(selection)
         is AssetSelection.Encounter -> null
         is AssetSelection.NamedCondition -> null
+        is AssetSelection.Costume -> selection.id
         is AssetSelection.Hint -> selection.id
         is AssetSelection.Visitor, is AssetSelection.Interaction, AssetSelection.InteractionsRoot -> null
         is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.MapRoot,

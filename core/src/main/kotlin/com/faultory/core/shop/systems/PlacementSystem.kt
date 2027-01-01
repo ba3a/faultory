@@ -1,12 +1,15 @@
 package com.faultory.core.shop.systems
 
 import com.faultory.core.content.BinaryUpgradeTree
+import com.faultory.core.content.CostumeDefinition
 import com.faultory.core.content.MachineSlotType
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.encounters.CashFlowReason
+import com.faultory.core.encounters.CostumePutOnEvent
+import com.faultory.core.encounters.CostumeTakenOffEvent
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.ObjectPlacedEvent
 import com.faultory.core.encounters.ObjectRotatedEvent
@@ -30,7 +33,7 @@ import java.math.RoundingMode
 /**
  * The rules for putting things on the grid and changing them there: can an object stand on these
  * tiles, place it, rotate a machine, upgrade one in place, drop a supplied product onto a feeder
- * belt, sell a unit.
+ * belt, sell a unit, dress a worker up.
  *
  * This is a command handler the screen controllers ([com.faultory.core.screens.shopfloor.PlacementController],
  * [com.faultory.core.screens.shopfloor.MachineDragController],
@@ -46,12 +49,14 @@ import java.math.RoundingMode
 internal class PlacementSystem(
     private val access: PlacementAccess,
     interactions: InteractionCanceller,
+    private val absentWorkers: AbsentWorkers = AbsentWorkers(),
     private val events: ShopFloorEvents = ShopFloorEvents(),
     /** See [com.faultory.core.content.LevelDefinition.availableUpgradeIds]. */
-    private val availableUpgradeIds: Set<String> = emptySet()
+    private val availableUpgradeIds: Set<String> = emptySet(),
+    private val costumesById: Map<String, CostumeDefinition> = emptyMap()
 ) {
     private val doorApproach = DoorApproach(world = access, objects = access, occupancy = access)
-    private val removal = UnitRemoval(access, interactions, events)
+    private val removal = UnitRemoval(access, interactions, absentWorkers, events)
     private val grid get() = access.grid
     private val machineSpecsById get() = access.machineSpecsById
 
@@ -189,7 +194,7 @@ internal class PlacementSystem(
     /**
      * Every orientation of [catalogId] worth trying at [tile] for a purchase or a placement
      * preview — one candidate for a worker (it has no shape to rotate), one per [Orientation] for a
-     * machine that cares about facing (a QA gate, a recipe machine, or anything with belt slots),
+     * machine that cares about facing (a QA gate, a recipe machine, or anything with slots),
      * otherwise the single default facing. Unfiltered by [canPlaceObject]; the caller picks.
      */
     fun placementCandidates(
@@ -217,7 +222,7 @@ internal class PlacementSystem(
                 val machine = machineSpecsById[catalogId] ?: return emptyList()
                 val needsOrientationChoice = machine.type == MachineType.QA ||
                     machine.recipe != null ||
-                    machine.hasBeltSlots()
+                    machine.slots.isNotEmpty()
                 val orientations = if (needsOrientationChoice) Orientation.entries else listOf(Orientation.NORTH)
                 orientations.map { orientation ->
                     PlacedShopObject.Machine(
@@ -304,9 +309,44 @@ internal class PlacementSystem(
         return refund
     }
 
-    /** Null for a worker who came by itself, such as a cleaner or a visitor. */
+    /** Null for a worker who came by itself, such as a cleaner or a visitor, and for one who is being taken away. */
     private fun hiredUnit(objectId: String): PlacedShopObject? =
-        access.findObjectById(objectId)?.takeUnless { it is PlacedShopObject.Worker && it.isSpawned }
+        access.findObjectById(objectId)
+            ?.takeUnless { it is PlacedShopObject.Worker && it.isSpawned || it.id in absentWorkers }
+
+    /**
+     * What the worker [workerId] could put on now, affordable or not. Empty for one who wears something
+     * already. [evaluationContext] gates the unlocks, as in [upgradeOptionsFor].
+     */
+    fun costumeOptionsFor(workerId: String, evaluationContext: EvaluationContext? = null): List<CostumeDefinition> {
+        val worker = hiredUnit(workerId) as? PlacedShopObject.Worker ?: return emptyList()
+        if (worker.costumeId != null) return emptyList()
+        return costumesById.values.filter {
+            evaluationContext == null || it.unlockCondition.evaluate(evaluationContext)
+        }
+    }
+
+    /**
+     * Buys the costume [costumeId] and puts it on. It is no part of what a sale pays back. The caller
+     * offers only what [costumeOptionsFor] lists.
+     */
+    fun putOnCostume(workerId: String, costumeId: String): Boolean {
+        val worker = hiredUnit(workerId) as? PlacedShopObject.Worker ?: return false
+        val costume = costumesById[costumeId] ?: return false
+        if (worker.costumeId != null || !access.tryDeductCash(costume.price, CashFlowReason.COSTUME)) return false
+        access.updateWorker(workerId) { it.costumeId = costumeId }
+        events.publish { CostumePutOnEvent(workerId, costumeId, costume.price, worker.position, it) }
+        return true
+    }
+
+    /** Takes off what the worker wears, which pays nothing back. */
+    fun takeOffCostume(workerId: String): Boolean {
+        val worker = hiredUnit(workerId) as? PlacedShopObject.Worker ?: return false
+        val costumeId = worker.costumeId ?: return false
+        access.updateWorker(workerId) { it.costumeId = null }
+        events.publish { CostumeTakenOffEvent(workerId, costumeId, it) }
+        return true
+    }
 
     private fun refundFor(unit: PlacedShopObject, isShiftStarted: Boolean): Int {
         if (!isShiftStarted) return unit.investedCash

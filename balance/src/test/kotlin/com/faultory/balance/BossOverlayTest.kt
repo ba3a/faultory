@@ -100,6 +100,38 @@ class BossOverlayTest {
         )
     }
 
+    @Test
+    fun `a scenario changes every number of the agents, the desk and the costume`() {
+        val behaviour = "visitors/agent/behaviour"
+        val desk = "catalog/machines/paperwork-desk"
+        val costume = "catalog/costumes/robot-costume"
+        val level = "levels/agent-visit"
+        assertTunable(
+            whole = listOf(
+                "$behaviour/radiusTiles",
+                "$behaviour/strollTiles",
+                "catalog/workers/agent/walkSpeed",
+                "$desk/installCost",
+                "$costume/price",
+                "$level/startingCash",
+                "$level/starThresholds/oneStar"
+            ),
+            fractions = listOf(
+                "visitors/agent/visitSeconds",
+                "$behaviour/absenceSeconds",
+                "$behaviour/patienceSeconds",
+                "$behaviour/paperCheckChance",
+                "$behaviour/paperCheckSeconds",
+                "$desk/fixtureProfile/formSeconds",
+                "$costume/speedFactor",
+                "$level/waves/first-agents/startSeconds",
+                "$level/waves/first-agents/warningSeconds",
+                "blueprint/agent-visit/shiftLengthSeconds",
+                "blueprint/agent-visit/qualityThresholdPercent"
+            )
+        )
+    }
+
     private fun assertTunable(whole: List<String>, fractions: List<String>) {
         val values = whole.associateWith { JsonPrimitive(4) } + fractions.associateWith { JsonPrimitive(0.75f) }
         for ((path, value) in values) {

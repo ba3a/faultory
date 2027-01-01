@@ -62,7 +62,9 @@ sealed interface PlacedShopObject {
         var pursuitTargetWorkerId: String? = null,
         override var investedCash: Int = 0,
         /** Arrived on its own, such as a cleaner: nobody hired it, so nobody can sell it. */
-        val isSpawned: Boolean = false
+        val isSpawned: Boolean = false,
+        /** The [com.faultory.core.content.CostumeDefinition] that the worker wears. */
+        var costumeId: String? = null
     ) : PlacedShopObject {
         override val kind: PlacedShopObjectKind get() = PlacedShopObjectKind.WORKER
 

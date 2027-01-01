@@ -7,13 +7,18 @@ import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.VisitorState
 import com.faultory.core.shop.pathfinding.MovementStrategyResolver
+import kotlin.math.abs
 
-/** How every visitor looks for a way and sets off, whatever it came for. */
+/** How every visitor looks for somebody or for a way and sets off, whatever it came for. */
 internal class VisitorSteps(
     private val access: VisitorAccess,
     private val roster: VisitorRoster,
-    private val movementStrategyResolver: MovementStrategyResolver
+    private val movementStrategyResolver: MovementStrategyResolver,
+    private val availability: WorkerAvailability<*>
 ) {
+    /** Whether a visitor may want anything of [worker]: one whom an agent walks out is no longer there for them. */
+    fun canTurnTo(worker: PlacedShopObject.Worker): Boolean = availability.isPresent(worker)
+
     fun isFreeToWalk(worker: PlacedShopObject.Worker): Boolean {
         val animation = access.animationStateFor(worker.id)
         return !animation.isBusy && animation.beltRidePhase == null
@@ -49,6 +54,24 @@ internal class VisitorSteps(
             it.followPath(path)
             it.orientation = Orientation.between(it.position, path.first()) ?: it.orientation
         }
+    }
+
+    /** Sends [worker] to a random free tile at most [strollTiles] away. */
+    fun stroll(
+        visitor: VisitorState,
+        worker: PlacedShopObject.Worker,
+        profile: WorkerProfile?,
+        strollTiles: Int,
+        chance: ChanceOracle
+    ) {
+        val center = worker.position
+        val near = (-strollTiles..strollTiles).flatMap { x ->
+            val reach = strollTiles - abs(x)
+            (-reach..reach).map { y -> TileCoordinate(center.x + x, center.y + y) }
+        }.filter { it != center && access.grid.isBuildable(it) }
+        val places = standingTiles(near, worker).toList()
+        val goal = if (places.isEmpty()) null else places[chance.pick(ChanceKind.VISITOR_TARGET, places.size)]
+        walk(visitor, worker, goal?.let { findPath(worker, profile, setOf(it)) })
     }
 
     /** The tiles beside [covered] where [worker] can stand and keeps nobody from their work. */

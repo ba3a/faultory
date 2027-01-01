@@ -22,11 +22,11 @@ import kotlin.test.assertTrue
 class HintCatalogAssetTest {
     private val catalog = shippedHints()
 
+    /** [HintEngineTest] names each shipped hint, so a hint that goes missing fails there. */
     @Test
-    fun `the shipped catalog holds thirteen hints on shipped levels`() {
+    fun `each hint of the shipped catalog is on shipped levels`() {
         val levelIds = FileSystemContentSource(TestAssets.root).load().levelCatalog.levels.map { it.id }
 
-        assertEquals(13, catalog.hints.size)
         catalog.hints.forEach { assertTrue(it.levels.isNotEmpty() && levelIds.containsAll(it.levels), it.id) }
     }
 

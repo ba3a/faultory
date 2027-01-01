@@ -18,6 +18,7 @@ internal class CleanerSystem(
     private val movementStrategyResolver: MovementStrategyResolver,
     private val wetFloor: WetFloorWrites,
     private val interactions: InteractionStarter,
+    private val availability: WorkerAvailability<*>,
     private val random: Random,
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) : SimulationSystem {
@@ -119,7 +120,7 @@ internal class CleanerSystem(
         val recipient = access.placedObjectsAdjacentTo(cleaner.position)
             .filterIsInstance<PlacedShopObject.Worker>()
             .firstOrNull { other ->
-                canTakeProducts(other) &&
+                availability.canTakeProducts(other) &&
                     !access.animationStateFor(other.id).isBusy &&
                     other.carriedProductId == null
             } ?: return false
@@ -136,10 +137,6 @@ internal class CleanerSystem(
             payloadProductId = productId
         )
     }
-
-    /** Hired people only: another cleaner or a visitor would never put the product to use. */
-    private fun canTakeProducts(worker: PlacedShopObject.Worker): Boolean =
-        !worker.isSpawned && worker.workerRole != WorkerRole.CLEANER
 
     private fun planRoaming(
         cleaner: PlacedShopObject.Worker,
@@ -163,7 +160,7 @@ internal class CleanerSystem(
         val carriedProductId = cleaner.carriedProductId
         val standTilesByWorker = mutableMapOf<TileCoordinate, String>()
         for (worker in access.placedObjects.filterIsInstance<PlacedShopObject.Worker>()) {
-            if (!canTakeProducts(worker)) continue
+            if (!availability.canTakeProducts(worker)) continue
             for (stand in grid.orthogonalNeighbors(worker.position)) {
                 if (!grid.isBuildable(stand)) continue
                 if (stand in grid.beltTiles) continue

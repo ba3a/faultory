@@ -11,7 +11,6 @@ import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.Violation
 import com.faultory.core.shop.VisitorPhase
 import com.faultory.core.shop.VisitorState
-import kotlin.math.abs
 
 /**
  * What an inspector does between the door and the way out: walks to the nearest of the [violations],
@@ -70,7 +69,7 @@ internal class InspectorSystem(
             idleSeconds >= behaviour.patienceSeconds -> roster.put(idle.leaving())
             !isLooking -> roster.put(idle)
             inspector.movementPath.isNotEmpty() -> steps.rest(idle)
-            else -> stroll(idle, inspector, profile, behaviour.strollTiles)
+            else -> steps.stroll(idle, inspector, profile, behaviour.strollTiles, chance)
         }
     }
 
@@ -104,22 +103,6 @@ internal class InspectorSystem(
         val inspection = visitor.inspection.copy(violation = violation, idleSeconds = 0f)
         steps.walk(visitor.copy(inspection = inspection), inspector, path)
         return true
-    }
-
-    private fun stroll(
-        visitor: VisitorState,
-        inspector: PlacedShopObject.Worker,
-        profile: WorkerProfile?,
-        strollTiles: Int
-    ) {
-        val center = inspector.position
-        val near = (-strollTiles..strollTiles).flatMap { x ->
-            val reach = strollTiles - abs(x)
-            (-reach..reach).map { y -> TileCoordinate(center.x + x, center.y + y) }
-        }.filter { it != center && access.grid.isBuildable(it) }
-        val places = steps.standingTiles(near, inspector).toList()
-        val goal = if (places.isEmpty()) null else places[chance.pick(ChanceKind.VISITOR_TARGET, places.size)]
-        steps.walk(visitor, inspector, goal?.let { steps.findPath(inspector, profile, setOf(it)) })
     }
 
     /** The visit gets longer at once, so that no write-up is cut off by its end. */

@@ -150,7 +150,8 @@ class HintEngineTest {
             worker("shop-guard", 20, 10)
         },
         "upgrade-unit" to Scenario("gear-hall") { worker("target-intern", 10, 5) },
-        "servo-inputs" to Scenario("servo-rush") { machine("servo-station", 19, 10) }
+        "servo-inputs" to Scenario("servo-rush") { machine("servo-station", 19, 10) },
+        "robot-costume" to Scenario("agent-visit") { takenWorker() }
     )
 
     private fun Level.idleWorkerAndPress() {
@@ -163,6 +164,13 @@ class HintEngineTest {
         machine("wheel-press", 10, 10)
         session.startShift()
         while (session.shopFloor.sittingCatIds.isEmpty()) session.step(TICK)
+    }
+
+    /** Runs the shift until agents have taken the first of several workers. */
+    private fun Level.takenWorker() {
+        for (x in 22..28 step 2) worker("target-intern", x, 8)
+        session.startShift()
+        while (!session.shopFloor.isAnyoneAbsent) session.step(TICK)
     }
 
     /** Every other hint is silenced, so that priority does not decide the outcome. */
@@ -221,6 +229,19 @@ class HintEngineTest {
 
         level.wait(30f)
 
+        assertNull(level.shown)
+    }
+
+    @Test
+    fun `the costume hint points at a worker, and the first costume ends it for good`() {
+        val level = only("robot-costume")
+        level.wait(9f)
+        val worker = assertIs<HintMark.Placed>(level.engine.activeHint!!.marks.single())
+
+        assertTrue(level.session.putOnCostume(worker.objectId, "robot-costume"))
+
+        assertEquals(setOf(HintSkill.WEAR_COSTUME), level.learned())
+        level.wait(30f)
         assertNull(level.shown)
     }
 

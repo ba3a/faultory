@@ -197,7 +197,8 @@ class LevelContentTest {
             "gear-hall",
             "servo-rush",
             "office-party",
-            "safety-audit"
+            "safety-audit",
+            "agent-visit"
         )
     }
 

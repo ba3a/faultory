@@ -1,5 +1,7 @@
 package com.faultory.editor.validation
 
+import com.faultory.core.content.FixtureProfile
+import com.faultory.core.content.MachineSlotType
 import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.numbersNotPositive
@@ -139,6 +141,7 @@ object MachineValidator : Validator<AssetSelection.Machine> {
         }
 
         issues += fixtureProfileIssues(machine)
+        issues += fixtureOperatorIssues(machine)
 
         machine.upgradeTree?.let { tree ->
             val machineIds = machines.map { it.id }.toSet()
@@ -163,6 +166,26 @@ object MachineValidator : Validator<AssetSelection.Machine> {
         }
 
         return issues
+    }
+
+    /** Without a place and a worker for it, an operated item never does anything. */
+    private fun fixtureOperatorIssues(machine: MachineSpec): List<ValidationIssue> {
+        if (machine.type != MachineType.FIXTURE) return emptyList()
+        if (!machine.requiresOperator()) {
+            return listOfNotNull(
+                ValidationIssue(Severity.ERROR, "A paperwork desk must be HUMAN_OPERATED", fieldName = "manuality")
+                    .takeIf { machine.fixtureProfile is FixtureProfile.PaperworkDesk }
+            )
+        }
+        return listOfNotNull(
+            ValidationIssue(Severity.ERROR, "An operated FIXTURE needs an OPERATOR slot", fieldName = "slots")
+                .takeIf { machine.slots.none { it.type == MachineSlotType.OPERATOR } },
+            ValidationIssue(
+                Severity.ERROR,
+                "An operated FIXTURE needs a worker who can operate it",
+                fieldName = "minimumOperatorWorkerIds",
+            ).takeIf { machine.minimumOperatorWorkerIds.isEmpty() },
+        )
     }
 
     private fun fixtureProfileIssues(machine: MachineSpec): List<ValidationIssue> {

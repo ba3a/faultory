@@ -94,6 +94,16 @@
       "minGapSeconds": 1.0
     },
     {
+      "id": "agent_arrival",
+      "layer": "WORKERS",
+      "files": [
+        "audio/machinery/check_1.ogg"
+      ],
+      "volume": 0.6,
+      "pitchSpread": 0.08,
+      "minGapSeconds": 1.0
+    },
+    {
       "id": "stamp",
       "layer": "MACHINERY",
       "files": [
@@ -331,6 +341,11 @@
       "counterName": "visitor.entered",
       "suffix": "kind.safety-inspector",
       "sound": "inspector_arrival"
+    },
+    {
+      "counterName": "visitor.entered",
+      "suffix": "kind.agent",
+      "sound": "agent_arrival"
     },
     {
       "counterName": "production.started",

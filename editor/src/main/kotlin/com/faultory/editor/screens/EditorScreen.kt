@@ -258,21 +258,9 @@ class EditorScreen(
 
     /** The id a rename starts from; null when [selection] has none. */
     private fun currentIdOf(selection: AssetSelection, session: EditorSession): String? = when (selection) {
-        is AssetSelection.Product -> selection.id
-        is AssetSelection.Worker -> selection.id
-        is AssetSelection.Machine -> selection.id
-        is AssetSelection.Level -> selection.id
         is AssetSelection.Blueprint -> session.document.blueprints[selection.shopAssetPath]?.id
-        is AssetSelection.Scenery -> selection.id
-        is AssetSelection.MapElement -> selection.id
-        is AssetSelection.Encounter -> selection.id
-        is AssetSelection.NamedCondition -> selection.id
-        is AssetSelection.Hint -> selection.id
-        is AssetSelection.Visitor -> selection.id
-        is AssetSelection.Interaction -> selection.id
-        is AssetSelection.InterfaceTexts, AssetSelection.TutorialRoot, AssetSelection.InteractionsRoot,
-        AssetSelection.MapRoot, AssetSelection.InterfaceTheme, AssetSelection.Sounds,
-        AssetSelection.Effects -> null
+        is AssetSelection.InterfaceTexts -> null
+        else -> selection.name
     }
 
     private fun openDeleteDialog(selection: AssetSelection) {

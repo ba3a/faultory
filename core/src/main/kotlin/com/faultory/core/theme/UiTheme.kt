@@ -102,6 +102,9 @@ data class UiTheme(
         val fillCleaner: String = "#59C69E",
         val fillVisitor: String = "#D86BA8",
         val fillUnknown: String = "#A8AFBA",
+        /** The robot head over a worker in a costume. */
+        val costume: String = "#9FB4C4",
+        val costumeDetail: String = "#F2C14E",
         val outline: String = "#E2F2F9"
     )
 
@@ -250,7 +253,9 @@ data class UiTheme(
         val option: String = "#303A47",
         val optionHovered: String = "#475666",
         val optionBorder: String = "#ADBCC9",
-        val optionText: String = "#EAF2F7"
+        val optionText: String = "#EAF2F7",
+        /** An option that costs more than there is. */
+        val dimmedText: String = "#848E99"
     )
 
     /** The main menu, the pause menu and the pages behind them. */

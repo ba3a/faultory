@@ -14,19 +14,20 @@ import com.faultory.core.shop.manhattanDistanceTo
 /**
  * The life of every visitor after the door: walk to a target, stay there, and leave by the nearest
  * door when its time is up. [WorkerMovementSystem] does the walking. [FriendSystem] finds the target of
- * a visitor who hands something out, [CatSystem] the seats of one that sits around, and
- * [InspectorSystem] the violations for one that inspects.
+ * a visitor who hands something out, [CatSystem] the seats of one that sits around,
+ * [InspectorSystem] the violations for one that inspects, and [AgentSystem] the worker for one that
+ * takes somebody away.
  *
  * A visitor never gets stuck for good. One that is blocked looks for a new way after a cooldown, and
- * one that does not get off its tile on the way out for [LEAVE_PATIENCE_SECONDS] is taken off the
- * floor where it stands.
+ * one that does not get off its tile on the way out is taken off the floor where it stands; [WayOut]
+ * decides when.
  */
 internal class VisitorSystem(
     private val access: VisitorAccess,
     private val roster: VisitorRoster,
     private val schedule: WaveSchedule,
     private val steps: VisitorSteps,
-    private val doorKeeper: DoorKeeper,
+    private val wayOut: WayOut,
     private val chance: ChanceOracle,
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) : SimulationSystem {
@@ -93,13 +94,9 @@ internal class VisitorSystem(
         worker: PlacedShopObject.Worker,
         context: SystemContext
     ) {
-        val profile = context.workerProfilesById[worker.catalogId]
-        // Any time on one tile counts, since a walker sees only at the end of a step that it cannot go on.
-        val blockedBefore = if (worker.position == visitor.blockedAt) visitor.blockedSeconds else 0f
-        val isBusy = access.animationStateFor(worker.id).isBusy
-        val blockedSeconds = blockedBefore + if (isBusy) 0f else context.deltaSeconds
-        val isOut = worker.position in grid.doorTiles && steps.isFreeToWalk(worker)
-        if (isOut || blockedSeconds >= LEAVE_PATIENCE_SECONDS) {
+        val blockedSeconds =
+            wayOut.blockedSeconds(worker, visitor.blockedAt, visitor.blockedSeconds, context.deltaSeconds)
+        if (wayOut.isOut(worker, blockedSeconds)) {
             access.removePlacedObject(worker.id)
             roster.remove(worker.id)
             visitor.escortId?.let { freeGuard(it, worker.id) }
@@ -119,11 +116,7 @@ internal class VisitorSystem(
         // Until it has an exit for a target, the path it walks still leads to where it wanted to stay.
         val needsPath = visitor.target == null || worker.movementPath.isEmpty()
         if (needsPath && leaving.replanSeconds <= 0f && steps.isFreeToWalk(worker)) {
-            val path = steps.findPath(worker, profile, grid.doorTiles)
-            // The way may end at a door that somebody stands on, or lead through one.
-            val neededDoors = path?.takeLast(1) ?: grid.doorTiles
-            neededDoors.forEach { doorKeeper.clear(it, context.workerProfilesById) }
-            steps.walk(leaving, worker, path)
+            steps.walk(leaving, worker, wayOut.pathFor(worker, context.workerProfilesById))
         }
     }
 
@@ -147,6 +140,7 @@ internal class VisitorSystem(
             is VisitorBehaviour.HandOut,
             is VisitorBehaviour.SitAround,
             is VisitorBehaviour.Inspect,
+            is VisitorBehaviour.TakeAway,
             null -> emptyList()
         }
 
@@ -161,9 +155,5 @@ internal class VisitorSystem(
                 door.manhattanDistanceTo(tile) <= distanceTiles && grid.isBuildable(tile) &&
                     tile !in grid.doorTiles && tile !in grid.beltTiles && tile !in claimed
             }
-    }
-
-    private companion object {
-        const val LEAVE_PATIENCE_SECONDS = 10f
     }
 }

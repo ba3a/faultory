@@ -27,6 +27,9 @@ fun EditorDocument.conditions(): List<AuthoredCondition> {
             machine.recipe?.let { AuthoredCondition(owner, "recipe.unlockCondition", it.unlockCondition) },
         )
     }
+    val costumes = shopCatalog.costumes.map {
+        AuthoredCondition(AssetSelection.Costume(it.id), "unlockCondition", it.unlockCondition)
+    }
     val stages = factoryMap.stages().map { AuthoredCondition(it.owner, it.field, it.stage.condition) }
     val named = conditionLibrary.namedConditions.map {
         AuthoredCondition(AssetSelection.NamedCondition(it.id), "body", it.body)
@@ -34,7 +37,7 @@ fun EditorDocument.conditions(): List<AuthoredCondition> {
     val encounters = encounterCatalog.encounters.map {
         AuthoredCondition(AssetSelection.Encounter(it.id), "condition", it.condition)
     }
-    return levels + workers + machines + stages + named + encounters
+    return levels + workers + machines + costumes + stages + named + encounters
 }
 
 /** The document with [rewrite] applied to every effect that fires another encounter. */
@@ -50,7 +53,7 @@ fun EditorDocument.rewriteFiredEncounters(rewrite: (EncounterEffect.FireEvent) -
 
 /**
  * The document with [rewrite] applied to every authored condition: those of levels, workers,
- * machines and recipes, of map stages, of named conditions and of encounters.
+ * machines, recipes and costumes, of map stages, of named conditions and of encounters.
  */
 fun EditorDocument.rewriteConditions(rewrite: (Condition) -> Condition): EditorDocument {
     fun stages(stages: List<Stage>) = stages.map { it.copy(condition = rewrite(it.condition)) }
@@ -71,6 +74,7 @@ fun EditorDocument.rewriteConditions(rewrite: (Condition) -> Condition): EditorD
                     recipe = machine.recipe?.let { it.copy(unlockCondition = rewrite(it.unlockCondition)) },
                 )
             },
+            costumes = shopCatalog.costumes.map { it.copy(unlockCondition = rewrite(it.unlockCondition)) },
         ),
         factoryMap = factoryMap.copy(
             buildings = factoryMap.buildings.map { it.copy(stages = stages(it.stages)) },

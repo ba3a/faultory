@@ -11,6 +11,10 @@
     {
       "id": "safety-audit-unlocked",
       "body": { "type": "level.completed", "levelId": "office-party", "minStars": 1 }
+    },
+    {
+      "id": "agent-visit-unlocked",
+      "body": { "type": "level.completed", "levelId": "safety-audit", "minStars": 1 }
     }
   ]
 }

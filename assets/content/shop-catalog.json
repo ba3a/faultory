@@ -367,6 +367,21 @@
       ],
       "unlockCondition": { "type": "never" },
       "upgradeTree": null
+    },
+    {
+      "id": "agent",
+      "level": 1,
+      "hireCost": 0,
+      "walkSpeed": 90.0,
+      "skin": "worker_agent",
+      "roleProfiles": [
+        {
+          "role": "VISITOR",
+          "taskDurationSeconds": 0.0
+        }
+      ],
+      "unlockCondition": { "type": "never" },
+      "upgradeTree": null
     }
   ],
   "machines": [
@@ -847,6 +862,42 @@
         "repeatSeconds": 10.0,
         "writeUpsPerVisit": 3
       }
+    },
+    {
+      "id": "paperwork-desk",
+      "level": 1,
+      "type": "FIXTURE",
+      "manuality": "HUMAN_OPERATED",
+      "skin": "machine_paperwork_desk",
+      "productIds": [],
+      "shape": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "slots": [
+        {
+          "x": 0,
+          "y": 0,
+          "side": "SOUTH",
+          "type": "OPERATOR"
+        }
+      ],
+      "minimumOperatorWorkerIds": [
+        "shop-guard"
+      ],
+      "installCost": 50,
+      "operationDurationSeconds": 1.0,
+      "unlockCondition": { "type": "ref", "refId": "agent-visit-unlocked" },
+      "upgradeTree": null,
+      "qaProfile": null,
+      "recipe": null,
+      "fixtureProfile": {
+        "type": "paperwork-desk",
+        "radiusTiles": 4,
+        "formSeconds": 15.0
+      }
     }
   ],
   "products": [
@@ -869,6 +920,14 @@
       "id": "servo",
       "saleValue": 35,
       "skin": "product_servo"
+    }
+  ],
+  "costumes": [
+    {
+      "id": "robot-costume",
+      "price": 20,
+      "speedFactor": 0.7,
+      "unlockCondition": { "type": "ref", "refId": "agent-visit-unlocked" }
     }
   ]
 }

@@ -94,6 +94,14 @@ class ItemCardTest {
     }
 
     @Test
+    fun `the card of the paperwork desk shows whom it stops and that it needs a guard`() {
+        val desk = linesFor("agent-visit", machine("paperwork-desk")).map { it.text }
+        assertTrue("Stops agents within 4 tiles" in desk, "$desk")
+        assertTrue("Keeps each agent for 15 s, once" in desk, "$desk")
+        assertTrue("Needs a guard to watch it" in desk, "$desk")
+    }
+
+    @Test
     fun `the upgrade tree marks what this level does not offer and what is locked`() {
         val elsewhere = linesFor("wheel-works", worker("anywork-1")).filter { it.style == ItemCardStyle.DIMMED }
         assertEquals(

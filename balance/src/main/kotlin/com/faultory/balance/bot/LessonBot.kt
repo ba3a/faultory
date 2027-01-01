@@ -46,7 +46,8 @@ enum class LessonStyle {
  *
  * Where inspectors come, the counter is the gate itself: a bot that knows the lesson has one that
  * keeps faulty products off the floor, and nothing else. The others have one that does not, and the
- * one that learns from the first wave adds a leaky barrel to it.
+ * one that learns from the first wave adds a leaky barrel to it. Against agents, the one that knows
+ * dresses every operator in a costume, and the one that learns dresses one of them.
  */
 class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle) :
     PolicyBot(content, seed) {
@@ -71,7 +72,10 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
     private val visitorsById = content.visitorCatalog.visitors.associateBy { it.id }
 
     override fun decide(session: HeadlessLevelSession): Boolean {
-        val lateCounter = if (style == LessonStyle.REACTS) lateCounterPurchase(session) else null
+        val lateCounter =
+            if (style == LessonStyle.REACTS && hasSeenWave(session)) {
+                lateCounterPurchase(session) ?: lateCostumePurchase(session)
+            } else null
         if (lateCounter != null) return afford(session, lateCounter)
         return when (ensureStaffed(session)) {
             Staffing.HIRED -> true
@@ -98,7 +102,8 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
         (if (practises(lesson, Lesson.ASSEMBLY)) assemblyPurchase(session) else null)
             ?: (if (uses(lesson, Lesson.QUALITY)) gatePurchase(session) else null)
             ?: when {
-                lesson == Lesson.COUNTER -> if (style == LessonStyle.KNOWS) counterPurchase(session) else null
+                lesson == Lesson.COUNTER ->
+                    if (style == LessonStyle.KNOWS) counterPurchase(session) ?: costumePurchase(session) else null
                 uses(lesson, Lesson.SECURITY) -> securityPurchase(session)
                 else -> null
             }
@@ -201,10 +206,38 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
         return Purchase(counter.cost) { buy(session, counter.kind, counter.catalogId, counter.tiles) }
     }
 
+    /** A costume for each operator, as soon as they have a machine. */
+    private fun costumePurchase(session: HeadlessLevelSession): Purchase? =
+        undressedOperators(session).firstOrNull()?.let { dress(session, it) }
+
+    /** Who has just seen agents take a worker dresses one operator, whoever that is. */
+    private fun lateCostumePurchase(session: HeadlessLevelSession): Purchase? {
+        if (workers(session).any { it.costumeId != null }) return null
+        val operators = undressedOperators(session)
+        val costs = operators.firstOrNull()?.let { session.costumeOptions(it.id).firstOrNull() }?.price ?: return null
+        return Purchase(costs) { dress(session, operators.random(random))?.buy?.invoke() == true }
+    }
+
+    private fun dress(session: HeadlessLevelSession, worker: PlacedShopObject.Worker): Purchase? =
+        session.costumeOptions(worker.id).firstOrNull()?.let { costume ->
+            Purchase(costume.price) { session.putOnCostume(worker.id, costume.id) }
+        }
+
+    /** Empty on a level without agents. */
+    private fun undressedOperators(session: HeadlessLevelSession): List<PlacedShopObject.Worker> {
+        val agents = session.waves.maxOfOrNull { wave -> visitorsIn(wave) { it is VisitorBehaviour.TakeAway } } ?: 0
+        if (agents == 0) return emptyList()
+        return workers(session)
+            .filter { it.assignedMachineId != null && session.costumeOptions(it.id).isNotEmpty() }
+    }
+
+    private fun hasSeenWave(session: HeadlessLevelSession): Boolean {
+        val firstStart = session.waves.firstOrNull()?.startSeconds ?: return false
+        return session.elapsedSeconds >= firstStart + REACTION_SECONDS
+    }
+
     /** The one counter of a player who has just seen what a wave does, somewhere near the right place. */
     private fun lateCounterPurchase(session: HeadlessLevelSession): Purchase? {
-        val firstStart = session.waves.firstOrNull()?.startSeconds ?: return null
-        if (session.elapsedSeconds < firstStart + REACTION_SECONDS) return null
         val counter = counterOf(session)?.takeIf { it.owned == 0 } ?: return null
         return Purchase(counter.cost) {
             val best = counter.tiles.firstOrNull { fits(session, counter.kind, counter.catalogId, it) }

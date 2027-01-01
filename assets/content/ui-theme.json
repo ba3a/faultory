@@ -55,6 +55,8 @@
         "fillCleaner": "#59C69E",
         "fillVisitor": "#D86BA8",
         "fillUnknown": "#A8AFBA",
+        "costume": "#9FB4C4",
+        "costumeDetail": "#F2C14E",
         "outline": "#E2F2F9"
     },
     "products": {
@@ -181,7 +183,8 @@
         "option": "#303A47",
         "optionHovered": "#475666",
         "optionBorder": "#ADBCC9",
-        "optionText": "#EAF2F7"
+        "optionText": "#EAF2F7",
+        "dimmedText": "#848E99"
     },
     "gameMenu": {
         "overlay": "#0C0F14B7",

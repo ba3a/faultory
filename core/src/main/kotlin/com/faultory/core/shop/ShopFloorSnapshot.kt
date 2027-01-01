@@ -34,6 +34,7 @@ data class ShopFloorSnapshot(
     val lesson: LessonSnapshot? = null,
     val visitors: VisitorsSnapshot = VisitorsSnapshot(),
     val tipsyWorkers: List<TipsyWorker> = emptyList(),
+    val absentWorkers: List<AbsentWorker> = emptyList(),
     @Transient val workerAnimationStates: Map<String, WorkerAnimationState> = emptyMap(),
     @Transient val workerReplanStates: Map<String, WorkerReplanState> = emptyMap()
 )
@@ -87,11 +88,36 @@ data class VisitorState(
     /** The guard who shows it out. */
     val escortId: String? = null,
     /** For a kind that inspects. */
-    val inspection: InspectionState = InspectionState()
+    val inspection: InspectionState = InspectionState(),
+    /** For a kind that takes workers away. */
+    val agent: AgentState = AgentState()
 ) {
     /** On its way out, without a way to the door yet. */
     fun leaving(): VisitorState =
         copy(phase = VisitorPhase.LEAVING, target = null, targetObjectId = null, replanSeconds = 0f)
+}
+
+/** How far an agent has got on this visit; its target is a worker unless it has an [errand]. */
+@Serializable
+data class AgentState(
+    /** What it walks to a machine for, or does there. */
+    val errand: AgentErrand? = null,
+    /** Until the errand is done, once it is at the machine. */
+    val errandSeconds: Float = 0f,
+    /** How long it has looked for a worker in vain. */
+    val idleSeconds: Float = 0f,
+    val hasDecidedOnPapers: Boolean = false,
+    /** The paperwork desks that have held it. */
+    val servedDeskIds: List<String> = emptyList()
+)
+
+@Serializable
+enum class AgentErrand {
+    /** Checks the papers of a machine. */
+    PAPERS,
+
+    /** Fills in forms at a paperwork desk. */
+    FORMS
 }
 
 /** What an inspector is at, and what it has written up on this visit. */
@@ -138,6 +164,24 @@ data class LeftSeat(val tile: TileCoordinate?, val objectId: String?)
 /** The worker [workerId] had a beverage from a visitor of [kindId], which wears off with time. */
 @Serializable
 data class TipsyWorker(val workerId: String, val kindId: String, val remainingSeconds: Float)
+
+/**
+ * A worker who is away from their job. Until they are out of the shop, they are on the floor as well;
+ * [worker] is then how they come back, with the job they left.
+ */
+@Serializable
+data class AbsentWorker(
+    val worker: PlacedShopObject.Worker,
+    /** Until they come back, counted from the door. */
+    val remainingSeconds: Float,
+    val isWalkingOut: Boolean = false,
+    /** Until they may look for a way out again. */
+    val replanSeconds: Float = 0f,
+    /** How long they have been on one tile on their way out. */
+    val blockedSeconds: Float = 0f,
+    /** The tile that [blockedSeconds] counts for. */
+    val blockedAt: TileCoordinate? = null
+)
 
 @Serializable
 enum class VisitorPhase {

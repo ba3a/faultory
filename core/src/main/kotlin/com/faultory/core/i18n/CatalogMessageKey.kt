@@ -7,6 +7,7 @@ enum class CatalogMessageKey(
     WORKER_DISPLAYNAME("workers", "displayName"),
     MACHINE_DISPLAYNAME("machines", "displayName"),
     PRODUCT_DISPLAYNAME("products", "displayName"),
+    COSTUME_DISPLAYNAME("costumes", "displayName"),
     LEVEL_DISPLAYNAME("levels", "displayName"),
     LEVEL_SUBTITLE("levels", "subtitle"),
     LEVEL_DESCRIPTION("levels", "description"),

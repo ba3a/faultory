@@ -3,6 +3,7 @@ package com.faultory.editor.ui.tree
 import com.faultory.core.content.BinaryUpgradeTree
 import com.faultory.editor.i18n.InterfaceTextsPage
 import com.faultory.editor.model.CatalogCollection
+import com.faultory.editor.model.CostumeCollection
 import com.faultory.editor.model.EditorDocument
 import com.faultory.editor.model.EncounterCollection
 import com.faultory.editor.model.HintCollection
@@ -30,6 +31,7 @@ object TreeNodeFactories {
                 document.shopCatalog.machines.firstOrNull { it.id == id }?.upgradeTree
             }
         )
+        itemsNode.add(buildCatalogNode(document, CostumeCollection))
         itemsNode.add(buildCatalogNode(document, VisitorCollection))
         return itemsNode
     }

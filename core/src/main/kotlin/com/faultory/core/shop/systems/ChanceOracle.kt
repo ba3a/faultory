@@ -14,7 +14,8 @@ enum class ChanceKind {
     QA_FALSE_POSITIVE,
     WORKER_SLIP,
     CLEANER_SPAWN,
-    VISITOR_TARGET
+    VISITOR_TARGET,
+    PAPER_CHECK
 }
 
 /**

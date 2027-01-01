@@ -1,5 +1,6 @@
 package com.faultory.core.headless
 
+import com.faultory.core.content.CostumeDefinition
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelWave
 import com.faultory.core.content.MachineSpec
@@ -81,6 +82,8 @@ class HeadlessLevelSession internal constructor(
     val cash: Int get() = shopFloor.cash
     val placedObjects: List<PlacedShopObject> get() = shopFloor.placedObjects
     val activeProducts: List<ShopProduct> get() = shopFloor.activeProducts
+    /** The machines whose operator was taken away and comes back. */
+    val waitingMachineIds: Set<String> get() = shopFloor.waitingMachineIds
     val elapsedSeconds: Float get() = shiftLifecycle.dayDirector.elapsedSeconds
     val shiftProgress: Float get() = shiftLifecycle.dayDirector.shiftProgress
     val stars: Int get() = shiftLifecycle.dayDirector.earnedStars
@@ -95,6 +98,10 @@ class HeadlessLevelSession internal constructor(
 
     fun upgradeOptions(objectId: String): List<UpgradeOption> =
         shopFloor.upgradeOptionsFor(objectId, workerProfilesById, evaluationContext)
+
+    /** The costumes that [workerId] could put on now, affordable or not. */
+    fun costumeOptions(workerId: String): List<CostumeDefinition> =
+        shopFloor.costumeOptionsFor(workerId, evaluationContext)
 
     // --- commands: each one delegates to ShopFloor, the same path the UI takes ---
 
@@ -114,6 +121,12 @@ class HeadlessLevelSession internal constructor(
         if (upgraded) shiftLifecycle.markDirty()
         return upgraded
     }
+
+    /** False when [costumeId] is not among [costumeOptions] for [workerId], or when cash is short. */
+    fun putOnCostume(workerId: String, costumeId: String): Boolean =
+        costumeOptions(workerId).any { it.id == costumeId } && shiftLifecycle.putOnCostume(workerId, costumeId)
+
+    fun takeOffCostume(workerId: String): Boolean = shiftLifecycle.takeOffCostume(workerId)
 
     /** Sells the unit; returns the refund, or null when it cannot be sold. */
     fun sell(objectId: String): Int? = shiftLifecycle.sell(objectId)

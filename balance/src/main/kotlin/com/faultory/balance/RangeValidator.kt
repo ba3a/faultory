@@ -13,6 +13,7 @@ object RangeValidator {
         val warnings = mutableListOf<String>()
         validateWorkers(content, warnings)
         validateMachines(content, warnings)
+        validateCostumes(content, warnings)
         validateLevels(content, warnings)
         validateVisitors(content, warnings)
         validateBlueprints(content, warnings)
@@ -82,6 +83,16 @@ object RangeValidator {
             }
             machine.fixtureProfile?.numbersNotPositive()?.forEach { (name, number) ->
                 warnings += "$mPath/fixtureProfile/$name=$number must be positive"
+            }
+        }
+    }
+
+    private fun validateCostumes(content: GameContent, warnings: MutableList<String>) {
+        for (costume in content.shopCatalog.costumes) {
+            val cPath = "catalog/costumes/${costume.id}"
+            if (costume.price < 0) warnings += "$cPath/price=${costume.price} must be non-negative"
+            if (costume.speedFactor <= 0f || costume.speedFactor > 1f) {
+                warnings += "$cPath/speedFactor=${costume.speedFactor} outside (0,1]"
             }
         }
     }

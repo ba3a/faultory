@@ -64,6 +64,7 @@ internal class HintSituations(
         HintSituation.UPGRADE_AFFORDABLE -> upgradeAffordable()
         HintSituation.MACHINE_LACKS_INPUT -> machineLacksInput()
         HintSituation.CAT_WITHOUT_BOX -> catWithoutBox()
+        HintSituation.WORKER_TAKEN -> workerTaken()
     }
 
     private fun noProducer(): Match? {
@@ -144,6 +145,16 @@ internal class HintSituations(
         return Match(tiles = tiles)
     }
 
+    /** Somebody was taken away: points at a worker who can still hide in a costume. */
+    private fun workerTaken(): Match? {
+        if (!floor.isAnyoneAbsent) return null
+        return workers()
+            .firstOrNull { worker ->
+                floor.costumeOptionsFor(worker.id, world.evaluationContext).any { it.price <= floor.cash }
+            }
+            ?.let { Match(workerId = it.id) }
+    }
+
     private fun tilesAround(center: TileCoordinate): List<TileCoordinate> =
         (-BOX_REACH..BOX_REACH).flatMap { x ->
             (-BOX_REACH..BOX_REACH).map { y -> TileCoordinate(center.x + x, center.y + y) }
@@ -161,7 +172,7 @@ internal class HintSituations(
         floor.placedObjects.filterIsInstance<PlacedShopObject.Worker>()
 
     private fun unstaffedMachines(): List<PlacedShopObject.Machine> {
-        val staffed = workers().mapNotNullTo(HashSet()) { it.assignedMachineId }
+        val staffed = workers().mapNotNullTo(HashSet()) { it.assignedMachineId } + floor.waitingMachineIds
         return machines().filter { it.id !in staffed && specOf(it)?.requiresOperator() == true }
     }
 

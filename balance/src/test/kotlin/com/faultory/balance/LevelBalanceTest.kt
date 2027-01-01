@@ -115,7 +115,8 @@ class LevelBalanceTest {
         val bossTargets = mapOf(
             "cat-visit" to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 65.0..75.0, BLIND to 0.0..25.0),
             "office-party" to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0),
-            INSPECTED to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0)
+            INSPECTED to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0),
+            "agent-visit" to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0)
         )
         val SEEDS = (1L..200L).toList()
     }

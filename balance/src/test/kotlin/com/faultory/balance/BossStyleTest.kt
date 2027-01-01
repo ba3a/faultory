@@ -43,9 +43,11 @@ class BossStyleTest {
         val floors = mutableListOf<List<PlacedShopObject>>()
         while (!session.isShiftEnded) {
             val before = hiredIds(session)
+            val dressed = dressedIds(session)
             player.act(session)
             session.placedObjects.filter { it.id in hiredIds(session) - before }
                 .mapTo(purchases) { Purchase(session.elapsedSeconds, it.catalogId) }
+            (dressedIds(session) - dressed).mapTo(purchases) { Purchase(session.elapsedSeconds, COSTUME) }
             session.step(1f)
             floors += session.placedObjects.map { it.detached() }
         }
@@ -63,8 +65,12 @@ class BossStyleTest {
         .filterNot { it is PlacedShopObject.Worker && it.isSpawned }
         .mapTo(LinkedHashSet()) { it.id }
 
+    private fun dressedIds(session: HeadlessLevelSession): Set<String> = session.placedObjects
+        .filter { it is PlacedShopObject.Worker && it.costumeId == COSTUME }
+        .mapTo(LinkedHashSet()) { it.id }
+
     private fun counters(shift: Shift): List<Purchase> =
-        shift.purchases.filter { it.catalogId in counterItems || isGuard(it) }
+        shift.purchases.filter { it.catalogId in counterItems || it.catalogId == COSTUME || isGuard(it) }
 
     private fun isGuard(purchase: Purchase): Boolean = content.shopCatalog.workers
         .firstOrNull { it.id == purchase.catalogId }?.profileFor(WorkerRole.SECURITY) != null
@@ -96,6 +102,17 @@ class BossStyleTest {
             assertTrue(counters.count { it.second < level.waves.minOf { wave -> wave.startSeconds } } > 0, "$counters")
         }
         for (level in bossLevels) assertEquals(emptyList(), counters(play("lesson-blind", level.id, seed = 1L)))
+    }
+
+    @Test
+    fun `against agents lesson dresses every operator and a first-timer one drawn operator`() {
+        fun operators(bot: String, seed: Long) = play(bot, "agent-visit", seed).floors.last()
+            .filterIsInstance<PlacedShopObject.Worker>()
+            .filter { !it.isSpawned && it.assignedMachineId != null }
+
+        assertTrue(operators("lesson", seed = 1L).all { it.costumeId == COSTUME })
+        val drawn = (1L..6L).map { seed -> operators("first-timer", seed).single { it.costumeId == COSTUME }.id }
+        assertTrue(drawn.distinct().size > 1, "$drawn")
     }
 
     @Test
@@ -136,5 +153,6 @@ class BossStyleTest {
     private companion object {
         const val REACTION_SECONDS = 20f
         const val INSPECTED = "safety-audit"
+        const val COSTUME = "robot-costume"
     }
 }

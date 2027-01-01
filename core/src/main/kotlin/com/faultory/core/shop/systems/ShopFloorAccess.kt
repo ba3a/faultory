@@ -280,10 +280,17 @@ internal interface WorkerObjectiveAccess :
 internal interface CleanerAccess :
     ShopWorld, PlacedObjectWrites, ProductWrites, OccupancyReads, AdjacencyReads, WorkerAnimationWrites
 
+/** Shared by everything that makes a unit let go of its products; see [ProductRelease]. */
+internal interface ProductReleaseAccess : ShopWorld, ProductWrites, OccupancyReads
+
+internal interface AbsentWorkerAccess : VisitorAccess, ProductReleaseAccess
+
+internal interface WorkerTakingAccess :
+    ProductReleaseAccess, PlacedObjectWrites, ProductionStateWrites, QaInspectionStateWrites
+
 internal interface PlacementAccess :
-    ShopWorld, PlacedObjectWrites, ProductWrites, ProductionStateWrites, RecipeStateReads,
-    QaInspectionStateWrites, OccupancyReads, EconomyWrites, FloorIdFactory, WorkerAnimationWrites,
-    WorkerReplanWrites
+    ProductReleaseAccess, PlacedObjectWrites, ProductionStateWrites, RecipeStateReads,
+    QaInspectionStateWrites, EconomyWrites, FloorIdFactory, WorkerAnimationWrites, WorkerReplanWrites
 
 internal interface AssignmentAccess :
-    ShopWorld, PlacedObjectWrites, ProductReads, QaInspectionStateReads, OccupancyReads
+    ShopWorld, PlacedObjectWrites, ProductReads, QaInspectionStateReads, OccupancyReads, WorkerAnimationReads

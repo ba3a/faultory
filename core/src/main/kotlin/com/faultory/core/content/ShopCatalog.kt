@@ -6,5 +6,6 @@ import kotlinx.serialization.Serializable
 data class ShopCatalog(
     val workers: List<WorkerProfile>,
     val machines: List<MachineSpec>,
-    val products: List<ProductDefinition>
+    val products: List<ProductDefinition>,
+    val costumes: List<CostumeDefinition> = emptyList()
 )

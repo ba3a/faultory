@@ -97,9 +97,9 @@ abstract class PolicyBot(private val content: GameContent, seed: Long) : ShiftPl
 
     // --- staffing ---
 
-    /** Human-operated machines with no worker assigned to them. */
+    /** Human-operated machines with no worker assigned to them, and none who was taken away and comes back. */
     protected fun unstaffedMachines(session: HeadlessLevelSession): List<PlacedShopObject.Machine> {
-        val staffed = workers(session).mapNotNull { it.assignedMachineId }.toSet()
+        val staffed = workers(session).mapNotNullTo(HashSet()) { it.assignedMachineId } + session.waitingMachineIds
         return machines(session).filter { m ->
             val spec = specOf(m)
             spec != null && spec.requiresOperator() && m.id !in staffed

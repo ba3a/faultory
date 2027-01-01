@@ -35,7 +35,8 @@ class ShopFloor(
     private val events: ShopFloorEvents = ShopFloorEvents(),
     private val cleanerSpawnGate: CleanerSpawnGate? = null,
     private val interactionCatalogProvider: () -> InteractionCatalog? = { null },
-    availableUpgradeIds: List<String> = emptyList()
+    availableUpgradeIds: List<String> = emptyList(),
+    costumesById: Map<String, CostumeDefinition> = emptyMap()
 ) {
 
     val grid = ShopGrid(blueprint)
@@ -61,9 +62,15 @@ class ShopFloor(
     private val tipsyWorkers: TipsyWorkers = TipsyWorkers(waveSchedule, snapshot.tipsyWorkers)
     private val sittingCats: SittingCats = SittingCats(visitorRoster, waveSchedule)
     private val inspectors: Inspectors = Inspectors(visitorRoster, waveSchedule, state)
-    private val workerConditions: WorkerConditions = CombinedConditions(tipsyWorkers, inspectors)
+    private val agents: Agents = Agents(visitorRoster, waveSchedule)
+    private val absentWorkers: AbsentWorkers = AbsentWorkers(snapshot.absentWorkers)
+    private val availability: WorkerAvailability<*> = WorkerAvailability(state, absentWorkers)
+    private val workerConditions: WorkerConditions =
+        CombinedConditions(tipsyWorkers, inspectors, Costumes(costumesById, state))
     private val doorKeeper: DoorKeeper = DoorKeeper(state, movementStrategyResolver)
-    private val visitorSteps: VisitorSteps = VisitorSteps(state, visitorRoster, movementStrategyResolver)
+    private val visitorSteps: VisitorSteps =
+        VisitorSteps(state, visitorRoster, movementStrategyResolver, availability)
+    private val wayOut: WayOut = WayOut(state, visitorSteps, doorKeeper)
     private val qaPostLocator: QaPostLocator =
         QaPostLocator(world = state, objects = state, occupancy = state)
     private val wetTileSystem: WetTileSystem = WetTileSystem(wetFloor, events)
@@ -86,7 +93,7 @@ class ShopFloor(
     )
     private val waveSystem: WaveSystem = WaveSystem(state, visitorRoster, waveSchedule, doorKeeper, events)
     private val visitorSystem: VisitorSystem =
-        VisitorSystem(state, visitorRoster, waveSchedule, visitorSteps, doorKeeper, chanceOracle, events)
+        VisitorSystem(state, visitorRoster, waveSchedule, visitorSteps, wayOut, chanceOracle, events)
     private val friendSystem: FriendSystem = FriendSystem(
         access = state,
         roster = visitorRoster,
@@ -112,7 +119,7 @@ class ShopFloor(
     private val qaSystem: QaSystem =
         QaSystem(state, qaPostLocator, random, events, chanceOracle, workerConditions, sittingCats)
     private val assignmentSystem: AssignmentSystem =
-        AssignmentSystem(state, qaPostLocator, movementStrategyResolver, events)
+        AssignmentSystem(state, qaPostLocator, movementStrategyResolver, absentWorkers, events)
     private val recipeBuffers: MachineRecipeBuffers = MachineRecipeBuffers(state)
     private val workerObjectiveSystem: WorkerObjectiveSystem = WorkerObjectiveSystem(
         access = state,
@@ -130,14 +137,32 @@ class ShopFloor(
     }
     private val interactionController: InteractionController =
         InteractionController(state, state, state, interactionCatalogProvider, events)
-    private val placementSystem: PlacementSystem =
-        PlacementSystem(state, interactionController, events, availableUpgradeIds.toSet())
+    private val agentSystem: AgentSystem = AgentSystem(
+        access = state,
+        roster = visitorRoster,
+        agents = agents,
+        steps = visitorSteps,
+        taking = WorkerTaking(state, interactionController, absentWorkers, events),
+        chance = chanceOracle,
+        events = events
+    )
+    private val absentWorkerSystem: AbsentWorkerSystem =
+        AbsentWorkerSystem(state, absentWorkers, wayOut, doorKeeper, events)
+    private val placementSystem: PlacementSystem = PlacementSystem(
+        access = state,
+        interactions = interactionController,
+        absentWorkers = absentWorkers,
+        events = events,
+        availableUpgradeIds = availableUpgradeIds.toSet(),
+        costumesById = costumesById
+    )
     private val interactionSystem: InteractionSystem = InteractionSystem(interactionController)
     private val cleanerSystem: CleanerSystem = CleanerSystem(
         access = state,
         movementStrategyResolver = movementStrategyResolver,
         wetFloor = wetFloor,
         interactions = interactionController,
+        availability = availability,
         random = random,
         events = events
     )
@@ -164,6 +189,8 @@ class ShopFloor(
             add(friendSystem)
             add(catSystem)
             add(inspectorSystem)
+            add(agentSystem)
+            add(absentWorkerSystem)
             add(tipsySystem)
             add(ProductionBeltIntakeSystem(productionSystem))
             add(productionSystem)
@@ -201,7 +228,8 @@ class ShopFloor(
     val placedObjects: List<PlacedShopObject>
         get() = state.placedObjects
 
-    fun staffing(): RunStaffing = RunStaffing.of(state.placedObjects, machineSpecsById)
+    /** Whoever was taken away is still staff. */
+    fun staffing(): RunStaffing = RunStaffing.of(state.placedObjects + absentWorkers.offFloor, machineSpecsById)
 
     /** A live, read-only view; see [placedObjects] for the snapshot caveat. */
     val activeProducts: List<ShopProduct>
@@ -230,7 +258,7 @@ class ShopFloor(
 
     /**
      * This floor's full persisted state — [ShopFloorState]'s slice plus the puddle map, the
-     * visitors and the tipsy workers, which [ShopFloorState] does not know about. The type this class is seeded from via [snapshot] in
+     * visitors, the tipsy and the absent workers, which [ShopFloorState] does not know about. The type this class is seeded from via [snapshot] in
      * the constructor and hands back here are the same, so a save row and a test fixture are always
      * built the same way.
      */
@@ -238,7 +266,8 @@ class ShopFloor(
         wetTiles = wetFloor.snapshotRows(),
         lesson = chanceOracle.lessonSnapshot(),
         visitors = visitorRoster.snapshot(),
-        tipsyWorkers = tipsyWorkers.snapshot { findObjectById(it) != null }
+        tipsyWorkers = tipsyWorkers.snapshot { findObjectById(it) != null },
+        absentWorkers = absentWorkers.snapshot()
     )
 
     /** [isShiftStarted] is false during prep, when belt supply and waves do not advance. */
@@ -264,8 +293,15 @@ class ShopFloor(
 
     fun isSitting(workerId: String): Boolean = sittingCats.all.any { it.workerId == workerId }
 
-    /** Whether [workerId] is an inspector who writes a violation up. */
-    fun isWriting(workerId: String): Boolean = inspectors.isWriting(workerId)
+    /** Whether [workerId] is a visitor with paperwork: a write-up, a form or a machine's papers. */
+    fun isWriting(workerId: String): Boolean = inspectors.isWriting(workerId) || agents.isWriting(workerId)
+
+    val isAnyoneAbsent: Boolean
+        get() = absentWorkers.all.isNotEmpty()
+
+    /** The machines whose operator was taken away and comes back. */
+    val waitingMachineIds: Set<String>
+        get() = absentWorkers.waitingMachineIds
 
     /** The machine or box that the cat [workerId] sits on; null when it sits on no unit. */
     fun seatOf(workerId: String): String? = sittingCats.seatOf(workerId)
@@ -370,6 +406,16 @@ class ShopFloor(
 
     /** Sells [objectId]; see [PlacementSystem.sell]. */
     fun sell(objectId: String, isShiftStarted: Boolean): Int? = placementSystem.sell(objectId, isShiftStarted)
+
+    /** See [PlacementSystem.costumeOptionsFor]. */
+    fun costumeOptionsFor(workerId: String, evaluationContext: EvaluationContext? = null): List<CostumeDefinition> =
+        placementSystem.costumeOptionsFor(workerId, evaluationContext)
+
+    /** See [PlacementSystem.putOnCostume]. */
+    fun putOnCostume(workerId: String, costumeId: String): Boolean = placementSystem.putOnCostume(workerId, costumeId)
+
+    /** See [PlacementSystem.takeOffCostume]. */
+    fun takeOffCostume(workerId: String): Boolean = placementSystem.takeOffCostume(workerId)
 
     /** Every catalog id [objectId] could upgrade to; see [PlacementSystem.upgradeOptionsFor]. */
     fun upgradeOptionsFor(

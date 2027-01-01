@@ -36,6 +36,7 @@ internal class AssignmentSystem(
     private val access: AssignmentAccess,
     private val qaPostLocator: QaPostLocator,
     private val movementStrategyResolver: MovementStrategyResolver,
+    private val absentWorkers: AbsentWorkers = AbsentWorkers(),
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) {
     private val grid get() = access.grid
@@ -95,6 +96,7 @@ internal class AssignmentSystem(
      * Staffs machines with the hired workers that have no job, in hiring order, and returns how many
      * took one. A worker goes to work only when exactly one machine type is within reach; it then
      * takes the nearest free slot of that type. Anyone else stays put and says why. Never assigns QA.
+     * A machine whose operator was taken away waits for them; only the player gives it to someone else.
      */
     fun autoAssign(workersById: Map<String, WorkerProfile>): Int =
         idleWorkerIds().count { autoAssignWorker(it, workersById) }
@@ -122,7 +124,7 @@ internal class AssignmentSystem(
         val workerProfile = workersById[worker.catalogId] ?: return emptyList()
         val staffedMachineIds = access.placedObjects
             .filterIsInstance<PlacedShopObject.Worker>()
-            .mapNotNullTo(HashSet()) { it.assignedMachineId }
+            .mapNotNullTo(HashSet()) { it.assignedMachineId } + absentWorkers.waitingMachineIds
         return access.placedMachines
             .filter { it.id !in staffedMachineIds }
             .groupBy { it.catalogId }
@@ -316,8 +318,10 @@ internal class AssignmentSystem(
             worker.qaPostTile == null &&
             !isWorkerBusy(worker)
 
+    /** Who is in the middle of a hand-over is about to hold a product. */
     private fun isWorkerBusy(worker: PlacedShopObject.Worker): Boolean =
-        worker.carriedProductId != null ||
+        worker.carriedProductId != null || worker.id in absentWorkers ||
+            access.animationStateFor(worker.id).interaction != null ||
             qaInspectionStates.any { it.inspectorObjectId == worker.id }
 
     private fun isOperatorSlotReserved(

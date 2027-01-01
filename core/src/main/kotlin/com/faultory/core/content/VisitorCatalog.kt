@@ -101,4 +101,33 @@ sealed interface VisitorBehaviour : TunedNumbers {
             )
         override val shares: Map<String, Float> get() = mapOf("speedFactor" to speedFactor)
     }
+
+    /**
+     * Takes a random worker near by out of the shop for a while, and leaves with them. A staffed
+     * paperwork desk holds it up, and it ignores whoever wears a costume.
+     */
+    @Serializable
+    @SerialName("take-away")
+    data class TakeAway(
+        /** How far it looks for a worker, or for a machine whose papers it can check. */
+        val radiusTiles: Int = 8,
+        /** How long the worker stays away, counted from the door. */
+        val absenceSeconds: Float = 25f,
+        /** How long it looks for a worker before it leaves. */
+        val patienceSeconds: Float = 20f,
+        /** How far it walks at a time while it looks. */
+        val strollTiles: Int = 6,
+        val paperCheckChance: Float = 0.3f,
+        val paperCheckSeconds: Float = 3f
+    ) : VisitorBehaviour {
+        override val numbers: Map<String, Number>
+            get() = mapOf(
+                "radiusTiles" to radiusTiles,
+                "absenceSeconds" to absenceSeconds,
+                "patienceSeconds" to patienceSeconds,
+                "strollTiles" to strollTiles,
+                "paperCheckSeconds" to paperCheckSeconds
+            )
+        override val shares: Map<String, Float> get() = mapOf("paperCheckChance" to paperCheckChance)
+    }
 }

@@ -8,6 +8,7 @@ import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.EncounterEffect
 import com.faultory.core.factorymap.FactoryMap
 import com.faultory.core.graphics.InteractionIds
+import com.faultory.core.i18n.CatalogMessageKey.COSTUME_DISPLAYNAME
 import com.faultory.core.i18n.CatalogMessageKey.HINT_TEXT
 import com.faultory.core.i18n.CatalogMessageKey.MAP_TEXT
 import com.faultory.editor.ui.tree.AssetSelection
@@ -24,9 +25,7 @@ class IdDeleter(private val document: EditorDocument) {
 
     fun delete(selection: AssetSelection): DocumentEdit<DeleteResult> {
         return when (selection) {
-            is AssetSelection.Product -> deleteProduct(selection.id)
-            is AssetSelection.Worker -> deleteWorker(selection.id)
-            is AssetSelection.Machine -> deleteMachine(selection.id)
+            is AssetSelection.ShopCatalogEntry -> deleteShopEntry(selection)
             is AssetSelection.Visitor -> deleteVisitor(selection.id)
             is AssetSelection.Level -> deleteLevel(selection.id)
             is AssetSelection.Blueprint -> deleteBlueprint(selection.shopAssetPath)
@@ -41,6 +40,15 @@ class IdDeleter(private val document: EditorDocument) {
             AssetSelection.Effects ->
                 refused(DeleteResult.Refused("The ${selection.typeName} cannot be deleted"))
         }
+    }
+
+    private fun deleteShopEntry(
+        selection: AssetSelection.ShopCatalogEntry,
+    ): DocumentEdit<DeleteResult> = when (selection) {
+        is AssetSelection.Product -> deleteProduct(selection.id)
+        is AssetSelection.Worker -> deleteWorker(selection.id)
+        is AssetSelection.Machine -> deleteMachine(selection.id)
+        is AssetSelection.Costume -> deleteCostume(selection.id)
     }
 
     private fun refused(result: DeleteResult) = DocumentEdit(result, document)
@@ -104,6 +112,15 @@ class IdDeleter(private val document: EditorDocument) {
             return refused(DeleteResult.NotFound("Visitor '$id' not found"))
         }
         return deleted(VisitorCollection.remove(document, id).withWaveVisitor(id, null))
+    }
+
+    /** Nothing names a costume but the workers of a saved shift, whom the game then treats as undressed. */
+    private fun deleteCostume(id: String): DocumentEdit<DeleteResult> {
+        if (!CostumeCollection.contains(document, id)) {
+            return refused(DeleteResult.NotFound("Costume '$id' not found"))
+        }
+        val removed = CostumeCollection.remove(document, id)
+        return deleted(removed.copy(translations = removed.translations.deleteId(COSTUME_DISPLAYNAME.category, id)))
     }
 
     private fun deleteHint(id: String): DocumentEdit<DeleteResult> {

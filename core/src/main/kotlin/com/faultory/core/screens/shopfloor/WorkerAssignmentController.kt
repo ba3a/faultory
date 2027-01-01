@@ -2,7 +2,9 @@ package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
+import com.faultory.core.content.CostumeDefinition
 import com.faultory.core.content.WorkerRole
+import com.faultory.core.i18n.CatalogMessageKey
 import com.faultory.core.i18n.Messages
 import com.faultory.core.i18n.UiMessageKey
 import com.faultory.core.shop.PlacedShopObject
@@ -20,7 +22,7 @@ class WorkerAssignmentController(
 ) {
     var contextMenu: ObjectContextMenuState? = null
         private set
-    var hoveredContextAction: ObjectContextAction? = null
+    var hoveredOption: ObjectContextMenuOption? = null
         private set
     var assignmentPendingWorkerId: String? = null
         private set
@@ -30,12 +32,12 @@ class WorkerAssignmentController(
 
     fun clear() {
         contextMenu = null
-        hoveredContextAction = null
+        hoveredOption = null
         assignmentPendingWorkerId = null
     }
 
     fun clearHover() {
-        hoveredContextAction = null
+        hoveredOption = null
     }
 
     fun cancelPendingAssignment() {
@@ -45,23 +47,23 @@ class WorkerAssignmentController(
     /** Returns true when the pointer sits over the open context menu. */
     fun updateHover(uiX: Float, uiY: Float): Boolean {
         val menu = contextMenu
-        hoveredContextAction = menu?.options?.firstOrNull { it.bounds.contains(uiX, uiY) }?.action
+        hoveredOption = menu?.options?.firstOrNull { it.bounds.contains(uiX, uiY) }
         return menu?.bounds?.contains(uiX, uiY) == true
     }
 
     fun closeContextMenuIfOpen(): Boolean {
         val hadMenu = contextMenu != null
         contextMenu = null
-        hoveredContextAction = null
+        hoveredOption = null
         return hadMenu
     }
 
     fun handleContextMenuClick(): Boolean {
         val menu = contextMenu ?: return false
-        val selectedAction = hoveredContextAction
+        val selected = hoveredOption
         contextMenu = null
-        hoveredContextAction = null
-        return when (selectedAction) {
+        hoveredOption = null
+        return when (selected?.action) {
             ObjectContextAction.ASSIGN_TO_MACHINE -> {
                 assignmentPendingWorkerId = menu.objectId
                 bankPanel.clearSelection()
@@ -77,6 +79,18 @@ class WorkerAssignmentController(
             ObjectContextAction.UPGRADE -> {
                 bankPanel.clearSelection()
                 upgradeFlow.beginUpgrade(menu.objectId)
+                true
+            }
+
+            ObjectContextAction.PUT_ON_COSTUME -> {
+                bankPanel.clearSelection()
+                selected.costume?.let { shiftLifecycle.putOnCostume(menu.objectId, it.id) }
+                true
+            }
+
+            ObjectContextAction.TAKE_OFF_COSTUME -> {
+                bankPanel.clearSelection()
+                shiftLifecycle.takeOffCostume(menu.objectId)
                 true
             }
 
@@ -109,42 +123,43 @@ class WorkerAssignmentController(
         val worker = shopFloor.findObjectById(workerId) ?: return
         if (worker !is PlacedShopObject.Worker) return
         val workerProfile = catalogLookup.workerProfilesById[worker.catalogId] ?: return
-        val actions = buildList {
-            if (!worker.isSpawned) {
-                add(ObjectContextAction.ASSIGN_TO_MACHINE)
-                if (workerProfile.profileFor(WorkerRole.QA)?.isEmployableAsQa == true) {
-                    add(ObjectContextAction.ASSIGN_TO_QA)
-                }
+        // Nobody commands a worker who came by themselves, or one who is being taken away.
+        if (shiftLifecycle.saleQuote(workerId) == null) return
+        val rows = buildList {
+            add(Row(ObjectContextAction.ASSIGN_TO_MACHINE))
+            if (workerProfile.profileFor(WorkerRole.QA)?.isEmployableAsQa == true) {
+                add(Row(ObjectContextAction.ASSIGN_TO_QA))
             }
-            if (upgradeFlow.hasUpgradesFor(workerId)) {
-                add(ObjectContextAction.UPGRADE)
-            }
-            if (shiftLifecycle.saleQuote(workerId) != null) {
-                add(ObjectContextAction.SELL)
-            }
+            if (upgradeFlow.hasUpgradesFor(workerId)) add(Row(ObjectContextAction.UPGRADE))
+            shopFloor.costumeOptionsFor(workerId, upgradeFlow.evaluationContext)
+                .mapTo(this) { Row(ObjectContextAction.PUT_ON_COSTUME, it) }
+            if (worker.costumeId != null) add(Row(ObjectContextAction.TAKE_OFF_COSTUME))
+            add(Row(ObjectContextAction.SELL))
         }
-        if (actions.isEmpty()) return
-        contextMenu = buildMenu(workerId, PlacedShopObjectKind.WORKER, actions, uiX, uiY)
-        hoveredContextAction = contextMenu?.options?.firstOrNull()?.action
+        openMenu(workerId, PlacedShopObjectKind.WORKER, rows, uiX, uiY)
     }
 
     fun openContextMenuForMachine(machineId: String, uiX: Float, uiY: Float) {
         val machine = shopFloor.findObjectById(machineId) ?: return
         if (machine !is PlacedShopObject.Machine) return
-        val actions = buildList {
-            if (upgradeFlow.hasUpgradesFor(machineId)) {
-                add(ObjectContextAction.UPGRADE)
-            }
-            add(ObjectContextAction.SELL)
+        val rows = buildList {
+            if (upgradeFlow.hasUpgradesFor(machineId)) add(Row(ObjectContextAction.UPGRADE))
+            add(Row(ObjectContextAction.SELL))
         }
-        contextMenu = buildMenu(machineId, PlacedShopObjectKind.MACHINE, actions, uiX, uiY)
-        hoveredContextAction = contextMenu?.options?.firstOrNull()?.action
+        openMenu(machineId, PlacedShopObjectKind.MACHINE, rows, uiX, uiY)
+    }
+
+    private class Row(val action: ObjectContextAction, val costume: CostumeDefinition? = null)
+
+    private fun openMenu(objectId: String, kind: PlacedShopObjectKind, rows: List<Row>, uiX: Float, uiY: Float) {
+        contextMenu = buildMenu(objectId, kind, rows, uiX, uiY)
+        hoveredOption = contextMenu?.options?.firstOrNull()
     }
 
     private fun buildMenu(
         objectId: String,
         kind: PlacedShopObjectKind,
-        actions: List<ObjectContextAction>,
+        rows: List<Row>,
         uiX: Float,
         uiY: Float
     ): ObjectContextMenuState {
@@ -152,7 +167,7 @@ class WorkerAssignmentController(
         val optionHeight = 38f
         val optionGap = 6f
         val padding = 6f
-        val height = padding * 2f + actions.size * optionHeight + (actions.size - 1).coerceAtLeast(0) * optionGap
+        val height = padding * 2f + rows.size * optionHeight + (rows.size - 1).coerceAtLeast(0) * optionGap
         val x = uiX.coerceIn(12f, GameConfig.virtualWidth - width - 12f)
         val y = uiY.coerceIn(
             GameConfig.bankHeight + 12f,
@@ -162,9 +177,10 @@ class WorkerAssignmentController(
             objectId = objectId,
             kind = kind,
             bounds = Rectangle(x, y, width, height),
-            options = actions.mapIndexed { index, action ->
+            options = rows.mapIndexed { index, row ->
                 ObjectContextMenuOption(
-                    action = action,
+                    action = row.action,
+                    costume = row.costume,
                     bounds = Rectangle(
                         x + padding,
                         y + height - padding - optionHeight - index * (optionHeight + optionGap),
@@ -176,11 +192,19 @@ class WorkerAssignmentController(
         )
     }
 
+    /** Whether there is cash for [option]. Asked on every draw, as the floor goes on while the menu is open. */
+    fun isAffordable(option: ObjectContextMenuOption): Boolean = (option.costume?.price ?: 0) <= shopFloor.cash
+
     /** Asked on every draw, so the sale price follows the phase while the menu is open. */
-    fun labelFor(objectId: String, action: ObjectContextAction): String = when (action) {
+    fun labelFor(objectId: String, option: ObjectContextMenuOption): String = when (option.action) {
         ObjectContextAction.ASSIGN_TO_MACHINE -> Messages.text(UiMessageKey.CONTEXT_ASSIGN_MACHINE)
         ObjectContextAction.ASSIGN_TO_QA -> Messages.text(UiMessageKey.CONTEXT_ASSIGN_QA)
         ObjectContextAction.UPGRADE -> Messages.text(UiMessageKey.CONTEXT_UPGRADE)
+        ObjectContextAction.PUT_ON_COSTUME -> option.costume?.let {
+            val name = Messages.catalog(CatalogMessageKey.COSTUME_DISPLAYNAME, it.id)
+            Messages.format(UiMessageKey.CONTEXT_PUT_ON_COSTUME, name, it.price)
+        }.orEmpty()
+        ObjectContextAction.TAKE_OFF_COSTUME -> Messages.text(UiMessageKey.CONTEXT_TAKE_OFF_COSTUME)
         ObjectContextAction.SELL ->
             Messages.format(UiMessageKey.CONTEXT_SELL, shiftLifecycle.saleQuote(objectId) ?: 0)
     }

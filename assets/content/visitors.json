@@ -35,6 +35,20 @@
         "patienceSeconds": 15.0,
         "strollTiles": 6
       }
+    },
+    {
+      "id": "agent",
+      "workerId": "agent",
+      "visitSeconds": 60.0,
+      "behaviour": {
+        "type": "take-away",
+        "radiusTiles": 8,
+        "absenceSeconds": 25.0,
+        "patienceSeconds": 20.0,
+        "strollTiles": 6,
+        "paperCheckChance": 0.3,
+        "paperCheckSeconds": 3.0
+      }
     }
   ]
 }

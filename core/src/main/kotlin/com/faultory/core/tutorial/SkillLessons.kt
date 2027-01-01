@@ -4,6 +4,7 @@ import com.faultory.core.content.FixtureProfile
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.encounters.AutoAssignSkippedEvent
+import com.faultory.core.encounters.CostumePutOnEvent
 import com.faultory.core.encounters.GameEvent
 import com.faultory.core.encounters.ObjectPlacedEvent
 import com.faultory.core.encounters.ObjectUpgradedEvent
@@ -32,6 +33,7 @@ internal class SkillLessons(
         is WorkerAssignedEvent -> taughtByAssigning(event)
         is AutoAssignSkippedEvent -> listOf(HintSkill.USE_AUTO_ASSIGN)
         is ObjectUpgradedEvent -> listOf(HintSkill.UPGRADE_UNIT)
+        is CostumePutOnEvent -> listOf(HintSkill.WEAR_COSTUME)
         is ProductionStartedEvent -> listOfNotNull(HintSkill.FEED_SERVO.takeIf { event.productId in combinedParts })
         else -> emptyList()
     }

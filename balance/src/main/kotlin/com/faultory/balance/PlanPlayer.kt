@@ -75,6 +75,8 @@ class PlanPlayer(private val plan: Plan) : ShiftPlayer {
                 null
             }
             PlanCommand.SELL -> executeSell(step, session)
+            PlanCommand.PUT_ON_COSTUME -> executePutOnCostume(step, session)
+            PlanCommand.TAKE_OFF_COSTUME -> executeTakeOffCostume(step, session)
             PlanCommand.AUTO_ASSIGN -> {
                 session.autoAssign()
                 null
@@ -124,6 +126,19 @@ class PlanPlayer(private val plan: Plan) : ShiftPlayer {
         val objectRef = step.`object` ?: return "sell: object is required"
         val id = resolve(objectRef)
         return if (session.sell(id) != null) null else "sell $id: not a unit that can be sold"
+    }
+
+    private fun executePutOnCostume(step: PlanStep, session: HeadlessLevelSession): String? {
+        val objectRef = step.`object` ?: return "putOnCostume: object is required"
+        val costumeId = step.catalogId ?: return "putOnCostume: catalogId is required"
+        val id = resolve(objectRef)
+        return if (session.putOnCostume(id, costumeId)) null else "putOnCostume $id $costumeId: not available"
+    }
+
+    private fun executeTakeOffCostume(step: PlanStep, session: HeadlessLevelSession): String? {
+        val objectRef = step.`object` ?: return "takeOffCostume: object is required"
+        val id = resolve(objectRef)
+        return if (session.takeOffCostume(id)) null else "takeOffCostume $id: wears no costume"
     }
 
     private fun executeAssign(step: PlanStep, session: HeadlessLevelSession): String? {

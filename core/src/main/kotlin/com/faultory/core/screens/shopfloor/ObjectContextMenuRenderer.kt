@@ -15,7 +15,7 @@ class ObjectContextMenuRenderer(
             renderer.rect(bounds.x, bounds.y, bounds.width, bounds.height)
         }
         for (option in contextMenu.options) {
-            val isHovered = workerAssignment.hoveredContextAction == option.action
+            val isHovered = workerAssignment.hoveredOption == option
             val mark = if (isHovered) ctx.colors { accents.highlight } else null
             ctx.art.box(ctx.artPen, UiSlot.MENU_ROW, option.bounds, actionFor(option), mark) {
                 renderer.color = ctx.colors { if (isHovered) menu.optionHovered else menu.option }
@@ -24,8 +24,10 @@ class ObjectContextMenuRenderer(
         }
     }
 
-    private fun actionFor(option: ObjectContextMenuOption): String =
-        InterfaceActionResolver.actionFor(isHovered = workerAssignment.hoveredContextAction == option.action)
+    private fun actionFor(option: ObjectContextMenuOption): String = InterfaceActionResolver.actionFor(
+        isAvailable = workerAssignment.isAffordable(option),
+        isHovered = workerAssignment.hoveredOption == option
+    )
 
     override fun drawLine(ctx: ShopFloorRenderContext) {
         val contextMenu = workerAssignment.contextMenu ?: return
@@ -38,7 +40,7 @@ class ObjectContextMenuRenderer(
         for (option in contextMenu.options) {
             ctx.art.outline(UiSlot.MENU_ROW, actionFor(option)) {
                 renderer.color = ctx.colors {
-                    if (workerAssignment.hoveredContextAction == option.action) accents.highlight else menu.optionBorder
+                    if (workerAssignment.hoveredOption == option) accents.highlight else menu.optionBorder
                 }
                 renderer.rect(option.bounds.x, option.bounds.y, option.bounds.width, option.bounds.height)
             }
@@ -52,9 +54,13 @@ class ObjectContextMenuRenderer(
         val titleLayout = ctx.titleLayout
         for (option in contextMenu.options) {
             font.color = ctx.colors {
-                if (workerAssignment.hoveredContextAction == option.action) accents.highlightText else menu.optionText
+                when {
+                    !workerAssignment.isAffordable(option) -> menu.dimmedText
+                    workerAssignment.hoveredOption == option -> accents.highlightText
+                    else -> menu.optionText
+                }
             }
-            titleLayout.setText(font, workerAssignment.labelFor(contextMenu.objectId, option.action))
+            titleLayout.setText(font, workerAssignment.labelFor(contextMenu.objectId, option))
             font.draw(batch, titleLayout, option.bounds.x + 12f, option.bounds.y + option.bounds.height - 12f)
         }
     }

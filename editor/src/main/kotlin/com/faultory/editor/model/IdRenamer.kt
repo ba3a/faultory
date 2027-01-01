@@ -6,6 +6,7 @@ import com.faultory.core.content.MachineSpec
 import com.faultory.core.content.ProductDefinition
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.graphics.InteractionIds
+import com.faultory.core.i18n.CatalogMessageKey.COSTUME_DISPLAYNAME
 import com.faultory.core.i18n.CatalogMessageKey.HINT_TEXT
 import com.faultory.editor.repository.AssetPaths
 import com.faultory.editor.ui.tree.AssetSelection
@@ -26,9 +27,7 @@ class IdRenamer(private val document: EditorDocument) {
 
     private fun renameSelected(selection: AssetSelection, newId: String): DocumentEdit<RenameResult> =
         when (selection) {
-            is AssetSelection.Product -> renameProduct(selection.id, newId)
-            is AssetSelection.Worker -> renameWorker(selection.id, newId)
-            is AssetSelection.Machine -> renameMachine(selection.id, newId)
+            is AssetSelection.ShopCatalogEntry -> renameShopEntry(selection, newId)
             is AssetSelection.Visitor -> renameVisitor(selection.id, newId)
             is AssetSelection.Level -> renameLevel(selection.id, newId)
             is AssetSelection.Blueprint -> renameBlueprint(selection.shopAssetPath, newId)
@@ -43,6 +42,16 @@ class IdRenamer(private val document: EditorDocument) {
             AssetSelection.Effects ->
                 refused(RenameResult.InvalidId("Only an entry of a list has an id"))
         }
+
+    private fun renameShopEntry(
+        selection: AssetSelection.ShopCatalogEntry,
+        newId: String,
+    ): DocumentEdit<RenameResult> = when (selection) {
+        is AssetSelection.Product -> renameProduct(selection.id, newId)
+        is AssetSelection.Worker -> renameWorker(selection.id, newId)
+        is AssetSelection.Machine -> renameMachine(selection.id, newId)
+        is AssetSelection.Costume -> renameCostume(selection.id, newId)
+    }
 
     private fun refused(result: RenameResult) = DocumentEdit(result, document)
 
@@ -105,6 +114,11 @@ class IdRenamer(private val document: EditorDocument) {
     private fun renameVisitor(oldId: String, newId: String): DocumentEdit<RenameResult> =
         renameEntry(VisitorCollection, oldId, newId) { next ->
             next.withWaveVisitor(oldId, newId).renameInPlot(ConditionIdKind.VISITOR, oldId, newId)
+        }
+
+    private fun renameCostume(oldId: String, newId: String): DocumentEdit<RenameResult> =
+        renameEntry(CostumeCollection, oldId, newId) { next ->
+            next.copy(translations = next.translations.renameId(COSTUME_DISPLAYNAME.category, oldId, newId))
         }
 
     private fun renameHint(oldId: String, newId: String): DocumentEdit<RenameResult> =

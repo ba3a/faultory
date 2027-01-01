@@ -1,6 +1,7 @@
 package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.math.Rectangle
+import com.faultory.core.content.CostumeDefinition
 import com.faultory.core.shop.PlacedShopObjectKind
 
 data class ObjectContextMenuState(
@@ -12,12 +13,16 @@ data class ObjectContextMenuState(
 
 data class ObjectContextMenuOption(
     val action: ObjectContextAction,
-    val bounds: Rectangle
+    val bounds: Rectangle,
+    /** The costume that this option puts on. */
+    val costume: CostumeDefinition? = null
 )
 
 enum class ObjectContextAction {
     ASSIGN_TO_MACHINE,
     ASSIGN_TO_QA,
     UPGRADE,
+    PUT_ON_COSTUME,
+    TAKE_OFF_COSTUME,
     SELL
 }

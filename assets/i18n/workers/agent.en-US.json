@@ -1,0 +1,5 @@
+{
+  "displayName": "Agent",
+  "purpose": "Takes one of your workers out of the shop. The worker comes back later. Robots do not interest him.",
+  "flavour": "Knows a robot when he sees one. He thinks."
+}

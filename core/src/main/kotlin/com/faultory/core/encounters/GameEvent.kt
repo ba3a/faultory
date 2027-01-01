@@ -135,7 +135,8 @@ enum class CashFlowReason {
     PLACEMENT,
     UPGRADE,
     REFUND,
-    SALE
+    SALE,
+    COSTUME
 }
 
 data class CashEarnedEvent(
@@ -302,6 +303,16 @@ data class ProductionStartedEvent(
     override val levelId: String?
 ) : MachineEvent, ProductEvent {
     override val counterName: String get() = "production.started"
+}
+
+/** An unfinished batch is lost, because its operator was taken away. */
+data class ProductionCancelledEvent(
+    override val machineId: String,
+    override val productInstanceId: String,
+    override val productId: String,
+    override val levelId: String?
+) : MachineEvent, ProductEvent {
+    override val counterName: String get() = "production.cancelled"
 }
 
 data class ProductionCompletedEvent(
@@ -683,6 +694,45 @@ data class WorkerSoberEvent(
     override val levelId: String?
 ) : ActorEvent, TileEvent {
     override val counterName: String get() = "worker.sober"
+}
+
+/** The visitor [visitorObjectId] walks the worker [objectId] out of the shop. */
+data class WorkerTakenEvent(
+    override val objectId: String,
+    val visitorObjectId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, TileEvent {
+    override val counterName: String get() = "worker.taken"
+}
+
+/** A worker who was taken away is back in the shop, at a door. */
+data class WorkerReturnedEvent(
+    override val objectId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, TileEvent {
+    override val counterName: String get() = "worker.returned"
+}
+
+data class CostumePutOnEvent(
+    override val objectId: String,
+    val costumeId: String,
+    val cost: Int,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, TileEvent, PricedEvent {
+    override val counterName: String get() = "worker.costumePutOn"
+
+    override val cashChange: Int get() = -cost
+}
+
+data class CostumeTakenOffEvent(
+    override val objectId: String,
+    val costumeId: String,
+    override val levelId: String?
+) : ActorEvent {
+    override val counterName: String get() = "worker.costumeTakenOff"
 }
 
 data class UnitFellEvent(

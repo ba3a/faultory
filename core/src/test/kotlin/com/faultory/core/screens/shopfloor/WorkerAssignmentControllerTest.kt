@@ -1,6 +1,7 @@
 package com.faultory.core.screens.shopfloor
 
 import com.faultory.core.content.BinaryUpgradeTree
+import com.faultory.core.content.CostumeDefinition
 import com.faultory.core.content.FaultyProductStrategy
 import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelStarThresholds
@@ -86,10 +87,15 @@ class WorkerAssignmentControllerTest {
         availableWorkerIds = emptyList(), availableMachineIds = emptyList()
     )
 
-    private fun shopFloor(vararg objects: PlacedShopObject): ShopFloor = ShopFloor(
+    private fun shopFloor(
+        vararg objects: PlacedShopObject,
+        cash: Int = 0,
+        costumes: List<CostumeDefinition> = emptyList()
+    ): ShopFloor = ShopFloor(
         blueprint = blueprint,
         machineSpecsById = mapOf(machineSpec.id to machineSpec),
-        snapshot = ShopFloorSnapshot(placements = objects.toList())
+        snapshot = ShopFloorSnapshot(placements = objects.toList(), cash = cash),
+        costumesById = costumes.associateBy { it.id }
     )
 
     private fun controller(
@@ -168,7 +174,7 @@ class WorkerAssignmentControllerTest {
 
         ctrl.openContextMenuForWorker("worker-1", 100f, 100f)
 
-        assertEquals(ObjectContextAction.ASSIGN_TO_MACHINE, ctrl.hoveredContextAction)
+        assertEquals(ObjectContextAction.ASSIGN_TO_MACHINE, ctrl.hoveredOption?.action)
     }
 
     @Test
@@ -255,7 +261,7 @@ class WorkerAssignmentControllerTest {
         ctrl.clear()
 
         assertNull(ctrl.contextMenu)
-        assertNull(ctrl.hoveredContextAction)
+        assertNull(ctrl.hoveredOption?.action)
         assertNull(ctrl.assignmentPendingWorkerId)
     }
 
@@ -272,6 +278,39 @@ class WorkerAssignmentControllerTest {
     }
 
     @Test
+    fun `a hired worker is offered a costume with its price, dimmed when cash is short, and then can take it off`() {
+        val floor = shopFloor(
+            workerObject("worker-simple", TileCoordinate(3, 3)),
+            workerObject("worker-simple", TileCoordinate(5, 3)).copy(id = "worker-2"),
+            cash = 50,
+            costumes = listOf(CostumeDefinition("robot-costume", price = 30, speedFactor = 0.7f))
+        )
+        val ctrl = controller(floor, workerNoQa)
+        fun open(workerId: String, action: ObjectContextAction): ObjectContextMenuOption {
+            ctrl.openContextMenuForWorker(workerId, 100f, 200f)
+            val option = assertNotNull(ctrl.contextMenu).options.single { it.action == action }
+            ctrl.updateHover(option.bounds.x + 1f, option.bounds.y + 1f)
+            return option
+        }
+
+        val offer = open("worker-1", ObjectContextAction.PUT_ON_COSTUME)
+        assertEquals("Robot costume $30", ctrl.labelFor("worker-1", offer))
+        assertTrue(ctrl.isAffordable(offer))
+        ctrl.handleContextMenuClick()
+        assertEquals("robot-costume", (floor.findObjectById("worker-1") as PlacedShopObject.Worker).costumeId)
+        assertEquals(20, floor.cash)
+
+        assertFalse(ctrl.isAffordable(open("worker-2", ObjectContextAction.PUT_ON_COSTUME)))
+        ctrl.handleContextMenuClick()
+        assertNull((floor.findObjectById("worker-2") as PlacedShopObject.Worker).costumeId)
+
+        open("worker-1", ObjectContextAction.TAKE_OFF_COSTUME)
+        ctrl.handleContextMenuClick()
+        assertNull((floor.findObjectById("worker-1") as PlacedShopObject.Worker).costumeId)
+        assertEquals(20, floor.cash)
+    }
+
+    @Test
     fun `a machine without upgrades offers a sale at the live price`() {
         val floor = shopFloor(
             PlacedShopObject.Machine("machine-1", "press", TileCoordinate(3, 3), investedCash = 100)
@@ -281,11 +320,12 @@ class WorkerAssignmentControllerTest {
         ctrl.openContextMenuForMachine("machine-1", 100f, 100f)
 
         assertEquals(listOf(ObjectContextAction.SELL), assertNotNull(ctrl.contextMenu).options.map { it.action })
-        assertEquals("Sell $100", ctrl.labelFor("machine-1", ObjectContextAction.SELL))
+        val sale = ctrl.contextMenu!!.options.single()
+        assertEquals("Sell $100", ctrl.labelFor("machine-1", sale))
 
         lifecycle.startShift()
 
-        assertEquals("Sell $50", ctrl.labelFor("machine-1", ObjectContextAction.SELL))
+        assertEquals("Sell $50", ctrl.labelFor("machine-1", sale))
 
         ctrl.handleContextMenuClick()
 

@@ -5,9 +5,13 @@ import com.faultory.editor.model.SceneryKind
 
 /** [typeName] is what the author calls this kind of asset; [name] is null for the only one of its kind. */
 sealed class AssetSelection(val typeName: String, val name: String?) {
-    data class Product(val id: String) : AssetSelection("product", id)
-    data class Worker(val id: String) : AssetSelection("worker", id)
-    data class Machine(val id: String) : AssetSelection("machine", id)
+    /** An entry of the shop catalog. */
+    sealed class ShopCatalogEntry(typeName: String, id: String) : AssetSelection(typeName, id)
+
+    data class Product(val id: String) : ShopCatalogEntry("product", id)
+    data class Worker(val id: String) : ShopCatalogEntry("worker", id)
+    data class Machine(val id: String) : ShopCatalogEntry("machine", id)
+    data class Costume(val id: String) : ShopCatalogEntry("costume", id)
     data class Visitor(val id: String) : AssetSelection("visitor", id)
     data class Level(val id: String) : AssetSelection("level", id)
     data class Blueprint(val shopAssetPath: String) : AssetSelection("blueprint", shopAssetPath)

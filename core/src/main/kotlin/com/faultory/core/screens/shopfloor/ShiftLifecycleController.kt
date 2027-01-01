@@ -94,6 +94,12 @@ class ShiftLifecycleController(
     fun sell(objectId: String): Int? =
         shopFloor.sell(objectId, dayDirector.hasStarted)?.also { markDirty() }
 
+    fun putOnCostume(workerId: String, costumeId: String): Boolean =
+        shopFloor.putOnCostume(workerId, costumeId).also { if (it) markDirty() }
+
+    fun takeOffCostume(workerId: String): Boolean =
+        shopFloor.takeOffCostume(workerId).also { if (it) markDirty() }
+
     fun togglePause() {
         if (isShiftEnded) return
         isPaused = !isPaused

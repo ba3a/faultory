@@ -153,14 +153,15 @@ internal class FriendSystem(
         handOut(visitor, behaviour) { access.distanceBetween(machine, it) <= profile.effectRadiusTiles }
     }
 
-    /** Guards are on duty and decline; whoever nobody hired is not offered any. */
+    /** Guards are on duty and decline; whoever nobody hired, or is on the way out, is not offered any. */
     private fun handOut(
         visitor: VisitorState,
         behaviour: VisitorBehaviour.HandOut,
         isInReach: (TileCoordinate) -> Boolean
     ) {
         for (guest in access.placedWorkers) {
-            if (guest.isSpawned || guest.workerRole == WorkerRole.SECURITY || !isInReach(guest.position)) continue
+            val isGuest = steps.canTurnTo(guest) && guest.workerRole != WorkerRole.SECURITY
+            if (!isGuest || !isInReach(guest.position)) continue
             val wasSober = guest.id !in tipsyWorkers
             tipsyWorkers.put(TipsyWorker(guest.id, visitor.kindId, behaviour.tipsySeconds))
             if (wasSober) {
@@ -177,7 +178,7 @@ internal class FriendSystem(
             .map { it.first }
 
     private fun workersAtWork(): List<PlacedShopObject.Worker> =
-        access.placedWorkers.filter { !it.isSpawned && it.position == workplaceOf(it) }
+        access.placedWorkers.filter { steps.canTurnTo(it) && it.position == workplaceOf(it) }
 
     /** Where [worker] does its job, or null for one without a job that a friend could disturb. */
     private fun workplaceOf(worker: PlacedShopObject.Worker): TileCoordinate? =
