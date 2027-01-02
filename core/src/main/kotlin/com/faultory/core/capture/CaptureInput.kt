@@ -81,7 +81,8 @@ class CaptureInput(
             Input.Keys.NUM_4 to ChanceKind.QA_FALSE_POSITIVE,
             Input.Keys.NUM_5 to ChanceKind.WORKER_SLIP,
             Input.Keys.NUM_6 to ChanceKind.CLEANER_SPAWN,
-            Input.Keys.NUM_7 to ChanceKind.PAPER_CHECK
+            Input.Keys.NUM_7 to ChanceKind.PAPER_CHECK,
+            Input.Keys.NUM_8 to ChanceKind.BELT_CARRY
         )
     }
 }

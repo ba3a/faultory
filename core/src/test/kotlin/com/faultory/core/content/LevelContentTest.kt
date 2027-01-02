@@ -198,7 +198,8 @@ class LevelContentTest {
             "servo-rush",
             "office-party",
             "safety-audit",
-            "agent-visit"
+            "agent-visit",
+            "protest-day"
         )
     }
 

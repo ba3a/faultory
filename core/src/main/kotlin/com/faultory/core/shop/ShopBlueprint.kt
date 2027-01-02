@@ -59,7 +59,13 @@ data class FloorTuning(
     val shiftRefundShare: Float = 0.5f,
     /** The part of its catalog price that the repair of a broken machine costs. */
     val repairPriceShare: Float = 0.3f,
-    val repairSeconds: Float = 5f
+    val repairSeconds: Float = 5f,
+    /** How often a belt carries off somebody who steps onto it, if it may at all. */
+    val beltCarryChance: Float = 0.5f,
+    /** How many of its usual working times a machine is busy with a person who goes through it. */
+    val machinePassFactor: Float = 2f,
+    /** The share by which that time varies, up or down. */
+    val machinePassJitterShare: Float = 0.2f
 ) {
     companion object {
         /** The baseline tuning every shop had before this became authorable - cheap to construct

@@ -51,7 +51,7 @@ class BeltTraversalAgreementTest {
         // Forces a look at this file whenever a traversal is added - a silently-omitted
         // classification would otherwise leave the search, the roamer or the boarding check
         // disagreeing with it by default.
-        assertEquals(4, BeltTraversal.entries.size, "a new BeltTraversal must be wired and classified here")
+        assertEquals(5, BeltTraversal.entries.size, "a new BeltTraversal must be wired and classified here")
         assertEquals(
             setOf(BeltTraversal.ONE_TILE_RIDE, BeltTraversal.LONG_RIDE),
             BeltTraversal.entries.filter { it.ridesBelts }.toSet()
@@ -60,6 +60,18 @@ class BeltTraversalAgreementTest {
             BeltTraversal.entries.toSet() - BeltTraversal.AVOID,
             BeltTraversal.entries.filter { it.walksOverBelts }.toSet()
         )
+    }
+
+    @Test
+    fun `only one traversal lets a belt carry it off, and only from the floor`() {
+        for (traversal in BeltTraversal.entries) {
+            val isCarried = traversal == BeltTraversal.CARRIED
+            assertEquals(isCarried, traversal.mayCarry(grid, floorBeforeBelt, TileCoordinate(5, 5)), "$traversal")
+            val isCarriedFromSide = traversal.mayCarry(grid, TileCoordinate(6, 6), midBeltTile)
+            assertEquals(isCarried, isCarriedFromSide, "$traversal from the side")
+            assertFalse(traversal.mayCarry(grid, midBeltTile, beltEndTile), "$traversal along the belt")
+            assertFalse(traversal.mayCarry(grid, beltEndTile, floorAfterBelt), "$traversal off the belt")
+        }
     }
 
     @Test
@@ -141,6 +153,10 @@ class BeltTraversalAgreementTest {
         assertEquals(BeltRidePhase.EXITING, BeltTraversal.AVOID.phaseAfterRide(grid, beltEndTile, null))
 
         assertEquals(BeltRidePhase.EXITING, BeltTraversal.WALK_OVER.phaseAfterRide(grid, midBeltTile, down))
+
+        // To the end and no further; the floor decides what is there.
+        assertEquals(BeltRidePhase.RIDING, BeltTraversal.CARRIED.phaseAfterRide(grid, midBeltTile, null))
+        assertEquals(BeltRidePhase.RIDING, BeltTraversal.CARRIED.phaseAfterRide(grid, beltEndTile, null))
     }
 
     @Test
@@ -175,21 +191,21 @@ class BeltTraversalAgreementTest {
     }
 
     @Test
-    fun `a visitor whose profile says so walks over belts`() {
-        val role = WorkerRoleProfile(WorkerRole.VISITOR, taskDurationSeconds = 0f, walksOverBelts = true)
-        val profile = WorkerProfile("cat", level = 1, hireCost = 0, walkSpeed = 1f, skin = "", listOf(role))
-        val cat = PlacedShopObject.Worker("cat-1", "cat", floorBeforeBelt, workerRole = WorkerRole.VISITOR)
+    fun `a visitor treats belts as its profile says`() {
+        for (traversal in BeltTraversal.entries) {
+            val role = WorkerRoleProfile(WorkerRole.VISITOR, taskDurationSeconds = 0f, beltTraversal = traversal)
+            val profile = WorkerProfile("cat", level = 1, hireCost = 0, walkSpeed = 1f, skin = "", listOf(role))
+            val cat = PlacedShopObject.Worker("cat-1", "cat", floorBeforeBelt, workerRole = WorkerRole.VISITOR)
 
-        val resolved = DefaultMovementStrategyResolver.strategyFor(cat, profile)
-
-        assertEquals(BeltTraversal.WALK_OVER, resolved.beltTraversal)
+            assertEquals(traversal, DefaultMovementStrategyResolver.strategyFor(cat, profile).beltTraversal)
+        }
     }
 
     @Test
     fun `every assembled strategy roams within its own traversal`() {
         val strategies = listOf(
             MovementStrategies.Worker,
-            MovementStrategies.OverBelts,
+            MovementStrategies.visitorStrategy(roleProfile = null),
             MovementStrategies.securityStrategy(roleProfile = null),
             MovementStrategies.cleanerStrategy(roleProfile = null)
         )

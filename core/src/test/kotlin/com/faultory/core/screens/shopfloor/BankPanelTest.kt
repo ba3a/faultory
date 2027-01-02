@@ -28,6 +28,7 @@ import com.faultory.core.shop.ShopFloorSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -124,10 +125,30 @@ class BankPanelTest {
         cards.forEach { assertTrue(bank.contains(it), "card $it leaves the bank") }
         cards.zipWithNext().forEach { (left, right) -> assertTrue(left.x + left.width < right.x, "$left $right") }
         val (workerCards, machineCards) = fullPanel.entries.partition { it.key.kind == PlacedShopObjectKind.WORKER }
-        val button = fullPanel.autoAssignBounds
+        val button = assertNotNull(fullPanel.autoAssignBounds)
         assertTrue(bank.contains(button), "button $button leaves the bank")
         assertTrue(workerCards.maxOf { it.bounds.x + it.bounds.width } < button.x)
         assertTrue(button.x + button.width < machineCards.first().bounds.x)
+    }
+
+    @Test
+    fun `without workers for sale the machine cards take their place, and there is no auto-assign button`() {
+        fun laidOut(workers: List<String>) = BankPanel(CatalogLookup(catalog)).apply {
+            rebuild(levelWith(workers, machines = listOf("machine-a")), ctx())
+            layout()
+        }
+        val withWorkers = laidOut(workers = listOf("worker-a"))
+        val button = assertNotNull(withWorkers.autoAssignBounds)
+        val without = laidOut(workers = emptyList())
+
+        assertEquals(withWorkers.entries.first().bounds.x, without.entries.single().bounds.x)
+        assertNull(without.autoAssignBounds)
+        val buttonX = button.x + button.width / 2f
+        val buttonY = button.y + button.height / 2f
+        withWorkers.updateHover(buttonX, buttonY, enabled = true)
+        without.updateHover(buttonX, buttonY, enabled = true)
+        assertTrue(withWorkers.isAutoAssignHovered)
+        assertFalse(without.isAutoAssignHovered)
     }
 
     @Test
@@ -145,7 +166,7 @@ class BankPanelTest {
             assertEquals(items.map { it.id }, counterItems.map { it.key.catalogId })
             assertEquals(before.entries, others, level.id)
             assertTrue(counterItems.all { after.isNew(it.key) && it.bounds.width >= 200f })
-            val boxes = after.entries.map { it.bounds } + after.autoAssignBounds
+            val boxes = after.entries.map { it.bounds } + listOfNotNull(after.autoAssignBounds)
             boxes.forEach { assertTrue(bank.contains(it), "$it leaves the bank") }
             boxes.forEachIndexed { index, box ->
                 boxes.drop(index + 1).forEach { assertFalse(box.overlaps(it), "${level.id}: $box $it") }

@@ -51,6 +51,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -160,6 +161,7 @@ class WorkerDragInputTest {
     @Test
     fun `the auto-assign button staffs a machine for an idle worker`() {
         val rig = Rig()
+        rig.stockBank()
 
         rig.pressAutoAssign()
 
@@ -485,7 +487,7 @@ class WorkerDragInputTest {
         }
 
         fun pressAutoAssign() {
-            val button = bankPanel.autoAssignBounds
+            val button = assertNotNull(bankPanel.autoAssignBounds)
             val x = (button.x + button.width / 2f).roundToInt()
             val y = height - (button.y + button.height / 2f).roundToInt()
             input.mouseMoved(x, y)

@@ -75,6 +75,28 @@ class BlueprintValidatorTest {
     }
 
     @Test
+    fun `a belt ride needs shares from 0 to 1 and a pass factor`() {
+        mutateBlueprint {
+            val tuning = it.floorTuning
+            it.copy(
+                floorTuning = tuning.copy(
+                    beltCarryChance = 1.1f,
+                    machinePassFactor = 0f,
+                    machinePassJitterShare = -0.1f
+                )
+            )
+        }
+
+        val issues = validate(AssetSelection.Blueprint(blueprintKey))
+
+        assertEquals(
+            listOf("beltCarryChance", "machinePassFactor", "machinePassJitterShare").map { "floorTuning.$it" },
+            issues.map { it.fieldName }
+        )
+        assertTrue(issues.all { it.severity == Severity.ERROR })
+    }
+
+    @Test
     fun `belt with fewer than two checkpoints is an error`() {
         mutateBlueprint {
             it.copy(conveyorBelts = listOf(ConveyorBelt(id = "stub", checkpoints = listOf(TileCoordinate(0, 0)))))

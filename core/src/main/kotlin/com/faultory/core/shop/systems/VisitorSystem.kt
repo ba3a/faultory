@@ -20,7 +20,8 @@ import com.faultory.core.shop.manhattanDistanceTo
  *
  * A visitor never gets stuck for good. One that is blocked looks for a new way after a cooldown, and
  * one that does not get off its tile on the way out is taken off the floor where it stands; [WayOut]
- * decides when.
+ * decides when. A belt may take one out at its shipping end at any time. Time goes on for one who is in
+ * a machine.
  */
 internal class VisitorSystem(
     private val access: VisitorAccess,
@@ -38,18 +39,25 @@ internal class VisitorSystem(
     override fun step(context: SystemContext) {
         for (saved in roster.visitors.toList()) {
             val worker = access.findObjectById(saved.workerId) as? PlacedShopObject.Worker
-            if (worker == null) {
+            if (worker == null && !wayOut.isInMachine(saved.workerId)) {
                 roster.remove(saved.workerId)
                 continue
             }
             val visitor = age(saved, context.deltaSeconds)
             roster.put(visitor)
-            val profile = context.workerProfilesById[worker.catalogId]
-            when (visitor.phase) {
-                VisitorPhase.ARRIVING -> arrive(visitor, worker, profile)
-                VisitorPhase.STAYING -> Unit
-                VisitorPhase.LEAVING -> leave(visitor, worker, context)
-            }
+            if (worker != null) act(visitor, worker, context)
+        }
+    }
+
+    private fun act(visitor: VisitorState, worker: PlacedShopObject.Worker, context: SystemContext) {
+        if (wayOut.isCarriedOut(worker)) {
+            showOut(visitor, worker)
+            return
+        }
+        when (visitor.phase) {
+            VisitorPhase.ARRIVING -> arrive(visitor, worker, context.workerProfilesById[worker.catalogId])
+            VisitorPhase.STAYING -> Unit
+            VisitorPhase.LEAVING -> leave(visitor, worker, context)
         }
     }
 
@@ -97,17 +105,7 @@ internal class VisitorSystem(
         val blockedSeconds =
             wayOut.blockedSeconds(worker, visitor.blockedAt, visitor.blockedSeconds, context.deltaSeconds)
         if (wayOut.isOut(worker, blockedSeconds)) {
-            access.removePlacedObject(worker.id)
-            roster.remove(worker.id)
-            visitor.escortId?.let { freeGuard(it, worker.id) }
-            events.publish {
-                VisitorLeftEvent(
-                    objectId = worker.id,
-                    kindId = visitor.kindId,
-                    tile = worker.position,
-                    levelId = it
-                )
-            }
+            showOut(visitor, worker)
             return
         }
 
@@ -117,6 +115,20 @@ internal class VisitorSystem(
         val needsPath = visitor.target == null || worker.movementPath.isEmpty()
         if (needsPath && leaving.replanSeconds <= 0f && steps.isFreeToWalk(worker)) {
             steps.walk(leaving, worker, wayOut.pathFor(worker, context.workerProfilesById))
+        }
+    }
+
+    private fun showOut(visitor: VisitorState, worker: PlacedShopObject.Worker) {
+        access.removePlacedObject(worker.id)
+        roster.remove(worker.id)
+        visitor.escortId?.let { freeGuard(it, worker.id) }
+        events.publish {
+            VisitorLeftEvent(
+                objectId = worker.id,
+                kindId = visitor.kindId,
+                tile = worker.position,
+                levelId = it
+            )
         }
     }
 

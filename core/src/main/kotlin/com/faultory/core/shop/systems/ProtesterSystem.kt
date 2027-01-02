@@ -61,7 +61,8 @@ internal class ProtesterSystem(
         }
         when {
             protester.movementPath.isNotEmpty() -> Unit
-            target != null && isBeside(target, protester) -> startAttack(visitor, protester, target, behaviour)
+            target != null && protester.position in steps.tilesBeside(access.occupiedTilesFor(target), protester) ->
+                startAttack(visitor, protester, target, behaviour)
             visitor.replanSeconds <= 0f -> goToNearest(visitor, protester, profile, behaviour)
         }
     }

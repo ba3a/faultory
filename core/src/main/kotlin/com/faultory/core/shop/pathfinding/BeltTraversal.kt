@@ -3,13 +3,14 @@ package com.faultory.core.shop.pathfinding
 import com.faultory.core.shop.BeltRidePhase
 import com.faultory.core.shop.ShopGrid
 import com.faultory.core.shop.TileCoordinate
+import kotlinx.serialization.Serializable
 
 /**
  * How an agent treats conveyor-belt tiles — during search, while roaming, and while the
  * simulation walks a path. This is the single belt authority: [PathFinder] asks [canOccupy] to
  * decide which tiles it may expand into, [StraightLineRoamer] asks the same question before
- * stepping onto the next tile of a straight line, and `WorkerMovementSystem` asks [boardsAt] and
- * [phaseAfterRide] to decide whether and how a ride happens. All three read the one
+ * stepping onto the next tile of a straight line, and `WorkerMovementSystem` asks [boardsAt],
+ * [mayCarry] and [phaseAfterRide] to decide whether and how a ride happens. All three read the one
  * [MovementStrategy.beltTraversal] value, so they cannot disagree about belts the way a
  * `pathFinder` and a separately-tracked ride policy could.
  *
@@ -18,6 +19,7 @@ import com.faultory.core.shop.TileCoordinate
  * hand-maintained list, which is exactly the kind of half-wiring this type exists to prevent.
  * `BeltTraversalAgreementTest` is exhaustive over [entries].
  */
+@Serializable
 enum class BeltTraversal(val ridesBelts: Boolean, val walksOverBelts: Boolean = ridesBelts) {
     /**
      * Stepping onto a belt entry tile commits to exactly one ride to `nextBeltTile`, then the
@@ -73,6 +75,22 @@ enum class BeltTraversal(val ridesBelts: Boolean, val walksOverBelts: Boolean = 
             exitTile: TileCoordinate,
             nextStep: TileCoordinate?
         ): BeltRidePhase = BeltRidePhase.EXITING
+    },
+
+    /**
+     * Belts are walkable like floor, but one that the agent steps onto from the floor may carry it to
+     * its end, where `BeltEndSystem` and `VisitorSystem` decide what becomes of it. Used by
+     * protesters.
+     */
+    CARRIED(ridesBelts = false, walksOverBelts = true) {
+        override fun mayCarry(grid: ShopGrid, from: TileCoordinate, to: TileCoordinate): Boolean =
+            from !in grid.beltTiles && to in grid.beltTiles
+
+        override fun phaseAfterRide(
+            grid: ShopGrid,
+            exitTile: TileCoordinate,
+            nextStep: TileCoordinate?
+        ): BeltRidePhase = BeltRidePhase.RIDING
     };
 
     /**
@@ -91,6 +109,9 @@ enum class BeltTraversal(val ridesBelts: Boolean, val walksOverBelts: Boolean = 
      */
     fun boardsAt(grid: ShopGrid, tile: TileCoordinate, nextStep: TileCoordinate?): Boolean =
         ridesBelts && nextStep != null && nextStep == grid.nextBeltTile(tile)
+
+    /** May the step from [from] to [to] make a belt carry the agent off, whatever its path says? */
+    open fun mayCarry(grid: ShopGrid, from: TileCoordinate, to: TileCoordinate): Boolean = false
 
     /** The phase to enter once a `RIDING` tile completes at [exitTile]. */
     abstract fun phaseAfterRide(

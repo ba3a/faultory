@@ -803,6 +803,26 @@ data class WorkerLeftBeltEvent(
     override val counterName: String get() = "worker.beltLeft"
 }
 
+/** A belt carried [objectId] into a machine from [tile]. */
+data class WorkerEnteredMachineEvent(
+    override val objectId: String,
+    override val machineId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, MachineEvent, TileEvent {
+    override val counterName: String get() = "worker.machineEntered"
+}
+
+/** [objectId] came out of a machine, perhaps because it broke or was sold, and is on [tile]. */
+data class WorkerLeftMachineEvent(
+    override val objectId: String,
+    override val machineId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : ActorEvent, MachineEvent, TileEvent {
+    override val counterName: String get() = "worker.machineLeft"
+}
+
 /** A worker abandoned its path because the next tile was taken while it walked. */
 data class WorkerPathBlockedEvent(
     override val objectId: String,

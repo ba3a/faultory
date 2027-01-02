@@ -15,6 +15,7 @@
     {"id": "camera-guard", "skill": "STAFF_CAMERA", "levels": ["spring-shop"], "situation": "CAMERA_WITHOUT_OPERATOR", "target": "WORKER_THEN_MACHINE", "gesture": "DRAG", "priority": 80},
     {"id": "upgrade-unit", "skill": "UPGRADE_UNIT", "levels": ["gear-hall"], "situation": "UPGRADE_AFFORDABLE", "target": "UNIT", "gesture": "RIGHT_CLICK", "priority": 50},
     {"id": "servo-inputs", "skill": "FEED_SERVO", "levels": ["servo-rush"], "situation": "MACHINE_LACKS_INPUT", "target": "UNIT", "gesture": "NONE", "priority": 50},
-    {"id": "robot-costume", "skill": "WEAR_COSTUME", "levels": ["agent-visit"], "situation": "WORKER_TAKEN", "target": "WORKER", "gesture": "RIGHT_CLICK", "priority": 90}
+    {"id": "robot-costume", "skill": "WEAR_COSTUME", "levels": ["agent-visit"], "situation": "WORKER_TAKEN", "target": "WORKER", "gesture": "RIGHT_CLICK", "priority": 90},
+    {"id": "repair-machine", "skill": "REPAIR_MACHINE", "levels": ["protest-day"], "situation": "MACHINE_BROKEN", "target": "UNIT", "gesture": "RIGHT_CLICK", "priority": 90}
   ]
 }

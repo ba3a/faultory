@@ -23,11 +23,13 @@ object MovementStrategies {
         roamer = null
     )
 
-    /** Cat: shortest path straight over the belts, without a ride. */
-    val OverBelts: MovementStrategy = MovementStrategy(
-        pathFinder = ShortestPathFinder(BeltTraversal.WALK_OVER),
-        roamer = null
-    )
+    private val withoutRoamer: Map<BeltTraversal, MovementStrategy> = BeltTraversal.entries.associateWith {
+        if (it == Worker.beltTraversal) Worker else MovementStrategy(ShortestPathFinder(it), roamer = null)
+    }
+
+    /** Visitor: shortest path, with the belt rule of its [roleProfile] or else that of a worker. */
+    fun visitorStrategy(roleProfile: WorkerRoleProfile?): MovementStrategy =
+        withoutRoamer.getValue(roleProfile?.beltTraversal ?: Worker.beltTraversal)
 
     private val securityPathFinder = ShortestPathFinder(BeltTraversal.LONG_RIDE)
     private val cleanerPathFinder = ShortestPathFinder(BeltTraversal.AVOID)

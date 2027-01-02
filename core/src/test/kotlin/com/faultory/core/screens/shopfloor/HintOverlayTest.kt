@@ -2,9 +2,16 @@ package com.faultory.core.screens.shopfloor
 
 import com.badlogic.gdx.math.Rectangle
 import com.faultory.core.config.GameConfig
+import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.LevelStarThresholds
 import com.faultory.core.content.ShopCatalog
+import com.faultory.core.content.WorkerProfile
+import com.faultory.core.encounters.ConditionLibrary
+import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.EventBus
 import com.faultory.core.encounters.ShopFloorEvents
+import com.faultory.core.save.EncounterProgress
+import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.screens.worldview.CameraBounds
 import com.faultory.core.screens.worldview.CameraRig
 import com.faultory.core.shop.Orientation
@@ -51,12 +58,22 @@ class HintOverlayTest {
         )
     )
     private val camera = CameraRig(CameraBounds.of(floor.blueprint.camera, SHOP_PLAY_WINDOW))
+    private val worker =
+        WorkerProfile("w", level = 1, hireCost = 0, walkSpeed = 1f, skin = "", roleProfiles = emptyList())
+    private val bankPanel = BankPanel(CatalogLookup(ShopCatalog(listOf(worker), emptyList(), emptyList()))).apply {
+        val level = LevelDefinition(
+            "level", "shops/shop.json", LevelStarThresholds(1, 2, 3),
+            availableWorkerIds = listOf(worker.id), availableMachineIds = emptyList()
+        )
+        rebuild(level, EvaluationContext(InMemorySaveRepository(), EncounterProgress(), ConditionLibrary()))
+        layout()
+    }
     private val closed = mutableListOf<String>()
     private var isVisible = true
 
     private fun overlay(isMac: Boolean = false) = HintOverlay(
         shopFloor = floor,
-        bankPanel = BankPanel(CatalogLookup(ShopCatalog(emptyList(), emptyList(), emptyList()))),
+        bankPanel = bankPanel,
         camera = camera,
         visibility = { isVisible },
         textWidth = { it.length * 8f },
@@ -112,6 +129,7 @@ class HintOverlayTest {
         val layout = layoutOf(hint(HintMark.QualityMeter, HintMark.AutoAssignButton))
 
         val box = assertNotNull(layout.line).box
+        assertEquals(2, layout.highlights.size)
         assertTrue(Rectangle(0f, 0f, GameConfig.virtualWidth, GameConfig.virtualHeight).contains(box))
         assertTrue(layout.highlights.none { it.overlaps(box) })
     }

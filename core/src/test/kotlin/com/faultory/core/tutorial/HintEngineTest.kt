@@ -152,7 +152,8 @@ class HintEngineTest {
         },
         "upgrade-unit" to Scenario("gear-hall") { worker("target-intern", 10, 5) },
         "servo-inputs" to Scenario("servo-rush") { machine("servo-station", 19, 10) },
-        "robot-costume" to Scenario("agent-visit") { takenWorker() }
+        "robot-costume" to Scenario("agent-visit") { takenWorker() },
+        "repair-machine" to Scenario("protest-day") { brokenMill() }
     )
 
     private fun Level.idleWorkerAndPress() {
@@ -172,6 +173,12 @@ class HintEngineTest {
         for (x in 22..28 step 2) worker("target-intern", x, 8)
         session.startShift()
         while (!session.shopFloor.isAnyoneAbsent) session.step(TICK)
+    }
+
+    private fun Level.brokenMill() {
+        machine("gear-mill", 20, 9)
+        session.startShift()
+        while (session.placedObjects.none { it is PlacedShopObject.Machine && it.isBroken }) session.step(TICK)
     }
 
     /** Every other hint is silenced, so that priority does not decide the outcome. */
@@ -248,12 +255,9 @@ class HintEngineTest {
 
     @Test
     fun `a repair hint points at a broken machine while there is cash, and the first repair ends it for good`() {
-        val hint = HintDefinition(
-            "repair", HintSkill.REPAIR_MACHINE, listOf("wheel-works"), HintSituation.MACHINE_BROKEN,
-            HintTarget.UNIT, HintGesture.RIGHT_CLICK, priority = 1
-        )
-        val level = Level("wheel-works", hints = HintCatalog(listOf(hint)))
-        val press = level.machine("wheel-press", 10, 5)
+        val hint = catalog.hints.single { it.id == "repair-machine" }
+        val level = Level("protest-day", hints = HintCatalog(listOf(hint)))
+        val press = level.machine("gear-mill", 20, 9)
         val floor = level.session.shopFloor
         level.wait(9f)
         assertNull(level.shown)

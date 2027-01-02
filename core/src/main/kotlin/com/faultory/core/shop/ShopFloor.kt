@@ -60,20 +60,21 @@ class ShopFloor(
     internal val wetFloor: WetFloor = WetFloor(snapshot.wetTiles)
     private val visitorRoster: VisitorRoster = VisitorRoster(snapshot.visitors)
     private val tipsyWorkers: TipsyWorkers = TipsyWorkers(waveSchedule, snapshot.tipsyWorkers)
+    private val absentWorkers: AbsentWorkers = AbsentWorkers(snapshot.absentWorkers, snapshot.machinePasses)
     private val sittingCats: SittingCats = SittingCats(visitorRoster, waveSchedule)
     private val machineConditions: MachineConditions =
-        CombinedMachineConditions(sittingCats, BrokenMachines(state))
+        CombinedMachineConditions(sittingCats, BrokenMachines(state), OccupiedMachines(absentWorkers))
     private val inspectors: Inspectors = Inspectors(visitorRoster, waveSchedule, state)
     private val agents: Agents = Agents(visitorRoster, waveSchedule)
     private val protesters: Protesters = Protesters(visitorRoster, waveSchedule)
-    private val absentWorkers: AbsentWorkers = AbsentWorkers(snapshot.absentWorkers)
     private val availability: WorkerAvailability<*> = WorkerAvailability(state, absentWorkers)
     private val workerConditions: WorkerConditions =
         CombinedConditions(tipsyWorkers, inspectors, Costumes(costumesById, state))
     private val doorKeeper: DoorKeeper = DoorKeeper(state, movementStrategyResolver)
     private val visitorSteps: VisitorSteps =
         VisitorSteps(state, visitorRoster, movementStrategyResolver, availability)
-    private val wayOut: WayOut = WayOut(state, visitorSteps, doorKeeper)
+    private val beltEnds: BeltEnds = BeltEnds(state, absentWorkers)
+    private val wayOut: WayOut = WayOut(state, visitorSteps, doorKeeper, beltEnds)
     private val qaPostLocator: QaPostLocator =
         QaPostLocator(world = state, objects = state, occupancy = state)
     private val wetTileSystem: WetTileSystem = WetTileSystem(wetFloor, events)
@@ -95,8 +96,15 @@ class ShopFloor(
         events = events
     )
     private val waveSystem: WaveSystem = WaveSystem(state, visitorRoster, waveSchedule, doorKeeper, events)
-    private val visitorSystem: VisitorSystem =
-        VisitorSystem(state, visitorRoster, waveSchedule, visitorSteps, wayOut, chanceOracle, events)
+    private val visitorSystem: VisitorSystem = VisitorSystem(
+        access = state,
+        roster = visitorRoster,
+        schedule = waveSchedule,
+        steps = visitorSteps,
+        wayOut = wayOut,
+        chance = chanceOracle,
+        events = events
+    )
     private val friendSystem: FriendSystem = FriendSystem(
         access = state,
         roster = visitorRoster,
@@ -161,6 +169,7 @@ class ShopFloor(
     )
     private val absentWorkerSystem: AbsentWorkerSystem =
         AbsentWorkerSystem(state, absentWorkers, wayOut, doorKeeper, events)
+    private val beltEndSystem: BeltEndSystem = BeltEndSystem(state, beltEnds, absentWorkers, random, events)
     private val placementSystem: PlacementSystem = PlacementSystem(
         access = state,
         interactions = interactionController,
@@ -205,6 +214,7 @@ class ShopFloor(
             add(agentSystem)
             add(protesterSystem)
             add(absentWorkerSystem)
+            add(beltEndSystem)
             add(tipsySystem)
             add(machineRepairSystem)
             add(ProductionBeltIntakeSystem(productionSystem))
@@ -243,7 +253,7 @@ class ShopFloor(
     val placedObjects: List<PlacedShopObject>
         get() = state.placedObjects
 
-    /** Whoever was taken away is still staff. */
+    /** Whoever is off the floor is still staff. */
     fun staffing(): RunStaffing = RunStaffing.of(state.placedObjects + absentWorkers.offFloor, machineSpecsById)
 
     /** A live, read-only view; see [placedObjects] for the snapshot caveat. */
@@ -273,16 +283,17 @@ class ShopFloor(
 
     /**
      * This floor's full persisted state — [ShopFloorState]'s slice plus the puddle map, the
-     * visitors, the tipsy and the absent workers, which [ShopFloorState] does not know about. The type this class is seeded from via [snapshot] in
-     * the constructor and hands back here are the same, so a save row and a test fixture are always
-     * built the same way.
+     * visitors, the tipsy workers and everyone off the floor, which [ShopFloorState] does not know
+     * about. The type this class is seeded from via [snapshot] in the constructor and hands back here
+     * are the same, so a save row and a test fixture are always built the same way.
      */
     fun snapshot(): ShopFloorSnapshot = state.snapshot().copy(
         wetTiles = wetFloor.snapshotRows(),
         lesson = chanceOracle.lessonSnapshot(),
         visitors = visitorRoster.snapshot(),
         tipsyWorkers = tipsyWorkers.snapshot { findObjectById(it) != null },
-        absentWorkers = absentWorkers.snapshot()
+        absentWorkers = absentWorkers.snapshot(),
+        machinePasses = absentWorkers.passSnapshot()
     )
 
     /** [isShiftStarted] is false during prep, when belt supply and waves do not advance. */

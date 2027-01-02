@@ -93,7 +93,7 @@ class HintOverlay(
             ?.let { worldAnchor(shopFloor.occupiedTilesFor(it)) }
 
         is HintMark.Tile -> worldAnchor(listOf(mark.tile))
-        HintMark.AutoAssignButton -> HintAnchor(bankPanel.autoAssignBounds)
+        HintMark.AutoAssignButton -> bankPanel.autoAssignBounds?.let(::HintAnchor)
         HintMark.QualityMeter -> HintAnchor(QualityMeter.bounds())
     }
 

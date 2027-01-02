@@ -1,5 +1,7 @@
 package com.faultory.core.shop
 
+import com.faultory.core.TestAssets
+import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.WorkerProfile
 import com.faultory.core.content.WorkerRole
 import com.faultory.core.content.WorkerRoleProfile
@@ -7,6 +9,7 @@ import com.faultory.core.shop.ShopFloorSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ShopFloorBeltRideTest {
 
@@ -309,5 +312,41 @@ class ShopFloorBeltRideTest {
             "should still be RIDING while exit is blocked"
         )
         assertEquals(TileCoordinate(5, 5), w.position, "should not have moved to exit tile")
+    }
+
+    @Test
+    fun `an operator behind products that do not move steps off the belt and goes to the machine`() {
+        val catalog = FileSystemContentSource(TestAssets.root).load().shopCatalog
+        val profiles = catalog.workers.associateBy { it.id }
+        val press = PlacedShopObject.Machine("press", "wheel-press", TileCoordinate(9, 8), Orientation.NORTH)
+        val operator = PlacedShopObject.Worker(
+            id = "operator",
+            catalogId = "anywork-1",
+            position = TileCoordinate(4, 5),
+            movementPath = listOf(TileCoordinate(5, 5), TileCoordinate(6, 5), TileCoordinate(7, 5)),
+            assignedMachineId = press.id,
+            assignedSlotIndex = 0,
+            workerRole = WorkerRole.PRODUCER_OPERATOR
+        )
+        val stuck = ShopProduct(
+            "stuck", "spring", "test", state = ShopProductState.ON_BELT, tile = TileCoordinate(6, 5)
+        )
+        val shopFloor = ShopFloor(
+            blueprint = beltBlueprint(),
+            machineSpecsById = catalog.machines.associateBy { it.id },
+            snapshot = ShopFloorSnapshot(placements = listOf(press, operator), products = listOf(stuck))
+        )
+        fun phase() = shopFloor.workerAnimationState("operator").beltRidePhase
+        fun runUntil(isDone: () -> Boolean) {
+            repeat(400) { if (!isDone()) shopFloor.update(0.05f, profiles) }
+            assertTrue(isDone(), "${shopFloor.snapshot()}")
+        }
+
+        runUntil { phase() == BeltRidePhase.RIDING }
+        runUntil { phase() == null }
+        assertEquals(TileCoordinate(5, 5), shopFloor.findObjectById("operator")?.position)
+
+        runUntil { shopFloor.machineProductionStateFor("press") != null }
+        assertEquals(press.position + Orientation.NORTH.step(), shopFloor.findObjectById("operator")?.position)
     }
 }

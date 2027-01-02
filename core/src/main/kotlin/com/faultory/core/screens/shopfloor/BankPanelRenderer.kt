@@ -47,8 +47,11 @@ class BankPanelRenderer(
             drawStripe(ctx, entry)
         }
         drawBadgeFills(ctx)
+        bankPanel.autoAssignBounds?.let { drawAutoAssignFill(ctx, it) }
+    }
 
-        val button = bankPanel.autoAssignBounds
+    private fun drawAutoAssignFill(ctx: ShopFloorRenderContext, button: Rectangle) {
+        val renderer = ctx.shapeRenderer
         val isHighlighted = bankPanel.isAutoAssignHovered && shopFloor.hasIdleWorker()
         val mark = if (isHighlighted) ctx.colors { bank.cardHovered } else null
         ctx.art.box(ctx.artPen, UiSlot.BUTTON, button, autoAssignAction(), mark) {
@@ -96,9 +99,9 @@ class BankPanelRenderer(
                 renderer.rect(entry.bounds.x, entry.bounds.y, entry.bounds.width, entry.bounds.height)
             }
         }
+        val button = bankPanel.autoAssignBounds ?: return
         ctx.art.outline(UiSlot.BUTTON, autoAssignAction()) {
             renderer.color = ctx.colors { bank.cardBorder }
-            val button = bankPanel.autoAssignBounds
             renderer.rect(button.x, button.y, button.width, button.height)
         }
     }
@@ -138,7 +141,7 @@ class BankPanelRenderer(
         }
 
         drawBadgeLabels(ctx)
-        drawAutoAssignLabel(ctx)
+        bankPanel.autoAssignBounds?.let { drawAutoAssignLabel(ctx, it) }
     }
 
     /** Counter items take the room of the other headers; those cards name their own kind. */
@@ -151,10 +154,12 @@ class BankPanelRenderer(
             ctx.font.draw(ctx.spriteBatch, layout, UiMetrics.bankSectionPaddingX, y)
             return
         }
-        layout.setText(ctx.font, Messages.text(UiMessageKey.BANK_WORKERS))
-        ctx.font.draw(ctx.spriteBatch, layout, BankPanel.WORKER_SECTION_X, GameConfig.bankHeight - 18f)
+        if (bankPanel.hasWorkerSection) {
+            layout.setText(ctx.font, Messages.text(UiMessageKey.BANK_WORKERS))
+            ctx.font.draw(ctx.spriteBatch, layout, BankPanel.WORKER_SECTION_X, GameConfig.bankHeight - 18f)
+        }
         layout.setText(ctx.font, Messages.text(UiMessageKey.BANK_MACHINES))
-        ctx.font.draw(ctx.spriteBatch, layout, BankPanel.MACHINE_SECTION_X, GameConfig.bankHeight - 18f)
+        ctx.font.draw(ctx.spriteBatch, layout, bankPanel.machineSectionX, GameConfig.bankHeight - 18f)
     }
 
     /** One line: the name, cut short if it must be, then the price, then the badge. */
@@ -225,8 +230,7 @@ class BankPanelRenderer(
         }
     }
 
-    private fun drawAutoAssignLabel(ctx: ShopFloorRenderContext) {
-        val button = bankPanel.autoAssignBounds
+    private fun drawAutoAssignLabel(ctx: ShopFloorRenderContext, button: Rectangle) {
         val font = ctx.font
         val layout = ctx.titleLayout
         font.color = ctx.colors { if (shopFloor.hasIdleWorker()) bank.titleText else bank.dimmedText }

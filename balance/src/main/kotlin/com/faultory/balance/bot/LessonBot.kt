@@ -47,7 +47,9 @@ enum class LessonStyle {
  * Where inspectors come, the counter is the gate itself: a bot that knows the lesson has one that
  * keeps faulty products off the floor, and nothing else. The others have one that does not, and the
  * one that learns from the first wave adds a leaky barrel to it. Against agents, the one that knows
- * dresses every operator in a costume, and the one that learns dresses one of them.
+ * dresses every operator in a costume, and the one that learns dresses one of them. Against
+ * protesters the counter is a scrap robot for every machine that a wave can break. All styles repair
+ * what breaks, the dearest machine first.
  */
 class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle) :
     PolicyBot(content, seed) {
@@ -72,6 +74,7 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
     private val visitorsById = content.visitorCatalog.visitors.associateBy { it.id }
 
     override fun decide(session: HeadlessLevelSession): Boolean {
+        if (repairOne(session)) return true
         val lateCounter =
             if (style == LessonStyle.REACTS && hasSeenWave(session)) {
                 lateCounterPurchase(session) ?: lateCostumePurchase(session)
@@ -83,6 +86,12 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
             Staffing.OK -> session.shiftProgress <= BUY_CUTOFF && build(session)
         }
     }
+
+    private fun repairOne(session: HeadlessLevelSession): Boolean = machines(session)
+        .mapNotNull { machine -> session.repairQuote(machine.id)?.let { machine to it } }
+        .filter { (_, price) -> price <= session.cash }
+        .maxByOrNull { (_, price) -> price }
+        ?.let { (machine, _) -> session.repair(machine.id) } == true
 
     /** The next step of the build order. False while saving for it, or when nothing is left. */
     private fun build(session: HeadlessLevelSession): Boolean {
@@ -198,10 +207,9 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
             .also { shippingTiles = it }
     }
 
-    /** One counter for each visitor of the largest wave, once there are operators for them to disturb. */
+    /** As many counters as the largest wave needs, once there are producers for it to disturb. */
     private fun counterPurchase(session: HeadlessLevelSession): Purchase? {
-        val operated = owned(session, MachineType.PRODUCER).count { specOf(it)?.requiresOperator() == true }
-        if (operated < OPERATORS_BEFORE_SECURITY) return null
+        if (owned(session, MachineType.PRODUCER).size < PRODUCERS_BEFORE_COUNTER) return null
         val counter = counterOf(session)?.takeIf { it.owned < it.needed } ?: return null
         return Purchase(counter.cost) { buy(session, counter.kind, counter.catalogId, counter.tiles) }
     }
@@ -248,10 +256,14 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
         }
     }
 
-    /** What holds off the visitors here: a guard for each friend, a box for each cat, or a leaky barrel. */
+    /**
+     * What holds off the visitors here: a guard for each friend, a box for each cat, a scrap robot for
+     * each machine that protesters can break, or a leaky barrel.
+     */
     private fun counterOf(session: HeadlessLevelSession): Counter? {
         val friends = session.waves.maxOf { wave -> visitorsIn(wave) { it is VisitorBehaviour.HandOut } }
         val cats = session.waves.maxOf { wave -> visitorsIn(wave) { it is VisitorBehaviour.SitAround } }
+        val breakages = session.waves.maxOf(::breakagesOf)
         return when {
             friends > 0 -> cheapestGuard(session)?.let {
                 val guards = roamingGuards(session)
@@ -259,7 +271,11 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
             }
             cats > 0 -> boxOffer(session)?.let {
                 val boxes = machines(session).count { machine -> machine.catalogId == it.id }
-                Counter(PlacedShopObjectKind.MACHINE, it.id, it.installCost, cats, boxes, boxTiles(session))
+                Counter(PlacedShopObjectKind.MACHINE, it.id, it.installCost, cats, boxes, doorwayTiles(session))
+            }
+            breakages > 0 -> decoyOffer(session)?.let {
+                val decoys = machines(session).count { machine -> machine.catalogId == it.id }
+                Counter(PlacedShopObjectKind.MACHINE, it.id, it.installCost, breakages, decoys, doorwayTiles(session))
             }
             // Whoever knows the lesson has the right gate, and needs no barrel.
             inspectorBehaviour(session) == null || style == LessonStyle.KNOWS -> null
@@ -272,6 +288,9 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
 
     private fun boxOffer(session: HeadlessLevelSession): MachineSpec? =
         allMachineOffers(session).firstOrNull { it.fixtureProfile is FixtureProfile.CardboardBox }
+
+    private fun decoyOffer(session: HeadlessLevelSession): MachineSpec? =
+        allMachineOffers(session).firstOrNull { it.fixtureProfile is FixtureProfile.Decoy }
 
     private fun barrelOffer(session: HeadlessLevelSession): MachineSpec? =
         allMachineOffers(session).firstOrNull { it.fixtureProfile is FixtureProfile.LeakyBarrel }
@@ -299,11 +318,19 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
                 .sumOf { it.count }
         }
 
-    /** Near the doors, so that a cat sees the box first, but with room to walk past it. */
-    private fun boxTiles(session: HeadlessLevelSession): List<TileCoordinate> {
+    /** How many machines the protesters of [wave] break before they have had enough. */
+    private fun breakagesOf(wave: LevelWave): Int = when (val content = wave.content) {
+        is WaveContent.Visitors -> content.groups.sumOf { group ->
+            val behaviour = visitorsById[group.kindId]?.behaviour as? VisitorBehaviour.BreakMachines
+            group.count * (behaviour?.machineLimit ?: 0)
+        }
+    }
+
+    /** Near the doors, so that a visitor sees the item first, but with room to walk past it. */
+    private fun doorwayTiles(session: HeadlessLevelSession): List<TileCoordinate> {
         val doors = session.shopFloor.grid.doorTiles
         return tilesNearestBeltFirst(session)
-            .sortedBy { tile -> abs(doors.minOf { it.manhattanDistanceTo(tile) } - BOX_DOOR_CLEARANCE) }
+            .sortedBy { tile -> abs(doors.minOf { it.manhattanDistanceTo(tile) } - DOOR_CLEARANCE) }
     }
 
     private fun cheapestGuard(session: HeadlessLevelSession): WorkerProfile? = workerOffers(session)
@@ -371,9 +398,10 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
         const val PART_MAKERS = 1
         const val GATE_SETBACK = 4
         const val OPERATORS_BEFORE_SECURITY = 2
+        const val PRODUCERS_BEFORE_COUNTER = 2
         const val ROAMING_GUARDS = 5
         const val GUARD_BELT_CLEARANCE = 3
-        const val BOX_DOOR_CLEARANCE = 3
+        const val DOOR_CLEARANCE = 3
         const val CORNER_CLEARANCE = 2
 
         /** How long after the start of the first wave a player understands it. */

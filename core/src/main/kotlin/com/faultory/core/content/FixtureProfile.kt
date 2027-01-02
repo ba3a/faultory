@@ -72,4 +72,11 @@ sealed interface FixtureProfile : TunedNumbers {
         override val numbers: Map<String, Number>
             get() = mapOf("radiusTiles" to radiusTiles, "formSeconds" to formSeconds)
     }
+
+    /** Does nothing; whoever breaks machines takes it for one. */
+    @Serializable
+    @SerialName("decoy")
+    data object Decoy : FixtureProfile {
+        override val numbers: Map<String, Number> get() = emptyMap()
+    }
 }

@@ -161,6 +161,7 @@ class ItemCardContent(
                 add(body(UiMessageKey.ITEM_CARD_BARREL_WET, profile.radiusTiles))
                 add(body(UiMessageKey.ITEM_CARD_BARREL_WRITE_UPS, profile.writeUpsPerVisit, profile.repeatSeconds))
             }
+            FixtureProfile.Decoy -> Unit
             is FixtureProfile.PaperworkDesk -> {
                 add(body(UiMessageKey.ITEM_CARD_DESK_LURE, profile.radiusTiles))
                 add(body(UiMessageKey.ITEM_CARD_DESK_FORMS, profile.formSeconds))

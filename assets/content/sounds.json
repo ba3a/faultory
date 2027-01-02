@@ -104,6 +104,17 @@
       "minGapSeconds": 1.0
     },
     {
+      "id": "protester_arrival",
+      "layer": "WORKERS",
+      "files": [
+        "audio/workers/shout_1.ogg",
+        "audio/workers/shout_2.ogg"
+      ],
+      "volume": 0.6,
+      "pitchSpread": 0.08,
+      "minGapSeconds": 1.0
+    },
+    {
       "id": "stamp",
       "layer": "MACHINERY",
       "files": [
@@ -370,6 +381,11 @@
       "counterName": "visitor.entered",
       "suffix": "kind.agent",
       "sound": "agent_arrival"
+    },
+    {
+      "counterName": "visitor.entered",
+      "suffix": "kind.protester",
+      "sound": "protester_arrival"
     },
     {
       "counterName": "production.started",

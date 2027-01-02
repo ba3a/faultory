@@ -15,6 +15,10 @@
     {
       "id": "agent-visit-unlocked",
       "body": { "type": "level.completed", "levelId": "safety-audit", "minStars": 1 }
+    },
+    {
+      "id": "protest-day-unlocked",
+      "body": { "type": "level.completed", "levelId": "agent-visit", "minStars": 1 }
     }
   ]
 }

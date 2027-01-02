@@ -132,6 +132,36 @@ class BossOverlayTest {
         )
     }
 
+    @Test
+    fun `a scenario changes every number of the protest, the decoy and the rides`() {
+        val behaviour = "visitors/protester/behaviour"
+        val level = "levels/protest-day"
+        val tuning = "blueprint/protest-day/floorTuning"
+        assertTunable(
+            whole = listOf(
+                "$behaviour/machineLimit",
+                "$behaviour/strollTiles",
+                "catalog/workers/protester/walkSpeed",
+                "catalog/machines/scrap-robot/installCost",
+                "$level/startingCash",
+                "$level/starThresholds/oneStar",
+                "$tuning/machinePassFactor"
+            ),
+            fractions = listOf(
+                "visitors/protester/visitSeconds",
+                "$behaviour/breakSeconds",
+                "$level/waves/first-march/startSeconds",
+                "$level/waves/first-march/warningSeconds",
+                "$tuning/beltCarryChance",
+                "$tuning/machinePassJitterShare",
+                "$tuning/repairSeconds",
+                "$tuning/repairPriceShare",
+                "blueprint/protest-day/shiftLengthSeconds",
+                "blueprint/protest-day/qualityThresholdPercent"
+            )
+        )
+    }
+
     private fun assertTunable(whole: List<String>, fractions: List<String>) {
         val values = whole.associateWith { JsonPrimitive(4) } + fractions.associateWith { JsonPrimitive(0.75f) }
         for ((path, value) in values) {

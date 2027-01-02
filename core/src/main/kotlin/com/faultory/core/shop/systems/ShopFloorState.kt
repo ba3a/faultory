@@ -9,6 +9,7 @@ import com.faultory.core.encounters.CashEarnedEvent
 import com.faultory.core.encounters.CashFlowReason
 import com.faultory.core.encounters.CashSpentEvent
 import com.faultory.core.encounters.ShopFloorEvents
+import com.faultory.core.shop.BeltRide
 import com.faultory.core.shop.FloorTuning
 import com.faultory.core.shop.MachineProductionState
 import com.faultory.core.shop.MachineRecipeState
@@ -41,6 +42,7 @@ internal class ShopFloorState(
     WorkerMovementAccess,
     WaveAccess,
     DoorAccess,
+    BeltEndAccess,
     InspectorAccess,
     ConveyorAccess,
     ProductionAccess,
@@ -104,9 +106,15 @@ internal class ShopFloorState(
     private val placedObjectIdByTile: HashMap<TileCoordinate, String> = HashMap()
     private val productIdByTile: HashMap<TileCoordinate, String> = HashMap()
     private val occupiedTilesByObjectId: HashMap<String, Set<TileCoordinate>> = HashMap()
-    private val slotPositionsByObjectId: HashMap<String, HashMap<MachineSlotType?, List<MachineSlotPosition>>> = HashMap()
+    private val slotPositionsByObjectId: HashMap<String, HashMap<MachineSlotType?, List<MachineSlotPosition>>> =
+        HashMap()
     private val workerAnimationStatesByWorkerId: HashMap<String, WorkerAnimationState> =
-        HashMap(snapshot.workerAnimationStates)
+        HashMap(snapshot.workerAnimationStates).apply {
+            snapshot.beltRides.forEach { ride ->
+                val riding = WorkerAnimationState(beltRidePhase = ride.phase, beltRideTimer = ride.phaseSeconds)
+                putIfAbsent(ride.workerId, riding)
+            }
+        }
     private val workerReplanStatesByWorkerId: HashMap<String, WorkerReplanState> =
         HashMap(snapshot.workerReplanStates)
 
@@ -373,6 +381,7 @@ internal class ShopFloorState(
         addAll(snapshot.placements.map { it.id })
         addAll(snapshot.visitors.visitors.map { it.workerId })
         addAll(snapshot.absentWorkers.map { it.worker.id })
+        addAll(snapshot.machinePasses.flatMap { listOf(it.worker.id, it.machineId) })
     }.mapNotNull { sequenceOf(it) }.maxOrNull()?.plus(1) ?: 1
 
     var nextProductSequence: Int = buildList {
@@ -387,9 +396,9 @@ internal class ShopFloorState(
 
     /**
      * This state's own slice of a [ShopFloorSnapshot] — everything except [ShopFloorSnapshot.wetTiles],
-     * [ShopFloorSnapshot.visitors], [ShopFloorSnapshot.tipsyWorkers] and [ShopFloorSnapshot.absentWorkers],
-     * which [ShopFloor] composes in separately since they live on [WetFloor], [VisitorRoster],
-     * [TipsyWorkers] and [AbsentWorkers], not here.
+     * [ShopFloorSnapshot.visitors], [ShopFloorSnapshot.tipsyWorkers], [ShopFloorSnapshot.absentWorkers] and
+     * [ShopFloorSnapshot.machinePasses], which [ShopFloor] composes in separately since they live on
+     * [WetFloor], [VisitorRoster], [TipsyWorkers] and [AbsentWorkers], not here.
      * The five tables are read through their `IdIndexedMutableList`s as copies: those lists are live
      * views (see [placedObjects]), and a save row must outlive the tick that took it. Placed
      * objects, products and recipe rows are all mutated in place, so those three are `detached()`
@@ -404,6 +413,10 @@ internal class ShopFloorState(
         machineRecipeStates = machineRecipeStatesIndex.map { it.detached() },
         cash = cash,
         cleanerSpawnedThisShift = cleanerSpawnedThisShift,
+        beltRides = placedWorkers.mapNotNull { worker ->
+            val animation = animationStateFor(worker.id)
+            animation.beltRidePhase?.let { BeltRide(worker.id, it, animation.beltRideTimer) }
+        },
         workerAnimationStates = workerAnimationStatesByWorkerId.toMap(),
         workerReplanStates = workerReplanStatesByWorkerId.toMap()
     )

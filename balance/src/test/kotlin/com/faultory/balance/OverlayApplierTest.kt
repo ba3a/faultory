@@ -24,7 +24,7 @@ class OverlayApplierTest {
     }
 
     @Test
-    fun `a repair outside its range is a warning`() {
+    fun `a repair or a belt ride outside its range is a warning`() {
         fun warningsFor(field: String, value: Float) = OverlayApplier.apply(
             base,
             listOf(PatchOperation(PatchOp.SET, "blueprint/wheel-works/floorTuning/$field", JsonPrimitive(value)))
@@ -33,6 +33,9 @@ class OverlayApplierTest {
         assertTrue(warningsFor("repairPriceShare", 1f).isEmpty())
         assertTrue(warningsFor("repairPriceShare", -0.1f).single().endsWith("repairPriceShare outside [0,1]"))
         assertTrue(warningsFor("repairSeconds", 0f).single().endsWith("repairSeconds must be positive"))
+        assertTrue(warningsFor("beltCarryChance", 1.1f).single().endsWith("beltCarryChance outside [0,1]"))
+        assertTrue(warningsFor("machinePassFactor", 0f).single().endsWith("machinePassFactor must be positive"))
+        assertTrue(warningsFor("machinePassJitterShare", 2f).single().endsWith("machinePassJitterShare outside [0,1]"))
     }
 
     @Test

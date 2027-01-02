@@ -257,6 +257,8 @@ internal interface WaveAccess : ShopWorld, PlacedObjectWrites, OccupancyReads, F
 
 internal interface DoorAccess : ShopWorld, PlacedObjectWrites, OccupancyReads, WorkerAnimationReads
 
+internal interface BeltEndAccess : DoorAccess, WorkerAnimationWrites
+
 internal interface VisitorAccess :
     ShopWorld, PlacedObjectWrites, OccupancyReads, WorkerAnimationReads, WorkerPostReads, FixtureReads
 

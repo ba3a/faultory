@@ -60,7 +60,8 @@ class TutorialLevelsTest {
             "servo-rush" to listOf("servo-station"),
             "office-party" to listOf("snack-table", "coffee-machine"),
             "safety-audit" to listOf("leaky-barrel", "multi-angle-camera-gate", "spectral-camera-gate"),
-            "agent-visit" to listOf("paperwork-desk")
+            "agent-visit" to listOf("paperwork-desk"),
+            "protest-day" to listOf("scrap-robot")
         )
         val costs = content.shopCatalog.workers.associate { it.id to it.hireCost } +
             content.shopCatalog.machines.associate { it.id to it.installCost }
@@ -83,14 +84,15 @@ class TutorialLevelsTest {
         assertSoldAfter("servo-rush", setOf("snack-table", "coffee-machine"))
         assertSoldAfter("office-party", setOf("leaky-barrel"))
         assertSoldAfter("safety-audit", setOf("paperwork-desk"))
+        assertSoldAfter("agent-visit", setOf("scrap-robot"))
     }
 
     @Test
-    fun `every level sells the robot costume once Safety Audit has a star, and none before`() {
+    fun `every level with workers sells the robot costume once Safety Audit has a star, and none before`() {
         val before = levels.indexOfFirst { it.id == "safety-audit" }
         for ((passed, sold) in mapOf(before to emptyList(), before + 1 to listOf("robot-costume"))) {
             val saves = savesWithStars(levels.take(passed), stars = 1)
-            for (level in levels) {
+            for (level in levels.filter { it.availableWorkerIds.isNotEmpty() }) {
                 val session = HeadlessGame(content = content, saveRepository = saves).openLevel(level.id)
                 val worker = session.hireAnyone()
                 assertEquals(sold, session.costumeOptions(worker.id).map { it.id }, level.id)
@@ -133,6 +135,33 @@ class TutorialLevelsTest {
         assertTrue(producers.all { it.manuality == Manuality.HUMAN_OPERATED })
         assertEquals(emptyList(), level.availableUpgradeIds)
         assertEquals(Condition.Never, level.cleanerSpawnCondition)
+    }
+
+    @Test
+    fun `Protest sells nobody, and only machines that need nobody`() {
+        val session = HeadlessGame(content = content, saveRepository = savesWithStars(levels, stars = 3))
+            .openLevel("protest-day")
+        assertTrue(session.offers().none { it.kind == PlacedShopObjectKind.WORKER })
+
+        val offered = content.shopCatalog.machines.filter { it.id in levels.last().availableMachineIds }
+        assertTrue(offered.isNotEmpty() && offered.all { it.manuality == Manuality.AUTOMATIC })
+        assertEquals(setOf(MachineType.PRODUCER, MachineType.QA), offered.map { it.type }.toSet())
+    }
+
+    @Test
+    fun `in Protest the feeder belt carries protesters through a station at its end`() {
+        val saves = savesWithStars(levels.takeWhile { it.id != "protest-day" }, stars = 1)
+        saves.save(completedSave("spring-shop", stars = 1, springs = 20))
+        val session = HeadlessGame(content = content, seed = 42, saveRepository = saves).openLevel("protest-day")
+        place(session, "servo-station", TileCoordinate(11, 8))
+        // Behind the belt, so that it lures the protesters across.
+        for (y in 11..16) place(session, "scrap-robot", TileCoordinate(8, y))
+
+        session.runToShiftEnd()
+
+        val counters = session.report().counters
+        assertTrue(counters.getValue("worker.machineEntered.protest-day") > 0, "$counters")
+        assertEquals(counters["worker.machineEntered.protest-day"], counters["worker.machineLeft.protest-day"])
     }
 
     private fun assertSoldAfter(levelId: String, items: Set<String>) {

@@ -1,6 +1,7 @@
 package com.faultory.core.content
 
 import com.faultory.core.encounters.Condition
+import com.faultory.core.shop.pathfinding.BeltTraversal
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -55,8 +56,8 @@ data class WorkerRoleProfile(
     val roamMinSteps: Int? = null,
     val roamMaxSteps: Int? = null,
     val beltTripChance: Float? = null,
-    /** A visitor that crosses belts as if they were floor, and is never carried away. */
-    val walksOverBelts: Boolean = false
+    /** How a visitor treats belts; null is like a worker. */
+    val beltTraversal: BeltTraversal? = null
 ) {
     /**
      * True when this is a QA profile with every field a QA inspection needs. The three nullable

@@ -28,6 +28,11 @@ internal class BrokenMachines(private val objects: PlacedObjectReads) : MachineC
         (objects.findObjectById(machineId) as? PlacedShopObject.Machine)?.isBroken == true
 }
 
+/** A machine that somebody goes through does nothing else meanwhile. */
+internal class OccupiedMachines(private val absentWorkers: AbsentWorkers) : MachineConditions {
+    override fun isHalted(machineId: String): Boolean = absentWorkers.isOccupied(machineId)
+}
+
 /**
  * The machines that are not broken. Every system that picks a machine for a job, a visit or a worker
  * asks here or for [workingMachine], so that all of them leave the broken ones alone.

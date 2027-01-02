@@ -15,7 +15,8 @@ enum class ChanceKind {
     WORKER_SLIP,
     CLEANER_SPAWN,
     VISITOR_TARGET,
-    PAPER_CHECK
+    PAPER_CHECK,
+    BELT_CARRY
 }
 
 /**

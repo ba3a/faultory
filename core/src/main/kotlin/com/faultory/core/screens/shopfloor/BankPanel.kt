@@ -21,12 +21,20 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
     var hoveredKey: PurchaseOffer? = null
         private set
 
-    val autoAssignBounds = Rectangle(
+    /** A level that offers no workers has no section for them: the machine cards take its place. */
+    val hasWorkerSection: Boolean get() = mutableEntries.any { it.key.kind == PlacedShopObjectKind.WORKER }
+
+    val machineSectionX: Float get() = if (hasWorkerSection) MACHINE_SECTION_X else WORKER_SECTION_X
+
+    private val autoAssignSlot = Rectangle(
         WORKER_SECTION_X + UiMetrics.bankWorkerSectionWidth + UiMetrics.bankSectionGap,
         UiMetrics.bankSectionPaddingY,
         UiMetrics.bankWorkerButtonSlotWidth,
         UiMetrics.bankCardHeight
     )
+
+    /** Null without a worker section. */
+    val autoAssignBounds: Rectangle? get() = autoAssignSlot.takeIf { hasWorkerSection }
     var isAutoAssignHovered = false
         private set
 
@@ -63,7 +71,7 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
             .partition { isCounterItem(it.key) }
         val rightEdge = GameConfig.virtualWidth - UiMetrics.bankSectionPaddingX
         layoutSection(workerEntries, cardRow(WORKER_SECTION_X, UiMetrics.bankWorkerSectionWidth))
-        layoutSection(machineEntries, cardRow(MACHINE_SECTION_X, rightEdge - MACHINE_SECTION_X))
+        layoutSection(machineEntries, cardRow(machineSectionX, rightEdge - machineSectionX))
         layoutSection(
             counterItems,
             Rectangle(
@@ -90,7 +98,7 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
     }
 
     fun updateHover(uiX: Float, uiY: Float, enabled: Boolean) {
-        isAutoAssignHovered = enabled && autoAssignBounds.contains(uiX, uiY)
+        isAutoAssignHovered = enabled && autoAssignBounds?.contains(uiX, uiY) == true
         hoveredKey = if (enabled) {
             mutableEntries.firstOrNull { it.bounds.contains(uiX, uiY) }?.key
         } else {
@@ -121,7 +129,7 @@ class BankPanel(private val catalogLookup: CatalogLookup) {
 
     companion object {
         const val WORKER_SECTION_X = UiMetrics.bankSectionPaddingX
-        const val MACHINE_SECTION_X = WORKER_SECTION_X + UiMetrics.bankWorkerSectionWidth +
+        private const val MACHINE_SECTION_X = WORKER_SECTION_X + UiMetrics.bankWorkerSectionWidth +
             UiMetrics.bankSectionGap + UiMetrics.bankWorkerButtonSlotWidth + UiMetrics.bankSectionGap
         const val COUNTER_ITEM_SECTION_X = UiMetrics.bankSectionPaddingX + UiMetrics.bankCounterItemHeaderWidth
     }

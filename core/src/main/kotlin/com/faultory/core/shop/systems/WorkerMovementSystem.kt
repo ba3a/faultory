@@ -78,6 +78,7 @@ internal class WorkerMovementSystem(
                     blockedAt = nextTile
                     break
                 }
+                val previousPosition = currentPosition
                 currentOrientation = Orientation.between(currentPosition, nextTile) ?: currentOrientation
                 currentPosition = nextTile
                 remainingPath = remainingPath.drop(1)
@@ -89,6 +90,14 @@ internal class WorkerMovementSystem(
                         slipped = true
                         break
                     }
+                }
+
+                if (beltTraversal.mayCarry(grid, previousPosition, currentPosition) &&
+                    chance.roll(ChanceKind.BELT_CARRY, access.floorTuning.beltCarryChance)
+                ) {
+                    remainingPath = emptyList()
+                    enteredBelt = true
+                    break
                 }
 
                 if (beltTraversal.boardsAt(grid, currentPosition, remainingPath.firstOrNull())) {
@@ -195,6 +204,7 @@ internal class WorkerMovementSystem(
     ) {
         val exitTile = grid.nextBeltTile(worker.position) ?: return
         if (access.isOccupied(exitTile, ignoreObjectId = worker.id, ignoreProductId = worker.carriedProductId)) {
+            access.updateAnimation(worker.id) { it.copy(beltRideTimer = it.beltRideTimer + deltaSeconds) }
             return
         }
         val newProgress = worker.movementProgress + deltaSeconds / access.floorTuning.beltRideDurationSeconds

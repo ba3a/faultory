@@ -35,8 +35,28 @@ data class ShopFloorSnapshot(
     val visitors: VisitorsSnapshot = VisitorsSnapshot(),
     val tipsyWorkers: List<TipsyWorker> = emptyList(),
     val absentWorkers: List<AbsentWorker> = emptyList(),
+    val beltRides: List<BeltRide> = emptyList(),
+    val machinePasses: List<MachinePass> = emptyList(),
     @Transient val workerAnimationStates: Map<String, WorkerAnimationState> = emptyMap(),
     @Transient val workerReplanStates: Map<String, WorkerReplanState> = emptyMap()
+)
+
+/**
+ * The worker [workerId] rides a belt and has been in [phase] for [phaseSeconds]. The one part of
+ * [WorkerAnimationState] that is saved: without it, whoever a belt carries would walk off after a load.
+ */
+@Serializable
+data class BeltRide(val workerId: String, val phase: BeltRidePhase, val phaseSeconds: Float = 0f)
+
+/**
+ * The person [worker] is off the floor, inside the machine [machineId]. They came in from the tile of
+ * [worker], and come out when [remainingSeconds] are up. Below 0, they wait for a tile to come out on.
+ */
+@Serializable
+data class MachinePass(
+    val worker: PlacedShopObject.Worker,
+    val machineId: String,
+    val remainingSeconds: Float
 )
 
 /**

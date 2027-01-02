@@ -59,10 +59,7 @@ class ShippedWaveTest {
             val session = open(level)
             for (wave in level.waves.sortedBy { it.startSeconds }) {
                 session.step(wave.startSeconds + INTO_WAVE_SECONDS - session.elapsedSeconds)
-                val taken = session.shopFloor.snapshot().copy(
-                    workerAnimationStates = emptyMap(),
-                    workerReplanStates = emptyMap()
-                )
+                val taken = persisted(session.shopFloor.snapshot())
                 assertTrue(taken.visitors.visitors.isNotEmpty(), "nobody of '${wave.id}' is on the floor")
                 val saved = json.decodeFromString(
                     ShopFloorSnapshot.serializer(),
@@ -74,10 +71,13 @@ class ShippedWaveTest {
 
                 val loaded = HeadlessGame(content, SEED, saves).openLevel(level.id).shopFloor.snapshot()
 
-                assertEquals(taken, loaded, "'${wave.id}' of ${level.id}")
+                assertEquals(taken, persisted(loaded), "'${wave.id}' of ${level.id}")
             }
         }
     }
+
+    private fun persisted(snapshot: ShopFloorSnapshot) =
+        snapshot.copy(workerAnimationStates = emptyMap(), workerReplanStates = emptyMap())
 
     private companion object {
         const val SEED = 11L

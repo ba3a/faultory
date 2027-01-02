@@ -163,6 +163,15 @@ object RangeValidator {
             if (!(ft.repairSeconds > 0f)) {
                 warnings += "$bPath/floorTuning/repairSeconds must be positive"
             }
+            if (ft.beltCarryChance !in 0f..1f) {
+                warnings += "$bPath/floorTuning/beltCarryChance outside [0,1]"
+            }
+            if (!(ft.machinePassFactor > 0f)) {
+                warnings += "$bPath/floorTuning/machinePassFactor must be positive"
+            }
+            if (ft.machinePassJitterShare !in 0f..1f) {
+                warnings += "$bPath/floorTuning/machinePassJitterShare outside [0,1]"
+            }
             if (ft.conveyorSpeedTilesPerSecond <= 0f) {
                 warnings += "$bPath/floorTuning/conveyorSpeedTilesPerSecond must be positive"
             }

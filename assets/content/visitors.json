@@ -49,6 +49,17 @@
         "paperCheckChance": 0.3,
         "paperCheckSeconds": 3.0
       }
+    },
+    {
+      "id": "protester",
+      "workerId": "protester",
+      "visitSeconds": 24.0,
+      "behaviour": {
+        "type": "break-machines",
+        "breakSeconds": 4.0,
+        "machineLimit": 2,
+        "strollTiles": 6
+      }
     }
   ]
 }

@@ -30,13 +30,20 @@ object BlueprintValidator : Validator<AssetSelection.Blueprint> {
         return listOfNotNull(
             shareIssue("Refund share", "shiftRefundShare", tuning.shiftRefundShare),
             shareIssue("Repair price share", "repairPriceShare", tuning.repairPriceShare),
-            ValidationIssue(
-                Severity.ERROR,
-                "Repair time must be more than 0 (got ${tuning.repairSeconds})",
-                fieldName = "floorTuning.repairSeconds",
-            ).takeUnless { tuning.repairSeconds > 0f },
+            positiveIssue("Repair time", "repairSeconds", tuning.repairSeconds),
+            shareIssue("Belt carry chance", "beltCarryChance", tuning.beltCarryChance),
+            positiveIssue("Machine pass factor", "machinePassFactor", tuning.machinePassFactor),
+            shareIssue("Machine pass jitter share", "machinePassJitterShare", tuning.machinePassJitterShare),
         )
     }
+
+    private fun positiveIssue(name: String, field: String, number: Float): ValidationIssue? =
+        if (number > 0f) null
+        else ValidationIssue(
+            Severity.ERROR,
+            "$name must be more than 0 (got $number)",
+            fieldName = "floorTuning.$field",
+        )
 
     private fun shareIssue(name: String, field: String, share: Float): ValidationIssue? =
         if (share in 0f..1f) null

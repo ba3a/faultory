@@ -95,6 +95,8 @@ object EventCounters {
         counter("units.stoodUp"),
         counter("worker.beltBoarded"),
         counter("worker.beltLeft"),
+        counter("worker.machineEntered"),
+        counter("worker.machineLeft"),
         counter("worker.pathBlocked"),
         counter("tile.wetted"),
         counter("tile.dried"),

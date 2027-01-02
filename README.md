@@ -310,9 +310,9 @@ two, on purpose.
 | `F1` | cycle chrome preset — `NORMAL` → `CLEAN` → `TECHNICAL` |
 | `F2` / `F3` / `F4` | toggle the debug overlay / grid lines / HUD + bank panel |
 | `F10` | start / stop frame export |
-| `1`–`7` | cue the *next* roll of that chance to fire (sabotage, defect, QA detect, QA false-positive, worker slip, cleaner spawn, paper check) |
-| `Shift`+`1`–`7` | cue the next roll of that chance *not* to fire |
-| `Ctrl`+`1`–`7` | standing force — every roll of that kind fires until cleared |
+| `1`–`8` | cue the *next* roll of that chance to fire (sabotage, defect, QA detect, QA false-positive, worker slip, cleaner spawn, paper check, belt carry) |
+| `Shift`+`1`–`8` | cue the next roll of that chance *not* to fire |
+| `Ctrl`+`1`–`8` | standing force — every roll of that kind fires until cleared |
 | `Ctrl`+`0` | clear every queued cue and standing force |
 
 `F9` (force shape rendering) and `Esc` keep their normal meaning.

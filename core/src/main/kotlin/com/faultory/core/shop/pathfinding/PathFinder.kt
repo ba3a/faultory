@@ -64,7 +64,7 @@ class ShortestPathFinder(
         }
         return when (beltTraversal) {
             BeltTraversal.ONE_TILE_RIDE -> beltAwareBfs(grid, start, goals, blockedTiles)
-            BeltTraversal.LONG_RIDE, BeltTraversal.AVOID, BeltTraversal.WALK_OVER ->
+            BeltTraversal.LONG_RIDE, BeltTraversal.AVOID, BeltTraversal.WALK_OVER, BeltTraversal.CARRIED ->
                 plainBfs(grid, start, goals, blockedTiles)
         }
     }

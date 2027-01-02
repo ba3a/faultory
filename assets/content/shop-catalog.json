@@ -332,7 +332,7 @@
         {
           "role": "VISITOR",
           "taskDurationSeconds": 0.0,
-          "walksOverBelts": true
+          "beltTraversal": "WALK_OVER"
         }
       ],
       "unlockCondition": { "type": "never" },
@@ -378,6 +378,22 @@
         {
           "role": "VISITOR",
           "taskDurationSeconds": 0.0
+        }
+      ],
+      "unlockCondition": { "type": "never" },
+      "upgradeTree": null
+    },
+    {
+      "id": "protester",
+      "level": 1,
+      "hireCost": 0,
+      "walkSpeed": 90.0,
+      "skin": "worker_protester",
+      "roleProfiles": [
+        {
+          "role": "VISITOR",
+          "taskDurationSeconds": 0.0,
+          "beltTraversal": "CARRIED"
         }
       ],
       "unlockCondition": { "type": "never" },
@@ -897,6 +913,31 @@
         "type": "paperwork-desk",
         "radiusTiles": 4,
         "formSeconds": 15.0
+      }
+    },
+    {
+      "id": "scrap-robot",
+      "level": 1,
+      "type": "FIXTURE",
+      "manuality": "AUTOMATIC",
+      "skin": "machine_scrap_robot",
+      "productIds": [],
+      "shape": [
+        {
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "slots": [],
+      "minimumOperatorWorkerIds": [],
+      "installCost": 25,
+      "operationDurationSeconds": 1.0,
+      "unlockCondition": { "type": "ref", "refId": "protest-day-unlocked" },
+      "upgradeTree": null,
+      "qaProfile": null,
+      "recipe": null,
+      "fixtureProfile": {
+        "type": "decoy"
       }
     }
   ],

@@ -314,7 +314,7 @@
         "twoStar": 50,
         "threeStar": 68
       },
-      "recommendedNextLevelId": null,
+      "recommendedNextLevelId": "protest-day",
       "unlockCondition": { "type": "ref", "refId": "agent-visit-unlocked" },
       "supplyingLevelIds": [],
       "availableWorkerIds": [
@@ -372,6 +372,78 @@
             "groups": [
               { "kindId": "agent", "count": 2, "doorId": "south" },
               { "kindId": "agent", "count": 2, "doorId": "north" }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "protest-day",
+      "shopAssetPath": "shops/protest-day.json",
+      "starThresholds": {
+        "oneStar": 370,
+        "twoStar": 379,
+        "threeStar": 388
+      },
+      "recommendedNextLevelId": null,
+      "unlockCondition": { "type": "ref", "refId": "protest-day-unlocked" },
+      "supplyingLevelIds": [
+        "spring-shop"
+      ],
+      "availableWorkerIds": [],
+      "availableMachineIds": [
+        "gear-mill",
+        "auto-wheel-press",
+        "servo-station",
+        "camera-gate"
+      ],
+      "startingCash": 800,
+      "waves": [
+        {
+          "id": "first-march",
+          "startSeconds": 15.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "protester", "count": 5, "doorId": "west" },
+              { "kindId": "protester", "count": 5, "doorId": "south-west" }
+            ]
+          }
+        },
+        {
+          "id": "second-march",
+          "startSeconds": 55.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "protester", "count": 7, "doorId": "west" },
+              { "kindId": "protester", "count": 7, "doorId": "south-west" }
+            ]
+          }
+        },
+        {
+          "id": "third-march",
+          "startSeconds": 95.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "protester", "count": 7, "doorId": "west" },
+              { "kindId": "protester", "count": 7, "doorId": "south-west" }
+            ]
+          }
+        },
+        {
+          "id": "last-march",
+          "startSeconds": 135.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "visitors",
+            "groups": [
+              { "kindId": "protester", "count": 7, "doorId": "west" },
+              { "kindId": "protester", "count": 7, "doorId": "south-west" }
             ]
           }
         }

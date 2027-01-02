@@ -102,7 +102,7 @@ class CounterItemTest {
             PlacedShopObject.Machine("press", "auto-wheel-press", TileCoordinate(1, 5)),
             PlacedShopObject.Worker("hand", "anywork-1", TileCoordinate(3, 5))
         )
-        val items = listOf("box", "desk").mapIndexed { index, id ->
+        val items = listOf("box", "desk", "scrap-robot").mapIndexed { index, id ->
             PlacedShopObject.Machine("item-$index", id, TileCoordinate(index, 8))
         }
 

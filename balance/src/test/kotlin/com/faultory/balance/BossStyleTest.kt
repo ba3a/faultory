@@ -11,6 +11,7 @@ import com.faultory.core.headless.HeadlessRunReport
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.shop.PlacedShopObject
+import com.faultory.core.shop.manhattanDistanceTo
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -116,6 +117,18 @@ class BossStyleTest {
     }
 
     @Test
+    fun `against protesters every style repairs, and the counter is a scrap robot near the doors`() {
+        val doors = content.blueprintFor(content.levelCatalog.levels.single { it.id == PROTEST }).doors.map { it.tile }
+        for ((bot, robots) in mapOf("lesson" to 28..28, "first-timer" to 1..1, "lesson-blind" to 0..0)) {
+            val shift = play(bot, PROTEST, seed = 1L)
+            assertTrue(shift.report.counters.getValue("machine.repairStarted.$PROTEST") > 0, bot)
+            val placed = shift.floors.last().filter { it.catalogId in counterItems }
+            assertTrue(placed.size in robots && placed.all { it.catalogId == "scrap-robot" }, "$bot: $placed")
+            assertTrue(placed.all { robot -> doors.any { it.manhattanDistanceTo(robot.position) <= 11 } }, "$placed")
+        }
+    }
+
+    @Test
     fun `every style uses machine QA`() {
         for (level in bossLevels) for (bot in listOf("lesson", "first-timer", "lesson-blind")) {
             assertTrue(play(bot, level.id, seed = 1L).purchases.any { it.catalogId in gates }, "$bot on ${level.id}")
@@ -154,5 +167,6 @@ class BossStyleTest {
         const val REACTION_SECONDS = 20f
         const val INSPECTED = "safety-audit"
         const val COSTUME = "robot-costume"
+        const val PROTEST = "protest-day"
     }
 }
