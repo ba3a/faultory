@@ -22,7 +22,9 @@ data class ShopProduct(
     var carrierWorkerId: String? = null,
     var holderObjectId: String? = null,
     var reworkTargetMachineId: String? = null,
-    var inspectedByObjectIds: Set<String> = emptySet()
+    var inspectedByObjectIds: Set<String> = emptySet(),
+    /** The last quality check called it faulty, rightly or not. What is known of it, unlike [faultReason]. */
+    var isRejected: Boolean = false
 ) {
     val isFaulty: Boolean
         get() = faultReason != null

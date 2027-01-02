@@ -201,7 +201,7 @@ internal class QaSystem(
             return
         }
 
-        markProductInspectedBy(product.id, inspector.id)
+        recordVerdict(product.id, inspector.id, isRejected = inspection.classifiedAsFaulty == true)
 
         val handled = when (inspection.classifiedAsFaulty) {
             true -> when (config.faultyProductStrategy) {
@@ -485,11 +485,12 @@ internal class QaSystem(
         }
     }
 
-    private fun markProductInspectedBy(productId: String, inspectorId: String) {
+    private fun recordVerdict(productId: String, inspectorId: String, isRejected: Boolean) {
         val product = access.productById(productId) ?: return
         if (inspectorId in product.inspectedByObjectIds) return
         access.updateProduct(productId) {
             it.inspectedByObjectIds = it.inspectedByObjectIds + inspectorId
+            it.isRejected = isRejected
         }
     }
 }

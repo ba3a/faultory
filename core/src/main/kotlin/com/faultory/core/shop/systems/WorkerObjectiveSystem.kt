@@ -64,6 +64,14 @@ internal class WorkerObjectiveSystem(
                     continue
                 }
 
+                // A reject never goes back on a belt, where nothing might stop it before the shipping end.
+                if (carriedProduct.isRejected) {
+                    UnitPhaseSystem.startDestroyProduct(
+                        worker.id, access, access, access.floorTuning.destroyProductSeconds
+                    )
+                    continue
+                }
+
                 if (tryDropCarriedProduct(worker, carriedProduct, deltaSeconds, workerProfilesById)) {
                     continue
                 }

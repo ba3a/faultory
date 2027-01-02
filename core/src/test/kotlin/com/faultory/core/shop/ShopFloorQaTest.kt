@@ -15,6 +15,7 @@ import com.faultory.core.content.WorkerRoleProfile
 import com.faultory.core.shop.ShopFloorSnapshot
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -131,7 +132,8 @@ class ShopFloorQaTest {
                         productId = "wheel",
                         sourceMachineId = "wheel-press",
                         state = ShopProductState.ON_BELT,
-                        tile = TileCoordinate(5, 5)
+                        tile = TileCoordinate(5, 5),
+                        isRejected = true
                     )
                 )
             )
@@ -140,6 +142,7 @@ class ShopFloorQaTest {
         shopFloor.update(0.3f, mapOf(worker.id to worker))
 
         val returnedProduct = assertNotNull(shopFloor.activeProducts.singleOrNull())
+        assertFalse(returnedProduct.isRejected, "the last verdict counts")
         assertEquals(ShopProductState.ON_BELT, returnedProduct.state)
         assertEquals(TileCoordinate(5, 5), returnedProduct.tile)
         assertTrue(shopFloor.qaInspectionStates.isEmpty())
@@ -213,6 +216,7 @@ class ShopFloorQaTest {
         val reject = floor.activeProducts.single { it.id == "reject" }
         assertEquals(ShopProductState.ON_FLOOR, reject.state)
         assertEquals(TileCoordinate(6, 4), reject.tile)
+        assertTrue(reject.isRejected, "a cleaner must be able to tell the reject")
         assertTrue(floor.qaInspectionStates.isEmpty())
     }
 

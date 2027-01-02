@@ -51,6 +51,8 @@ internal class CleanerSystem(
                     planRoaming(current, workerProfilesById)
                 }
             } else {
+                // WorkerObjectiveSystem has the carrier of a reject destroy it.
+                if (access.productById(current.carriedProductId)?.isRejected == true) continue
                 if (tryHandProductToAdjacentWorker(current)) continue
                 if (current.movementPath.isEmpty()) {
                     if (!planDeliveryToNearestWorker(current, workerProfilesById)) {

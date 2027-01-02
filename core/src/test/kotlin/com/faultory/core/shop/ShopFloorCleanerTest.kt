@@ -7,8 +7,10 @@ import com.faultory.core.encounters.CleanerSpawnedEvent
 import com.faultory.core.encounters.EventBus
 import com.faultory.core.encounters.GameEvent
 import com.faultory.core.encounters.InteractionStartedEvent
+import com.faultory.core.encounters.ProductDestroyedEvent
 import com.faultory.core.encounters.ProductHandedOverEvent
 import com.faultory.core.encounters.ProductPickedUpEvent
+import com.faultory.core.encounters.ProductPlacedOnBeltEvent
 import com.faultory.core.encounters.ShopFloorEvents
 import com.faultory.core.encounters.UnitFellEvent
 import com.faultory.core.shop.ShopFloorSnapshot
@@ -408,6 +410,62 @@ class ShopFloorCleanerTest {
         assertNotNull(shopFloor.findObjectById("worker-1") as? PlacedShopObject.Worker)
         assertNull(shopFloor.workerAnimationState("worker-1").unitPhase)
     }
+
+    @Test
+    fun `cleaner beside a belt destroys a reject instead of putting it back`() {
+        val events = CapturingBus()
+        val shopFloor = floorWithProductBesideBelt(isRejected = true, events)
+
+        repeat(60) { shopFloor.update(0.05f, cleanerAndWorker) }
+
+        assertTrue(events.captured.any { it is ProductPickedUpEvent })
+        assertTrue(events.captured.none { it is ProductPlacedOnBeltEvent }, "the reject is back on the belt")
+        assertTrue(events.captured.none { it is InteractionStartedEvent }, "the reject went to a worker")
+        assertEquals("product-1", events.captured.filterIsInstance<ProductDestroyedEvent>().single().productInstanceId)
+        assertTrue(shopFloor.activeProducts.isEmpty())
+    }
+
+    @Test
+    fun `cleaner beside a belt puts a product that nobody rejected on it`() {
+        val events = CapturingBus()
+        val shopFloor = floorWithProductBesideBelt(isRejected = false, events)
+
+        repeat(10) { shopFloor.update(0.05f, cleanerAndWorker) }
+
+        val placed = events.captured.filterIsInstance<ProductPlacedOnBeltEvent>().single()
+        assertEquals("product-1", placed.productInstanceId)
+        assertTrue(events.captured.none { it is ProductDestroyedEvent })
+    }
+
+    private val cleanerAndWorker =
+        listOf(cleanerProfile(spawnChance = 1f), recipientProfile()).associateBy { it.id }
+
+    /** A cleaner with a belt above, a worker on the left and a product on the floor to the right. */
+    private fun floorWithProductBesideBelt(isRejected: Boolean, events: CapturingBus): ShopFloor = ShopFloor(
+        blueprint = simpleBlueprint().copy(
+            conveyorBelts = listOf(ConveyorBelt("belt", listOf(TileCoordinate(5, 9), TileCoordinate(30, 9))))
+        ),
+        machineSpecsById = emptyMap(),
+        snapshot = ShopFloorSnapshot(
+            placements = listOf(
+                cleaner("cleaner-1", "cleaner-basic", TileCoordinate(10, 8)),
+                idleWorker("worker-1", "line-worker", TileCoordinate(9, 8))
+            ),
+            products = listOf(
+                ShopProduct(
+                    id = "product-1",
+                    productId = "wheel",
+                    sourceMachineId = "supply",
+                    state = ShopProductState.ON_FLOOR,
+                    tile = TileCoordinate(11, 8),
+                    isRejected = isRejected
+                )
+            )
+        ),
+        random = Random(seed = 5L),
+        events = events.shopFloorEvents,
+        cleanerSpawnGate = StaticCleanerSpawnGate(shouldSpawn = false)
+    )
 
     private fun cleanerProfile(spawnChance: Float): WorkerProfile = WorkerProfile(
         id = "cleaner-basic",
