@@ -23,6 +23,9 @@ class BossStyleTest {
     private val bossLevels = content.levelCatalog.levels.filter { it.waves.isNotEmpty() }
     private val counterItems = machineIds(MachineType.FIXTURE)
     private val gates = machineIds(MachineType.QA)
+    private val operatedProducers = content.shopCatalog.machines
+        .filter { it.type == MachineType.PRODUCER && it.requiresOperator() }
+        .map { it.id }.toSet()
 
     /** What a style bought, and when. */
     private data class Purchase(val second: Float, val catalogId: String)
@@ -71,7 +74,13 @@ class BossStyleTest {
         .mapTo(LinkedHashSet()) { it.id }
 
     private fun counters(shift: Shift): List<Purchase> =
-        shift.purchases.filter { it.catalogId in counterItems || it.catalogId == COSTUME || isGuard(it) }
+        shift.purchases.filter {
+            it.catalogId in counterItems || it.catalogId == COSTUME || isGuard(it) || isOperatedAmidUpdates(it, shift)
+        }
+
+    /** Where updates come, a producer with an operator is the counter; elsewhere it is part of the plan. */
+    private fun isOperatedAmidUpdates(purchase: Purchase, shift: Shift): Boolean =
+        shift.report.levelId == UPDATE && purchase.catalogId in operatedProducers
 
     private fun isGuard(purchase: Purchase): Boolean = content.shopCatalog.workers
         .firstOrNull { it.id == purchase.catalogId }?.profileFor(WorkerRole.SECURITY) != null
@@ -129,6 +138,18 @@ class BossStyleTest {
     }
 
     @Test
+    fun `against updates every style buys the same automatic machines, and the counter is people`() {
+        fun count(shift: Shift, ids: Set<String>) = shift.floors.last().count { it.catalogId in ids }
+        for ((bot, operated) in mapOf("lesson" to 3, "first-timer" to 1, "lesson-blind" to 0)) {
+            val shift = play(bot, UPDATE, seed = 1L)
+            assertEquals(operated, count(shift, operatedProducers), bot)
+            assertEquals(operated, shift.floors.last().count { it is PlacedShopObject.Worker }, bot)
+            assertEquals(8, count(shift, setOf("auto-wheel-press")), bot)
+            assertEquals(1, count(shift, gates), bot)
+        }
+    }
+
+    @Test
     fun `every style uses machine QA`() {
         for (level in bossLevels) for (bot in listOf("lesson", "first-timer", "lesson-blind")) {
             assertTrue(play(bot, level.id, seed = 1L).purchases.any { it.catalogId in gates }, "$bot on ${level.id}")
@@ -168,5 +189,6 @@ class BossStyleTest {
         const val INSPECTED = "safety-audit"
         const val COSTUME = "robot-costume"
         const val PROTEST = "protest-day"
+        const val UPDATE = "system-update"
     }
 }

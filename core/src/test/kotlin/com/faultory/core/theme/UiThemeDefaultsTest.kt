@@ -126,6 +126,7 @@ class UiThemeDefaultsTest {
         "machines.outlineOther" to drawn(0.67f, 0.87f, 0.90f),
         "machines.broken" to packed(0xF0562BFF.toInt()),
         "machines.repair" to packed(0x8FE388FF.toInt()),
+        "machines.updateText" to packed(0x8CC6EAFF.toInt()),
         "workers.fillProducerOperator" to drawn(0.86f, 0.56f, 0.30f),
         "workers.fillQa" to drawn(0.22f, 0.69f, 0.82f),
         "workers.fillSecurity" to drawn(0.42f, 0.30f, 0.55f),

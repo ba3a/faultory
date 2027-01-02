@@ -41,6 +41,7 @@ object WaveIssues {
         shop: ShopBlueprint?,
         document: EditorDocument,
     ): List<ValidationIssue> = when (val content = wave.content) {
+        is WaveContent.MachineUpdate -> updateIssues(wave, content, "$field.content")
         is WaveContent.Visitors -> if (content.groups.isEmpty()) {
             val message = "Wave '${wave.id}' brings nobody"
             listOf(ValidationIssue(Severity.WARNING, message, fieldName = "$field.content.groups"))
@@ -50,6 +51,17 @@ object WaveIssues {
             }
         }
     }
+
+    private fun updateIssues(
+        wave: LevelWave,
+        update: WaveContent.MachineUpdate,
+        field: String,
+    ): List<ValidationIssue> = listOfNotNull(
+        error("$field.groupCount", "Update '${wave.id}' needs at least 1 group (got ${update.groupCount})")
+            .takeIf { update.groupCount < 1 },
+        error("$field.secondsPerGroup", "Update '${wave.id}' needs a time above 0 (got ${update.secondsPerGroup})")
+            .takeUnless { update.secondsPerGroup > 0f },
+    )
 
     private fun groupIssues(
         group: VisitorGroup,

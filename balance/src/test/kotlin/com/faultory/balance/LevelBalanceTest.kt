@@ -117,6 +117,7 @@ class LevelBalanceTest {
             "office-party" to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0),
             INSPECTED to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0),
             "agent-visit" to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0),
+            "system-update" to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0),
             "protest-day" to mapOf(LESSON to 85.0..100.0, FIRST_TIMER to 25.0..35.0, BLIND to 0.0..10.0)
         )
         val SEEDS = (1L..200L).toList()

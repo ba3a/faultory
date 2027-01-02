@@ -62,8 +62,11 @@ class ShopFloor(
     private val tipsyWorkers: TipsyWorkers = TipsyWorkers(waveSchedule, snapshot.tipsyWorkers)
     private val absentWorkers: AbsentWorkers = AbsentWorkers(snapshot.absentWorkers, snapshot.machinePasses)
     private val sittingCats: SittingCats = SittingCats(visitorRoster, waveSchedule)
+    private val machineUpdates: MachineUpdates = MachineUpdates(snapshot.machineUpdates)
+    private val updatingMachines: MachineConditions = UpdatingMachines(machineUpdates)
+    private val brokenMachines: MachineConditions = BrokenMachines(state)
     private val machineConditions: MachineConditions =
-        CombinedMachineConditions(sittingCats, BrokenMachines(state), OccupiedMachines(absentWorkers))
+        CombinedMachineConditions(sittingCats, brokenMachines, OccupiedMachines(absentWorkers), updatingMachines)
     private val inspectors: Inspectors = Inspectors(visitorRoster, waveSchedule, state)
     private val agents: Agents = Agents(visitorRoster, waveSchedule)
     private val protesters: Protesters = Protesters(visitorRoster, waveSchedule)
@@ -73,7 +76,8 @@ class ShopFloor(
     private val doorKeeper: DoorKeeper = DoorKeeper(state, movementStrategyResolver)
     private val visitorSteps: VisitorSteps =
         VisitorSteps(state, visitorRoster, movementStrategyResolver, availability)
-    private val beltEnds: BeltEnds = BeltEnds(state, absentWorkers)
+    private val beltEnds: BeltEnds =
+        BeltEnds(state, absentWorkers, CombinedMachineConditions(brokenMachines, updatingMachines))
     private val wayOut: WayOut = WayOut(state, visitorSteps, doorKeeper, beltEnds)
     private val qaPostLocator: QaPostLocator =
         QaPostLocator(world = state, objects = state, occupancy = state)
@@ -95,7 +99,10 @@ class ShopFloor(
         chance = chanceOracle,
         events = events
     )
-    private val waveSystem: WaveSystem = WaveSystem(state, visitorRoster, waveSchedule, doorKeeper, events)
+    private val waveSystem: WaveSystem =
+        WaveSystem(state, visitorRoster, waveSchedule, doorKeeper, machineUpdates, events)
+    private val machineUpdateSystem: MachineUpdateSystem =
+        MachineUpdateSystem(state, machineUpdates, chanceOracle, events)
     private val visitorSystem: VisitorSystem = VisitorSystem(
         access = state,
         roster = visitorRoster,
@@ -169,11 +176,13 @@ class ShopFloor(
     )
     private val absentWorkerSystem: AbsentWorkerSystem =
         AbsentWorkerSystem(state, absentWorkers, wayOut, doorKeeper, events)
-    private val beltEndSystem: BeltEndSystem = BeltEndSystem(state, beltEnds, absentWorkers, random, events)
+    private val beltEndSystem: BeltEndSystem =
+        BeltEndSystem(state, beltEnds, absentWorkers, updatingMachines, random, events)
     private val placementSystem: PlacementSystem = PlacementSystem(
         access = state,
         interactions = interactionController,
         absentWorkers = absentWorkers,
+        updates = machineUpdates,
         events = events,
         availableUpgradeIds = availableUpgradeIds.toSet(),
         costumesById = costumesById
@@ -207,6 +216,7 @@ class ShopFloor(
             beltSupplyFeeder?.let { add(BeltSupplyFeederSystem(it, placementSystem::trySpawnSuppliedProduct)) }
             add(workerMovementSystem)
             add(waveSystem)
+            add(machineUpdateSystem)
             add(visitorSystem)
             add(friendSystem)
             add(catSystem)
@@ -283,9 +293,9 @@ class ShopFloor(
 
     /**
      * This floor's full persisted state — [ShopFloorState]'s slice plus the puddle map, the
-     * visitors, the tipsy workers and everyone off the floor, which [ShopFloorState] does not know
-     * about. The type this class is seeded from via [snapshot] in the constructor and hands back here
-     * are the same, so a save row and a test fixture are always built the same way.
+     * visitors, the updates, the tipsy workers and everyone off the floor, which [ShopFloorState] does
+     * not know about. The type this class is seeded from via [snapshot] in the constructor and hands
+     * back here are the same, so a save row and a test fixture are always built the same way.
      */
     fun snapshot(): ShopFloorSnapshot = state.snapshot().copy(
         wetTiles = wetFloor.snapshotRows(),
@@ -293,7 +303,8 @@ class ShopFloor(
         visitors = visitorRoster.snapshot(),
         tipsyWorkers = tipsyWorkers.snapshot { findObjectById(it) != null },
         absentWorkers = absentWorkers.snapshot(),
-        machinePasses = absentWorkers.passSnapshot()
+        machinePasses = absentWorkers.passSnapshot(),
+        machineUpdates = machineUpdates.snapshot()
     )
 
     /** [isShiftStarted] is false during prep, when belt supply and waves do not advance. */
@@ -337,6 +348,9 @@ class ShopFloor(
 
     /** Whether something keeps [machineId] from working. */
     fun isHalted(machineId: String): Boolean = machineConditions.isHalted(machineId)
+
+    /** Until an update lets [machineId] go on, or null when none stops it. */
+    fun updateSecondsLeft(machineId: String): Float? = machineUpdates.secondsLeft(machineId)
 
     /** Whether [workerId] is at a machine with a cat on it and has nothing else to do. */
     fun isPetting(workerId: String): Boolean {

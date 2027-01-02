@@ -51,13 +51,14 @@ internal class PlacementSystem(
     private val access: PlacementAccess,
     interactions: InteractionCanceller,
     private val absentWorkers: AbsentWorkers = AbsentWorkers(),
+    updates: MachineUpdates = MachineUpdates(),
     private val events: ShopFloorEvents = ShopFloorEvents(),
     /** See [com.faultory.core.content.LevelDefinition.availableUpgradeIds]. */
     private val availableUpgradeIds: Set<String> = emptySet(),
     private val costumesById: Map<String, CostumeDefinition> = emptyMap()
 ) {
     private val doorApproach = DoorApproach(world = access, objects = access, occupancy = access)
-    private val removal = UnitRemoval(access, interactions, absentWorkers, events)
+    private val removal = UnitRemoval(access, interactions, absentWorkers, updates, events)
     private val grid get() = access.grid
     private val machineSpecsById get() = access.machineSpecsById
 

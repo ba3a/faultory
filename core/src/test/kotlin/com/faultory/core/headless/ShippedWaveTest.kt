@@ -4,6 +4,7 @@ import com.faultory.core.TestAssets
 import com.faultory.core.config.FaultoryJson
 import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.LevelDefinition
+import com.faultory.core.content.WaveContent
 import com.faultory.core.save.GameSave
 import com.faultory.core.save.InMemorySaveRepository
 import com.faultory.core.shop.PlacedShopObjectKind
@@ -41,14 +42,21 @@ class ShippedWaveTest {
     }
 
     @Test
-    fun `there is a level with waves`() = assertTrue(levels.isNotEmpty())
+    fun `the boss levels are the levels with waves`() = assertEquals(
+        listOf("cat-visit", "office-party", "safety-audit", "agent-visit", "system-update", "protest-day"),
+        levels.map { it.id }
+    )
 
     @Test
     fun `the same seed gives the same report`() {
         for (level in levels) {
             val reports = List(2) { open(level).apply { runToShiftEnd() }.report() }
             assertEquals(reports[0], reports[1])
-            assertTrue(reports[0].counters.getValue("visitor.entered.${level.id}") > 0L)
+            val disturbance = when (level.waves.first().content) {
+                is WaveContent.Visitors -> "visitor.entered"
+                is WaveContent.MachineUpdate -> "machine.updateStarted"
+            }
+            assertTrue(reports[0].counters.getValue("$disturbance.${level.id}") > 0L)
         }
     }
 
@@ -60,7 +68,12 @@ class ShippedWaveTest {
             for (wave in level.waves.sortedBy { it.startSeconds }) {
                 session.step(wave.startSeconds + INTO_WAVE_SECONDS - session.elapsedSeconds)
                 val taken = persisted(session.shopFloor.snapshot())
-                assertTrue(taken.visitors.visitors.isNotEmpty(), "nobody of '${wave.id}' is on the floor")
+                when (wave.content) {
+                    is WaveContent.Visitors ->
+                        assertTrue(taken.visitors.visitors.isNotEmpty(), "nobody of '${wave.id}' is on the floor")
+                    is WaveContent.MachineUpdate ->
+                        assertEquals(listOf(wave.id), taken.machineUpdates.map { it.waveId })
+                }
                 val saved = json.decodeFromString(
                     ShopFloorSnapshot.serializer(),
                     json.encodeToString(ShopFloorSnapshot.serializer(), taken)

@@ -62,6 +62,14 @@ tell you at a glance:
 - Map variation is a hash (`PositionHash` of seed, route or belt, visit number), not a random.
 - A supply link (`supplyingLevelIds`) has exactly one map belt. Change both together.
 
+## Boss levels
+
+- A boss reaches `ProductionSystem`, `QaSystem` and the other shared systems only through
+  `WorkerConditions` and `MachineConditions`. They never learn which boss it is.
+- No level lists a counter item (`MachineType.FIXTURE`, costumes): every level sells it once its
+  `unlockCondition` holds.
+- A visitor's numbers live in `visitors.json`, an update's numbers in its wave.
+
 ## Player's menu
 
 `GameMenu` (`core.screens.menu`) is the one menu over both screens. Add a setting or page as a

@@ -6,7 +6,12 @@ import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.TileCoordinate
 
 /** What is at the end of a belt for a person whom it carries all the way. */
-internal class BeltEnds(private val access: DoorAccess, private val absentWorkers: AbsentWorkers) {
+internal class BeltEnds(
+    private val access: DoorAccess,
+    private val absentWorkers: AbsentWorkers,
+    /** The machines that let nobody in. */
+    private val closedMachines: MachineConditions
+) {
     private val grid get() = access.grid
 
     /** Whether the belt has carried [worker] to its last tile. */
@@ -34,8 +39,16 @@ internal class BeltEnds(private val access: DoorAccess, private val absentWorker
     fun waitsForMachine(worker: PlacedShopObject.Worker): Boolean {
         if (access.animationStateFor(worker.id).beltRidePhase == null) return false
         val end = generateSequence(worker.position, grid::nextBeltTile).take(grid.beltTiles.size).last()
-        return machinesAt(end).any { absentWorkers.isOccupied(it.id) }
+        return isQueueAt(end)
     }
+
+    /** The machine that takes in whoever arrives on the last belt tile [end] now, or null. */
+    fun openMachineAt(end: TileCoordinate): PlacedShopObject.Machine? =
+        machinesAt(end).firstOrNull { !closedMachines.isHalted(it.id) && !absentWorkers.isOccupied(it.id) }
+
+    /** Whether a machine at [end] is only taken, and not closed as well, so that waiting for it makes sense. */
+    fun isQueueAt(end: TileCoordinate): Boolean =
+        machinesAt(end).any { !closedMachines.isHalted(it.id) && absentWorkers.isOccupied(it.id) }
 
     /** The machines that take in what arrives on the last belt tile [end]. */
     fun machinesAt(end: TileCoordinate): List<PlacedShopObject.Machine> =

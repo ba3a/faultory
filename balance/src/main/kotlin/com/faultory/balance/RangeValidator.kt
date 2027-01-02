@@ -126,6 +126,14 @@ object RangeValidator {
             is WaveContent.Visitors -> for (group in waveContent.groups) {
                 if (group.count <= 0) warnings += "$wPath/content/groups count=${group.count} must be positive"
             }
+            is WaveContent.MachineUpdate -> {
+                if (waveContent.groupCount < 1) {
+                    warnings += "$wPath/content/groupCount=${waveContent.groupCount} must be positive"
+                }
+                if (!(waveContent.secondsPerGroup > 0f)) {
+                    warnings += "$wPath/content/secondsPerGroup=${waveContent.secondsPerGroup} must be positive"
+                }
+            }
         }
     }
 

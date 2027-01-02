@@ -94,7 +94,9 @@ data class UiTheme(
         /** The cracks over a broken machine. */
         val broken: String = "#F0562B",
         /** How far its repair has got. */
-        val repair: String = "#8FE388"
+        val repair: String = "#8FE388",
+        /** The seconds until an update lets it go on. */
+        val updateText: String = "#8CC6EA"
     )
 
     /** Workers drawn as shapes. */

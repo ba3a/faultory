@@ -48,7 +48,8 @@
         "outlineFixture": "#B5E09A",
         "outlineOther": "#AADDE5",
         "broken": "#F0562B",
-        "repair": "#8FE388"
+        "repair": "#8FE388",
+        "updateText": "#8CC6EA"
     },
     "workers": {
         "fillProducerOperator": "#DB8E4C",

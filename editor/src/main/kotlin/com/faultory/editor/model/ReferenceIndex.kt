@@ -157,6 +157,7 @@ class ReferenceIndex(private val document: EditorDocument) {
                         description = "Wave '${wave.id}' of level '${level.id}' brings this visitor",
                     )
                 }
+                is WaveContent.MachineUpdate -> emptyList()
             }
         }
 

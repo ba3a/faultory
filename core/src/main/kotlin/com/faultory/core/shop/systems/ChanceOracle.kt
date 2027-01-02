@@ -16,7 +16,8 @@ enum class ChanceKind {
     CLEANER_SPAWN,
     VISITOR_TARGET,
     PAPER_CHECK,
-    BELT_CARRY
+    BELT_CARRY,
+    UPDATE_ORDER
 }
 
 /**

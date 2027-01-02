@@ -5,6 +5,7 @@ import com.faultory.core.capture.ChromePreset
 import com.faultory.core.config.GameConfig
 import com.faultory.core.content.FileSystemContentSource
 import com.faultory.core.content.LevelWave
+import com.faultory.core.content.WaveContent
 import com.faultory.core.headless.GUEST_DOOR
 import com.faultory.core.headless.HeadlessGame
 import com.faultory.core.headless.guestWave
@@ -57,7 +58,7 @@ class WaveNoticesTest {
         val list = assertNotNull(rig.notices.list())
 
         assertEquals(
-            listOf("Expected visitors", "After 0:20: Cleaner x1", "After 1:15: Cleaner x3"),
+            listOf("What to expect", "After 0:20: Cleaner x1", "After 1:15: Cleaner x3"),
             list.rows.map { it.text }
         )
         assertTrue(list.box.y + list.box.height < GameConfig.virtualHeight - GameConfig.hudHeight)
@@ -81,6 +82,22 @@ class WaveNoticesTest {
         assertEquals(Triple(false, true, setOf(GUEST_DOOR)), rig.shown())
         rig.run(2)
         assertEquals(Triple(false, false, emptySet()), rig.shown())
+    }
+
+    @Test
+    fun `an update is listed and announced, and lights no door`() {
+        val rig = rig(guestWave(75f), LevelWave("update", 20f, content = WaveContent.MachineUpdate()))
+
+        assertEquals(
+            listOf("What to expect", "After 0:20: Machine update", "After 1:15: Cleaner x1"),
+            rig.notices.list()?.rows?.map { it.text }
+        )
+        rig.lifecycle.startShift()
+        rig.run(11)
+        assertEquals(listOf("On the way: Machine update"), rig.notices.banner()?.rows?.map { it.text })
+        assertEquals(emptySet(), rig.notices.litDoorIds())
+        rig.run(10)
+        assertNull(rig.notices.banner())
     }
 
     @Test

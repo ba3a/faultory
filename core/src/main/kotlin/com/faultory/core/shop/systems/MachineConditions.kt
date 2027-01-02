@@ -33,6 +33,11 @@ internal class OccupiedMachines(private val absentWorkers: AbsentWorkers) : Mach
     override fun isHalted(machineId: String): Boolean = absentWorkers.isOccupied(machineId)
 }
 
+/** A machine in the group that an update stops now keeps its parts and its progress until it goes on. */
+internal class UpdatingMachines(private val updates: MachineUpdates) : MachineConditions {
+    override fun isHalted(machineId: String): Boolean = updates.secondsLeft(machineId) != null
+}
+
 /**
  * The machines that are not broken. Every system that picks a machine for a job, a visit or a worker
  * asks here or for [workingMachine], so that all of them leave the broken ones alone.

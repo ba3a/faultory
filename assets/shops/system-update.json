@@ -1,0 +1,105 @@
+{
+  "id": "system-update",
+  "qualityThresholdPercent": 55.0,
+  "shiftLengthSeconds": 180.0,
+  "floor": {
+    "x": 0,
+    "y": 4,
+    "width": 40,
+    "height": 16
+  },
+  "camera": {
+    "rest": {
+      "x": 0,
+      "y": 4,
+      "width": 40,
+      "height": 16
+    },
+    "limit": {
+      "x": -24,
+      "y": -8,
+      "width": 88,
+      "height": 40
+    }
+  },
+  "scenery": {
+    "floorTerrain": "shop_floor",
+    "outsideTerrain": "yard",
+    "styleId": null,
+    "tagWeights": [],
+    "regions": [],
+    "patches": [],
+    "tilePins": [],
+    "wallPins": [],
+    "seed": 0
+  },
+  "conveyorBelts": [
+    {
+      "id": "belt-a",
+      "checkpoints": [
+        {
+          "x": 12,
+          "y": 7
+        },
+        {
+          "x": 39,
+          "y": 7
+        }
+      ]
+    },
+    {
+      "id": "belt-b",
+      "checkpoints": [
+        {
+          "x": 12,
+          "y": 12
+        },
+        {
+          "x": 39,
+          "y": 12
+        }
+      ]
+    },
+    {
+      "id": "belt-c",
+      "checkpoints": [
+        {
+          "x": 12,
+          "y": 17
+        },
+        {
+          "x": 39,
+          "y": 17
+        }
+      ]
+    }
+  ],
+  "doors": [
+    {
+      "id": "south",
+      "tile": {
+        "x": 20,
+        "y": 4
+      },
+      "side": "SOUTH"
+    }
+  ],
+  "floorTuning": {
+    "conveyorSpeedTilesPerSecond": 3.5,
+    "machineInputBufferCap": 5,
+    "machineOutputQueueCap": 3,
+    "beltEnterDurationSeconds": 0.3,
+    "beltRideDurationSeconds": 0.4,
+    "beltExitDurationSeconds": 0.3,
+    "wetTileBaseSeconds": 6.0,
+    "wetTileJitterSeconds": 2.0,
+    "wetTileSlipBaseChance": 0.25,
+    "wetTileSlipJitterChance": 0.1,
+    "unitFallSeconds": 0.4,
+    "unitLyingBaseSeconds": 1.4,
+    "unitLyingJitterSeconds": 0.6,
+    "unitStandingSeconds": 0.4,
+    "destroyProductSeconds": 1.0,
+    "shiftRefundShare": 0.5
+  }
+}

@@ -87,7 +87,9 @@ internal enum class SimulationPhase {
     /**
      * Waves start and their visitors come, stay and go: `WaveSystem`, `VisitorSystem`, the system
      * of each kind of visitor, `AbsentWorkerSystem` for whoever they took away, `BeltEndSystem` for whoever
-     * a belt carried into a machine, then `TipsySystem`, which sobers up whoever they left tipsy. After
+     * a belt carried into a machine, then `TipsySystem`, which sobers up whoever they left tipsy.
+     * `MachineUpdateSystem` right after `WaveSystem`, so an update stops its machines in the frame its
+     * wave starts, before anybody gets into one. After
      * [MOVEMENT] so a visitor who arrives this frame acts this frame, and before [PRODUCTION] and
      * [SECURITY] so the machines feel it and the guards see it in that same frame. `WaveSystem` first,
      * so a visitor sets off in the frame it comes in. The wave clock stands still during prep.

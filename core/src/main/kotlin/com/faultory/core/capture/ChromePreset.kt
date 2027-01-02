@@ -21,6 +21,7 @@ enum class ChromePreset(val visibleElements: Set<ChromeElement>) {
             ChromeElement.ORIENTATION_MARKERS,
             ChromeElement.RECIPE_INDICATORS,
             ChromeElement.REPAIR_PROGRESS,
+            ChromeElement.UPDATE_COUNTERS,
             ChromeElement.DOOR_LIGHT,
             ChromeElement.DEBUG_OVERLAY
         )

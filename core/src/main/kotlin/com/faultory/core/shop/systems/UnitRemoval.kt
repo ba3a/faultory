@@ -13,6 +13,7 @@ internal class UnitRemoval(
     private val access: PlacementAccess,
     private val interactions: InteractionCanceller,
     private val absentWorkers: AbsentWorkers = AbsentWorkers(),
+    private val updates: MachineUpdates = MachineUpdates(),
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) {
     private val emptying = UnitEmptying(access, events)
@@ -27,6 +28,7 @@ internal class UnitRemoval(
     /** Ids can be issued again after a reload, so nothing may keep naming a removed unit. */
     private fun clearReferences(unitId: String) {
         absentWorkers.forgetMachine(unitId)
+        updates.forgetMachine(unitId)
         for (worker in access.placedWorkers) {
             if (worker.assignedMachineId == unitId) unassign(worker.id)
             if (worker.pursuitTargetWorkerId == unitId) abandonPursuit(worker.id, unitId)

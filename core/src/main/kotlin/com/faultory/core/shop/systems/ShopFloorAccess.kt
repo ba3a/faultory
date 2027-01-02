@@ -293,6 +293,8 @@ internal interface MachineBreakingAccess : UnitEmptyingAccess, PlacedObjectWrite
 
 internal interface MachineRepairAccess : PlacedObjectWrites
 
+internal interface MachineUpdateAccess : ShopWorld, PlacedObjectReads
+
 internal interface AbsentWorkerAccess : VisitorAccess, ProductReleaseAccess
 
 internal interface WorkerTakingAccess :

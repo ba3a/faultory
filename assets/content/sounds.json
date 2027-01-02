@@ -209,6 +209,17 @@
       "minGapSeconds": 0.2
     },
     {
+      "id": "machine_update",
+      "layer": "MACHINERY",
+      "files": [
+        "audio/interface/upgrade.ogg"
+      ],
+      "volume": 0.6,
+      "pitchSpread": 0.04,
+      "volumeSpread": 0.1,
+      "minGapSeconds": 1.0
+    },
+    {
       "id": "sale",
       "layer": "INTERFACE",
       "files": [
@@ -418,6 +429,10 @@
     {
       "counterName": "machine.repaired",
       "sound": "machine_start"
+    },
+    {
+      "counterName": "machine.updateStarted",
+      "sound": "machine_update"
     },
     {
       "counterName": "qa.completed",

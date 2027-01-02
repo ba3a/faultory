@@ -129,6 +129,7 @@ class HeadlessGame(
     /** The game leaves out a visitor it cannot bring; a run that measures a level must not. */
     private fun requireVisitors(level: LevelDefinition, blueprint: ShopBlueprint) {
         for (wave in level.waves) when (val waveContent = wave.content) {
+            is WaveContent.MachineUpdate -> Unit
             is WaveContent.Visitors -> for (group in waveContent.groups) {
                 val place = "Wave '${wave.id}' of level '${level.id}'"
                 val visitor = content.visitorCatalog.visitors.firstOrNull { it.id == group.kindId }

@@ -210,6 +210,23 @@ class VisitorEditingTest {
     }
 
     @Test
+    fun `validation reports what is wrong with an update`() {
+        fun update(groupCount: Int = 3, seconds: Float = 15f) =
+            LevelWave("update", 20f, content = WaveContent.MachineUpdate(groupCount, seconds))
+        for ((wave, field) in mapOf(
+            update(groupCount = 0) to "waves[0].content.groupCount",
+            update(seconds = 0f) to "waves[0].content.secondsPerGroup",
+        )) {
+            editWaves(wave)
+            assertEquals(listOf(Severity.ERROR to field), waveIssues().map { it.severity to it.fieldName })
+        }
+        editWaves(update())
+        assertEquals(emptyList(), waveIssues())
+        assertIs<DeleteResult.Success>(session.delete(AssetSelection.Visitor("guest")))
+        assertEquals(listOf(update()), level.waves)
+    }
+
+    @Test
     fun `validation reports what is wrong with a door`() {
         val floor = shop.floor
         val cases = listOf(

@@ -14,12 +14,16 @@ import com.faultory.core.shop.PlacedShopObject
 import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.VisitorState
 
-/** Announces and starts the waves of [schedule], and lets their visitors in one by one at the doors. */
+/**
+ * Announces and starts the waves of [schedule], and lets their visitors in one by one at the doors. An
+ * update that a wave brings goes to [MachineUpdateSystem].
+ */
 internal class WaveSystem(
     private val access: WaveAccess,
     private val roster: VisitorRoster,
     private val schedule: WaveSchedule,
     private val doorKeeper: DoorKeeper,
+    private val updates: MachineUpdates,
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) : SimulationSystem {
     override val phase = SimulationPhase.VISITORS
@@ -47,6 +51,7 @@ internal class WaveSystem(
                     List(group.count.coerceAtLeast(0)) { PendingVisitor(wave.id, group.kindId, group.doorId) }
                 }
             )
+            is WaveContent.MachineUpdate -> updates.order(wave.id, content)
         }
         events.publish { WaveStartedEvent(waveId = wave.id, levelId = it) }
     }

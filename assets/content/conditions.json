@@ -17,8 +17,12 @@
       "body": { "type": "level.completed", "levelId": "safety-audit", "minStars": 1 }
     },
     {
-      "id": "protest-day-unlocked",
+      "id": "system-update-unlocked",
       "body": { "type": "level.completed", "levelId": "agent-visit", "minStars": 1 }
+    },
+    {
+      "id": "protest-day-unlocked",
+      "body": { "type": "level.completed", "levelId": "system-update", "minStars": 1 }
     }
   ]
 }

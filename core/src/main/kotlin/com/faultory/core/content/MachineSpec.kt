@@ -52,6 +52,12 @@ data class MachineSpec(
         return manuality == Manuality.HUMAN_OPERATED
     }
 
+    /** Whether it makes or inspects products by itself. */
+    fun isAutomated(): Boolean = !requiresOperator() && when (type) {
+        MachineType.PRODUCER, MachineType.QA -> true
+        MachineType.SECURITY_CAMERA, MachineType.FIXTURE -> false
+    }
+
     fun requiredOperatorRole(): WorkerRole? {
         if (!requiresOperator()) {
             return null

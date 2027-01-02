@@ -751,6 +751,26 @@ data class MachineRepairedEvent(
     override val counterName: String get() = "machine.repaired"
 }
 
+/** The update that the wave [waveId] brought stops a machine, which keeps its parts and its progress. */
+data class MachineUpdateStartedEvent(
+    override val machineId: String,
+    val waveId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : MachineEvent, TileEvent {
+    override val counterName: String get() = "machine.updateStarted"
+}
+
+/** The update is done with a machine. */
+data class MachineUpdateEndedEvent(
+    override val machineId: String,
+    val waveId: String,
+    override val tile: TileCoordinate,
+    override val levelId: String?
+) : MachineEvent, TileEvent {
+    override val counterName: String get() = "machine.updateEnded"
+}
+
 data class CostumePutOnEvent(
     override val objectId: String,
     val costumeId: String,

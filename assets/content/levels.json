@@ -314,7 +314,7 @@
         "twoStar": 50,
         "threeStar": 68
       },
-      "recommendedNextLevelId": "protest-day",
+      "recommendedNextLevelId": "system-update",
       "unlockCondition": { "type": "ref", "refId": "agent-visit-unlocked" },
       "supplyingLevelIds": [],
       "availableWorkerIds": [
@@ -373,6 +373,62 @@
               { "kindId": "agent", "count": 2, "doorId": "south" },
               { "kindId": "agent", "count": 2, "doorId": "north" }
             ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "system-update",
+      "shopAssetPath": "shops/system-update.json",
+      "starThresholds": {
+        "oneStar": 832,
+        "twoStar": 850,
+        "threeStar": 865
+      },
+      "recommendedNextLevelId": "protest-day",
+      "unlockCondition": { "type": "ref", "refId": "system-update-unlocked" },
+      "supplyingLevelIds": [],
+      "availableWorkerIds": [
+        "target-intern"
+      ],
+      "availableMachineIds": [
+        "wheel-press",
+        "auto-wheel-press",
+        "camera-gate"
+      ],
+      "availableUpgradeIds": [
+        "target-inspector"
+      ],
+      "startingCash": 700,
+      "waves": [
+        {
+          "id": "first-update",
+          "startSeconds": 15.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "machine-update",
+            "groupCount": 3,
+            "secondsPerGroup": 15.0
+          }
+        },
+        {
+          "id": "second-update",
+          "startSeconds": 60.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "machine-update",
+            "groupCount": 3,
+            "secondsPerGroup": 15.0
+          }
+        },
+        {
+          "id": "last-update",
+          "startSeconds": 105.0,
+          "warningSeconds": 10.0,
+          "content": {
+            "type": "machine-update",
+            "groupCount": 3,
+            "secondsPerGroup": 15.0
           }
         }
       ]

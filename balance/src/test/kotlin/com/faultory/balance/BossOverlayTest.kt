@@ -4,6 +4,7 @@ import com.faultory.core.content.FileSystemContentSource
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 /** Every number of a boss level can be tuned. */
 class BossOverlayTest {
@@ -160,6 +161,36 @@ class BossOverlayTest {
                 "blueprint/protest-day/qualityThresholdPercent"
             )
         )
+    }
+
+    @Test
+    fun `a scenario changes every number of the update`() {
+        val level = "levels/system-update"
+        assertTunable(
+            whole = listOf(
+                "$level/startingCash",
+                "$level/starThresholds/oneStar",
+                "$level/waves/first-update/content/groupCount"
+            ),
+            fractions = listOf(
+                "$level/waves/first-update/startSeconds",
+                "$level/waves/first-update/warningSeconds",
+                "$level/waves/first-update/content/secondsPerGroup",
+                "blueprint/system-update/floorTuning/conveyorSpeedTilesPerSecond",
+                "blueprint/system-update/shiftLengthSeconds",
+                "blueprint/system-update/qualityThresholdPercent"
+            )
+        )
+    }
+
+    @Test
+    fun `an update without groups or time is warned about`() {
+        for (name in listOf("groupCount", "secondsPerGroup")) {
+            val path = "levels/system-update/waves/first-update/content/$name"
+            val patch = PatchOperation(PatchOp.SET, path, JsonPrimitive(0))
+            val warnings = OverlayApplier.apply(content, listOf(patch)).warnings
+            assertTrue(name in warnings.single(), "$warnings")
+        }
     }
 
     private fun assertTunable(whole: List<String>, fractions: List<String>) {

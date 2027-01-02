@@ -15,8 +15,9 @@ import kotlin.random.Random
 
 /**
  * What becomes of anyone whom a belt has carried to its end: through the machine there, one at a time,
- * and on along its output belt. A broken machine lets nobody in, and they step off in front of it, as
- * they do where there is no machine, and where a jam on the belt keeps them from its end.
+ * and on along its output belt. A broken or [updating] machine lets nobody in, and they step off in
+ * front of it, as they do where there is no machine, and where a jam on the belt keeps them from its end.
+ * Whoever is inside when an update stops the machine waits there until it goes on.
  * [VisitorSystem] sees those out who arrive at a shipping end.
  *
  * Whoever is in a machine is off the floor, and the machine is halted ([OccupiedMachines]).
@@ -25,6 +26,7 @@ internal class BeltEndSystem(
     private val access: BeltEndAccess,
     private val ends: BeltEnds,
     private val absentWorkers: AbsentWorkers,
+    private val updating: MachineConditions,
     private val random: Random,
     private val events: ShopFloorEvents = ShopFloorEvents()
 ) : SimulationSystem {
@@ -45,11 +47,10 @@ internal class BeltEndSystem(
     }
 
     private fun arrive(worker: PlacedShopObject.Worker) {
-        val machines = ends.machinesAt(worker.position)
-        val open = machines.firstOrNull { access.workingMachine(it.id) != null && !absentWorkers.isOccupied(it.id) }
+        val open = ends.openMachineAt(worker.position)
         when {
             open != null -> enter(open, worker)
-            machines.any { absentWorkers.isOccupied(it.id) } || ends.isCarriedOut(worker) -> Unit
+            ends.isQueueAt(worker.position) || ends.isCarriedOut(worker) -> Unit
             else -> stepOff(worker)
         }
     }
@@ -87,14 +88,15 @@ internal class BeltEndSystem(
     }
 
     private fun advance(saved: MachinePass, deltaSeconds: Float) {
-        val pass = saved.copy(remainingSeconds = saved.remainingSeconds - deltaSeconds)
+        val isUpdating = updating.isHalted(saved.machineId)
+        val pass = if (isUpdating) saved else saved.copy(remainingSeconds = saved.remainingSeconds - deltaSeconds)
         absentWorkers.put(pass)
         val machine = access.findObjectById(pass.machineId) as? PlacedShopObject.Machine
         if (machine == null || machine.isBroken) {
             stepOut(pass, setOf(pass.worker.position))
             return
         }
-        if (pass.remainingSeconds > 0f) return
+        if (isUpdating || pass.remainingSeconds > 0f) return
         val output = access.slotPositionsFor(machine, MachineSlotType.BELT_OUTPUT).firstOrNull()?.accessTile
             ?.takeIf { it in grid.beltTiles }
         when {

@@ -18,6 +18,7 @@ import com.faultory.core.shop.PlacedShopObjectKind
 import com.faultory.core.shop.TileCoordinate
 import com.faultory.core.shop.manhattanDistanceTo
 import kotlin.math.abs
+import kotlin.math.ceil
 
 /** What a level teaches: how to counter its waves, or else the newest mechanic among the things it offers. */
 private enum class Lesson { QUALITY, SECURITY, AUTOMATION, ASSEMBLY, COUNTER }
@@ -48,7 +49,8 @@ enum class LessonStyle {
  * keeps faulty products off the floor, and nothing else. The others have one that does not, and the
  * one that learns from the first wave adds a leaky barrel to it. Against agents, the one that knows
  * dresses every operator in a costume, and the one that learns dresses one of them. Against
- * protesters the counter is a scrap robot for every machine that a wave can break. All styles repair
+ * protesters the counter is a scrap robot for every machine that a wave can break. Against updates it
+ * is machines with operators, beside the automatic ones that all styles buy. All styles repair
  * what breaks, the dearest machine first.
  */
 class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle) :
@@ -258,7 +260,8 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
 
     /**
      * What holds off the visitors here: a guard for each friend, a box for each cat, a scrap robot for
-     * each machine that protesters can break, or a leaky barrel.
+     * each machine that protesters can break, a machine with an operator for each one that an update
+     * stops at a time, or a leaky barrel.
      */
     private fun counterOf(session: HeadlessLevelSession): Counter? {
         val friends = session.waves.maxOf { wave -> visitorsIn(wave) { it is VisitorBehaviour.HandOut } }
@@ -277,6 +280,12 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
                 val decoys = machines(session).count { machine -> machine.catalogId == it.id }
                 Counter(PlacedShopObjectKind.MACHINE, it.id, it.installCost, breakages, decoys, doorwayTiles(session))
             }
+            hasUpdates(session) -> operatedProducerOffer(session)?.let {
+                val cost = it.installCost + operatorReserve(session, it)
+                val operated = owned(session, MachineType.PRODUCER).size - plannedProducers(session)
+                val tiles = clusteredTiles(session)
+                Counter(PlacedShopObjectKind.MACHINE, it.id, cost, stoppedAtOnce(session), operated, tiles)
+            }
             // Whoever knows the lesson has the right gate, and needs no barrel.
             inspectorBehaviour(session) == null || style == LessonStyle.KNOWS -> null
             else -> barrelOffer(session)?.let {
@@ -285,6 +294,28 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
             }
         }
     }
+
+    private fun hasUpdates(session: HeadlessLevelSession): Boolean =
+        session.waves.any { it.content is WaveContent.MachineUpdate }
+
+    /** The most producers of the plan that updates can stop at a time: a group of each that runs then. */
+    private fun stoppedAtOnce(session: HeadlessLevelSession): Int {
+        val updates = session.waves.mapNotNull { wave ->
+            (wave.content as? WaveContent.MachineUpdate)?.let { wave.startSeconds to it }
+        }
+        return updates.maxOf { (start, _) ->
+            updates
+                .filter { (from, update) -> start >= from && start < from + update.groupCount * update.secondsPerGroup }
+                .sumOf { (_, update) -> ceil(MAX_PRODUCERS.toFloat() / update.groupCount).toInt() }
+        }.coerceAtMost(MAX_PRODUCERS)
+    }
+
+    private fun operatedProducerOffer(session: HeadlessLevelSession): MachineSpec? =
+        machineOffers(session, MachineType.PRODUCER).firstOrNull { it.requiresOperator() }
+
+    /** The producers that every style buys. Where updates come, one with an operator is a counter. */
+    private fun plannedProducers(session: HeadlessLevelSession): Int = owned(session, MachineType.PRODUCER)
+        .count { !hasUpdates(session) || specOf(it)?.requiresOperator() != true }
 
     private fun boxOffer(session: HeadlessLevelSession): MachineSpec? =
         allMachineOffers(session).firstOrNull { it.fixtureProfile is FixtureProfile.CardboardBox }
@@ -316,6 +347,7 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
             is WaveContent.Visitors -> content.groups
                 .filter { isOfKind(visitorsById[it.kindId]?.behaviour) }
                 .sumOf { it.count }
+            is WaveContent.MachineUpdate -> 0
         }
 
     /** How many machines the protesters of [wave] break before they have had enough. */
@@ -324,6 +356,7 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
             val behaviour = visitorsById[group.kindId]?.behaviour as? VisitorBehaviour.BreakMachines
             group.count * (behaviour?.machineLimit ?: 0)
         }
+        is WaveContent.MachineUpdate -> 0
     }
 
     /** Near the doors, so that a visitor sees the item first, but with room to walk past it. */
@@ -361,9 +394,9 @@ class LessonBot(content: GameContent, seed: Long, private val style: LessonStyle
     }
 
     private fun producerPurchase(session: HeadlessLevelSession, allowAutomatic: Boolean): Purchase? {
-        if (owned(session, MachineType.PRODUCER).size >= MAX_PRODUCERS) return null
+        if (plannedProducers(session) >= MAX_PRODUCERS) return null
         return machineOffers(session, MachineType.PRODUCER)
-            .filter { allowAutomatic || it.requiresOperator() }
+            .filter { if (hasUpdates(session)) !it.requiresOperator() else allowAutomatic || it.requiresOperator() }
             .map { it to purchase(session, it, clusteredTiles(session)) }
             .maxByOrNull { (spec, purchase) -> goodCoinRate(spec) / purchase.cost }
             ?.second

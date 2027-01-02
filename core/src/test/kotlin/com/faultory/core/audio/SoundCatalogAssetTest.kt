@@ -4,6 +4,7 @@ import com.faultory.core.TestAssets
 import com.faultory.core.assets.AssetPaths
 import com.faultory.core.config.FaultoryJson
 import com.faultory.core.encounters.EventCounters
+import com.faultory.core.encounters.MachineUpdateStartedEvent
 import com.faultory.core.encounters.VisitorEnteredEvent
 import com.faultory.core.graphics.SpriteAction
 import com.faultory.core.shop.TileCoordinate
@@ -57,6 +58,13 @@ class SoundCatalogAssetTest {
         assertEquals("inspector_arrival", arrivalOf("safety-inspector"))
         assertEquals("agent_arrival", arrivalOf("agent"))
         assertEquals("protester_arrival", arrivalOf("protester"))
+    }
+
+    @Test
+    fun `an update has a sound of its own`() {
+        val event = MachineUpdateStartedEvent("machine-1", "wave", TileCoordinate(0, 0), levelId = "test")
+
+        assertEquals("machine_update", catalog.soundOf(event))
     }
 
     @Test

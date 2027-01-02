@@ -199,6 +199,7 @@ class LevelContentTest {
             "office-party",
             "safety-audit",
             "agent-visit",
+            "system-update",
             "protest-day"
         )
     }

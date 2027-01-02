@@ -43,6 +43,7 @@ private fun LevelDefinition.withVisitorGroups(rewrite: (VisitorGroup) -> Visitor
     waves = waves.map { wave ->
         when (val content = wave.content) {
             is WaveContent.Visitors -> wave.copy(content = content.copy(groups = content.groups.mapNotNull(rewrite)))
+            is WaveContent.MachineUpdate -> wave
         }
     }
 )

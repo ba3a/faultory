@@ -39,7 +39,8 @@ class LessonChanceOracle(
         ChanceKind.CLEANER_SPAWN,
         ChanceKind.VISITOR_TARGET,
         ChanceKind.PAPER_CHECK,
-        ChanceKind.BELT_CARRY -> delegate.roll(kind, probability)
+        ChanceKind.BELT_CARRY,
+        ChanceKind.UPDATE_ORDER -> delegate.roll(kind, probability)
     }
 
     override fun pick(kind: ChanceKind, count: Int): Int = delegate.pick(kind, count)

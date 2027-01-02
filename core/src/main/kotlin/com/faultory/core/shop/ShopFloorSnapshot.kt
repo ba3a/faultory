@@ -37,6 +37,7 @@ data class ShopFloorSnapshot(
     val absentWorkers: List<AbsentWorker> = emptyList(),
     val beltRides: List<BeltRide> = emptyList(),
     val machinePasses: List<MachinePass> = emptyList(),
+    val machineUpdates: List<MachineUpdateState> = emptyList(),
     @Transient val workerAnimationStates: Map<String, WorkerAnimationState> = emptyMap(),
     @Transient val workerReplanStates: Map<String, WorkerReplanState> = emptyMap()
 )
@@ -58,6 +59,21 @@ data class MachinePass(
     val machineId: String,
     val remainingSeconds: Float
 )
+
+/**
+ * The update that the wave [waveId] brought. It stops the machines of [groups] one group after the
+ * other; the group at [groupIndex] stands still for [remainingSeconds] more.
+ */
+@Serializable
+data class MachineUpdateState(
+    val waveId: String,
+    val groups: List<List<String>>,
+    val secondsPerGroup: Float,
+    val groupIndex: Int = 0,
+    val remainingSeconds: Float
+) {
+    val currentGroup: List<String> get() = groups.getOrElse(groupIndex) { emptyList() }
+}
 
 /**
  * One puddle: [tile] stays wet for [remainingSeconds] more. A row list, not a `Map<TileCoordinate,

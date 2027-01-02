@@ -27,7 +27,8 @@
         { "id": "office-party-building", "levelId": "office-party", "area": { "x": 46, "y": 23, "width": 9, "height": 7 }, "skin": "building_office_party" },
         { "id": "safety-audit-building", "levelId": "safety-audit", "area": { "x": 32, "y": 23, "width": 9, "height": 7 }, "skin": "building_safety_audit" },
         { "id": "agent-visit-building", "levelId": "agent-visit", "area": { "x": 18, "y": 23, "width": 9, "height": 7 }, "skin": "building_agent_visit" },
-        { "id": "protest-day-building", "levelId": "protest-day", "area": { "x": 18, "y": 2, "width": 9, "height": 7 }, "skin": "building_protest_day" }
+        { "id": "system-update-building", "levelId": "system-update", "area": { "x": 24, "y": 2, "width": 9, "height": 7 }, "skin": "building_system_update" },
+        { "id": "protest-day-building", "levelId": "protest-day", "area": { "x": 13, "y": 2, "width": 9, "height": 7 }, "skin": "building_protest_day" }
     ],
     "belts": [
         {

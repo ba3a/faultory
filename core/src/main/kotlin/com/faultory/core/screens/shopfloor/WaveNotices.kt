@@ -53,7 +53,7 @@ class WaveNotices(
     private val visibility: ChromeVisibility,
     private val textHeight: (String, Float) -> Float
 ) {
-    private val timetable = waves.filter { arrivals(it).isNotEmpty() }.sortedBy { it.startSeconds }
+    private val timetable = waves.filter(::isWorthNotice).sortedBy { it.startSeconds }
 
     /** The list of all waves, or null once the shift has started. */
     fun list(): WavePanel? {
@@ -74,7 +74,7 @@ class WaveNotices(
     /** The banner of the waves that are about to start, or null. */
     fun banner(): WavePanel? {
         if (!visibility.isVisible(ChromeElement.WAVE_BANNER)) return null
-        val coming = announced().filter { arrivals(it).isNotEmpty() }
+        val coming = announced().filter(::isWorthNotice)
         if (coming.isEmpty()) return null
         return WavePanel.of(
             texts = coming.map { Messages.format(UiMessageKey.WAVE_ANNOUNCED, describe(it)) },
@@ -96,13 +96,20 @@ class WaveNotices(
 
     private fun arrivals(wave: LevelWave) = when (val content = wave.content) {
         is WaveContent.Visitors -> content.groups.filter { it.count > 0 }
+        is WaveContent.MachineUpdate -> emptyList()
     }
 
-    /** Who comes and how many; one kind through two doors is one entry. */
-    private fun describe(wave: LevelWave): String =
-        arrivals(wave).groupBy { it.kindId }.entries.joinToString { (kindId, groups) ->
+    /** False for a wave that brings nobody, which the player need not know of. */
+    private fun isWorthNotice(wave: LevelWave): Boolean =
+        wave.content is WaveContent.MachineUpdate || arrivals(wave).isNotEmpty()
+
+    /** The update, or who comes and how many; one kind through two doors is one entry. */
+    private fun describe(wave: LevelWave): String = when (wave.content) {
+        is WaveContent.MachineUpdate -> Messages.text(UiMessageKey.WAVE_UPDATE)
+        is WaveContent.Visitors -> arrivals(wave).groupBy { it.kindId }.entries.joinToString { (kindId, groups) ->
             Messages.format(UiMessageKey.WAVE_GROUP, nameOf(kindId), groups.sumOf { it.count })
         }
+    }
 
     private fun nameOf(kindId: String): String =
         visitorCatalog.visitors.firstOrNull { it.id == kindId }

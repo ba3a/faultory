@@ -64,6 +64,8 @@ object EventCounters {
         counter("machine.broken", catalog),
         counter("machine.repairStarted"),
         counter("machine.repaired"),
+        counter("machine.updateStarted"),
+        counter("machine.updateEnded"),
         counter("product.supplied"),
         counter("product.placedOnBelt"),
         counter("product.placedOnFloor"),

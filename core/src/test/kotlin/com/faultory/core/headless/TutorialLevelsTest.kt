@@ -7,6 +7,7 @@ import com.faultory.core.content.LevelDefinition
 import com.faultory.core.content.LevelUnlockResolver
 import com.faultory.core.content.MachineType
 import com.faultory.core.content.Manuality
+import com.faultory.core.content.WorkerRole
 import com.faultory.core.encounters.Condition
 import com.faultory.core.encounters.EvaluationContext
 import com.faultory.core.encounters.ProductDestroyedEvent
@@ -61,6 +62,7 @@ class TutorialLevelsTest {
             "office-party" to listOf("snack-table", "coffee-machine"),
             "safety-audit" to listOf("leaky-barrel", "multi-angle-camera-gate", "spectral-camera-gate"),
             "agent-visit" to listOf("paperwork-desk"),
+            "system-update" to emptyList(),
             "protest-day" to listOf("scrap-robot")
         )
         val costs = content.shopCatalog.workers.associate { it.id to it.hireCost } +
@@ -84,7 +86,7 @@ class TutorialLevelsTest {
         assertSoldAfter("servo-rush", setOf("snack-table", "coffee-machine"))
         assertSoldAfter("office-party", setOf("leaky-barrel"))
         assertSoldAfter("safety-audit", setOf("paperwork-desk"))
-        assertSoldAfter("agent-visit", setOf("scrap-robot"))
+        assertSoldAfter("system-update", setOf("scrap-robot"))
     }
 
     @Test
@@ -135,6 +137,20 @@ class TutorialLevelsTest {
         assertTrue(producers.all { it.manuality == Manuality.HUMAN_OPERATED })
         assertEquals(emptyList(), level.availableUpgradeIds)
         assertEquals(Condition.Never, level.cleanerSpawnCondition)
+    }
+
+    @Test
+    fun `Mandatory Update sells producers that need an operator and ones that do not, gates and workers for QA`() {
+        val session = HeadlessGame(content = content, saveRepository = savesWithStars(levels, stars = 3))
+            .openLevel("system-update")
+        val level = levels.single { it.id == "system-update" }
+
+        val producers = content.shopCatalog.machines
+            .filter { it.id in level.availableMachineIds && it.type == MachineType.PRODUCER }
+        assertEquals(Manuality.entries.toSet(), producers.map { it.manuality }.toSet())
+        assertTrue(content.shopCatalog.machines.any { it.id in level.availableMachineIds && it.type == MachineType.QA })
+        val offered = session.offers().map { it.catalogId }
+        assertTrue(content.shopCatalog.workers.any { it.id in offered && it.profileFor(WorkerRole.QA) != null })
     }
 
     @Test

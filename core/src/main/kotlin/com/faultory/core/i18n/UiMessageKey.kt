@@ -88,6 +88,8 @@ enum class UiMessageKey(override val path: String) : MessageKey {
     WAVE_ENTRY("wave.entry"),
     WAVE_GROUP("wave.group"),
     WAVE_ANNOUNCED("wave.announced"),
+    WAVE_UPDATE("wave.update"),
+    WAVE_UPDATE_SECONDS("wave.update_seconds"),
 
     COMPLETION_REPLAY("completion.replay"),
     COMPLETION_NEXT("completion.next"),
