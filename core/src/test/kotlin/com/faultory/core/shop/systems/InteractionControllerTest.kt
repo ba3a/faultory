@@ -83,6 +83,34 @@ class InteractionControllerTest {
     }
 
     @Test
+    fun `a taker whose hands filled up keeps what they hold, and the giver keeps the payload`() {
+        val fixture = fixture()
+        fixture.begin()
+        fixture.advance(seconds = 0.2f)
+
+        fixture.setCarried(TAKER, OTHER_PRODUCT)
+        fixture.advance(seconds = 1.5f)
+
+        assertEquals(OTHER_PRODUCT, fixture.objectById(TAKER).carriedProductId)
+        assertEquals(PRODUCT, fixture.objectById(GIVER).carriedProductId)
+        assertEquals(GIVER, assertNotNull(fixture.productById(PRODUCT)).holderObjectId)
+        assertNull(fixture.animationOf(GIVER).interaction)
+        assertNull(fixture.animationOf(TAKER).interaction)
+    }
+
+    @Test
+    fun `a payload that the giver lost in the meantime is not handed over`() {
+        val fixture = fixture()
+        fixture.begin()
+        fixture.advance(seconds = 0.2f)
+
+        fixture.setCarried(GIVER, null)
+        fixture.advance(seconds = 1.5f)
+
+        assertNull(fixture.objectById(TAKER).carriedProductId)
+    }
+
+    @Test
     fun `the pairing clears on both sides once the clip ends`() {
         val fixture = fixture()
         fixture.begin()
@@ -254,5 +282,6 @@ class InteractionControllerTest {
         const val TAKER = "worker-taker"
         const val BYSTANDER = "worker-bystander"
         const val PRODUCT = "product-1"
+        const val OTHER_PRODUCT = "product-2"
     }
 }

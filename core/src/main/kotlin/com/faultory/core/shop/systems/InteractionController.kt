@@ -111,7 +111,6 @@ internal class InteractionController(
         // sides tick their own clock.
         val transferred = if (ticked.role == InteractionRole.INITIATOR && ticked.isDueToTransfer) {
             transferPayload(placed, ticked)
-            true
         } else {
             ticked.payloadTransferred
         }
@@ -138,11 +137,16 @@ internal class InteractionController(
         }
     }
 
-    private fun transferPayload(giver: PlacedShopObject.Worker, interaction: ActiveInteraction) {
-        val productId = interaction.payloadProductId ?: return
-        val taker = objects.findObjectById(interaction.partnerObjectId) as? PlacedShopObject.Worker ?: return
-        if (objects.findObjectById(giver.id) == null) {
-            return
+    /**
+     * Moves the payload and returns whether it moved. Hands can fill or empty while the clip runs, as
+     * a machine or a quality check gives a worker a product. Then the giver keeps the payload: a taker
+     * who took it as well would lose what they hold.
+     */
+    private fun transferPayload(giver: PlacedShopObject.Worker, interaction: ActiveInteraction): Boolean {
+        val productId = interaction.payloadProductId ?: return false
+        val taker = objects.findObjectById(interaction.partnerObjectId) as? PlacedShopObject.Worker ?: return false
+        if (giver.carriedProductId != productId || taker.carriedProductId != null) {
+            return false
         }
 
         val handed = products.updateProduct(productId) {
@@ -170,6 +174,7 @@ internal class InteractionController(
                 )
             }
         }
+        return true
     }
 
     override fun begin(
